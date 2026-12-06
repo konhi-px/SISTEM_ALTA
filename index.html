@@ -9,7 +9,7 @@
     <meta name="description" content="SISTEM - ALTA interactive character status, tower dungeon, and RPG progression web application.">
     <meta property="og:title" content="SISTEM - ALTA">
     <meta property="og:description" content="SISTEM - ALTA interactive character status, tower dungeon, and RPG progression web application.">
-    <meta name="app-version" content="v10.6">
+    <meta name="app-version" content="v10.8">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@700;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
@@ -343,7 +343,10 @@
 
             <header class="flex items-center justify-between gap-2 pb-2.5 border-b border-current/25">
                 <div class="min-w-0">
-                    <h1 class="sys-title font-black text-lg sm:text-xl tracking-[0.2em] truncate">SISTEM - ALTA</h1>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h1 class="sys-title font-black text-lg sm:text-xl tracking-[0.2em] truncate">SISTEM - ALTA</h1>
+                        <span id="ui-season-badge" class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-950/65 border border-cyan-500/45 text-cyan-300 tracking-wider shrink-0">Season 1</span>
+                    </div>
                     <div class="font-mono text-[10px] text-slate-400">Jendela Jiwa &amp; Statistik Karakter</div>
                 </div>
                 <button type="button" onclick="openEventModal()" class="event-header-btn shrink-0">
@@ -981,7 +984,7 @@
 
                 <div id="log-pane-update" class="space-y-2.5">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div class="font-mono text-[11px] text-slate-400">Catatan perubahan SISTEM - ALTA (<span id="ui-build-version" class="text-cyan-300 font-bold">v10.6</span>).</div>
+                        <div class="font-mono text-[11px] text-slate-400">Catatan perubahan SISTEM - ALTA (<span id="ui-build-version" class="text-cyan-300 font-bold">v10.8</span>).</div>
                         <a href="https://konhi-px.github.io/Sistem-log-update/" target="_blank" rel="noopener noreferrer" class="sys-btn px-2.5 py-1 rounded text-[11px] font-mono font-bold shrink-0">🌐 Portal Update ↗</a>
                     </div>
                     <div id="ui-update-list" class="space-y-2.5"></div>
@@ -1029,7 +1032,7 @@
                 <div class="section-box rounded-lg p-3.5 space-y-2 font-mono text-xs">
                     <div class="flex items-center justify-between pb-1 border-b border-slate-800/80">
                         <span class="text-cyan-400 font-bold tracking-widest">VERSI &amp; MEMORI SISTEM</span>
-                        <span id="sys-save-version-badge" class="text-[10px] px-2 py-0.5 rounded bg-cyan-950 text-cyan-200 border border-cyan-500/40 font-bold">v10.6</span>
+                        <span id="sys-save-version-badge" class="text-[10px] px-2 py-0.5 rounded bg-cyan-950 text-cyan-200 border border-cyan-500/40 font-bold">v10.8</span>
                     </div>
                     <div class="space-y-1 text-[11px] text-slate-300">
                         <div class="flex justify-between gap-2">
@@ -1295,6 +1298,43 @@
         </div>
     </div>
 
+    <!-- ======================================================================
+         MODAL: REKAP SEASON BARU (MONTHLY REAL-TIME SEASON SYSTEM)
+         ====================================================================== -->
+    <div id="modal-season-recap" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-3">
+        <div class="status-frame rounded-xl w-full max-w-[460px] p-4 sm:p-5 space-y-3.5 font-mono text-xs max-h-[88dvh] overflow-y-auto">
+            <div class="flex items-center justify-between gap-2 pb-2 border-b border-cyan-500/30">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="sys-title font-bold text-sm tracking-wider text-cyan-300">🗓️ SEASON BARU DIMULAI</span>
+                    <span id="sr-season-badge" class="px-2 py-0.5 rounded bg-cyan-950/90 border border-cyan-400/60 text-cyan-200 text-[10px] font-bold">Season 1</span>
+                </div>
+                <span id="sr-month-key" class="text-[10px] text-slate-400">0000-00</span>
+            </div>
+
+            <div class="rounded-lg bg-slate-950/85 border border-cyan-500/35 p-3 space-y-2.5">
+                <div class="text-[11px] text-cyan-200 font-bold">Pergantian Siklus Bulanan Real-Time</div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="rounded bg-slate-900 border border-slate-800 p-2.5 space-y-1">
+                        <div class="text-[10px] text-slate-400">LEVEL KARAKTER</div>
+                        <div id="sr-level-change" class="text-xs font-bold text-amber-300">Lv. 1 → Lv. 1</div>
+                    </div>
+                    <div class="rounded bg-slate-900 border border-slate-800 p-2.5 space-y-1">
+                        <div class="text-[10px] text-slate-400">LANTAI MENARA</div>
+                        <div id="sr-floor-change" class="text-xs font-bold text-amber-300">Lantai 1 → Lantai 1</div>
+                    </div>
+                </div>
+                <div id="sr-vital-note" class="rounded bg-cyan-950/45 border border-cyan-500/30 p-2 text-[11px] text-cyan-200 leading-relaxed">
+                    EXP di-reset ke 0. Stat dasar dikalkulasi ulang mengikuti level baru, serta HP &amp; MP dipulihkan penuh 100%.
+                </div>
+                <div id="sr-assets-note" class="rounded bg-emerald-950/40 border border-emerald-500/35 p-2 text-[11px] text-emerald-200 leading-relaxed">
+                    ✓ Aset tetap utuh 100%: Gold, Job, daftar Skill, Equipment, dan stok item di Inventory tidak tersentuh.
+                </div>
+            </div>
+
+            <button type="button" onclick="closeSeasonRecapModal()" class="sys-btn w-full py-2.5 rounded font-bold text-xs tracking-wider">Lanjutkan Petualangan</button>
+        </div>
+    </div>
+
     <script>
         /* ==========================================================================
            1. HUKUM KANON DUNIA ALTA (KONSTANTA, LEVEL MAX 120 & MENARA 35 GELOMBANG)
@@ -1307,7 +1347,7 @@
         const SHOP_COUPON_STORAGE_KEY = 'SISTEM_ALTA_SHOP_COUPON_V1';
         const IDB_NAME = 'SISTEM_ALTA_IDB_V1';
         const IDB_STORE = 'saves';
-        const BUILD_VERSION = 'v10.6';
+        const BUILD_VERSION = 'v10.8';
         const SAVE_SCHEMA = 20;
         const PRE_V19_BACKUP_KEY = 'ALTA_SAVE_BACKUP_PRE_V19';
         const PRE_V20_BACKUP_KEY = 'ALTA_SAVE_BACKUP_PRE_V20';
@@ -1863,6 +1903,10 @@
             if (p.title && p.title !== 'Pendatang Baru') score += 50;
             if (state.event && (state.event.goldClaimed || state.event.bantuanClaimed || state.event.shopCouponClaimed)) score += 30;
             if (state.bantuan && Array.isArray(state.bantuan.usedTodayIds)) score += state.bantuan.usedTodayIds.length * 10;
+            if (!isUntouchedDefaultStarter(state)) {
+                score += Math.max(0, (parseInt(state.seasonNumber, 10) || 1) - 1) * 500000;
+                if (state.seasonKey && state.seasonRecapDismissedKey === state.seasonKey) score += 2;
+            }
             return score;
         }
 
@@ -1968,6 +2012,108 @@
             const m = String(d.getMonth() + 1).padStart(2, '0');
             const day = String(d.getDate()).padStart(2, '0');
             return `${y}-${m}-${day}`;
+        }
+
+        function getCurrentMonthKey(nowMs = Date.now()) {
+            const d = new Date(nowMs);
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            return `${y}-${m}`;
+        }
+
+        function isValidMonthKey(key) {
+            return typeof key === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(key);
+        }
+
+        function checkAndApplySeasonRollover(nowMs = Date.now()) {
+            if (!worldState || !worldState.player || higherSchemaBlocked) return false;
+            const curKey = getCurrentMonthKey(nowMs);
+            if (!isValidMonthKey(worldState.seasonKey)) {
+                worldState.seasonNumber = Math.max(1, parseInt(worldState.seasonNumber, 10) || 1);
+                worldState.seasonKey = curKey;
+                worldState.prevLevel = null;
+                worldState.prevFloor = null;
+                worldState.seasonRecapDismissedKey = curKey;
+                return false;
+            }
+            // Perbandingan maju (YYYY-MM): mundurkan jam / reload tidak pernah memicu reset ganda
+            if (!(curKey > worldState.seasonKey)) return false;
+
+            const char = worldState.player;
+            const oldSeasonKey = worldState.seasonKey;
+            const oldLevel = Math.min(MAX_LEVEL, Math.max(1, parseInt(char.level, 10) || 1));
+            const oldFloor = Math.min(100, Math.max(1, parseInt(char.unlockedFloor, 10) || 1));
+
+            const newLevel = oldLevel > 5 ? Math.max(5, Math.floor(oldLevel * 0.5)) : oldLevel;
+            const newFloor = oldFloor > 5 ? Math.max(5, Math.floor(oldFloor * 0.5)) : oldFloor;
+
+            char.level = newLevel;
+            char.unlockedFloor = newFloor;
+            if (newFloor < oldFloor) {
+                char.clearedFloors = (Array.isArray(char.clearedFloors) ? char.clearedFloors : []).filter(f => f < newFloor);
+                if (char.floorWaves && typeof char.floorWaves === 'object') {
+                    Object.keys(char.floorWaves).forEach(k => {
+                        if (parseInt(k, 10) >= newFloor) delete char.floorWaves[k];
+                    });
+                }
+            }
+            char.apexTrialEnabled = Boolean(char.apexTrialEnabled) && Array.isArray(char.clearedFloors) && char.clearedFloors.includes(100);
+
+            char.exp = 0;
+            char.exhausted = false;
+            char.debuffs = [];
+            char.hpAccumMs = 0;
+            char.mpAccumMs = 0;
+            char.lastTickAt = nowMs;
+
+            if (typeof stopAutoWave === 'function') stopAutoWave();
+            worldState.activeBattle = null;
+            wasDungeonSealed = false;
+
+            try { if (typeof checkTitles === 'function') checkTitles(); } catch (e) {}
+            const newStats = computeStats(char);
+            char.hp = newStats.maxHp;
+            char.mp = newStats.maxMp;
+
+            worldState.seasonNumber = Math.max(1, parseInt(worldState.seasonNumber, 10) || 1) + 1;
+            worldState.seasonKey = curKey;
+            worldState.prevLevel = oldLevel;
+            worldState.prevFloor = oldFloor;
+            worldState.seasonRecapDismissedKey = '';
+            selectedFloor = char.unlockedFloor || 1;
+
+            addLog(`[SEASON ${worldState.seasonNumber}] Siklus bulanan (${oldSeasonKey} → ${curKey}): Lv. ${oldLevel} → Lv. ${newLevel}, Lantai ${oldFloor} → Lantai ${newFloor}. EXP di-reset ke 0, HP/MP pulih 100%, aset tetap utuh.`, 'system');
+            return true;
+        }
+
+        function maybeShowSeasonRecapModal() {
+            if (!worldState || !worldState.player) return false;
+            const modal = document.getElementById('modal-season-recap');
+            if (!modal) return false;
+            if (worldState.prevLevel === null || worldState.prevFloor === null) return false;
+            if (!isValidMonthKey(worldState.seasonKey)) return false;
+            if (worldState.seasonRecapDismissedKey === worldState.seasonKey) return false;
+
+            const char = worldState.player;
+            const prevLv = Math.max(1, parseInt(worldState.prevLevel, 10) || char.level);
+            const prevFl = Math.max(1, parseInt(worldState.prevFloor, 10) || char.unlockedFloor);
+            const curLv = Math.max(1, parseInt(char.level, 10) || 1);
+            const curFl = Math.max(1, parseInt(char.unlockedFloor, 10) || 1);
+
+            setText('sr-season-badge', `Season ${worldState.seasonNumber || 1}`);
+            setText('sr-month-key', worldState.seasonKey);
+            setText('sr-level-change', prevLv <= 5 && prevLv === curLv ? `Lv. ${prevLv} → Lv. ${curLv} (Aman Pemula)` : `Lv. ${prevLv} → Lv. ${curLv}`);
+            setText('sr-floor-change', prevFl <= 5 && prevFl === curFl ? `Lantai ${prevFl} → Lantai ${curFl} (Aman Pemula)` : `Lantai ${prevFl} → Lantai ${curFl}`);
+            modal.classList.remove('hidden');
+            return true;
+        }
+
+        function closeSeasonRecapModal() {
+            if (worldState && isValidMonthKey(worldState.seasonKey)) {
+                worldState.seasonRecapDismissedKey = worldState.seasonKey;
+                flushSave({ userAction: true });
+            }
+            closeModal('modal-season-recap');
         }
 
         /* ==========================================================================
@@ -2326,8 +2472,14 @@
                 debuffs: []
             });
 
+            const initMonthKey = getCurrentMonthKey(now);
             return {
                 schemaVersion: SAVE_SCHEMA,
+                seasonNumber: 1,
+                seasonKey: initMonthKey,
+                prevLevel: null,
+                prevFloor: null,
+                seasonRecapDismissedKey: initMonthKey,
                 locked: false,
                 lockedAt: null,
                 lastAiPulseAt: now,
@@ -2599,8 +2751,31 @@
                 autoElemSkill: Boolean(twRaw.autoElemSkill)
             };
 
+            const curMonthKey = getCurrentMonthKey();
+            const hasValidSeasonKey = isValidMonthKey(raw.seasonKey);
+            const seasonNumber = hasValidSeasonKey
+                ? Math.max(1, parseInt(raw.seasonNumber, 10) || 1)
+                : 1;
+            const seasonKey = hasValidSeasonKey ? raw.seasonKey : curMonthKey;
+            const parsedPrevLv = parseInt(raw.prevLevel, 10);
+            const parsedPrevFl = parseInt(raw.prevFloor, 10);
+            const prevLevel = (hasValidSeasonKey && Number.isFinite(parsedPrevLv) && parsedPrevLv >= 1)
+                ? Math.min(MAX_LEVEL, parsedPrevLv)
+                : null;
+            const prevFloor = (hasValidSeasonKey && Number.isFinite(parsedPrevFl) && parsedPrevFl >= 1)
+                ? Math.min(100, parsedPrevFl)
+                : null;
+            const seasonRecapDismissedKey = hasValidSeasonKey
+                ? (typeof raw.seasonRecapDismissedKey === 'string' ? raw.seasonRecapDismissedKey : '')
+                : curMonthKey;
+
             return {
                 schemaVersion: SAVE_SCHEMA,
+                seasonNumber,
+                seasonKey,
+                prevLevel,
+                prevFloor,
+                seasonRecapDismissedKey,
                 locked: Boolean(raw.locked),
                 lockedAt: Number.isFinite(Number(raw.lockedAt)) ? Number(raw.lockedAt) : null,
                 lastAiPulseAt: Number.isFinite(Number(raw.lastAiPulseAt)) ? Number(raw.lastAiPulseAt) : Date.now(),
@@ -2735,8 +2910,10 @@
             } else if (migrationAborted) {
                 addLog('[PERINGATAN] Migrasi/backup pra-v20 dibatalkan secara aman agar save utama tetap utuh tanpa kerusakan.', 'system');
             }
+            let seasonChanged = false;
             try {
                 const now = Date.now();
+                seasonChanged = checkAndApplySeasonRollover(now);
                 processEventLifecycle(now);
                 processBantuanLifecycle(now);
                 processRealtimeRegen(worldState.player, now);
@@ -2747,8 +2924,12 @@
             } catch (e) {
                 console.error('Gagal inisialisasi pasca-muat (data tetap aman):', e);
             }
-            if (!migrationAborted && !higherSchemaBlocked && bestCandidate) {
-                saveState({ silentInit: true });
+            if (!migrationAborted && !higherSchemaBlocked && (bestCandidate || seasonChanged)) {
+                if (seasonChanged && !isUntouchedDefaultStarter(worldState)) {
+                    flushSave({ forceOverwrite: true });
+                } else {
+                    saveState({ silentInit: true });
+                }
             }
         }
 
@@ -2780,6 +2961,7 @@
             if (bestState && (!userTouchedState || isUntouchedDefaultStarter(worldState))) {
                 worldState = bestState;
                 const now = Date.now();
+                checkAndApplySeasonRollover(now);
                 processEventLifecycle(now);
                 processBantuanLifecycle(now);
                 processRealtimeRegen(worldState.player, now);
@@ -2790,6 +2972,7 @@
                 if (activeTab === 'dungeon') renderDungeonView();
                 if (activeTab === 'toko') renderTokoView();
                 if (activeTab === 'chars') renderCharsView();
+                maybeShowSeasonRecapModal();
                 showToast(`✓ Progres ${worldState.player.name} (Lv. ${worldState.player.level}) dipulihkan dari memori IndexedDB.`);
                 return true;
             }
@@ -3565,6 +3748,7 @@
 
             syncLockNotificationState();
             syncEventNotifDot();
+            setText('ui-season-badge', `Season ${worldState.seasonNumber || 1}`);
             setText('ui-build-version', BUILD_VERSION);
             setText('sys-save-version-badge', BUILD_VERSION);
 
@@ -4012,14 +4196,14 @@
            ========================================================================== */
         const UPDATE_LOG = [
             {
-                version: 'v10.6',
+                version: 'v10.8',
                 date: '6 Des 2026',
-                title: 'Perbaikan Memori Save, Event Kompensasi & Kupon Diskon 20%, AI MP Monster',
+                title: 'Monthly Real-Time Season System (Update Major)',
                 items: [
-                    { t: 'perbaikan', x: 'Keamanan Memori & Pemulihan Berlapis: Sinkronisasi otomatis LocalStorage, slot Backup/Recovery, dan IndexedDB dengan penjagaan anti-reset agar data karakter tidak tertimpa progres kosong serta tetap kompatibel dengan save lama.' },
-                    { t: 'baru', x: 'Antarmuka 4 Tab & Menu ✉️ Event: Penyederhanaan navigasi menjadi 4 tab utama (Karakter, Menara, Pasar, Sistem) beserta sub-tab horizontal, serta penghapusan pemotongan level bulanan agar progres tetap utuh.' },
-                    { t: 'baru', x: 'Event Kompensasi (1 Hari) & Kupon Diskon 20% (7 Hari): Klaim +1000 Gold permanen & +1 kuota Bantuan Tambahan (1 hari), plus Kupon Diskon 20% di menu ✉️ Event yang otomatis memangkas seluruh harga Toko selama 7 hari penuh.' },
-                    { t: 'perbaikan', x: 'Konsumsi MP Aktif Monster: Skill monster (Ledakan 25 MP, Semburan 20 MP, Perisai Mana 15 MP) kini benar-benar mengurangi bar & angka MP monster secara real-time, dan monster otomatis kembali ke serangan fisik biasa jika MP kurang.' }
+                    { t: 'baru', x: 'Siklus Season Bulanan Real-Time: Season otomatis berganti setiap tanggal 1 pukul 00:00 waktu lokal (format YYYY-MM) dengan indikator "Season X" di header dan perbandingan maju anti-reset ganda.' },
+                    { t: 'ubah', x: 'Penyesuaian Progres 50% & Batas Aman Pemula: Level > 5 dan Lantai Menara > 5 turun 50% (minimum 5), sedangkan Level ≤ 5 dan Lantai ≤ 5 tetap aman. Jika absen lebih dari 1 bulan, penalti tetap berlaku 1 kali saja.' },
+                    { t: 'baru', x: 'Kondisi Awal & Aset Utuh 100%: Stat dasar dikalkulasi ulang mengikuti level baru, EXP di-reset ke 0, HP & MP pulih penuh 100%. Gold, Job, Skill, Equipment, dan Inventory tetap utuh 100%.' },
+                    { t: 'perbaikan', x: 'Modal Rekap Season, Migrasi Save Lama & Validasi Backup: Save lama otomatis bermigrasi ke Season 1 tanpa pemotongan mendadak, kode Ekspor/Impor menyertakan & memvalidasi field season, serta Modal Rekap muncul satu kali saat pergantian season.' }
                 ]
             }
         ];
@@ -5871,6 +6055,14 @@
 
         function encodeBackupCode() {
             worldState.schemaVersion = SAVE_SCHEMA;
+            worldState.seasonNumber = Math.max(1, parseInt(worldState.seasonNumber, 10) || 1);
+            worldState.seasonKey = isValidMonthKey(worldState.seasonKey) ? worldState.seasonKey : getCurrentMonthKey();
+            worldState.prevLevel = Number.isFinite(Number(worldState.prevLevel)) && Number(worldState.prevLevel) >= 1
+                ? Math.min(MAX_LEVEL, Math.floor(Number(worldState.prevLevel)))
+                : null;
+            worldState.prevFloor = Number.isFinite(Number(worldState.prevFloor)) && Number(worldState.prevFloor) >= 1
+                ? Math.min(100, Math.floor(Number(worldState.prevFloor)))
+                : null;
             const bytes = new TextEncoder().encode(JSON.stringify(worldState));
             let bin = '';
             for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
@@ -5893,6 +6085,18 @@
             for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
             const parsed = JSON.parse(new TextDecoder().decode(bytes));
             if (!parsed || typeof parsed !== 'object' || !parsed.player) throw new Error('isi');
+            if ('seasonNumber' in parsed && parsed.seasonNumber !== undefined) {
+                if (!Number.isInteger(parsed.seasonNumber) || parsed.seasonNumber < 1) throw new Error('seasonNumber');
+            }
+            if ('seasonKey' in parsed && parsed.seasonKey !== undefined) {
+                if (!isValidMonthKey(parsed.seasonKey)) throw new Error('seasonKey');
+            }
+            if ('prevLevel' in parsed && parsed.prevLevel !== undefined && parsed.prevLevel !== null) {
+                if (!Number.isInteger(parsed.prevLevel) || parsed.prevLevel < 1 || parsed.prevLevel > MAX_LEVEL) throw new Error('prevLevel');
+            }
+            if ('prevFloor' in parsed && parsed.prevFloor !== undefined && parsed.prevFloor !== null) {
+                if (!Number.isInteger(parsed.prevFloor) || parsed.prevFloor < 1 || parsed.prevFloor > 100) throw new Error('prevFloor');
+            }
             return parsed;
         }
 
@@ -5995,13 +6199,15 @@
                 worldState = restored;
                 wasDungeonSealed = false;
                 userTouchedState = true;
-                processEventLifecycle(Date.now());
+                const now = Date.now();
+                checkAndApplySeasonRollover(now);
+                processEventLifecycle(now);
                 syncShopCouponToLocalStorage();
                 syncEventNotifDot();
                 selectedFloor = worldState.player.unlockedFloor || 1;
                 box.value = '';
                 addLog(`[CADANGAN] Progres dipulihkan dari kode cadangan (${restored.player.name}, Lv. ${worldState.player.level}).`, 'system');
-                saveState();
+                flushSave({ userAction: true, forceOverwrite: true });
                 renderStatic();
                 if (activeTab === 'dungeon') renderDungeonView();
                 if (activeTab === 'toko') renderTokoView();
@@ -6009,6 +6215,7 @@
                     if (systemSubTab === 'log') renderLogView();
                     else renderCharsView();
                 }
+                maybeShowSeasonRecapModal();
                 showToast(`✓ Progres ${restored.player.name} dipulihkan!`);
             } catch (e) {
                 showToast('Gagal memulihkan. Progres saat ini tidak diubah.', true);
@@ -7046,10 +7253,18 @@
             if (!char) return;
             if (document.hidden) return; // hemat baterai; regen dihitung ulang saat layar dibuka
             const now = Date.now();
+            const seasonChanged = checkAndApplySeasonRollover(now);
             const eventChanged = processEventLifecycle(now);
             const bantuanChanged = processBantuanLifecycle(now);
             const regenChanged = processRealtimeRegen(char, now);
-            if (eventChanged) {
+            if (seasonChanged) {
+                flushSave({ forceOverwrite: !isUntouchedDefaultStarter(worldState) });
+                renderStatic();
+                if (activeTab === 'dungeon') renderDungeonView();
+                if (activeTab === 'toko') renderTokoView();
+                if (activeTab === 'chars') renderCharsView();
+                maybeShowSeasonRecapModal();
+            } else if (eventChanged) {
                 flushSave();
                 syncEventNotifDot(now);
                 if (activeTab === 'toko') renderTokoView();
@@ -7062,7 +7277,7 @@
             }
             const curHpSec = Math.ceil((HP_REGEN_INTERVAL_MS - (char.hpAccumMs || 0)) / 1000);
             const hpSecChanged = curHpSec !== lastHpTimerSec;
-            if (eventChanged || bantuanChanged || regenChanged || hpSecChanged || now - lastIdleUiAt >= 1000) {
+            if (seasonChanged || eventChanged || bantuanChanged || regenChanged || hpSecChanged || now - lastIdleUiAt >= 1000) {
                 lastHpTimerSec = curHpSec;
                 lastIdleUiAt = now;
                 syncEventNotifDot(now);
@@ -7085,6 +7300,7 @@
             setSystemSubTab('guild');
             renderStatic();
             syncEventNotifDot();
+            maybeShowSeasonRecapModal();
             hydrateFromIndexedDB();
 
             // Detak 250ms presisi agar hitung mundur 35s HP & 0.40/s MP mulus di semua browser
