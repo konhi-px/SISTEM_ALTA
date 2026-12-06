@@ -6,7 +6,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>SISTEM - ALTA</title>
-    <meta name="app-version" content="v10.2">
+    <meta name="app-version" content="v10.3">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@700;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
@@ -1002,7 +1002,7 @@
 
                 <!-- SUB-HALAMAN 1: LOG UPDATE -->
                 <div id="log-pane-update" class="space-y-2.5">
-                    <div class="font-mono text-[11px] text-slate-400">Catatan perubahan SISTEM - ALTA (<span id="ui-build-version" class="text-cyan-300 font-bold">v10.2</span>). Yang terbaru ada di paling atas.</div>
+                    <div class="font-mono text-[11px] text-slate-400">Catatan perubahan SISTEM - ALTA (<span id="ui-build-version" class="text-cyan-300 font-bold">v10.3</span>). Yang terbaru ada di paling atas.</div>
                     <a href="https://konhi-px.github.io/Sistem-log-update/" target="_blank" rel="noopener noreferrer" class="sys-btn w-full rounded-lg px-3 py-2 flex items-center justify-between gap-2 font-mono text-xs text-cyan-200">
                         <span>🔗 BUKA PORTAL LOG UPDATE</span>
                         <span class="text-[10px] text-cyan-300 shrink-0">BUKA ↗</span>
@@ -1070,7 +1070,7 @@
                         <span class="text-[10px] text-emerald-300 font-bold">LOKAL AKTIF</span>
                     </div>
                     <div class="text-[11px] text-slate-300 leading-relaxed">
-                        Build: <span class="text-cyan-300 font-bold">v10.2</span> • Skema Save: <span class="text-amber-300 font-bold">v20</span>. Seluruh perubahan karakter dan progres Menara tersimpan otomatis di penyimpanan lokal perangkat.
+                        Build: <span class="text-cyan-300 font-bold">v10.3</span> • Skema Save: <span class="text-amber-300 font-bold">v20</span>. Seluruh perubahan karakter dan progres Menara tersimpan otomatis di penyimpanan lokal perangkat.
                     </div>
                 </div>
 
@@ -1335,12 +1335,19 @@
         const STORAGE_BACKUP_KEY = 'SISTEM_ALTA_CANON_BACKUP';
         const STORAGE_RECOVERY_KEY = 'SISTEM_ALTA_CANON_RECOVERY';
         const LEGACY_KEYS = ['SISTEM_ALTA_CANON_V5', 'SISTEM_ALTA_CANON_V4'];
-        const BUILD_VERSION = 'v10.2';
+        const BUILD_VERSION = 'v10.3';
         const SAVE_SCHEMA = 20;
         const PRE_V19_BACKUP_KEY = 'ALTA_SAVE_BACKUP_PRE_V19';
         const PRE_V20_BACKUP_KEY = 'ALTA_SAVE_BACKUP_PRE_V20';
+        const IDB_NAME = 'SISTEM_ALTA_DB';
+        const IDB_STORE = 'saves';
+        const IDB_PRIMARY_KEY = 'primary';
+        const ACTIVE_COMPENSATION_EVENT_ID = 'comp_bug_reset_v10_3';
+        const EVENT_DURATION_MS = 24 * 60 * 60 * 1000;
+        const EVENT_COMPENSATION_GOLD = 1000;
         const BACKUP_INTERVAL_MS = 30000;
         let lastBackupAt = 0;
+        let userTouchedState = false;
         const STAT_KEYS = ['atk', 'def', 'agi', 'int', 'vit', 'luk'];
         const EXCLUSIVE_JOBS = ['Hero', 'Raja Iblis', 'Saint'];
         const ELEMENT_ORDER = ['Api', 'Air', 'Tanah', 'Angin', 'Petir', 'Es', 'Cahaya', 'Gelap'];
@@ -1795,15 +1802,108 @@
         let higherSchemaBlocked = false;
 
         /* ==========================================================================
-           2. PENYIMPANAN LINTAS BROWSER (iOS SAFARI / ANDROID / DESKTOP + FALLBACK)
+           2. PENYIMPANAN LINTAS BROWSER (LOCALSTORAGE + CADANGAN + INDEXEDDB MIRROR)
            ========================================================================== */
+        function scoreSaveProgress(state) {
+            if (!state || !state.player) return 0;
+            const p = state.player;
+            let score = 0;
+            if (!isUntouchedDefaultStarter(state)) score += 10000;
+            if (state.locked) score += 2000;
+            score += (Number(p.level) || 1) * 100;
+            score += (Number(p.exp) || 0) * 0.01;
+            score += (Number(p.gold) || 0) * 0.05;
+            score += Array.isArray(p.clearedFloors) ? p.clearedFloors.length * 500 : 0;
+            score += Array.isArray(p.items) ? p.items.length * 150 : 0;
+            score += Array.isArray(p.skills) ? Math.max(0, p.skills.length - 2) * 120 : 0;
+            score += Array.isArray(p.titles) ? p.titles.length * 80 : 0;
+            if (p.name && p.name !== 'Atl') score += 300;
+            if (p.job && p.job !== 'Warrior') score += 200;
+            if (state.event && (state.event.goldClaimed || state.event.extraBantuanClaimed)) score += 150;
+            return score;
+        }
+
+        function idbOpenDb() {
+            return new Promise((resolve, reject) => {
+                try {
+                    if (typeof indexedDB === 'undefined') return reject(new Error('no idb'));
+                    const req = indexedDB.open(IDB_NAME, 1);
+                    req.onupgradeneeded = () => {
+                        const db = req.result;
+                        if (!db.objectStoreNames.contains(IDB_STORE)) {
+                            db.createObjectStore(IDB_STORE);
+                        }
+                    };
+                    req.onsuccess = () => resolve(req.result);
+                    req.onerror = () => reject(req.error || new Error('idb open err'));
+                } catch (e) {
+                    reject(e);
+                }
+            });
+        }
+
+        function idbSaveMirror(serialized) {
+            idbOpenDb().then(db => {
+                try {
+                    const tx = db.transaction(IDB_STORE, 'readwrite');
+                    tx.objectStore(IDB_STORE).put(serialized, IDB_PRIMARY_KEY);
+                    tx.oncomplete = () => { try { db.close(); } catch (e) {} };
+                    tx.onerror = () => { try { db.close(); } catch (e) {} };
+                } catch (e) {
+                    try { db.close(); } catch (err) {}
+                }
+            }).catch(() => {});
+        }
+
+        function idbLoadMirror() {
+            return idbOpenDb().then(db => new Promise((resolve) => {
+                try {
+                    const tx = db.transaction(IDB_STORE, 'readonly');
+                    const req = tx.objectStore(IDB_STORE).get(IDB_PRIMARY_KEY);
+                    req.onsuccess = () => {
+                        const val = typeof req.result === 'string' ? req.result : null;
+                        try { db.close(); } catch (e) {}
+                        resolve(val);
+                    };
+                    req.onerror = () => {
+                        try { db.close(); } catch (e) {}
+                        resolve(null);
+                    };
+                } catch (e) {
+                    try { db.close(); } catch (err) {}
+                    resolve(null);
+                }
+            })).catch(() => null);
+        }
+
         function readPersistentCandidates() {
             const out = [];
+            const seen = new Set();
             try {
                 if (typeof window !== 'undefined' && window.localStorage) {
-                    [STORAGE_KEY, STORAGE_BACKUP_KEY, ...LEGACY_KEYS].forEach(k => {
-                        const v = window.localStorage.getItem(k);
-                        if (v) out.push({ key: k, raw: v });
+                    const baseKeys = [
+                        STORAGE_KEY,
+                        STORAGE_BACKUP_KEY,
+                        STORAGE_RECOVERY_KEY,
+                        PRE_V20_BACKUP_KEY,
+                        PRE_V19_BACKUP_KEY,
+                        ...LEGACY_KEYS
+                    ];
+                    try {
+                        for (let i = 0; i < window.localStorage.length; i++) {
+                            const k = window.localStorage.key(i);
+                            if (k && (k.startsWith('SISTEM_ALTA') || k.startsWith('ALTA_SAVE')) && !baseKeys.includes(k)) {
+                                baseKeys.push(k);
+                            }
+                        }
+                    } catch (scanErr) {}
+                    baseKeys.forEach(k => {
+                        if (seen.has(k)) return;
+                        seen.add(k);
+                        try {
+                            const v = window.localStorage.getItem(k);
+                            if (v) out.push({ key: k, raw: v });
+                        } catch (itemErr) {}
                     });
                 }
             } catch (e) {
@@ -1813,42 +1913,81 @@
             return out;
         }
 
-        function writePersistentRaw(serialized) {
+        function writePersistentRaw(serialized, opts = {}) {
             memoryFallbackStorage = serialized;
             if (migrationAborted || higherSchemaBlocked) return; // Jaga save utama tetap utuh jika migrasi dibatalkan / skema > 20
+            let parsedIncoming = null;
+            try { parsedIncoming = JSON.parse(serialized); } catch (e) {}
+            const incomingIsStarter = parsedIncoming ? isUntouchedDefaultStarter(parsedIncoming) : false;
+
+            if (!incomingIsStarter || opts.forceMirror) {
+                idbSaveMirror(serialized);
+            }
+
             if (typeof window === 'undefined' || !window.localStorage) return;
-            const now = Date.now();
-            if (now - lastBackupAt > BACKUP_INTERVAL_MS) {
-                try {
-                    const prev = window.localStorage.getItem(STORAGE_KEY);
-                    if (prev) window.localStorage.setItem(STORAGE_BACKUP_KEY, prev);
-                    lastBackupAt = now;
-                } catch (backupErr) {
-                    // Jangan gagalkan penyimpanan utama jika slot backup penuh
+
+            // Pastikan cadangan sehat tidak tertimpa oleh starter kosong
+            if (!incomingIsStarter) {
+                const now = Date.now();
+                if (now - lastBackupAt > BACKUP_INTERVAL_MS || opts.forceBackup) {
+                    try {
+                        const prev = window.localStorage.getItem(STORAGE_KEY);
+                        if (prev) {
+                            const parsedPrev = JSON.parse(prev);
+                            if (parsedPrev && parsedPrev.player && !isUntouchedDefaultStarter(parsedPrev)) {
+                                try {
+                                    window.localStorage.setItem(STORAGE_BACKUP_KEY, prev);
+                                } catch (bQuotaErr) {
+                                    if (Array.isArray(parsedPrev.logs) && parsedPrev.logs.length > 30) {
+                                        parsedPrev.logs = parsedPrev.logs.slice(0, 30);
+                                        window.localStorage.setItem(STORAGE_BACKUP_KEY, JSON.stringify(parsedPrev));
+                                    }
+                                }
+                                lastBackupAt = now;
+                            }
+                        }
+                    } catch (backupErr) {
+                        // Jangan gagalkan penyimpanan utama jika slot backup penuh/rusak
+                    }
                 }
             }
+
             try {
                 window.localStorage.setItem(STORAGE_KEY, serialized);
             } catch (e) {
-                // Pemulihan kuota penyimpanan: rapikan log/cache sementara agar perubahan user tetap tersimpan di lokal
+                // Pemulihan kuota penyimpanan: bersihkan duplikat lama dulu sebelum menyentuh backup utama
                 try { window.localStorage.removeItem(STORAGE_RECOVERY_KEY); } catch (rmErr) {}
+                try { window.localStorage.removeItem(PRE_V19_BACKUP_KEY); } catch (rmErr2) {}
+                try { window.localStorage.removeItem(PRE_V20_BACKUP_KEY); } catch (rmErr3) {}
                 try {
-                    const obj = JSON.parse(serialized);
+                    const obj = parsedIncoming || JSON.parse(serialized);
                     if (obj && Array.isArray(obj.logs) && obj.logs.length > 30) {
                         obj.logs = obj.logs.slice(0, 30);
                         window.localStorage.setItem(STORAGE_KEY, JSON.stringify(obj));
                         return;
                     }
+                    window.localStorage.setItem(STORAGE_KEY, serialized);
+                    return;
                 } catch (trimErr) {}
                 try {
-                    window.localStorage.removeItem(STORAGE_BACKUP_KEY);
-                    const obj = JSON.parse(serialized);
+                    const obj = parsedIncoming || JSON.parse(serialized);
                     if (obj) {
                         obj.logs = [];
                         window.localStorage.setItem(STORAGE_KEY, JSON.stringify(obj));
+                        return;
                     }
-                } catch (finalErr) {
-                    // Tetap berjalan lewat memoryFallbackStorage
+                } catch (finalErr) {}
+                try {
+                    if (!incomingIsStarter) {
+                        window.localStorage.removeItem(STORAGE_BACKUP_KEY);
+                        const obj = parsedIncoming || JSON.parse(serialized);
+                        if (obj) {
+                            obj.logs = [];
+                            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(obj));
+                        }
+                    }
+                } catch (lastErr) {
+                    // Tetap berjalan lewat memoryFallbackStorage & IndexedDB
                 }
             }
         }
@@ -1866,6 +2005,17 @@
             const m = String(d.getMonth() + 1).padStart(2, '0');
             const day = String(d.getDate()).padStart(2, '0');
             return `${y}-${m}-${day}`;
+        }
+
+        function createDefaultEventState(nowMs = Date.now()) {
+            return {
+                id: ACTIVE_COMPENSATION_EVENT_ID,
+                startedAt: nowMs,
+                expiresAt: nowMs + EVENT_DURATION_MS,
+                goldClaimed: false,
+                extraBantuanClaimed: false,
+                extraBantuanRemaining: 0
+            };
         }
 
         function createDefaultBantuanState(nowMs = Date.now()) {
@@ -1902,6 +2052,7 @@
                 lastAiPulseAt: now,
                 autoWaveTactics: { autoPotion: false, autoElemSkill: false },
                 bantuan: createDefaultBantuanState(now),
+                event: createDefaultEventState(now),
                 player: {
                     name: 'Atl',
                     age: '17 Tahun',
@@ -2002,17 +2153,23 @@
                 });
             }
 
-            const levelVal = Math.min(MAX_LEVEL, Math.max(1, parseInt(pRaw.level, 10) || 1));
+            const levelVal = Math.min(MAX_LEVEL, Math.max(1, Math.floor(Number(pRaw.level)) || 1));
+            const rawSpNum = Number(pRaw.sp);
+            const rawExpNum = Number(pRaw.exp);
+            const rawGoldNum = Number(pRaw.gold);
+            const cleanAge = typeof pRaw.age === 'string'
+                ? pRaw.age
+                : (typeof pRaw.age === 'number' && Number.isFinite(pRaw.age) ? `${pRaw.age} Tahun` : '17 Tahun');
 
             const player = {
                 name: typeof pRaw.name === 'string' ? pRaw.name : 'Atl',
-                age: typeof pRaw.age === 'string' ? pRaw.age : '17 Tahun',
+                age: cleanAge,
                 title: typeof pRaw.title === 'string' ? pRaw.title : 'Pendatang Baru',
                 job: validJob,
                 element: validEl,
                 level: levelVal,
-                exp: levelVal >= MAX_LEVEL ? 0 : Math.max(0, parseInt(pRaw.exp, 10) || 0),
-                sp: Number.isFinite(parseInt(pRaw.sp, 10)) ? Math.max(0, parseInt(pRaw.sp, 10)) : (raw.locked ? 0 : 10),
+                exp: levelVal >= MAX_LEVEL ? 0 : Math.max(0, Math.floor(Number.isFinite(rawExpNum) ? rawExpNum : 0)),
+                sp: Number.isFinite(rawSpNum) ? Math.max(0, Math.floor(rawSpNum)) : (raw.locked ? 0 : 10),
                 alloc: cleanAlloc,
                 hp: Number.isFinite(Number(pRaw.hp)) ? Math.max(0, Math.round(Number(pRaw.hp))) : 120,
                 mp: Number.isFinite(Number(pRaw.mp)) ? Math.max(0, Number(Number(pRaw.mp).toFixed(2))) : 80,
@@ -2021,7 +2178,7 @@
                 hpAccumMs: Number.isFinite(Number(pRaw.hpAccumMs)) ? Math.max(0, Number(pRaw.hpAccumMs)) : 0,
                 lastTickAt: Number(pRaw.lastTickAt) || Date.now(),
                 unlockedFloor: derivedUnlocked,
-                gold: Math.min(GOLD_CAP, Math.max(0, parseInt(pRaw.gold, 10) || 0)),
+                gold: Math.min(GOLD_CAP, Math.max(0, Math.floor(Number.isFinite(rawGoldNum) ? rawGoldNum : 0))),
                 ...sanitizeGear(pRaw),
                 potions: {
                     hp: Math.min(POTION_CAP, Math.max(0, parseInt(pRaw.potions && pRaw.potions.hp, 10) || 0)),
@@ -2165,6 +2322,22 @@
                 autoElemSkill: Boolean(twRaw.autoElemSkill)
             };
 
+            const nowEv = Date.now();
+            const evRaw = (raw.event && typeof raw.event === 'object' && raw.event.id === ACTIVE_COMPENSATION_EVENT_ID)
+                ? raw.event
+                : null;
+            const evStart = evRaw && Number.isFinite(Number(evRaw.startedAt)) ? Number(evRaw.startedAt) : nowEv;
+            const evExp = evRaw && Number.isFinite(Number(evRaw.expiresAt)) ? Number(evRaw.expiresAt) : (evStart + EVENT_DURATION_MS);
+            const evExpired = nowEv >= evExp;
+            const eventState = {
+                id: ACTIVE_COMPENSATION_EVENT_ID,
+                startedAt: evStart,
+                expiresAt: evExp,
+                goldClaimed: Boolean(evRaw && evRaw.goldClaimed),
+                extraBantuanClaimed: Boolean(evRaw && evRaw.extraBantuanClaimed),
+                extraBantuanRemaining: evExpired ? 0 : (evRaw ? Math.min(1, Math.max(0, parseInt(evRaw.extraBantuanRemaining, 10) || 0)) : 0)
+            };
+
             return {
                 schemaVersion: SAVE_SCHEMA,
                 locked: Boolean(raw.locked),
@@ -2172,6 +2345,7 @@
                 lastAiPulseAt: Number.isFinite(Number(raw.lastAiPulseAt)) ? Number(raw.lastAiPulseAt) : Date.now(),
                 autoWaveTactics,
                 bantuan,
+                event: eventState,
                 player,
                 inhabitants,
                 activeBattle: validBattle,
@@ -2257,71 +2431,83 @@
 
         function loadState() {
             let loaded = null;
+            let loadedSourceKey = null;
             migrationAborted = false;
             higherSchemaBlocked = false;
             let blockedSchemaVer = null;
+            let recoveredFromBackup = false;
             const cands = readPersistentCandidates();
+
+            const validEntries = [];
             for (const c of cands) {
                 let parsed;
                 try {
                     parsed = JSON.parse(c.raw);
                     if (!parsed || typeof parsed !== 'object' || !parsed.player) throw new Error('save tidak valid');
                 } catch (e) {
-                    loaded = null; // coba kandidat berikutnya (cadangan / versi lama)
                     continue;
                 }
 
                 const parsedVer = Number(parsed.schemaVersion) || 0;
                 if (parsedVer > SAVE_SCHEMA) {
-                    higherSchemaBlocked = true;
-                    blockedSchemaVer = parsedVer;
-                    loaded = sanitizeState(parsed);
-                    loaded.schemaVersion = parsedVer;
-                    break;
-                }
-
-                if (!(parsedVer >= 19)) {
-                    try {
-                        ensurePreV19Backup(c.raw);
-                    } catch (backupErr) {
-                        console.warn('Backup pra-v19 dilewati (kuota penuh/terbatas), migrasi tetap lanjut:', backupErr);
+                    if (c.key === STORAGE_KEY || validEntries.length === 0) {
+                        higherSchemaBlocked = true;
+                        blockedSchemaVer = parsedVer;
+                        loaded = sanitizeState(parsed);
+                        loaded.schemaVersion = parsedVer;
+                        loadedSourceKey = c.key;
+                        break;
                     }
-                }
-
-                if (!(parsedVer >= SAVE_SCHEMA)) {
-                    try {
-                        ensurePreV20Backup(c.raw);
-                    } catch (backupV20Err) {
-                        console.warn('Backup pra-v20 dilewati (kuota penuh/terbatas), migrasi tetap lanjut:', backupV20Err);
-                    }
+                    continue;
                 }
 
                 try {
                     const migrated = sanitizeState(parsed);
                     computeStats(migrated.player);
-                    loaded = migrated;
+                    const score = scoreSaveProgress(migrated);
+                    validEntries.push({ c, parsed, parsedVer, migrated, score });
+                    // Jika slot utama memiliki progres nyata (bukan starter kosong), langsung pakai tanpa ragu
+                    if (c.key === STORAGE_KEY && !isUntouchedDefaultStarter(migrated)) {
+                        loaded = migrated;
+                        loadedSourceKey = c.key;
+                        break;
+                    }
                 } catch (migErr) {
-                    console.error('Migrasi v20 gagal; rollback ke data pra-migrasi:', migErr);
-                    migrationAborted = true;
-                    try {
-                        if (typeof window !== 'undefined' && window.localStorage && c.key === STORAGE_KEY) {
-                            window.localStorage.setItem(STORAGE_KEY, c.raw);
-                        }
-                    } catch (restoreErr) {}
-                    loaded = createDefaultState();
-                    break;
+                    console.error(`Gagal membaca kandidat save (${c.key}):`, migErr);
                 }
-
-                if (c.key !== STORAGE_KEY) lastBackupAt = Date.now(); // jangan timpa cadangan sehat
-                break;
             }
+
+            if (!loaded && validEntries.length > 0) {
+                // Slot utama kosong/hilang/starter: pilih kandidat cadangan dengan progres terbaik
+                validEntries.sort((a, b) => b.score - a.score);
+                const best = validEntries[0];
+                loaded = best.migrated;
+                loadedSourceKey = best.c.key;
+                if (best.c.key !== STORAGE_KEY) {
+                    recoveredFromBackup = true;
+                    lastBackupAt = Date.now(); // lindungi slot cadangan sehat
+                }
+            }
+
+            if (loaded && !higherSchemaBlocked) {
+                const chosenEntry = validEntries.find(e => e.c.key === loadedSourceKey);
+                if (chosenEntry && !(chosenEntry.parsedVer >= 19)) {
+                    try { ensurePreV19Backup(chosenEntry.c.raw); } catch (e) {}
+                }
+                if (chosenEntry && !(chosenEntry.parsedVer >= SAVE_SCHEMA)) {
+                    try { ensurePreV20Backup(chosenEntry.c.raw); } catch (e) {}
+                }
+            }
+
             if (!loaded) {
-                // Data ada tapi semua gagal dibaca: amankan salinan mentah sebelum memulai baru
                 if (cands.length > 0) {
+                    // Data lama ada tapi semuanya gagal dibaca: lindungi agar tidak ditimpa save kosong
+                    migrationAborted = true;
                     try { window.localStorage.setItem(STORAGE_RECOVERY_KEY, cands[0].raw); } catch (e) {}
                 }
                 loaded = createDefaultState();
             }
+
             if (!higherSchemaBlocked && loaded.locked && isUntouchedDefaultStarter(loaded)) {
                 loaded.locked = false;
                 loaded.lockedAt = null;
@@ -2330,9 +2516,13 @@
             if (higherSchemaBlocked) {
                 addLog(`[PERINGATAN] Save berasal dari versi skema lebih baru (v${blockedSchemaVer}); penulisan otomatis diblokir agar data tidak tertimpa.`, 'system');
             } else if (migrationAborted) {
-                addLog('[PERINGATAN] Migrasi/backup pra-v20 dibatalkan secara aman agar save utama tetap utuh tanpa kerusakan.', 'system');
+                addLog('[PERINGATAN] Save utama gagal dimuat; data mentah diamankan agar progres tidak tertimpa.', 'system');
+            } else if (recoveredFromBackup) {
+                addLog(`[MEMORI SISTEM] Progres karakter (${worldState.player.name}, Lv. ${worldState.player.level}) dipulihkan otomatis dari cadangan lokal.`, 'system');
             }
+
             try {
+                processEventLifecycle(Date.now());
                 processBantuanLifecycle(Date.now());
                 processRealtimeRegen(worldState.player, Date.now());
                 const initSt = computeStats(worldState.player);
@@ -2341,14 +2531,16 @@
             } catch (e) {
                 console.error('Gagal inisialisasi pasca-muat (data tetap aman):', e);
             }
-            if (!migrationAborted && !higherSchemaBlocked) {
+
+            // Hanya sinkronkan ke storage saat boot jika memuat/memulihkan save nyata (jangan timpa storage kosong saat baru rilis dengan starter default)
+            if (!migrationAborted && !higherSchemaBlocked && (recoveredFromBackup || !isUntouchedDefaultStarter(worldState))) {
                 flushSave();
             }
         }
 
         let saveTimer = null;
         function flushSave() {
-            if (migrationAborted || higherSchemaBlocked) return;
+            if (!worldState || migrationAborted || higherSchemaBlocked) return;
             try { checkTitles(); } catch (e) {}
             if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
             try {
@@ -2361,6 +2553,7 @@
 
         // OPTIMASI: banyak aksi beruntun (Auto-Serang) digabung jadi 1x tulis per 300ms
         function saveState() {
+            userTouchedState = true;
             if (!worldState || saveTimer || migrationAborted || higherSchemaBlocked) return;
             saveTimer = setTimeout(flushSave, isAutoWaveActive ? 1500 : 300);
         }
@@ -2407,22 +2600,136 @@
             if (mainDot) mainDot.classList.toggle('hidden', !eventHasNotification);
         }
 
+        function isEventActive(nowMs = Date.now()) {
+            const ev = worldState && worldState.event;
+            return Boolean(ev && ev.id === ACTIVE_COMPENSATION_EVENT_ID && nowMs < ev.expiresAt);
+        }
+
+        function getEventExtraBantuanRemaining(nowMs = Date.now()) {
+            const ev = worldState && worldState.event;
+            if (!ev || ev.id !== ACTIVE_COMPENSATION_EVENT_ID || nowMs >= ev.expiresAt) return 0;
+            return Math.max(0, Number(ev.extraBantuanRemaining) || 0);
+        }
+
+        function syncEventNotifDot(nowMs = Date.now()) {
+            if (!isEventActive(nowMs)) {
+                setEventNotification(false);
+                return;
+            }
+            const ev = worldState.event;
+            setEventNotification(!ev.goldClaimed || !ev.extraBantuanClaimed);
+        }
+
+        function processEventLifecycle(nowMs = Date.now()) {
+            if (!worldState) return false;
+            if (!worldState.event || worldState.event.id !== ACTIVE_COMPENSATION_EVENT_ID) {
+                worldState.event = createDefaultEventState(nowMs);
+                syncEventNotifDot(nowMs);
+                return true;
+            }
+            const ev = worldState.event;
+            let changed = false;
+            if (nowMs >= ev.expiresAt && ev.extraBantuanRemaining > 0) {
+                ev.extraBantuanRemaining = 0;
+                addLog('[EVENT] Masa berlaku Event Kompensasi (1 hari) telah berakhir.', 'system');
+                changed = true;
+            }
+            syncEventNotifDot(nowMs);
+            return changed;
+        }
+
+        function claimEventGold() {
+            const now = Date.now();
+            if (!isEventActive(now)) {
+                showToast('Masa event telah berakhir.', true);
+                renderEventModal();
+                return;
+            }
+            const ev = worldState.event;
+            if (ev.goldClaimed) {
+                showToast('Kompensasi +1.000 Gold sudah diklaim.', true);
+                return;
+            }
+            const char = worldState.player;
+            userTouchedState = true;
+            ev.goldClaimed = true;
+            char.gold = Math.min(GOLD_CAP, (char.gold || 0) + EVENT_COMPENSATION_GOLD);
+            addLog(`[EVENT] Kompensasi +${EVENT_COMPENSATION_GOLD.toLocaleString('id-ID')} Gold diklaim oleh ${char.name} (1x klaim permanen).`, 'system');
+            showToast(`🪙 +${EVENT_COMPENSATION_GOLD.toLocaleString('id-ID')} Gold diterima (Permanen)!`);
+            syncEventNotifDot(now);
+            flushSave();
+            renderEventModal();
+            renderTokoView();
+        }
+
+        function claimEventExtraBantuan() {
+            const now = Date.now();
+            if (!isEventActive(now)) {
+                showToast('Masa event telah berakhir.', true);
+                renderEventModal();
+                return;
+            }
+            const ev = worldState.event;
+            if (ev.extraBantuanClaimed) {
+                showToast('+1 Bantuan Tambahan sudah diambil.', true);
+                return;
+            }
+            userTouchedState = true;
+            ev.extraBantuanClaimed = true;
+            ev.extraBantuanRemaining = 1;
+            addLog(`[EVENT] +1 Bantuan Tambahan diaktifkan untuk ${worldState.player.name} (berlaku selama durasi event 1 hari).`, 'ai');
+            showToast('✨ +1 Bantuan Tambahan siap dipakai di menu Guild → Bantuan!');
+            syncEventNotifDot(now);
+            flushSave();
+            renderEventModal();
+            if (activeTab === 'sistem' && activeSubTabs.sistem === 'guild') {
+                renderBantuanView();
+            }
+        }
+
         function renderEventModal() {
             const list = document.getElementById('ui-event-announcements');
             if (!list) return;
-            if (EVENT_ANNOUNCEMENTS.length === 0) {
+            const now = Date.now();
+            processEventLifecycle(now);
+            if (!isEventActive(now)) {
                 list.innerHTML = `<div class="section-box rounded-lg p-5 text-center font-mono text-sm font-bold text-cyan-200 tracking-wider">Comingsoon</div>`;
                 return;
             }
-            list.innerHTML = EVENT_ANNOUNCEMENTS.map(ev => `
-                <div class="rounded-lg border border-cyan-500/35 bg-slate-950/85 p-3 space-y-1">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="font-bold text-amber-200">${escapeHtml(ev.title)}</span>
-                        <span class="text-[10px] text-cyan-300">${escapeHtml(ev.date || '')}</span>
+            const ev = worldState.event;
+            const remSec = Math.max(1, Math.ceil((ev.expiresAt - now) / 1000));
+            const extraReady = ev.extraBantuanRemaining > 0;
+            list.innerHTML = `
+                <div class="section-box rounded-lg p-3.5 space-y-3 border border-amber-400/50 bg-slate-950/90">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800">
+                        <span class="font-bold text-amber-300 text-xs tracking-wider">🎁 EVENT KOMPENSASI SISTEM</span>
+                        <span id="ui-event-countdown" class="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-950/90 border border-rose-500/60 text-rose-200">⏳ ${formatHms(remSec)}</span>
                     </div>
-                    <div class="text-[11px] text-slate-300 leading-snug">${escapeHtml(ev.desc)}</div>
+                    <p class="text-[11px] text-slate-300 leading-snug">
+                        Kompensasi perbaikan bug memori sistem. Semua hadiah &amp; event ini akan hilang otomatis dalam 1 hari.
+                    </p>
+                    <div class="space-y-2">
+                        <div class="rounded-lg border border-amber-500/35 bg-slate-950/85 p-2.5 flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="font-bold text-amber-200 text-xs">🪙 +1.000 Gold</div>
+                                <div class="text-[10px] text-slate-400">1 kali klaim • Permanen</div>
+                            </div>
+                            <button type="button" onclick="claimEventGold()" ${ev.goldClaimed ? 'disabled' : ''} class="${ev.goldClaimed ? 'px-2.5 py-1.5 rounded text-[10px] font-bold bg-emerald-950/90 border border-emerald-500/40 text-emerald-300 cursor-not-allowed shrink-0' : 'sys-btn px-3 py-1.5 rounded text-[11px] font-bold shrink-0'}">
+                                ${ev.goldClaimed ? '✓ Diklaim' : 'Klaim'}
+                            </button>
+                        </div>
+                        <div class="rounded-lg border border-cyan-500/40 bg-slate-950/85 p-2.5 flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="font-bold text-cyan-200 text-xs">✨ +1 Bantuan Tambahan</div>
+                                <div class="text-[10px] text-slate-400">Durasi 1 hari • Boleh ambil 1 buff ekstra</div>
+                            </div>
+                            <button type="button" onclick="claimEventExtraBantuan()" ${ev.extraBantuanClaimed ? 'disabled' : ''} class="${ev.extraBantuanClaimed ? 'px-2.5 py-1.5 rounded text-[10px] font-bold bg-emerald-950/90 border border-emerald-500/40 text-emerald-300 cursor-not-allowed shrink-0' : 'sys-btn px-3 py-1.5 rounded text-[11px] font-bold shrink-0'}">
+                                ${ev.extraBantuanClaimed ? (extraReady ? '✓ Siap Dipakai' : '✓ Terpakai') : 'Ambil'}
+                            </button>
+                        </div>
+                    </div>
                 </div>
-            `).join('');
+            `;
         }
 
         function openEventModal() {
@@ -2555,6 +2862,7 @@
 
         function activateBantuanBuff(buffId) {
             const now = Date.now();
+            processEventLifecycle(now);
             processBantuanLifecycle(now);
 
             const bn = worldState.bantuan;
@@ -2566,7 +2874,9 @@
                 showToast(`[${buffDef.name}] sudah digunakan hari ini! Tidak dapat diulang.`, true);
                 return;
             }
-            if (bn.usedTodayIds.length >= DAILY_BUFF_LIMIT) {
+            const normalRem = Math.max(0, DAILY_BUFF_LIMIT - bn.usedTodayIds.length);
+            const eventExtra = getEventExtraBantuanRemaining(now);
+            if ((normalRem + eventExtra) <= 0) {
                 showToast('Kuota Bantuan hari ini sudah habis (2/2)!', true);
                 return;
             }
@@ -2581,8 +2891,15 @@
             }
 
             const beforeSt = computeStats(char);
+            let usedEventSlot = false;
+            if (normalRem > 0) {
+                bn.usedTodayIds.push(buffId);
+            } else {
+                usedEventSlot = true;
+                worldState.event.extraBantuanRemaining = Math.max(0, worldState.event.extraBantuanRemaining - 1);
+                bn.usedTodayIds.push(buffId);
+            }
 
-            bn.usedTodayIds.push(buffId);
             bn.activeBuff = {
                 id: buffId,
                 startedAt: now,
@@ -2608,8 +2925,9 @@
                 char.mp = Math.min(afterSt.maxMp, Number((char.mp + (afterSt.maxMp - beforeSt.maxMp)).toFixed(2)));
             }
 
-            const remQuota = Math.max(0, DAILY_BUFF_LIMIT - bn.usedTodayIds.length);
-            addLog(`[BANTUAN] ${char.name} mengaktifkan [${buffDef.name}] (Durasi ${buffDef.durationLabel}, CD ${buffDef.cdLabel}). Sisa kuota hari ini: ${remQuota}/2.`, 'ai');
+            const remNormalAfter = Math.max(0, DAILY_BUFF_LIMIT - bn.usedTodayIds.length);
+            const remEventAfter = getEventExtraBantuanRemaining(now);
+            addLog(`[BANTUAN${usedEventSlot ? ' EVENT' : ''}] ${char.name} mengaktifkan [${buffDef.name}] (Durasi ${buffDef.durationLabel}, CD ${buffDef.cdLabel}). Sisa kuota: ${remNormalAfter}/2${remEventAfter > 0 ? ' +1 Event' : ''}.`, 'ai');
             showToast(`✨ [${buffDef.name}] AKTIF! (${buffDef.durationLabel})`);
 
             saveState();
@@ -2635,18 +2953,22 @@
 
         function renderBantuanView() {
             const now = Date.now();
+            processEventLifecycle(now);
             const bn = worldState.bantuan;
-            const usedCount = bn.usedTodayIds.length;
-            const remQuota = Math.max(0, DAILY_BUFF_LIMIT - usedCount);
+            const normalRem = Math.max(0, DAILY_BUFF_LIMIT - bn.usedTodayIds.length);
+            const eventExtra = getEventExtraBantuanRemaining(now);
+            const remQuota = normalRem + eventExtra;
             const activeBuff = getActiveBantuanBuff(now);
             const cdRemSec = bn.cooldownMs > 0 ? Math.ceil(bn.cooldownMs / 1000) : 0;
             const pausePrefix = isBantuanTimeRunning() ? '' : '⏸ ';
 
-            setText('bn-quota-badge', `KUOTA: ${remQuota}/2`);
+            setText('bn-quota-badge', eventExtra > 0 ? `KUOTA: ${normalRem}/2 (+1 EVENT)` : `KUOTA: ${normalRem}/2`);
             setText('bn-reset-countdown', `Reset Harian: ${formatHms(getSecondsUntilMidnight(now))}`);
 
             const quotaRemEl = document.getElementById('bn-quota-remaining');
-            quotaRemEl.textContent = `${remQuota} / ${DAILY_BUFF_LIMIT} Bantuan`;
+            quotaRemEl.textContent = eventExtra > 0
+                ? `${normalRem} / ${DAILY_BUFF_LIMIT} + 1 Event`
+                : `${normalRem} / ${DAILY_BUFF_LIMIT} Bantuan`;
             quotaRemEl.className = remQuota > 0 ? 'text-emerald-300 font-bold text-sm mt-0.5' : 'text-rose-400 font-bold text-sm mt-0.5';
 
             const cdStatusEl = document.getElementById('bn-cd-status');
@@ -2659,6 +2981,9 @@
             } else if (remQuota <= 0) {
                 cdStatusEl.textContent = 'KUOTA HABIS';
                 cdStatusEl.className = 'text-slate-400 font-bold text-sm mt-0.5';
+            } else if (normalRem <= 0 && eventExtra > 0) {
+                cdStatusEl.textContent = '+1 BONUS EVENT SIAP';
+                cdStatusEl.className = 'text-amber-300 font-bold text-sm mt-0.5';
             } else {
                 cdStatusEl.textContent = 'SIAP DIGUNAKAN';
                 cdStatusEl.className = 'text-cyan-300 font-bold text-sm mt-0.5';
@@ -2694,7 +3019,7 @@
                 const isThisActive = activeBuff && activeBuff.id === b.id;
                 const canActivate = !isUsedToday && remQuota > 0 && !activeBuff && cdRemSec <= 0;
 
-                let btnText = 'AKTIFKAN';
+                let btnText = (normalRem <= 0 && eventExtra > 0) ? 'AKTIFKAN (EVENT)' : 'AKTIFKAN';
                 let btnClass = 'sys-btn px-3 py-1.5 rounded text-xs font-bold shrink-0';
                 let cardBorder = b.isDivine ? 'border-amber-400/70 bg-amber-950/20' : 'border-slate-800 bg-slate-950/85';
 
@@ -3392,6 +3717,17 @@
                 `;
             }).join(''));
 
+            const modalEvent = document.getElementById('modal-event');
+            if (modalEvent && !modalEvent.classList.contains('hidden')) {
+                const ev = worldState && worldState.event;
+                if (!isEventActive(Date.now())) {
+                    renderEventModal();
+                } else if (ev) {
+                    const remSec = Math.max(1, Math.ceil((ev.expiresAt - Date.now()) / 1000));
+                    setText('ui-event-countdown', `⏳ ${formatHms(remSec)}`);
+                }
+            }
+
             if (activeTab === 'dungeon') {
                 if (worldState.activeBattle && !worldState.activeBattle.finished) {
                     syncBattleVitalsUI(flashStatKeys);
@@ -3529,12 +3865,12 @@
            ========================================================================== */
         const UPDATE_LOG = [
             {
-                version: 'v10.2',
+                version: 'v10.3',
                 date: '6 Des 2026',
-                title: 'Perombakan Navigasi & Slot Event',
+                title: 'Perbaikan Memori Save & Event Kompensasi',
                 items: [
-                    { t: 'ubah', x: 'UI & Navigasi: Mengelompokkan bilah navigasi bawah menjadi 4 kategori utama (Karakter, Menara, Pasar, Sistem) serta menambahkan tombol shortcut ✉️ Event di pojok kanan atas.' },
-                    { t: 'baru', x: 'Sistem: Penyesuaian tata letak antarmuka untuk ekspansi fitur Event mendatang.' }
+                    { t: 'perbaikan', x: 'Memori Sistem: Memperbaiki bug reset data saat rilis dengan pemulihan otomatis berlapis (LocalStorage, Backup, Recovery, & IndexedDB) serta mencegah progres tertimpa save kosong.' },
+                    { t: 'baru', x: 'Event Kompensasi: Hadiah +1.000 Gold (1x klaim permanen) dan +1 Bantuan Tambahan (durasi 1 hari). Seluruh event & hadiah yang belum diambil berakhir otomatis dalam 1 hari.' }
                 ]
             }
         ];
@@ -5490,7 +5826,11 @@
                 addLog(`[CADANGAN] Progres dipulihkan dari kode cadangan (${restored.player.name}, Lv. ${restored.player.level}).`, 'system');
                 flushSave();
                 renderStatic();
-                if (activeTab === 'chars') renderCharsView();
+                renderCharsView();
+                renderTokoView();
+                renderBantuanView();
+                renderLogView();
+                syncEventNotifDot();
                 showToast(`✓ Progres ${restored.player.name} dipulihkan!`);
             } catch (e) {
                 showToast('Gagal memulihkan. Progres saat ini tidak diubah.', true);
@@ -6472,9 +6812,10 @@
             if (!char) return;
             if (document.hidden) return; // hemat baterai; regen dihitung ulang saat layar dibuka
             const now = Date.now();
+            const eventChanged = processEventLifecycle(now);
             const bantuanChanged = processBantuanLifecycle(now);
             const regenChanged = processRealtimeRegen(char, now);
-            if (bantuanChanged || regenChanged) {
+            if (eventChanged || bantuanChanged || regenChanged) {
                 if (now - lastTickSaveAt >= 5000) {
                     lastTickSaveAt = now;
                     saveState();
@@ -6482,7 +6823,7 @@
             }
             const curHpSec = Math.ceil((HP_REGEN_INTERVAL_MS - (char.hpAccumMs || 0)) / 1000);
             const hpSecChanged = curHpSec !== lastHpTimerSec;
-            if (bantuanChanged || regenChanged || hpSecChanged || now - lastIdleUiAt >= 1000) {
+            if (eventChanged || bantuanChanged || regenChanged || hpSecChanged || now - lastIdleUiAt >= 1000) {
                 lastHpTimerSec = curHpSec;
                 lastIdleUiAt = now;
                 updateRealtimeVitals();
@@ -6494,12 +6835,39 @@
                 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
             } catch (e) {}
             loadState();
-            setEventNotification(false);
+            syncEventNotifDot();
             renderStatic();
             renderCharsView();
             renderTokoView();
             renderBantuanView();
             renderLogView();
+
+            // Pemulihan asinkron dari IndexedDB bila LocalStorage sempat terhapus saat rilis/update
+            if (!userTouchedState && !migrationAborted && !higherSchemaBlocked && isUntouchedDefaultStarter(worldState)) {
+                idbLoadMirror().then(rawIdb => {
+                    if (!rawIdb || userTouchedState || !isUntouchedDefaultStarter(worldState)) return;
+                    try {
+                        const parsed = JSON.parse(rawIdb);
+                        if (!parsed || typeof parsed !== 'object' || !parsed.player) return;
+                        const restored = sanitizeState(parsed);
+                        if (isUntouchedDefaultStarter(restored)) return;
+                        computeStats(restored.player);
+                        worldState = restored;
+                        processEventLifecycle(Date.now());
+                        processBantuanLifecycle(Date.now());
+                        processRealtimeRegen(worldState.player, Date.now());
+                        selectedFloor = worldState.player.unlockedFloor || 1;
+                        addLog(`[MEMORI SISTEM] Progres ${worldState.player.name} (Lv. ${worldState.player.level}) dipulihkan dari cadangan IndexedDB.`, 'system');
+                        flushSave();
+                        renderStatic();
+                        renderCharsView();
+                        renderTokoView();
+                        renderBantuanView();
+                        renderLogView();
+                        syncEventNotifDot();
+                    } catch (e) {}
+                });
+            }
 
             // Detak 250ms presisi agar hitung mundur 35s HP & 0.40/s MP mulus di semua browser
             setInterval(runRealtimeTick, 250);
