@@ -2129,7 +2129,8 @@
                 return {
                     claimed: Boolean(parsed.claimed),
                     claimedAt: Number(parsed.claimedAt) || 0,
-                    expiresAt: Number(parsed.expiresAt) || 0
+                    expiresAt: Number(parsed.expiresAt) || 0,
+                    offerExpiresAt: Number(parsed.offerExpiresAt) || 0
                 };
             } catch (e) {
                 return null;
@@ -2145,7 +2146,8 @@
                     discountRate: SHOP_DISCOUNT_RATE,
                     claimed: Boolean(ev.shopCouponClaimed),
                     claimedAt: Number(ev.shopCouponClaimedAt) || 0,
-                    expiresAt: Number(ev.shopCouponExpiresAt) || 0
+                    expiresAt: Number(ev.shopCouponExpiresAt) || 0,
+                    offerExpiresAt: Number(ev.shopCouponOfferExpiresAt) || 0
                 };
                 window.localStorage.setItem(SHOP_COUPON_STORAGE_KEY, JSON.stringify(payload));
             } catch (e) {}
@@ -2153,7 +2155,11 @@
 
         function createDefaultEventState(nowMs = Date.now()) {
             const lsCoupon = readCouponFromLocalStorage();
+            const offerExpiresAt = (lsCoupon && lsCoupon.offerExpiresAt > 0)
+                ? lsCoupon.offerExpiresAt
+                : (nowMs + COUPON_DURATION_MS);
             const claimedCoupon = Boolean(lsCoupon && lsCoupon.claimed && lsCoupon.expiresAt > 0);
+            const clampedExp = claimedCoupon ? Math.min(lsCoupon.expiresAt, offerExpiresAt) : 0;
             return {
                 eventId: ACTIVE_COMPENSATION_EVENT_ID,
                 startedAt: nowMs,
@@ -2164,7 +2170,8 @@
                 bonusBantuanExpiresAt: 0,
                 shopCouponClaimed: claimedCoupon,
                 shopCouponClaimedAt: claimedCoupon ? lsCoupon.claimedAt : 0,
-                shopCouponExpiresAt: claimedCoupon ? lsCoupon.expiresAt : 0,
+                shopCouponExpiresAt: clampedExp,
+                shopCouponOfferExpiresAt: offerExpiresAt,
                 shopCouponExpiredNotified: false
             };
         }
@@ -2188,13 +2195,33 @@
                 couponExpiresAt = 0;
             }
 
+            const rawOfferExp = Number(rawEv.shopCouponOfferExpiresAt) || 0;
+            const lsOfferExp = (lsCoupon && Number(lsCoupon.offerExpiresAt)) || 0;
+            let offerExpiresAt = 0;
+            if (rawOfferExp > 0 && lsOfferExp > 0) {
+                offerExpiresAt = Math.min(rawOfferExp, lsOfferExp);
+            } else if (rawOfferExp > 0) {
+                offerExpiresAt = rawOfferExp;
+            } else if (lsOfferExp > 0) {
+                offerExpiresAt = lsOfferExp;
+            } else if (couponClaimed && couponExpiresAt > 0) {
+                offerExpiresAt = couponExpiresAt;
+            } else {
+                const baseStart = Number(rawEv.startedAt) > 0 ? Number(rawEv.startedAt) : nowMs;
+                offerExpiresAt = baseStart + COUPON_DURATION_MS;
+            }
+            if (couponClaimed && couponExpiresAt > offerExpiresAt) {
+                couponExpiresAt = offerExpiresAt;
+            }
+
             if (rawEv.eventId !== ACTIVE_COMPENSATION_EVENT_ID) {
                 return {
                     ...def,
                     shopCouponClaimed: couponClaimed,
                     shopCouponClaimedAt: couponClaimedAt,
                     shopCouponExpiresAt: couponExpiresAt,
-                    shopCouponExpiredNotified: couponClaimed && nowMs >= couponExpiresAt
+                    shopCouponOfferExpiresAt: offerExpiresAt,
+                    shopCouponExpiredNotified: Boolean(rawEv.shopCouponExpiredNotified)
                 };
             }
 
@@ -2211,6 +2238,7 @@
                 shopCouponClaimed: couponClaimed,
                 shopCouponClaimedAt: couponClaimedAt,
                 shopCouponExpiresAt: couponExpiresAt,
+                shopCouponOfferExpiresAt: offerExpiresAt,
                 shopCouponExpiredNotified: Boolean(rawEv.shopCouponExpiredNotified)
             };
         }
@@ -2230,15 +2258,28 @@
             return DAILY_BUFF_LIMIT + (hasBonusBantuanActive(nowMs) ? 1 : 0);
         }
 
+        function isShopCouponOfferActive(nowMs = Date.now()) {
+            const ev = worldState && worldState.event;
+            if (!ev || !ev.shopCouponOfferExpiresAt) return false;
+            return nowMs < ev.shopCouponOfferExpiresAt;
+        }
+
         function isShopCouponActive(nowMs = Date.now()) {
             const ev = worldState && worldState.event;
             if (!ev || !ev.shopCouponClaimed || !ev.shopCouponExpiresAt) return false;
-            return nowMs < ev.shopCouponExpiresAt;
+            const deadline = ev.shopCouponOfferExpiresAt > 0
+                ? Math.min(ev.shopCouponExpiresAt, ev.shopCouponOfferExpiresAt)
+                : ev.shopCouponExpiresAt;
+            return nowMs < deadline;
         }
 
         function getShopCouponRemainingMs(nowMs = Date.now()) {
             if (!isShopCouponActive(nowMs)) return 0;
-            return Math.max(0, worldState.event.shopCouponExpiresAt - nowMs);
+            const ev = worldState.event;
+            const deadline = ev.shopCouponOfferExpiresAt > 0
+                ? Math.min(ev.shopCouponExpiresAt, ev.shopCouponOfferExpiresAt)
+                : ev.shopCouponExpiresAt;
+            return Math.max(0, deadline - nowMs);
         }
 
         function getShopPrice(basePrice, nowMs = Date.now()) {
@@ -2269,15 +2310,32 @@
             const ev = worldState.event;
             let changed = false;
 
+            if (!ev.shopCouponOfferExpiresAt || ev.shopCouponOfferExpiresAt <= 0) {
+                ev.shopCouponOfferExpiresAt = (ev.shopCouponClaimed && ev.shopCouponExpiresAt > 0)
+                    ? ev.shopCouponExpiresAt
+                    : ((Number(ev.startedAt) > 0 ? Number(ev.startedAt) : nowMs) + COUPON_DURATION_MS);
+                syncShopCouponToLocalStorage();
+                changed = true;
+            }
+            if (ev.shopCouponClaimed && ev.shopCouponExpiresAt > ev.shopCouponOfferExpiresAt) {
+                ev.shopCouponExpiresAt = ev.shopCouponOfferExpiresAt;
+                syncShopCouponToLocalStorage();
+                changed = true;
+            }
+
             if (ev.bantuanClaimed && ev.bonusBantuanGrantedDate && (nowMs >= ev.bonusBantuanExpiresAt || nowMs >= ev.expiresAt)) {
                 ev.bonusBantuanGrantedDate = null;
                 changed = true;
             }
-            if (ev.shopCouponClaimed && ev.shopCouponExpiresAt > 0 && nowMs >= ev.shopCouponExpiresAt && !ev.shopCouponExpiredNotified) {
+            if (ev.shopCouponOfferExpiresAt > 0 && nowMs >= ev.shopCouponOfferExpiresAt && !ev.shopCouponExpiredNotified) {
                 ev.shopCouponExpiredNotified = true;
                 syncShopCouponToLocalStorage();
-                addLog('[EVENT] Masa berlaku Kupon Diskon 20% (7 Hari) telah berakhir. Seluruh harga Toko kembali normal.', 'system');
-                showToast('Masa berlaku Kupon Diskon 20% berakhir.');
+                if (ev.shopCouponClaimed) {
+                    addLog('[EVENT] Masa berlaku Kupon Diskon 20% (7 Hari) telah berakhir. Seluruh harga Toko kembali normal.', 'system');
+                    showToast('Masa berlaku Kupon Diskon 20% berakhir.');
+                } else {
+                    addLog('[EVENT] Kupon Diskon 20% (7 Hari) telah kedaluwarsa dan dihapus dari daftar Event.', 'system');
+                }
                 changed = true;
             }
             return changed;
@@ -2287,7 +2345,7 @@
             const ev = worldState && worldState.event;
             if (!ev) return false;
             const hasComp = isCompensationEventActive(nowMs) && (!ev.goldClaimed || !ev.bantuanClaimed);
-            const hasCoupon = !ev.shopCouponClaimed;
+            const hasCoupon = isShopCouponOfferActive(nowMs) && !ev.shopCouponClaimed;
             return hasComp || hasCoupon;
         }
 
@@ -2355,18 +2413,25 @@
 
         function claimEventShopCoupon() {
             const now = Date.now();
+            processEventLifecycle(now);
             const ev = worldState.event;
-            if (!ev || ev.shopCouponClaimed) {
+            if (!ev || !isShopCouponOfferActive(now)) {
+                showToast('Kupon Diskon 20% telah kedaluwarsa (7 hari berakhir).', true);
+                syncEventNotifDot(now);
+                renderEventModal(now);
+                return;
+            }
+            if (ev.shopCouponClaimed) {
                 showToast('Kupon Diskon 20% sudah pernah diklaim.', true);
                 return;
             }
             ev.shopCouponClaimed = true;
             ev.shopCouponClaimedAt = now;
-            ev.shopCouponExpiresAt = now + COUPON_DURATION_MS;
+            ev.shopCouponExpiresAt = ev.shopCouponOfferExpiresAt;
             ev.shopCouponExpiredNotified = false;
             syncShopCouponToLocalStorage();
-            addLog('[EVENT] Kupon Diskon 20% Toko diklaim! Berlaku berulang kali selama 7 hari penuh untuk semua item Toko.', 'system');
-            showToast('🎟️ Kupon Diskon 20% AKTIF selama 7 Hari!');
+            addLog(`[EVENT] Kupon Diskon 20% Toko diklaim! Aktif hingga sisa durasi real-time berakhir (${formatRemainingDuration(Math.max(0, ev.shopCouponExpiresAt - now))}).`, 'system');
+            showToast('🎟️ Kupon Diskon 20% AKTIF!');
             saveState();
             syncEventNotifDot(now);
             renderEventModal(now);
@@ -2379,32 +2444,31 @@
             const ev = worldState.event || createDefaultEventState(nowMs);
             const compActive = isCompensationEventActive(nowMs);
             const compRem = Math.max(0, (ev.expiresAt || 0) - nowMs);
+            const couponOfferActive = isShopCouponOfferActive(nowMs);
             const couponActive = isShopCouponActive(nowMs);
-            const couponExpired = Boolean(ev.shopCouponClaimed && !couponActive);
             const couponRem = getShopCouponRemainingMs(nowMs);
+            const offerRem = Math.max(0, (ev.shopCouponOfferExpiresAt || 0) - nowMs);
 
-            const couponCard = `
+            const couponCard = couponOfferActive ? `
                 <div class="rounded-lg border ${couponActive ? 'border-emerald-400/75 bg-emerald-950/30' : 'border-cyan-400/60 bg-cyan-950/25'} p-3 space-y-2">
                     <div class="flex items-center justify-between gap-2">
                         <span class="font-bold text-emerald-300 tracking-wider">🎟️ KUPON DISKON 20% TOKO</span>
                         <span class="text-[10px] font-bold px-2 py-0.5 rounded border ${
                             couponActive
                                 ? 'bg-emerald-950 text-emerald-200 border-emerald-400/60'
-                                : couponExpired
-                                    ? 'bg-slate-900 text-slate-400 border-slate-700'
-                                    : 'bg-amber-950 text-amber-200 border-amber-400/60'
-                        }">${couponActive ? 'AKTIF (7 HARI)' : couponExpired ? 'KEDALUWARSA' : 'SIAP KLAIM'}</span>
+                                : 'bg-amber-950 text-amber-200 border-amber-400/60'
+                        }">${couponActive ? 'AKTIF' : 'SIAP KLAIM'}</span>
                     </div>
                     <p class="text-[11px] text-slate-200 leading-snug">
-                        Potongan harga <span class="text-emerald-300 font-bold">20% otomatis</span> untuk semua item Toko (Potion, Skill, Senjata &amp; Artefak) secara berulang selama <span class="text-amber-300 font-bold">7 hari penuh</span>.
+                        Potongan harga <span class="text-emerald-300 font-bold">20% otomatis</span> untuk semua item Toko (Potion, Skill, Senjata &amp; Artefak). Kupon akan <span class="text-amber-300 font-bold">hilang otomatis setelah 7 hari real-time</span>, baik diklaim maupun tidak.
                     </p>
-                    ${couponActive ? `<div class="text-[11px] text-amber-300 font-bold">⏳ Sisa Waktu Aktif: ${formatRemainingDuration(couponRem)}</div>` : ''}
+                    <div class="text-[11px] text-amber-300 font-bold">⏳ ${couponActive ? 'Sisa Waktu Aktif' : 'Hilang dalam'}: ${formatRemainingDuration(couponActive ? couponRem : offerRem)}</div>
                     ${ev.shopCouponClaimed
-                        ? `<button type="button" disabled class="w-full py-2 rounded text-[11px] font-bold bg-slate-900 text-slate-400 border border-slate-700 cursor-not-allowed">${couponActive ? '✓ KUPON SUDAH DIKLAIM &amp; AKTIF' : 'MASA BERLAKU 7 HARI BERAKHIR'}</button>`
-                        : `<button type="button" onclick="claimEventShopCoupon()" class="sys-btn w-full py-2 rounded text-[11px] font-bold text-emerald-200 border-emerald-400/70">🎟️ KLAIM KUPON DISKON 20% (7 HARI)</button>`
+                        ? `<button type="button" disabled class="w-full py-2 rounded text-[11px] font-bold bg-slate-900 text-slate-400 border border-slate-700 cursor-not-allowed">✓ KUPON SUDAH DIKLAIM &amp; AKTIF</button>`
+                        : `<button type="button" onclick="claimEventShopCoupon()" class="sys-btn w-full py-2 rounded text-[11px] font-bold text-emerald-200 border-emerald-400/70">🎟️ KLAIM KUPON DISKON 20%</button>`
                     }
                 </div>
-            `;
+            ` : '';
 
             const compCard = compActive ? `
                 <div class="rounded-lg border border-amber-400/60 bg-amber-950/25 p-3 space-y-2.5">
@@ -2436,11 +2500,16 @@
                         }
                     </div>
                 </div>
-            ` : `
-                <div class="rounded-lg border border-slate-800 bg-slate-950/75 p-3 text-[11px] text-slate-400 text-center">
-                    Periode Event Kompensasi 1 Hari telah berakhir.
-                </div>
-            `;
+            ` : '';
+
+            if (!couponCard && !compCard) {
+                body.innerHTML = `
+                    <div class="rounded-lg border border-slate-800 bg-slate-950/75 p-4 text-[11px] text-slate-400 text-center">
+                        Tidak ada event aktif saat ini.
+                    </div>
+                `;
+                return;
+            }
 
             body.innerHTML = couponCard + compCard;
         }
