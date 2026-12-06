@@ -11,6 +11,10 @@ const HOST = '0.0.0.0';
 
 app.use(express.static(__dirname));
 
+app.get('/download', (_req, res) => {
+  res.download(path.join(__dirname, 'index.html'), 'index.html');
+});
+
 app.get('*', (_req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
 });

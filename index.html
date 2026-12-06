@@ -6,6 +6,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>SISTEM - ALTA</title>
+    <meta name="app-version" content="v10.1">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@700;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
@@ -393,14 +394,14 @@
                 </div>
             </div>
 
-            <!-- BAGIAN 2: VITAL & ENERGI OKSIGEN (HP +1/40s & MP +0.1/s) -->
+            <!-- BAGIAN 2: VITAL & ENERGI OKSIGEN (HP +1/35s & MP +0.40/s) -->
             <div class="section-box rounded-lg p-3.5 space-y-2.5">
                 <div class="flex items-center justify-between pb-1 border-b border-slate-800/80">
                     <span class="font-mono text-[11px] font-bold text-cyan-400 tracking-widest">VITAL & ENERGI OKSIGEN</span>
                     <span id="ui-wound-badge" class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/40">TUBUH PRIMA</span>
                 </div>
 
-                <!-- HP (+1 / 40 DETIK REAL-TIME) -->
+                <!-- HP (+1 / 35 DETIK REAL-TIME) -->
                 <div class="grid grid-cols-12 items-center gap-2">
                     <label class="col-span-3 font-mono text-xs sm:text-sm font-bold text-emerald-400 tracking-wider">HP</label>
                     <div class="col-span-9 flex flex-col gap-1">
@@ -410,8 +411,8 @@
                                 <span id="ui-hp-text" class="font-mono font-bold text-sm text-white">0 / 0</span>
                             </div>
                             <div class="flex items-center gap-1.5 font-mono text-[11px]">
-                                <span id="ui-hp-rate" class="text-emerald-300 font-bold">+1/40s</span>
-                                <span id="ui-hp-timer" class="text-slate-400">(40s)</span>
+                                <span id="ui-hp-rate" class="text-emerald-300 font-bold">+1/35s</span>
+                                <span id="ui-hp-timer" class="text-slate-400">(35s)</span>
                             </div>
                         </div>
                         <div class="relative w-full h-2.5 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
@@ -421,7 +422,7 @@
                     </div>
                 </div>
 
-                <!-- MP (+0.1 / DETIK REAL-TIME BERBASIS OKSIGEN) -->
+                <!-- MP (+0.40 / DETIK REAL-TIME BERBASIS OKSIGEN) -->
                 <div class="grid grid-cols-12 items-center gap-2">
                     <label class="col-span-3 font-mono text-xs sm:text-sm font-bold text-cyan-400 tracking-wider">MP</label>
                     <div class="col-span-9 flex flex-col gap-1">
@@ -431,7 +432,7 @@
                                 <span id="ui-mp-text" class="font-mono font-bold text-sm text-white">0.0 / 0</span>
                             </div>
                             <div class="flex items-center gap-1.5 font-mono text-[11px]">
-                                <span id="ui-mp-rate" class="text-cyan-300 font-bold">+0.1/s</span>
+                                <span id="ui-mp-rate" class="text-cyan-300 font-bold">+0.40/s</span>
                                 <span id="ui-mp-status" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/50">NORMAL</span>
                             </div>
                         </div>
@@ -526,7 +527,7 @@
                 <div id="dg-lobby-seal-alert" class="hidden rounded-lg bg-rose-950/90 border-2 border-rose-500 p-3 font-mono text-xs text-rose-200 space-y-1.5">
                     <div class="font-extrabold text-rose-100">🔒 GERBANG MENARA DISEGEL SEMENTARA (HP &lt; 35%)</div>
                     <div id="dg-lobby-seal-detail" class="text-[11px] text-amber-300">Pulihkan HP hingga 35% terlebih dahulu.</div>
-                    <div id="dg-lobby-seal-eta" class="text-[11px] text-cyan-200">Estimasi buka segel (+1 HP/40s): ~0s</div>
+                    <div id="dg-lobby-seal-eta" class="text-[11px] text-cyan-200">Estimasi buka segel (+1 HP/35s): ~0s</div>
                 </div>
 
                 <!-- INFO PROGRES LANTAI & KONTROL NAVIGASI LANTAI -->
@@ -654,7 +655,7 @@
                     <div class="grid grid-cols-2 gap-2">
                         <div>
                             <div class="flex justify-between text-[10px] mb-0.5">
-                                <span id="bt-player-hp-label" class="text-emerald-400">HP (+1/40s)</span>
+                                <span id="bt-player-hp-label" class="text-emerald-400">HP (+1/35s)</span>
                                 <span id="bt-player-hp-text" class="text-white font-bold">0/0</span>
                             </div>
                             <div class="w-full h-2 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
@@ -663,7 +664,7 @@
                         </div>
                         <div>
                             <div class="flex justify-between text-[10px] mb-0.5">
-                                <span id="bt-player-mp-text-label" class="text-cyan-400">MP (+0.1/s)</span>
+                                <span id="bt-player-mp-text-label" class="text-cyan-400">MP (+0.40/s)</span>
                                 <span id="bt-player-mp-text" class="text-white font-bold">0.0/0</span>
                             </div>
                             <div class="w-full h-2 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
@@ -898,7 +899,7 @@
 
             <!-- SUB-HALAMAN 1: LOG UPDATE (APA YANG BARU) -->
             <div id="log-pane-update" class="space-y-2.5">
-                <div class="font-mono text-[11px] text-slate-400">Catatan perubahan SISTEM - ALTA. Yang terbaru ada di paling atas.</div>
+                <div class="font-mono text-[11px] text-slate-400">Catatan perubahan SISTEM - ALTA (<span id="ui-build-version" class="text-cyan-300 font-bold">v10.1</span>). Yang terbaru ada di paling atas.</div>
                 <a href="https://konhi-px.github.io/Sistem-log-update/" target="_blank" rel="noopener noreferrer" class="sys-btn w-full rounded-lg px-3 py-2 flex items-center justify-between gap-2 font-mono text-xs text-cyan-200">
                     <span>🔗 BUKA PORTAL LOG UPDATE</span>
                     <span class="text-[10px] text-cyan-300 shrink-0">BUKA ↗</span>
@@ -1072,8 +1073,8 @@
 
                 <div id="sk-passive-fields" class="hidden grid grid-cols-2 gap-2">
                     <select id="sk-passive-stat" class="sys-input w-full rounded px-2.5 py-1.5">
-                        <option value="mpRegen">Regen MP (+0.1/s)</option>
-                        <option value="hpRegen">Regen HP (+1/40s)</option>
+                        <option value="mpRegen">Regen MP (+0.40/s)</option>
+                        <option value="hpRegen">Regen HP (+1/35s)</option>
                         <option value="atk">ATK</option>
                         <option value="def">DEF</option>
                         <option value="agi">AGI</option>
@@ -1183,6 +1184,7 @@
         const STORAGE_BACKUP_KEY = 'SISTEM_ALTA_CANON_BACKUP';
         const STORAGE_RECOVERY_KEY = 'SISTEM_ALTA_CANON_RECOVERY';
         const LEGACY_KEYS = ['SISTEM_ALTA_CANON_V5', 'SISTEM_ALTA_CANON_V4'];
+        const BUILD_VERSION = 'v10.1';
         const SAVE_SCHEMA = 20;
         const PRE_V19_BACKUP_KEY = 'ALTA_SAVE_BACKUP_PRE_V19';
         const PRE_V20_BACKUP_KEY = 'ALTA_SAVE_BACKUP_PRE_V20';
@@ -1199,8 +1201,8 @@
         const WAVE_ELITE_END = 34;    // Gelombang 31-34: Elite (35 = Penguasa Lantai)
         const LOCK_NOTICE_DURATION_MS = 5000;
         const DUNGEON_SEAL_HP_RATIO = 0.35; // Menara disegel saat HP < 35%, terbuka otomatis saat HP >= 35%
-        const HP_REGEN_INTERVAL_MS = 40000; // Buff HP: +1 HP setiap 40 detik real-time
-        const MP_BASE_RATE_PER_SEC = 0.1;   // Nerf MP: +0.1 MP setiap detik real-time
+        const HP_REGEN_INTERVAL_MS = 35000; // Buff HP: +1 HP setiap 35 detik real-time
+        const MP_BASE_RATE_PER_SEC = 0.40;  // Buff MP: +0.40 MP setiap detik real-time
         const MP_EXHAUST_RATE_PER_SEC = 0.04; // Saat Kelelahan: +0.04 MP/s hingga pulih 25% Max MP
 
         // Rentang Biaya MP Proporsional per Kasta Kemurnian Skill
@@ -1310,7 +1312,7 @@
             { name: 'Tebasan Elemen', tier: 'Skill', type: 'Aktif', effectKind: 'dmg_phys', mp: 20, desc: 'Serangan fisik dialiri elemen bawaan (20 MP)' },
             { name: 'Panah Sihir Murni', tier: 'Skill', type: 'Aktif', effectKind: 'dmg_mag', mp: 24, desc: 'Tembakan mana terkonsentrasi berbasis INT (24 MP)' },
             { name: 'Sirkulasi Vitalitas', tier: 'Skill', type: 'Aktif', effectKind: 'heal', mp: 25, desc: 'Memulihkan HP & menetralkan 1 debuff elemen (25 MP)' },
-            { name: 'Regenerasi Tubuh Alta', tier: 'Unique Skill', type: 'Pasif', passiveStat: 'hpRegen', passiveVal: 1, desc: 'Mempercepat pemulihan luka alami (+1 HP/40s ekstra)' },
+            { name: 'Regenerasi Tubuh Alta', tier: 'Unique Skill', type: 'Pasif', passiveStat: 'hpRegen', passiveVal: 1, desc: 'Mempercepat pemulihan luka alami (+1 HP/35s ekstra)' },
             { name: 'Ledakan Inti Elemen', tier: 'Unique Skill', type: 'Aktif', effectKind: 'dmg_mag', mp: 55, desc: 'Ledakan mana kasta langka berbasis INT (55 MP)' },
             { name: 'Otoritas Hukum Alam', tier: 'Ultimate Skill', type: 'Aktif', effectKind: 'dmg_phys', mp: 105, desc: 'Tebasan puncak kasta tertinggi yang menggetarkan ruang (105 MP)' }
         ];
@@ -1971,6 +1973,7 @@
                     defending: Boolean(ab.defending),
                     finished: false,
                     rescueUsed: Boolean(ab.rescueUsed),
+                    autoPotionUsedThisTurn: Boolean(ab.autoPotionUsedThisTurn),
                     jobCd: Math.max(0, parseInt(ab.jobCd, 10) || 0),
                     enemyDebuffs,
                     aiState: cleanAiState,
@@ -2616,11 +2619,11 @@
             const baseMpRate = (char.exhausted && !isImmuneExhaust) ? MP_EXHAUST_RATE_PER_SEC : MP_BASE_RATE_PER_SEC;
             const bantuanMpBonus = (activeBuff && activeBuff.mpRegenBonus) ? activeBuff.mpRegenBonus : 0;
             const mpPerSec = Number((Math.max(0.02, baseMpRate + bantuanMpBonus + (passiveBonus.mpRegen * 0.05) - debuffMpRegen) * hampaRegen * saintRegen).toFixed(2));
-            const hpPer40Sec = Math.max(1, 1 + passiveBonus.hpRegen);
+            const hpPer35Sec = Math.max(1, 1 + passiveBonus.hpRegen);
 
             let secondsToUnseal = 0;
             if (hpNeededToUnseal > 0) {
-                const ticksNeeded = Math.ceil(hpNeededToUnseal / hpPer40Sec);
+                const ticksNeeded = Math.ceil(hpNeededToUnseal / hpPer35Sec);
                 const remCurrentTickMs = Math.max(0, HP_REGEN_INTERVAL_MS - (char.hpAccumMs || 0));
                 const totalMs = remCurrentTickMs + Math.max(0, ticksNeeded - 1) * HP_REGEN_INTERVAL_MS;
                 secondsToUnseal = Math.max(1, Math.ceil(totalMs / 1000));
@@ -2640,7 +2643,7 @@
                 hpNeededToUnseal,
                 secondsToUnseal,
                 mpPerSec,
-                hpPer40Sec,
+                hpPer35Sec,
                 activeBuff
             };
         }
@@ -2682,7 +2685,7 @@
             const stBefore = computeStats(char);
             let changed = false;
 
-            // 1. Akumulator MP Oksigen (+0.1/s)
+            // 1. Akumulator MP Oksigen (+0.40/s)
             if (char.mp < stBefore.maxMp) {
                 char.mpAccumMs = (char.mpAccumMs || 0) + deltaMs;
                 if (char.mpAccumMs >= 1000) {
@@ -2704,13 +2707,13 @@
                 changed = true;
             }
 
-            // 2. Akumulator HP Alami (+1/40s)
+            // 2. Akumulator HP Alami (+1/35s)
             if (char.hp < stBefore.maxHp) {
                 char.hpAccumMs = (char.hpAccumMs || 0) + deltaMs * (char.job === 'Saint' ? 1.45 : 1);
                 if (char.hpAccumMs >= HP_REGEN_INTERVAL_MS) {
                     const cycles = Math.floor(char.hpAccumMs / HP_REGEN_INTERVAL_MS);
                     char.hpAccumMs %= HP_REGEN_INTERVAL_MS;
-                    const deltaHp = applyHpChange(char, cycles * stBefore.hpPer40Sec, { stats: stBefore });
+                    const deltaHp = applyHpChange(char, cycles * stBefore.hpPer35Sec, { stats: stBefore });
                     if (deltaHp !== 0) {
                         changed = true;
                     }
@@ -2888,7 +2891,7 @@
                         const pValDisplay = sk.passiveStat === 'mpRegen'
                             ? `+${(sk.passiveVal * 0.05).toFixed(2)} Regen MP/s`
                             : sk.passiveStat === 'hpRegen'
-                                ? `+${sk.passiveVal} HP/40s`
+                                ? `+${sk.passiveVal} HP/35s`
                                 : `+${sk.passiveVal || 0} ${(sk.passiveStat || '').toUpperCase()}`;
                         detail = ` — <span class="text-emerald-300">${pValDisplay}</span>`;
                     } else {
@@ -2928,16 +2931,19 @@
             if (char.hp > st.maxHp) char.hp = st.maxHp;
             if (char.mp > st.maxMp) char.mp = st.maxMp;
 
-            document.body.classList.remove('critical-state', 'low-vital-state');
-            if (st.vitalZone === 'critical') {
-                document.body.classList.add('critical-state');
-            } else if (st.vitalZone === 'low') {
-                document.body.classList.add('low-vital-state');
+            const wantCrit = st.vitalZone === 'critical';
+            const wantLow = st.vitalZone === 'low';
+            if (document.body.classList.contains('critical-state') !== wantCrit) {
+                document.body.classList.toggle('critical-state', wantCrit);
+            }
+            if (document.body.classList.contains('low-vital-state') !== wantLow) {
+                document.body.classList.toggle('low-vital-state', wantLow);
             }
 
             const navDungeonBtn = document.getElementById('nav-tab-dungeon');
             if (navDungeonBtn) {
-                navDungeonBtn.textContent = st.isDungeonSealed ? '🔒 Menara' : 'Menara';
+                const nextNavTxt = st.isDungeonSealed ? '🔒 Menara' : 'Menara';
+                if (navDungeonBtn.textContent !== nextNavTxt) navDungeonBtn.textContent = nextNavTxt;
             }
 
             // Sinkronisasi Banner Buff Bantuan Aktif di Jendela Status Utama
@@ -2966,9 +2972,9 @@
             if (st.isDungeonSealed) {
                 warnPanel.classList.remove('hidden');
                 const pctDisplay = Math.max(0, Math.round(st.hpRatio * 100));
-                warnPct.textContent = `${pctDisplay}% HP`;
-                sealNeed.textContent = `Butuh +${st.hpNeededToUnseal} HP lagi (${char.hp}/${st.sealThresholdHp} HP)`;
-                sealEta.textContent = `Buka segel (+${st.hpPer40Sec}/40s): ~${formatDurationShort(st.secondsToUnseal)}`;
+                setText('vital-warning-pct', `${pctDisplay}% HP`);
+                setText('vital-seal-need', `Butuh +${st.hpNeededToUnseal} HP lagi (${char.hp}/${st.sealThresholdHp} HP)`);
+                setText('vital-seal-eta', `Buka segel (+${st.hpPer35Sec}/35s): ~${formatDurationShort(st.secondsToUnseal)}`);
 
                 if (st.vitalZone === 'critical') {
                     warnPanel.className = 'rounded-lg overflow-hidden border-2 border-rose-500 shadow-[0_0_25px_rgba(255,30,66,0.45)]';
@@ -2976,29 +2982,29 @@
                     warnBot.className = 'h-2 w-full hazard-bar-critical';
                     warnBody.className = 'p-3 space-y-1.5 font-mono bg-rose-950/95';
                     warnTitle.className = 'text-xs sm:text-sm font-extrabold tracking-wider text-rose-100 animate-pulse';
-                    warnTitle.textContent = char.hp <= 0
+                    setText('vital-warning-title', char.hp <= 0
                         ? '[ ⚠ ] PERINGATAN KRITIS DARURAT: TUBUH LUMPUH (0 HP)'
-                        : '[ ⚠ ] PERINGATAN KRITIS DARURAT: KONDISI SEKARAT';
+                        : '[ ⚠ ] PERINGATAN KRITIS DARURAT: KONDISI SEKARAT');
                     warnPct.className = 'text-xs font-extrabold px-2 py-0.5 rounded bg-rose-900 text-rose-100 border border-rose-400 shrink-0';
                     warnSub.className = 'text-[11px] text-rose-200 leading-snug';
-                    warnSub.textContent = 'MENARA ALTA 100 LANTAI DISEGEL SEMENTARA! Segel otomatis terbuka saat HP pulih mencapai 35%.';
+                    setText('vital-warning-sub', 'MENARA ALTA 100 LANTAI DISEGEL SEMENTARA! Segel otomatis terbuka saat HP pulih mencapai 35%.');
                 } else {
                     warnPanel.className = 'rounded-lg overflow-hidden border-2 border-rose-500 shadow-[0_0_25px_rgba(255,30,66,0.45)]';
                     warnTop.className = 'h-2 w-full hazard-bar-low';
                     warnBot.className = 'h-2 w-full hazard-bar-low';
                     warnBody.className = 'p-3 space-y-1.5 font-mono bg-rose-950/95';
                     warnTitle.className = 'text-xs sm:text-sm font-extrabold tracking-wider text-rose-100';
-                    warnTitle.textContent = '[ ! ] PERINGATAN SISTEM: VITALITAS RENDAH';
+                    setText('vital-warning-title', '[ ! ] PERINGATAN SISTEM: VITALITAS RENDAH');
                     warnPct.className = 'text-xs font-extrabold px-2 py-0.5 rounded bg-rose-900 text-rose-100 border border-rose-400 shrink-0';
                     warnSub.className = 'text-[11px] text-rose-200 leading-snug';
-                    warnSub.textContent = 'MENARA ALTA 100 LANTAI DISEGEL SEMENTARA! Segel otomatis terbuka saat HP mencapai 35%.';
+                    setText('vital-warning-sub', 'MENARA ALTA 100 LANTAI DISEGEL SEMENTARA! Segel otomatis terbuka saat HP mencapai 35%.');
                 }
             } else {
                 warnPanel.classList.add('hidden');
             }
 
             const woundBadge = document.getElementById('ui-wound-badge');
-            woundBadge.textContent = st.woundLabel;
+            setText('ui-wound-badge', st.woundLabel);
             if (st.vitalZone === 'critical') {
                 woundBadge.className = 'font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-rose-950 text-rose-200 border border-rose-500 animate-pulse';
             } else if (st.vitalZone === 'low') {
@@ -3009,39 +3015,42 @@
 
             const hpPct = Math.min(100, Math.max(0, st.hpRatio * 100));
             setText('ui-hp-text', `${char.hp} / ${st.maxHp}`);
-            document.getElementById('ui-hp-bar').style.width = hpPct + '%';
-            setText('ui-hp-rate', `+${st.hpPer40Sec}/40s`);
-            const hpTimerEl = document.getElementById('ui-hp-timer');
+            const hpBar = document.getElementById('ui-hp-bar');
+            const hpW = hpPct + '%';
+            if (hpBar.style.width !== hpW) hpBar.style.width = hpW;
+            setText('ui-hp-rate', `+${st.hpPer35Sec}/35s`);
             if (char.hp >= st.maxHp) {
-                hpTimerEl.textContent = '(PENUH)';
+                setText('ui-hp-timer', '(PENUH)');
             } else {
-                const remSec = Math.min(40, Math.max(1, Math.ceil((HP_REGEN_INTERVAL_MS - (char.hpAccumMs || 0)) / 1000)));
-                hpTimerEl.textContent = `(${remSec}s)`;
+                const remSec = Math.min(35, Math.max(1, Math.ceil((HP_REGEN_INTERVAL_MS - (char.hpAccumMs || 0)) / 1000)));
+                setText('ui-hp-timer', `(${remSec}s)`);
             }
 
             const mpPct = Math.min(100, Math.max(0, (char.mp / Math.max(1, st.maxMp)) * 100));
             setText('ui-mp-text', `${formatMpVal(char.mp)} / ${st.maxMp}`);
-            document.getElementById('ui-mp-bar').style.width = mpPct + '%';
-            setText('ui-mp-rate', `+${st.mpPerSec}/s`);
+            const mpBar = document.getElementById('ui-mp-bar');
+            const mpW = mpPct + '%';
+            if (mpBar.style.width !== mpW) mpBar.style.width = mpW;
+            setText('ui-mp-rate', `+${st.mpPerSec.toFixed(2)}/s`);
 
             const mpStatus = document.getElementById('ui-mp-status');
             if (char.exhausted) {
-                mpStatus.textContent = 'KELELAHAN';
+                setText('ui-mp-status', 'KELELAHAN');
                 mpStatus.className = 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-500 animate-pulse';
             } else {
-                mpStatus.textContent = 'NORMAL';
+                setText('ui-mp-status', 'NORMAL');
                 mpStatus.className = 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/50';
             }
 
             const debuffsBox = document.getElementById('ui-active-debuffs');
             if (char.debuffs && char.debuffs.length > 0) {
                 debuffsBox.classList.remove('hidden');
-                debuffsBox.innerHTML = char.debuffs.map(d =>
+                setHtmlIfChanged(debuffsBox, char.debuffs.map(d =>
                     `<span class="px-2 py-0.5 rounded bg-rose-950/90 border border-rose-500/60 text-rose-200">[${escapeHtml(d.name)} • ${d.turns} Giliran] ${escapeHtml(d.desc)}</span>`
-                ).join('');
+                ).join(''));
             } else {
                 debuffsBox.classList.add('hidden');
-                debuffsBox.innerHTML = '';
+                setHtmlIfChanged(debuffsBox, '');
             }
 
             const hasAnyDrop = STAT_KEYS.some(k => st.deltas[k] < 0);
@@ -3215,18 +3224,18 @@
                 vitalTag.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/40';
             }
 
-            setText('ai-metric-hp', `+${st.hpPer40Sec} HP / 40s`);
+            setText('ai-metric-hp', `+${st.hpPer35Sec} HP / 35s`);
             setText('ai-metric-hp-sub', `${char.hp}/${st.maxHp} (${Math.round(st.hpRatio * 100)}%)`);
-            setText('ai-metric-mp', `+${st.mpPerSec} MP / 1s`);
+            setText('ai-metric-mp', `+${st.mpPerSec.toFixed(2)} MP / 1s`);
             setText('ai-metric-mp-sub', `${formatMpVal(char.mp)}/${st.maxMp} (${char.exhausted ? 'Kelelahan' : 'Normal'})`);
             setText('ai-metric-el', `${char.element} (1.5x)`);
             setText('ai-metric-el-sub', `vs ${elData.strong.join(', ')}`);
 
             let narrative = '';
             if (st.isDungeonSealed) {
-                narrative = `Kesadaran ALTA mendeteksi penurunan vitalitas pada ${char.name} (${char.hp}/${st.maxHp} HP). Gerbang Menara ALTA disegel otomatis hingga pemulihan alami (+${st.hpPer40Sec} HP/40s) menutup kekurangan +${st.hpNeededToUnseal} HP dalam ~${formatDurationShort(st.secondsToUnseal)}.`;
+                narrative = `Kesadaran ALTA mendeteksi penurunan vitalitas pada ${char.name} (${char.hp}/${st.maxHp} HP). Gerbang Menara ALTA disegel otomatis hingga pemulihan alami (+${st.hpPer35Sec} HP/35s) menutup kekurangan +${st.hpNeededToUnseal} HP dalam ~${formatDurationShort(st.secondsToUnseal)}.`;
             } else if (char.exhausted) {
-                narrative = `Cadangan mana oksigen ${char.name} terkuras habis. Laju pernapasan melambat ke +${st.mpPerSec} MP/s dan stat tempur dipangkas 40% hingga aliran oksigen menyentuh ambang 25% Max MP.`;
+                narrative = `Cadangan mana oksigen ${char.name} terkuras habis. Laju pernapasan melambat ke +${st.mpPerSec.toFixed(2)} MP/s dan stat tempur dipangkas 40% hingga aliran oksigen menyentuh ambang 25% Max MP.`;
             } else if (char.level >= MAX_LEVEL) {
                 narrative = `Jiwa ${char.name} telah mencapai batas tertinggi Dunia ALTA: Lv. ${MAX_LEVEL} (MAX). Seluruh hukum elemen ${char.element} dan kapasitas mana oksigen berada pada titik puncak.`;
             } else {
@@ -3242,20 +3251,18 @@
            ========================================================================== */
         const UPDATE_LOG = [
             {
-                version: 'v10',
+                version: 'v10.1',
                 date: '6 Des 2026',
-                title: 'Ekspansi Endgame, Pasif Job & Taktik Otomatis',
+                title: 'Penyesuaian Pemulihan & Optimalisasi Sistem',
                 items: [
-                    { t: 'baru', x: 'Fitur baru: Arena Latih Tanding terisolasi di halaman Karakter untuk berduel melawan 3 Petualang AI tanpa risiko kehilangan HP, MP, Gold, atau Potion, lengkap dengan hadiah kemenangan pertama.' },
-                    { t: 'baru', x: 'Fitur baru: Taktik Otomatis pada Auto-Serang Menara (Auto-Potion HP < 55% dan Auto-Skill Elemen Unggul > 40% MP) serta item Alkimia Elixir Pemurni & opsi tukar Artefak Tersegel 75 Gold.' },
-                    { t: 'baru', x: 'Konten baru: 4 Perlengkapan Tier Puncak (2 Senjata & 2 Artefak), identitas pasif khas untuk 8 Job Dasar, serta Afiks tempur khusus Monster Unik mulai Lantai 20+ dengan bonus Gold tambahan.' },
-                    { t: 'ubah', x: 'Penyeimbangan: Ambang Segel Menara Sementara dilonggarkan dari 50% menjadi 35% HP.' },
-                    { t: 'perbaikan', x: 'Perbaikan keamanan data: pencadangan otomatis sebelum migrasi versi terbaru serta perlindungan agar progres versi lebih baru tidak tertimpa.' }
+                    { t: 'buff', x: 'Pemulihan Pasif: Pemulihan HP ditingkatkan dari 1 HP / 40s menjadi 1 HP / 35s, dan pemulihan MP ditingkatkan dari 0.14 MP/s menjadi 0.40 MP/s untuk mempercepat jeda antarsesi pertarungan.' },
+                    { t: 'perbaikan', x: 'Sistem: Pengoptimalan performa sistem dan perbaikan bug.' }
                 ]
             }
         ];
 
         function renderUpdateLog() {
+            setText('ui-build-version', BUILD_VERSION);
             const box = document.getElementById('ui-update-list');
             if (!box) return;
             const badge = {
@@ -3265,7 +3272,7 @@
                 nerf:      ['NERF ↓',    'bg-rose-950 text-rose-300 border-rose-500/50'],
                 ubah:      ['UBAH',      'bg-purple-950 text-purple-300 border-purple-500/50']
             };
-            box.innerHTML = UPDATE_LOG.map((u, idx) => `
+            setHtmlIfChanged(box, UPDATE_LOG.map((u, idx) => `
                 <div class="section-box rounded-lg p-3 space-y-2 font-mono text-xs ${idx === 0 ? 'border-cyan-400/60' : ''}">
                     <div class="flex flex-wrap items-center justify-between gap-1.5 pb-1.5 border-b border-slate-800/80">
                         <div class="flex items-center gap-1.5">
@@ -3282,7 +3289,7 @@
                         }).join('')}
                     </ul>
                 </div>
-            `).join('');
+            `).join(''));
         }
 
         function setLogPanel(key) {
@@ -3320,12 +3327,12 @@
         function renderLogListOnly() {
             const box = document.getElementById('ui-log-list');
             const filtered = worldState.logs.filter(l => logFilter === 'all' || l.tag === logFilter);
-            box.innerHTML = filtered.length === 0
+            setHtmlIfChanged(box, filtered.length === 0
                 ? `<div class="text-slate-500 text-center py-8">Belum ada catatan pada kategori ini.</div>`
                 : filtered.map(l => {
                     const textColor = l.tag === 'ai' ? 'text-cyan-200' : l.tag === 'combat' ? 'text-amber-100' : 'text-slate-200';
                     return `<div class="border-b border-slate-900 pb-1.5"><span class="text-slate-500">[${l.time}]</span> <span class="${textColor}">${escapeHtml(l.text)}</span></div>`;
-                }).join('');
+                }).join(''));
         }
 
         function renderLogView() {
@@ -3987,6 +3994,7 @@
             }
         }
 
+        let lastFloorPreviewKey = '';
         function previewFloor(val) {
             const char = worldState.player;
             const st = computeStats(char);
@@ -4003,7 +4011,7 @@
             const apexBtn = document.getElementById('btn-toggle-apex');
             if ((char.clearedFloors || []).includes(100) && f === 100) {
                 apexBox.classList.remove('hidden');
-                apexBtn.textContent = char.apexTrialEnabled ? 'AKTIF (LV. 101–120)' : 'NONAKTIF';
+                setText('btn-toggle-apex', char.apexTrialEnabled ? 'AKTIF (LV. 101–120)' : 'NONAKTIF');
                 apexBtn.className = char.apexTrialEnabled
                     ? 'px-2.5 py-1.5 rounded text-[11px] font-bold bg-amber-500/25 border border-amber-400 text-amber-200 shrink-0'
                     : 'sys-btn px-2.5 py-1.5 rounded text-[11px] shrink-0';
@@ -4014,10 +4022,8 @@
             const lobbySealAlert = document.getElementById('dg-lobby-seal-alert');
             if (st.isDungeonSealed) {
                 lobbySealAlert.classList.remove('hidden');
-                document.getElementById('dg-lobby-seal-detail').textContent =
-                    `HP saat ini ${char.hp}/${st.maxHp} (${Math.round(st.hpRatio * 100)}%). Butuh +${st.hpNeededToUnseal} HP lagi agar mencapai 35%.`;
-                document.getElementById('dg-lobby-seal-eta').textContent =
-                    `Estimasi buka segel (+${st.hpPer40Sec} HP/40s): ~${formatDurationShort(st.secondsToUnseal)}`;
+                setText('dg-lobby-seal-detail', `HP saat ini ${char.hp}/${st.maxHp} (${Math.round(st.hpRatio * 100)}%). Butuh +${st.hpNeededToUnseal} HP lagi agar mencapai 35%.`);
+                setText('dg-lobby-seal-eta', `Estimasi buka segel (+${st.hpPer35Sec} HP/35s): ~${formatDurationShort(st.secondsToUnseal)}`);
             } else {
                 lobbySealAlert.classList.add('hidden');
             }
@@ -4025,11 +4031,13 @@
             const isFloorLocked = f > unlocked;
             const isFloorCleared = (char.clearedFloors || []).includes(f);
             const savedWave = Math.min(WAVES_PER_FLOOR, Math.max(1, (char.floorWaves && char.floorWaves[f]) || 1));
-            const roster = getFloorRoster(f);
-            const sampleMonster = generateWaveMonster(f, savedWave);
-            const totalFloorExp = sampleMonster.level * WAVES_PER_FLOOR;
+            const previewKey = `${f}|${unlocked}|${savedWave}|${isFloorCleared}|${Boolean(char.apexTrialEnabled)}`;
+            if (previewKey !== lastFloorPreviewKey) {
+                lastFloorPreviewKey = previewKey;
+                const roster = getFloorRoster(f);
+                const sampleMonster = generateWaveMonster(f, savedWave);
 
-            setHtmlIfChanged(document.getElementById('dg-monster-preview'), `
+                setHtmlIfChanged(document.getElementById('dg-monster-preview'), `
                 <div class="flex flex-wrap items-center justify-between border-b border-slate-800 pb-2 gap-2">
                     <div class="flex items-center gap-2">
                         <span class="text-sm font-bold text-white">MENARA LANTAI ${f}</span>
@@ -4070,6 +4078,7 @@
                     <span class="text-cyan-300 font-bold">Gelombang ${savedWave} / ${WAVES_PER_FLOOR} (${escapeHtml(sampleMonster.name)})</span>
                 </div>
             `);
+            }
 
             const enterBtn = document.getElementById('btn-enter-floor');
             const restartBtn = document.getElementById('btn-restart-floor');
@@ -4246,25 +4255,29 @@
             setText('bt-ai-intent', ai.nextIntentText);
 
             setText('bt-player-name', `${char.name} (${char.job} • Lv. ${char.level})`);
-            setText('bt-player-hp-label', `HP (+${st.hpPer40Sec}/40s)`);
+            setText('bt-player-hp-label', `HP (+${st.hpPer35Sec}/35s)`);
             setText('bt-player-hp-text', `${char.hp}/${st.maxHp}`);
-            document.getElementById('bt-player-hp-bar').style.width = Math.max(0, (char.hp / st.maxHp) * 100) + '%';
-            setText('bt-player-mp-text-label', `MP (+${st.mpPerSec}/s)`);
+            const btHpBar = document.getElementById('bt-player-hp-bar');
+            const btHpW = Math.max(0, (char.hp / st.maxHp) * 100) + '%';
+            if (btHpBar.style.width !== btHpW) btHpBar.style.width = btHpW;
+            setText('bt-player-mp-text-label', `MP (+${st.mpPerSec.toFixed(2)}/s)`);
             setText('bt-player-mp-text', `${formatMpVal(char.mp)}/${st.maxMp}`);
-            document.getElementById('bt-player-mp-bar').style.width = Math.max(0, (char.mp / st.maxMp) * 100) + '%';
+            const btMpBar = document.getElementById('bt-player-mp-bar');
+            const btMpW = Math.max(0, (char.mp / st.maxMp) * 100) + '%';
+            if (btMpBar.style.width !== btMpW) btMpBar.style.width = btMpW;
 
             const pStatus = document.getElementById('bt-player-status');
             if (char.exhausted) {
-                pStatus.textContent = 'KELELAHAN';
+                setText('bt-player-status', 'KELELAHAN');
                 pStatus.className = 'text-[10px] px-1.5 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-500 animate-pulse shrink-0';
             } else if (st.vitalZone === 'critical') {
-                pStatus.textContent = 'SEKARAT';
+                setText('bt-player-status', 'SEKARAT');
                 pStatus.className = 'text-[10px] px-1.5 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-500 animate-pulse shrink-0';
             } else if (st.vitalZone === 'low') {
-                pStatus.textContent = 'VITALITAS RENDAH';
+                setText('bt-player-status', 'VITALITAS RENDAH');
                 pStatus.className = 'text-[10px] px-1.5 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-500 shrink-0';
             } else {
-                pStatus.textContent = st.woundLabel;
+                setText('bt-player-status', st.woundLabel);
                 pStatus.className = 'text-[10px] px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/40 shrink-0';
             }
 
@@ -4281,12 +4294,12 @@
             const btDebuffBox = document.getElementById('bt-live-debuffs');
             if (char.debuffs && char.debuffs.length > 0) {
                 btDebuffBox.classList.remove('hidden');
-                btDebuffBox.innerHTML = char.debuffs.map(d =>
+                setHtmlIfChanged(btDebuffBox, char.debuffs.map(d =>
                     `<span class="px-1.5 py-0.5 rounded bg-rose-950 border border-rose-500/60 text-rose-200">${escapeHtml(d.name)} (${d.turns}t) • ${escapeHtml(d.desc)}</span>`
-                ).join('');
+                ).join(''));
             } else {
                 btDebuffBox.classList.add('hidden');
-                btDebuffBox.innerHTML = '';
+                setHtmlIfChanged(btDebuffBox, '');
             }
 
             const btBuffBox = document.getElementById('bt-live-buff-box');
@@ -4416,16 +4429,18 @@
             const btnPot = document.getElementById('btn-tactic-potion');
             const btnSk = document.getElementById('btn-tactic-skill');
             if (btnPot) {
-                btnPot.textContent = `🧪 Auto-Potion <55%: ${t.autoPotion ? 'ON' : 'OFF'}`;
-                btnPot.className = t.autoPotion
+                setText('btn-tactic-potion', `🧪 Auto-Potion <55%: ${t.autoPotion ? 'ON' : 'OFF'}`);
+                const nextPotCls = t.autoPotion
                     ? 'py-1 px-2 rounded border border-emerald-400 bg-emerald-950/40 text-emerald-200 font-bold transition'
                     : 'py-1 px-2 rounded border border-slate-700 bg-slate-900/80 text-slate-400 transition';
+                if (btnPot.className !== nextPotCls) btnPot.className = nextPotCls;
             }
             if (btnSk) {
-                btnSk.textContent = `✨ Auto-Skill Unggul: ${t.autoElemSkill ? 'ON' : 'OFF'}`;
-                btnSk.className = t.autoElemSkill
+                setText('btn-tactic-skill', `✨ Auto-Skill Unggul: ${t.autoElemSkill ? 'ON' : 'OFF'}`);
+                const nextSkCls = t.autoElemSkill
                     ? 'py-1 px-2 rounded border border-cyan-400 bg-cyan-500/25 text-cyan-200 font-bold transition'
                     : 'py-1 px-2 rounded border border-slate-700 bg-slate-900/80 text-slate-400 transition';
+                if (btnSk.className !== nextSkCls) btnSk.className = nextSkCls;
             }
         }
 
@@ -6149,6 +6164,7 @@
 
         let lastTickSaveAt = 0;
         let lastIdleUiAt = 0;
+        let lastHpTimerSec = -1;
         function runRealtimeTick() {
             const char = worldState?.player;
             if (!char) return;
@@ -6162,7 +6178,10 @@
                     saveState();
                 }
             }
-            if (activeTab === 'status' || activeTab === 'dungeon' || activeTab === 'bantuan' || now - lastIdleUiAt >= 1000) {
+            const curHpSec = Math.ceil((HP_REGEN_INTERVAL_MS - (char.hpAccumMs || 0)) / 1000);
+            const hpSecChanged = curHpSec !== lastHpTimerSec;
+            if (bantuanChanged || regenChanged || hpSecChanged || now - lastIdleUiAt >= 1000) {
+                lastHpTimerSec = curHpSec;
                 lastIdleUiAt = now;
                 updateRealtimeVitals();
             }
@@ -6175,7 +6194,7 @@
             loadState();
             renderStatic();
 
-            // Detak 250ms presisi agar hitung mundur 40s HP & 0.1/s MP mulus di semua browser
+            // Detak 250ms presisi agar hitung mundur 35s HP & 0.40/s MP mulus di semua browser
             setInterval(runRealtimeTick, 250);
 
             // Sinkronisasi instan saat tab/layar ponsel dibuka kembali
