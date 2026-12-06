@@ -1842,9 +1842,15 @@
             });
         }
 
+        let idbWriteSeq = 0;
         function idbSaveMirror(serialized) {
+            const seq = ++idbWriteSeq;
             idbOpenDb().then(db => {
                 try {
+                    if (seq !== idbWriteSeq) {
+                        try { db.close(); } catch (e) {}
+                        return;
+                    }
                     const tx = db.transaction(IDB_STORE, 'readwrite');
                     tx.objectStore(IDB_STORE).put(serialized, IDB_PRIMARY_KEY);
                     tx.oncomplete = () => { try { db.close(); } catch (e) {} };
@@ -1920,7 +1926,7 @@
             try { parsedIncoming = JSON.parse(serialized); } catch (e) {}
             const incomingIsStarter = parsedIncoming ? isUntouchedDefaultStarter(parsedIncoming) : false;
 
-            if (!incomingIsStarter || opts.forceMirror) {
+            if (!opts.skipIdbMirror && (!incomingIsStarter || opts.forceMirror)) {
                 idbSaveMirror(serialized);
             }
 
@@ -1929,22 +1935,50 @@
             // Pastikan cadangan sehat tidak tertimpa oleh starter kosong
             if (!incomingIsStarter) {
                 const now = Date.now();
-                if (now - lastBackupAt > BACKUP_INTERVAL_MS || opts.forceBackup) {
+                let needInitialBackup = false;
+                try {
+                    const existingBak = window.localStorage.getItem(STORAGE_BACKUP_KEY);
+                    if (!existingBak) {
+                        needInitialBackup = true;
+                    } else {
+                        const parsedBak = JSON.parse(existingBak);
+                        if (!parsedBak || !parsedBak.player || isUntouchedDefaultStarter(parsedBak)) {
+                            needInitialBackup = true;
+                        }
+                    }
+                } catch (bakReadErr) {
+                    needInitialBackup = true;
+                }
+
+                if (now - lastBackupAt > BACKUP_INTERVAL_MS || opts.forceBackup || needInitialBackup) {
                     try {
+                        let backupPayload = null;
+                        let parsedBackupObj = null;
                         const prev = window.localStorage.getItem(STORAGE_KEY);
                         if (prev) {
                             const parsedPrev = JSON.parse(prev);
                             if (parsedPrev && parsedPrev.player && !isUntouchedDefaultStarter(parsedPrev)) {
-                                try {
-                                    window.localStorage.setItem(STORAGE_BACKUP_KEY, prev);
-                                } catch (bQuotaErr) {
-                                    if (Array.isArray(parsedPrev.logs) && parsedPrev.logs.length > 30) {
-                                        parsedPrev.logs = parsedPrev.logs.slice(0, 30);
-                                        window.localStorage.setItem(STORAGE_BACKUP_KEY, JSON.stringify(parsedPrev));
-                                    }
-                                }
-                                lastBackupAt = now;
+                                backupPayload = prev;
+                                parsedBackupObj = parsedPrev;
                             }
+                        }
+                        if (!backupPayload && needInitialBackup) {
+                            backupPayload = serialized;
+                            parsedBackupObj = parsedIncoming;
+                        }
+                        if (backupPayload) {
+                            let wroteBackup = false;
+                            try {
+                                window.localStorage.setItem(STORAGE_BACKUP_KEY, backupPayload);
+                                wroteBackup = true;
+                            } catch (bQuotaErr) {
+                                if (parsedBackupObj && Array.isArray(parsedBackupObj.logs) && parsedBackupObj.logs.length > 30) {
+                                    const trimmedBak = { ...parsedBackupObj, logs: parsedBackupObj.logs.slice(0, 30) };
+                                    window.localStorage.setItem(STORAGE_BACKUP_KEY, JSON.stringify(trimmedBak));
+                                    wroteBackup = true;
+                                }
+                            }
+                            if (wroteBackup) lastBackupAt = now;
                         }
                     } catch (backupErr) {
                         // Jangan gagalkan penyimpanan utama jika slot backup penuh/rusak
@@ -1955,7 +1989,7 @@
             try {
                 window.localStorage.setItem(STORAGE_KEY, serialized);
             } catch (e) {
-                // Pemulihan kuota penyimpanan: bersihkan duplikat lama dulu sebelum menyentuh backup utama
+                // Pemulihan kuota penyimpanan: bersihkan duplikat lama dulu tanpa menghapus backup utama
                 try { window.localStorage.removeItem(STORAGE_RECOVERY_KEY); } catch (rmErr) {}
                 try { window.localStorage.removeItem(PRE_V19_BACKUP_KEY); } catch (rmErr2) {}
                 try { window.localStorage.removeItem(PRE_V20_BACKUP_KEY); } catch (rmErr3) {}
@@ -1979,7 +2013,17 @@
                 } catch (finalErr) {}
                 try {
                     if (!incomingIsStarter) {
-                        window.localStorage.removeItem(STORAGE_BACKUP_KEY);
+                        // Ringkas logs pada cadangan alih-alih menghapus cadangan secara membabi-buta
+                        const curBak = window.localStorage.getItem(STORAGE_BACKUP_KEY);
+                        if (curBak) {
+                            try {
+                                const bakObj = JSON.parse(curBak);
+                                if (bakObj && Array.isArray(bakObj.logs) && bakObj.logs.length > 0) {
+                                    bakObj.logs = [];
+                                    window.localStorage.setItem(STORAGE_BACKUP_KEY, JSON.stringify(bakObj));
+                                }
+                            } catch (bakTrimErr) {}
+                        }
                         const obj = parsedIncoming || JSON.parse(serialized);
                         if (obj) {
                             obj.logs = [];
@@ -2222,7 +2266,7 @@
             const bRaw = (raw.bantuan && typeof raw.bantuan === 'object') ? raw.bantuan : createDefaultBantuanState();
             const validBuffIds = BANTUAN_BUFFS.map(b => b.id);
             const usedTodayIds = Array.isArray(bRaw.usedTodayIds)
-                ? Array.from(new Set(bRaw.usedTodayIds.filter(id => validBuffIds.includes(id)))).slice(0, DAILY_BUFF_LIMIT)
+                ? Array.from(new Set(bRaw.usedTodayIds.filter(id => validBuffIds.includes(id)))).slice(0, DAILY_BUFF_LIMIT + 1)
                 : [];
             let activeBuff = null;
             if (bRaw.activeBuff && typeof bRaw.activeBuff === 'object' && validBuffIds.includes(bRaw.activeBuff.id)) {
@@ -2402,6 +2446,16 @@
             const hasWaves = p.floorWaves && Object.keys(p.floorWaves).length > 0;
             const hasPotions = p.potions && ['hp', 'mp', 'o2', 'elixir'].some(k => (p.potions[k] || 0) > 0);
             const hasBantuan = state.bantuan && ((state.bantuan.usedTodayIds && state.bantuan.usedTodayIds.length > 0) || Boolean(state.bantuan.activeBuff));
+            const hasEventClaim = state.event && (Boolean(state.event.goldClaimed) || Boolean(state.event.extraBantuanClaimed) || (Number(state.event.extraBantuanRemaining) || 0) > 0);
+            const hasMetaProgress = (Array.isArray(p.titles) && p.titles.length > 0)
+                || (p.stats && ((Number(p.stats.uniqueKills) || 0) > 0 || (Number(p.stats.goldSpent) || 0) > 0))
+                || Boolean(p.bounty)
+                || Boolean(p.coat)
+                || (Number(p.sealed) || 0) > 0
+                || (Number(p.o2Turns) || 0) > 0
+                || (p.fused && Object.keys(p.fused).length > 0)
+                || (Array.isArray(p.uniqueGoldClaimedFloors) && p.uniqueGoldClaimedFloors.length > 0)
+                || (Number(p.unlockedFloor) || 1) > 1;
             const hasDefaultSkills = Array.isArray(p.skills)
                 && p.skills.length === 2
                 && p.skills[0] && p.skills[0].id === 101
@@ -2425,6 +2479,8 @@
                 && (!p.sparringClaimed || p.sparringClaimed.length === 0)
                 && !state.activeBattle
                 && !hasBantuan
+                && !hasEventClaim
+                && !hasMetaProgress
                 && hasDefaultSkills
             );
         }
@@ -2450,7 +2506,7 @@
 
                 const parsedVer = Number(parsed.schemaVersion) || 0;
                 if (parsedVer > SAVE_SCHEMA) {
-                    if (c.key === STORAGE_KEY || validEntries.length === 0) {
+                    if (c.key === STORAGE_KEY || validEntries.length === 0 || validEntries.every(e => isUntouchedDefaultStarter(e.migrated))) {
                         higherSchemaBlocked = true;
                         blockedSchemaVer = parsedVer;
                         loaded = sanitizeState(parsed);
@@ -2534,28 +2590,31 @@
 
             // Hanya sinkronkan ke storage saat boot jika memuat/memulihkan save nyata (jangan timpa storage kosong saat baru rilis dengan starter default)
             if (!migrationAborted && !higherSchemaBlocked && (recoveredFromBackup || !isUntouchedDefaultStarter(worldState))) {
-                flushSave();
+                flushSave({ force: true, forceBackup: recoveredFromBackup });
             }
         }
 
         let saveTimer = null;
-        function flushSave() {
+        function flushSave(opts = {}) {
             if (!worldState || migrationAborted || higherSchemaBlocked) return;
+            if (opts.userAction) userTouchedState = true;
+            if (!opts.force && !userTouchedState && isUntouchedDefaultStarter(worldState)) return;
             try { checkTitles(); } catch (e) {}
             if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
             try {
                 worldState.schemaVersion = SAVE_SCHEMA;
-                writePersistentRaw(JSON.stringify(worldState));
+                writePersistentRaw(JSON.stringify(worldState), opts);
             } catch (e) {
                 // Abaikan jika penyimpanan gagal
             }
         }
 
         // OPTIMASI: banyak aksi beruntun (Auto-Serang) digabung jadi 1x tulis per 300ms
-        function saveState() {
-            userTouchedState = true;
+        function saveState(opts = {}) {
+            if (!opts.systemTick) userTouchedState = true;
             if (!worldState || saveTimer || migrationAborted || higherSchemaBlocked) return;
-            saveTimer = setTimeout(flushSave, isAutoWaveActive ? 1500 : 300);
+            if (!userTouchedState && isUntouchedDefaultStarter(worldState)) return;
+            saveTimer = setTimeout(() => flushSave(opts), isAutoWaveActive ? 1500 : 300);
         }
 
                 /* ==========================================================================
@@ -3959,7 +4018,7 @@
         function updateField(field, value) {
             if (worldState.locked) return;
             worldState.player[field] = value;
-            flushSave();
+            flushSave({ userAction: true });
         }
 
         // Mengembalikan nama pemegang Job Tunggal (pemain atau NPC), atau null bila kosong
@@ -4039,7 +4098,7 @@
             char.mp = st.maxMp;
             wasDungeonSealed = false;
             addLog(`${char.name} memilih Job: ${oldJob} → ${jobKey}.`, 'system');
-            flushSave();
+            flushSave({ userAction: true });
             renderStatic();
         }
 
@@ -4077,7 +4136,7 @@
             const char = worldState.player;
             char.element = elKey;
             addLog(`${char.name} menetapkan Elemen Bawaan: ${elKey}.`, 'system');
-            flushSave();
+            flushSave({ userAction: true });
             renderStatic();
         }
 
@@ -4091,7 +4150,7 @@
             if (after.maxHp > before.maxHp) applyHpChange(char, after.maxHp - before.maxHp, { stats: after });
             if (after.maxMp > before.maxMp) char.mp += (after.maxMp - before.maxMp);
             addLog(`${char.name} mengalokasikan +1 SP ke ${statKey.toUpperCase()} (Sisa SP: ${char.sp}).`, 'system');
-            flushSave();
+            flushSave({ userAction: true });
             renderStatic();
         }
 
@@ -4104,7 +4163,7 @@
             const after = computeStats(char);
             if (char.hp > after.maxHp) char.hp = after.maxHp;
             if (char.mp > after.maxMp) char.mp = after.maxMp;
-            flushSave();
+            flushSave({ userAction: true });
             renderStatic();
         }
 
@@ -4123,7 +4182,7 @@
             char.mp = st.maxMp;
             wasDungeonSealed = false;
             addLog(`${char.name} mereset alokasi SP awal (+${refunded} SP).`, 'system');
-            flushSave();
+            flushSave({ userAction: true });
             renderStatic();
         }
 
@@ -4237,7 +4296,7 @@
                 passiveVal: ps.passiveVal || 1
             });
             addLog(`${char.name} mempelajari skill awal [${ps.tier}] ${ps.name}.`, 'system');
-            flushSave();
+            flushSave({ userAction: true });
             closeModal('modal-skill');
             renderStatic();
         }
@@ -4269,7 +4328,7 @@
             }
 
             addLog(`${char.name} menciptakan skill awal [${tier}] ${name}.`, 'system');
-            flushSave();
+            flushSave({ userAction: true });
             closeModal('modal-skill');
             renderStatic();
         }
@@ -4280,7 +4339,7 @@
             const sk = char.skills.find(s => s.id === id);
             char.skills = char.skills.filter(s => s.id !== id);
             if (sk) addLog(`${char.name} menghapus skill awal ${sk.name}.`, 'system');
-            flushSave();
+            flushSave({ userAction: true });
             renderStatic();
         }
 
@@ -4307,7 +4366,7 @@
             worldState.locked = true;
             worldState.lockedAt = Date.now();
             addLog(`🔒 Jiwa [${worldState.player.name}] (${worldState.player.job} / ${worldState.player.element}) dikunci permanen di ALTA.`, 'ai');
-            flushSave();
+            flushSave({ userAction: true });
             closeModal('modal-lock-confirm');
             renderStatic();
         }
@@ -5812,19 +5871,32 @@
             delete btn.dataset.armed;
             btn.textContent = 'Pulihkan dari Kode';
             try {
+                const parsedVer = Number(parsed.schemaVersion) || 0;
+                if (parsedVer > SAVE_SCHEMA) {
+                    showToast(`Kode berasal dari skema v${parsedVer} (lebih baru dari v${SAVE_SCHEMA}).`, true);
+                    return;
+                }
                 const restored = sanitizeState(parsed);
-                // Amankan progres saat ini ke slot cadangan sebelum ditimpa
+                // Amankan progres saat ini ke slot cadangan hanya bila valid & bukan starter kosong
                 try {
                     const cur = window.localStorage.getItem(STORAGE_KEY);
-                    if (cur) window.localStorage.setItem(STORAGE_BACKUP_KEY, cur);
+                    if (cur) {
+                        const parsedCur = JSON.parse(cur);
+                        if (parsedCur && parsedCur.player && !isUntouchedDefaultStarter(parsedCur)) {
+                            window.localStorage.setItem(STORAGE_BACKUP_KEY, cur);
+                        }
+                    }
                 } catch (e) {}
+                migrationAborted = false;
+                higherSchemaBlocked = false;
+                userTouchedState = true;
                 lastBackupAt = Date.now();
                 stopAutoWave();
                 worldState = restored;
                 wasDungeonSealed = false;
                 box.value = '';
                 addLog(`[CADANGAN] Progres dipulihkan dari kode cadangan (${restored.player.name}, Lv. ${restored.player.level}).`, 'system');
-                flushSave();
+                flushSave({ userAction: true, force: true, forceMirror: true, forceBackup: true });
                 renderStatic();
                 renderCharsView();
                 renderTokoView();
@@ -5887,7 +5959,7 @@
             char.mp = st.maxMp;
 
             addLog(`[RESET LEVEL] ${char.name} mereset level dari Lv. ${oldLv} ke Lv. 1 (EXP 0, SP dikembalikan ke 10). Job, Elemen, Skill, dan progres Menara tetap aman.`, 'system');
-            flushSave();
+            flushSave({ userAction: true, force: true });
             renderStatic();
             showToast(`⟲ Level direset ke Lv. 1 (SP: 10)`);
         }
@@ -6818,7 +6890,7 @@
             if (eventChanged || bantuanChanged || regenChanged) {
                 if (now - lastTickSaveAt >= 5000) {
                     lastTickSaveAt = now;
-                    saveState();
+                    saveState({ systemTick: true });
                 }
             }
             const curHpSec = Math.ceil((HP_REGEN_INTERVAL_MS - (char.hpAccumMs || 0)) / 1000);
@@ -6842,23 +6914,31 @@
             renderBantuanView();
             renderLogView();
 
-            // Pemulihan asinkron dari IndexedDB bila LocalStorage sempat terhapus saat rilis/update
-            if (!userTouchedState && !migrationAborted && !higherSchemaBlocked && isUntouchedDefaultStarter(worldState)) {
+            // Pemulihan asinkron dari IndexedDB bila LocalStorage sempat terhapus atau gagal dimuat saat rilis/update
+            if (!userTouchedState && !higherSchemaBlocked && isUntouchedDefaultStarter(worldState)) {
                 idbLoadMirror().then(rawIdb => {
-                    if (!rawIdb || userTouchedState || !isUntouchedDefaultStarter(worldState)) return;
+                    if (!rawIdb || userTouchedState || higherSchemaBlocked || !isUntouchedDefaultStarter(worldState)) return;
                     try {
                         const parsed = JSON.parse(rawIdb);
                         if (!parsed || typeof parsed !== 'object' || !parsed.player) return;
+                        const parsedVer = Number(parsed.schemaVersion) || 0;
+                        if (parsedVer > SAVE_SCHEMA) {
+                            higherSchemaBlocked = true;
+                            addLog(`[PERINGATAN] Cadangan IndexedDB memakai skema lebih baru (v${parsedVer}); penulisan otomatis diblokir agar data tidak tertimpa.`, 'system');
+                            renderLogView();
+                            return;
+                        }
                         const restored = sanitizeState(parsed);
                         if (isUntouchedDefaultStarter(restored)) return;
                         computeStats(restored.player);
+                        migrationAborted = false;
                         worldState = restored;
                         processEventLifecycle(Date.now());
                         processBantuanLifecycle(Date.now());
                         processRealtimeRegen(worldState.player, Date.now());
                         selectedFloor = worldState.player.unlockedFloor || 1;
                         addLog(`[MEMORI SISTEM] Progres ${worldState.player.name} (Lv. ${worldState.player.level}) dipulihkan dari cadangan IndexedDB.`, 'system');
-                        flushSave();
+                        flushSave({ force: true, skipIdbMirror: true, forceBackup: true });
                         renderStatic();
                         renderCharsView();
                         renderTokoView();
