@@ -338,7 +338,7 @@
                     <label for="inp-name" class="col-span-3 font-mono text-xs sm:text-sm font-bold text-cyan-300 tracking-wider">NAMA</label>
                     <div class="col-span-9 flex items-center gap-2">
                         <span class="font-mono text-cyan-400">:</span>
-                        <input type="text" id="inp-name" oninput="updateField('name', this.value)" class="sys-input w-full rounded px-2.5 py-1 text-base text-white" placeholder="Nama Karakter">
+                        <input type="text" id="inp-name" oninput="updateField('name', this.value)" onchange="updateField('name', this.value)" onblur="flushSave()" class="sys-input w-full rounded px-2.5 py-1 text-base text-white" placeholder="Nama Karakter">
                     </div>
                 </div>
 
@@ -347,7 +347,7 @@
                     <label for="inp-age" class="col-span-3 font-mono text-xs sm:text-sm font-bold text-cyan-300 tracking-wider">UMUR</label>
                     <div class="col-span-9 flex items-center gap-2">
                         <span class="font-mono text-cyan-400">:</span>
-                        <input type="text" id="inp-age" oninput="updateField('age', this.value)" class="sys-input w-full rounded px-2.5 py-1 text-base text-slate-200" placeholder="17 Tahun">
+                        <input type="text" id="inp-age" oninput="updateField('age', this.value)" onchange="updateField('age', this.value)" onblur="flushSave()" class="sys-input w-full rounded px-2.5 py-1 text-base text-slate-200" placeholder="17 Tahun">
                     </div>
                 </div>
 
@@ -356,7 +356,7 @@
                     <label for="inp-title" class="col-span-3 font-mono text-xs sm:text-sm font-bold text-cyan-300 tracking-wider">TITEL</label>
                     <div class="col-span-9 flex items-center gap-2">
                         <span class="font-mono text-cyan-400">:</span>
-                        <input type="text" id="inp-title" oninput="updateField('title', this.value)" class="sys-input w-full rounded px-2.5 py-1 text-base text-amber-300" placeholder="Gelar / Reputasi">
+                        <input type="text" id="inp-title" oninput="updateField('title', this.value)" onchange="updateField('title', this.value)" onblur="flushSave()" class="sys-input w-full rounded px-2.5 py-1 text-base text-amber-300" placeholder="Gelar / Reputasi">
                     </div>
                 </div>
 
@@ -1662,18 +1662,40 @@
         function writePersistentRaw(serialized) {
             memoryFallbackStorage = serialized;
             if (migrationAborted || higherSchemaBlocked) return; // Jaga save utama tetap utuh jika migrasi dibatalkan / skema > 20
-            try {
-                if (typeof window !== 'undefined' && window.localStorage) {
-                    const now = Date.now();
-                    if (now - lastBackupAt > BACKUP_INTERVAL_MS) {
-                        const prev = window.localStorage.getItem(STORAGE_KEY);
-                        if (prev) window.localStorage.setItem(STORAGE_BACKUP_KEY, prev);
-                        lastBackupAt = now;
-                    }
-                    window.localStorage.setItem(STORAGE_KEY, serialized);
+            if (typeof window === 'undefined' || !window.localStorage) return;
+            const now = Date.now();
+            if (now - lastBackupAt > BACKUP_INTERVAL_MS) {
+                try {
+                    const prev = window.localStorage.getItem(STORAGE_KEY);
+                    if (prev) window.localStorage.setItem(STORAGE_BACKUP_KEY, prev);
+                    lastBackupAt = now;
+                } catch (backupErr) {
+                    // Jangan gagalkan penyimpanan utama jika slot backup penuh
                 }
+            }
+            try {
+                window.localStorage.setItem(STORAGE_KEY, serialized);
             } catch (e) {
-                // Tetap berjalan lewat memoryFallbackStorage
+                // Pemulihan kuota penyimpanan: rapikan log/cache sementara agar perubahan user tetap tersimpan di lokal
+                try { window.localStorage.removeItem(STORAGE_RECOVERY_KEY); } catch (rmErr) {}
+                try {
+                    const obj = JSON.parse(serialized);
+                    if (obj && Array.isArray(obj.logs) && obj.logs.length > 30) {
+                        obj.logs = obj.logs.slice(0, 30);
+                        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(obj));
+                        return;
+                    }
+                } catch (trimErr) {}
+                try {
+                    window.localStorage.removeItem(STORAGE_BACKUP_KEY);
+                    const obj = JSON.parse(serialized);
+                    if (obj) {
+                        obj.logs = [];
+                        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(obj));
+                    }
+                } catch (finalErr) {
+                    // Tetap berjalan lewat memoryFallbackStorage
+                }
             }
         }
 
@@ -2009,10 +2031,12 @@
             }
             const existingBackup = window.localStorage.getItem(PRE_V19_BACKUP_KEY);
             if (existingBackup) {
-                const parsedExisting = JSON.parse(existingBackup);
-                if (parsedExisting && typeof parsedExisting === 'object' && parsedExisting.player) {
-                    return true; // Idempoten: backup pra-v19 yang valid sudah tersedia
-                }
+                try {
+                    const parsedExisting = JSON.parse(existingBackup);
+                    if (parsedExisting && typeof parsedExisting === 'object' && parsedExisting.player) {
+                        return true; // Idempoten: backup pra-v19 yang valid sudah tersedia
+                    }
+                } catch (e) {}
             }
             window.localStorage.setItem(PRE_V19_BACKUP_KEY, rawSave);
             const verified = window.localStorage.getItem(PRE_V19_BACKUP_KEY);
@@ -2041,6 +2065,40 @@
                 throw new Error('Verifikasi penulisan backup pra-v20 gagal');
             }
             return true;
+        }
+
+        function isUntouchedDefaultStarter(state) {
+            if (!state || !state.player) return false;
+            const p = state.player;
+            const hasAlloc = p.alloc && STAT_KEYS.some(k => (p.alloc[k] || 0) > 0);
+            const hasWaves = p.floorWaves && Object.keys(p.floorWaves).length > 0;
+            const hasPotions = p.potions && ['hp', 'mp', 'o2', 'elixir'].some(k => (p.potions[k] || 0) > 0);
+            const hasBantuan = state.bantuan && ((state.bantuan.usedTodayIds && state.bantuan.usedTodayIds.length > 0) || Boolean(state.bantuan.activeBuff));
+            const hasDefaultSkills = Array.isArray(p.skills)
+                && p.skills.length === 2
+                && p.skills[0] && p.skills[0].id === 101
+                && p.skills[1] && p.skills[1].id === 102;
+            return (
+                p.name === 'Atl'
+                && p.age === '17 Tahun'
+                && p.title === 'Pendatang Baru'
+                && p.job === 'Warrior'
+                && p.element === 'Api'
+                && p.level === 1
+                && p.exp === 0
+                && p.sp === 10
+                && !hasAlloc
+                && p.gold === 0
+                && (!p.clearedFloors || p.clearedFloors.length === 0)
+                && !hasWaves
+                && (!p.items || p.items.length === 0)
+                && (!p.equip || (!p.equip.weapon && !p.equip.artifact))
+                && !hasPotions
+                && (!p.sparringClaimed || p.sparringClaimed.length === 0)
+                && !state.activeBattle
+                && !hasBantuan
+                && hasDefaultSkills
+            );
         }
 
         function loadState() {
@@ -2072,10 +2130,7 @@
                     try {
                         ensurePreV19Backup(c.raw);
                     } catch (backupErr) {
-                        console.error('Migrasi v19 dibatalkan secara aman: gagal menyimpan backup pra-v19:', backupErr);
-                        migrationAborted = true;
-                        loaded = sanitizeState(parsed);
-                        break;
+                        console.warn('Backup pra-v19 dilewati (kuota penuh/terbatas), migrasi tetap lanjut:', backupErr);
                     }
                 }
 
@@ -2083,10 +2138,7 @@
                     try {
                         ensurePreV20Backup(c.raw);
                     } catch (backupV20Err) {
-                        console.error('Migrasi v20 dibatalkan secara aman: gagal menyimpan backup pra-v20:', backupV20Err);
-                        migrationAborted = true;
-                        loaded = sanitizeState(parsed);
-                        break;
+                        console.warn('Backup pra-v20 dilewati (kuota penuh/terbatas), migrasi tetap lanjut:', backupV20Err);
                     }
                 }
 
@@ -2116,6 +2168,10 @@
                 }
                 loaded = createDefaultState();
             }
+            if (!higherSchemaBlocked && loaded.locked && isUntouchedDefaultStarter(loaded)) {
+                loaded.locked = false;
+                loaded.lockedAt = null;
+            }
             worldState = loaded;
             if (higherSchemaBlocked) {
                 addLog(`[PERINGATAN] Save berasal dari versi skema lebih baru (v${blockedSchemaVer}); penulisan otomatis diblokir agar data tidak tertimpa.`, 'system');
@@ -2132,7 +2188,7 @@
                 console.error('Gagal inisialisasi pasca-muat (data tetap aman):', e);
             }
             if (!migrationAborted && !higherSchemaBlocked) {
-                saveState();
+                flushSave();
             }
         }
 
@@ -3345,7 +3401,7 @@
         function updateField(field, value) {
             if (worldState.locked) return;
             worldState.player[field] = value;
-            saveState();
+            flushSave();
         }
 
         // Mengembalikan nama pemegang Job Tunggal (pemain atau NPC), atau null bila kosong
@@ -3425,7 +3481,7 @@
             char.mp = st.maxMp;
             wasDungeonSealed = false;
             addLog(`${char.name} memilih Job: ${oldJob} → ${jobKey}.`, 'system');
-            saveState();
+            flushSave();
             renderStatic();
         }
 
@@ -3463,7 +3519,7 @@
             const char = worldState.player;
             char.element = elKey;
             addLog(`${char.name} menetapkan Elemen Bawaan: ${elKey}.`, 'system');
-            saveState();
+            flushSave();
             renderStatic();
         }
 
@@ -3477,7 +3533,7 @@
             if (after.maxHp > before.maxHp) applyHpChange(char, after.maxHp - before.maxHp, { stats: after });
             if (after.maxMp > before.maxMp) char.mp += (after.maxMp - before.maxMp);
             addLog(`${char.name} mengalokasikan +1 SP ke ${statKey.toUpperCase()} (Sisa SP: ${char.sp}).`, 'system');
-            saveState();
+            flushSave();
             renderStatic();
         }
 
@@ -3490,7 +3546,7 @@
             const after = computeStats(char);
             if (char.hp > after.maxHp) char.hp = after.maxHp;
             if (char.mp > after.maxMp) char.mp = after.maxMp;
-            saveState();
+            flushSave();
             renderStatic();
         }
 
@@ -3509,7 +3565,7 @@
             char.mp = st.maxMp;
             wasDungeonSealed = false;
             addLog(`${char.name} mereset alokasi SP awal (+${refunded} SP).`, 'system');
-            saveState();
+            flushSave();
             renderStatic();
         }
 
@@ -3623,7 +3679,7 @@
                 passiveVal: ps.passiveVal || 1
             });
             addLog(`${char.name} mempelajari skill awal [${ps.tier}] ${ps.name}.`, 'system');
-            saveState();
+            flushSave();
             closeModal('modal-skill');
             renderStatic();
         }
@@ -3655,7 +3711,7 @@
             }
 
             addLog(`${char.name} menciptakan skill awal [${tier}] ${name}.`, 'system');
-            saveState();
+            flushSave();
             closeModal('modal-skill');
             renderStatic();
         }
@@ -3666,7 +3722,7 @@
             const sk = char.skills.find(s => s.id === id);
             char.skills = char.skills.filter(s => s.id !== id);
             if (sk) addLog(`${char.name} menghapus skill awal ${sk.name}.`, 'system');
-            saveState();
+            flushSave();
             renderStatic();
         }
 
@@ -3693,7 +3749,7 @@
             worldState.locked = true;
             worldState.lockedAt = Date.now();
             addLog(`🔒 Jiwa [${worldState.player.name}] (${worldState.player.job} / ${worldState.player.element}) dikunci permanen di ALTA.`, 'ai');
-            saveState();
+            flushSave();
             closeModal('modal-lock-confirm');
             renderStatic();
         }
@@ -5210,7 +5266,7 @@
                 wasDungeonSealed = false;
                 box.value = '';
                 addLog(`[CADANGAN] Progres dipulihkan dari kode cadangan (${restored.player.name}, Lv. ${restored.player.level}).`, 'system');
-                saveState();
+                flushSave();
                 renderStatic();
                 if (activeTab === 'chars') renderCharsView();
                 showToast(`✓ Progres ${restored.player.name} dipulihkan!`);
@@ -5269,7 +5325,7 @@
             char.mp = st.maxMp;
 
             addLog(`[RESET LEVEL] ${char.name} mereset level dari Lv. ${oldLv} ke Lv. 1 (EXP 0, SP dikembalikan ke 10). Job, Elemen, Skill, dan progres Menara tetap aman.`, 'system');
-            saveState();
+            flushSave();
             renderStatic();
             showToast(`⟲ Level direset ke Lv. 1 (SP: 10)`);
         }
