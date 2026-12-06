@@ -6,19 +6,19 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
-const PORT = 3000;
-const HOST = '0.0.0.0';
+const PORT = Number(process.env.PORT) || 3000;
 
-app.use(express.static(__dirname));
-
-app.get('/download', (_req, res) => {
+app.get('/download-html', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
   res.download(path.join(__dirname, 'index.html'), 'index.html');
 });
 
-app.get('*', (_req, res) => {
+app.use(express.static(__dirname));
+
+app.use((_req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
 });
 
-app.listen(PORT, HOST, () => {
-  console.log(`Server listening on http://${HOST}:${PORT}`);
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`Server listening on http://0.0.0.0:${PORT}`);
 });

@@ -6,7 +6,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>SISTEM - ALTA</title>
-    <meta name="app-version" content="v10.3">
+    <meta name="app-version" content="v10.5">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@700;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
@@ -255,114 +255,32 @@
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
         }
-        .dock-grid-4 {
-            display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-        }
-        .subtab-bar {
-            display: flex;
-            gap: 0.375rem;
-            overflow-x: auto;
-            padding-bottom: 0.2rem;
-            -webkit-overflow-scrolling: touch;
-            scrollbar-width: none;
-        }
-        .subtab-bar::-webkit-scrollbar { display: none; }
-        .subtab-btn {
-            flex: 1 0 auto;
-            white-space: nowrap;
-            text-align: center;
-            padding: 0.42rem 0.65rem;
-            border-radius: 0.5rem;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-            font-size: 11px;
-            font-weight: 700;
-            border: 1px solid rgb(51 65 85);
-            background: rgba(15, 23, 42, 0.9);
-            color: rgb(148 163 184);
-            transition: all 0.15s ease;
-            touch-action: manipulation;
-        }
-        .subtab-btn:hover { color: #e2e8f0; border-color: rgba(var(--accent-rgb), 0.45); }
-        .subtab-btn.active {
-            border-color: var(--accent);
-            background: rgba(var(--accent-rgb), 0.22);
-            color: #cffafe;
-            box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.26);
-        }
-        .event-header-btn {
-            position: relative;
-            display: inline-flex;
-            align-items: center;
-            gap: 0.3rem;
-            padding: 0.34rem 0.62rem;
-            border-radius: 0.5rem;
-            border: 1px solid rgba(var(--accent-rgb), 0.48);
-            background: rgba(var(--accent-rgb), 0.14);
-            color: #e0f2fe;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-            font-size: 11px;
-            font-weight: 700;
-            white-space: nowrap;
-            flex-shrink: 0;
-            transition: all 0.15s ease;
-            touch-action: manipulation;
-        }
-        .event-header-btn:hover {
-            background: rgba(var(--accent-rgb), 0.28);
-            border-color: var(--accent);
-            color: #ffffff;
-            box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.32);
-        }
-        .event-notif-dot {
-            position: absolute;
-            top: -4px;
-            right: -4px;
-            width: 9px;
-            height: 9px;
-            border-radius: 9999px;
-            background: #f43f5e;
-            border: 1.5px solid #040911;
-            box-shadow: 0 0 8px rgba(244, 63, 94, 0.85);
-        }
-        .line-through { text-decoration-line: line-through; }
     </style>
     <style id="tw-compiled">*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.inset-0{inset:0}.inset-x-0{left:0;right:0}.bottom-0{bottom:0}.left-1\/2{left:50%}.top-0{top:0}.top-16{top:4rem}.top-4{top:1rem}.z-10{z-index:10}.z-30{z-index:30}.z-50{z-index:50}.col-span-3{grid-column:span 3/span 3}.col-span-4{grid-column:span 4/span 4}.col-span-8{grid-column:span 8/span 8}.col-span-9{grid-column:span 9/span 9}.mx-auto{margin-left:auto;margin-right:auto}.mb-0\.5{margin-bottom:.125rem}.mb-1\.5{margin-bottom:.375rem}.mb-2\.5{margin-bottom:.625rem}.mb-3{margin-bottom:.75rem}.mt-0\.5{margin-top:.125rem}.block{display:block}.flex{display:flex}.grid{display:grid}.hidden{display:none}.h-1{height:.25rem}.h-1\.5{height:.375rem}.h-2{height:.5rem}.h-2\.5{height:.625rem}.h-28{height:7rem}.h-5{height:1.25rem}.h-full{height:100%}.max-h-44{max-height:11rem}.max-h-\[55dvh\]{max-height:55dvh}.max-h-\[88dvh\]{max-height:88dvh}.w-16{width:4rem}.w-5{width:1.25rem}.w-\[2px\]{width:2px}.w-\[92\%\]{width:92%}.w-full{width:100%}.min-w-0{min-width:0}.max-w-\[440px\]{max-width:440px}.max-w-\[460px\]{max-width:460px}.max-w-\[500px\]{max-width:500px}.max-w-\[560px\]{max-width:560px}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.-translate-x-1\/2{--tw-translate-x:-50%}.-translate-x-1\/2,.transform{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@keyframes pulse{50%{opacity:.5}}.animate-pulse{animation:pulse 2s cubic-bezier(.4,0,.6,1) infinite}.cursor-not-allowed{cursor:not-allowed}.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr))}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.grid-cols-6{grid-template-columns:repeat(6,minmax(0,1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.justify-start{justify-content:flex-start}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:.25rem}.gap-1\.5{gap:.375rem}.gap-2{gap:.5rem}.space-y-0\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.125rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.125rem*var(--tw-space-y-reverse))}.space-y-1>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.25rem*var(--tw-space-y-reverse))}.space-y-1\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.375rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.375rem*var(--tw-space-y-reverse))}.space-y-2>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.5rem*var(--tw-space-y-reverse))}.space-y-2\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.625rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.625rem*var(--tw-space-y-reverse))}.space-y-3>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.75rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.75rem*var(--tw-space-y-reverse))}.space-y-3\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.875rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.875rem*var(--tw-space-y-reverse))}.space-y-4>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem*var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.break-words{overflow-wrap:break-word}.rounded{border-radius:.25rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:.5rem}.rounded-xl{border-radius:.75rem}.border{border-width:1px}.border-2{border-width:2px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-amber-400{--tw-border-opacity:1;border-color:rgb(251 191 36/var(--tw-border-opacity,1))}.border-amber-400\/40{border-color:rgba(251,191,36,.4)}.border-amber-400\/50{border-color:rgba(251,191,36,.5)}.border-amber-400\/60{border-color:rgba(251,191,36,.6)}.border-amber-400\/70{border-color:rgba(251,191,36,.7)}.border-amber-400\/75{border-color:rgba(251,191,36,.75)}.border-amber-400\/80{border-color:rgba(251,191,36,.8)}.border-amber-500\/35{border-color:rgba(245,158,11,.35)}.border-amber-500\/40{border-color:rgba(245,158,11,.4)}.border-amber-500\/45{border-color:rgba(245,158,11,.45)}.border-amber-500\/50{border-color:rgba(245,158,11,.5)}.border-current{border-color:currentColor}.border-cyan-400{--tw-border-opacity:1;border-color:rgb(34 211 238/var(--tw-border-opacity,1))}.border-cyan-400\/60{border-color:rgba(34,211,238,.6)}.border-cyan-500\/30{border-color:rgba(6,182,212,.3)}.border-cyan-500\/40{border-color:rgba(6,182,212,.4)}.border-cyan-500\/45{border-color:rgba(6,182,212,.45)}.border-cyan-500\/50{border-color:rgba(6,182,212,.5)}.border-emerald-400{--tw-border-opacity:1;border-color:rgb(52 211 153/var(--tw-border-opacity,1))}.border-emerald-400\/70{border-color:rgba(52,211,153,.7)}.border-emerald-500\/30{border-color:rgba(16,185,129,.3)}.border-emerald-500\/40{border-color:rgba(16,185,129,.4)}.border-emerald-500\/50{border-color:rgba(16,185,129,.5)}.border-purple-400{--tw-border-opacity:1;border-color:rgb(192 132 252/var(--tw-border-opacity,1))}.border-purple-500\/35{border-color:rgba(168,85,247,.35)}.border-purple-500\/50{border-color:rgba(168,85,247,.5)}.border-rose-400{--tw-border-opacity:1;border-color:rgb(251 113 133/var(--tw-border-opacity,1))}.border-rose-500{--tw-border-opacity:1;border-color:rgb(244 63 94/var(--tw-border-opacity,1))}.border-rose-500\/30{border-color:rgba(244,63,94,.3)}.border-rose-500\/40{border-color:rgba(244,63,94,.4)}.border-rose-500\/45{border-color:rgba(244,63,94,.45)}.border-rose-500\/50{border-color:rgba(244,63,94,.5)}.border-rose-500\/60{border-color:rgba(244,63,94,.6)}.border-rose-500\/65{border-color:rgba(244,63,94,.65)}.border-rose-500\/70{border-color:rgba(244,63,94,.7)}.border-rose-500\/75{border-color:rgba(244,63,94,.75)}.border-slate-700{--tw-border-opacity:1;border-color:rgb(51 65 85/var(--tw-border-opacity,1))}.border-slate-800{--tw-border-opacity:1;border-color:rgb(30 41 59/var(--tw-border-opacity,1))}.border-slate-800\/70{border-color:rgba(30,41,59,.7)}.border-slate-800\/80{border-color:rgba(30,41,59,.8)}.border-slate-800\/90{border-color:rgba(30,41,59,.9)}.border-slate-900{--tw-border-opacity:1;border-color:rgb(15 23 42/var(--tw-border-opacity,1))}.border-white\/15{border-color:hsla(0,0%,100%,.15)}.bg-amber-300\/85{background-color:rgba(252,211,77,.85)}.bg-amber-400{--tw-bg-opacity:1;background-color:rgb(251 191 36/var(--tw-bg-opacity,1))}.bg-amber-500\/15{background-color:rgba(245,158,11,.15)}.bg-amber-500\/20{background-color:rgba(245,158,11,.2)}.bg-amber-500\/25{background-color:rgba(245,158,11,.25)}.bg-amber-950{--tw-bg-opacity:1;background-color:rgb(69 26 3/var(--tw-bg-opacity,1))}.bg-amber-950\/20{background-color:rgba(69,26,3,.2)}.bg-amber-950\/35{background-color:rgba(69,26,3,.35)}.bg-amber-950\/40{background-color:rgba(69,26,3,.4)}.bg-amber-950\/80{background-color:rgba(69,26,3,.8)}.bg-amber-950\/85{background-color:rgba(69,26,3,.85)}.bg-amber-950\/90{background-color:rgba(69,26,3,.9)}.bg-amber-950\/95{background-color:rgba(69,26,3,.95)}.bg-black\/55{background-color:rgba(0,0,0,.55)}.bg-black\/60{background-color:rgba(0,0,0,.6)}.bg-black\/85{background-color:rgba(0,0,0,.85)}.bg-cyan-500{--tw-bg-opacity:1;background-color:rgb(6 182 212/var(--tw-bg-opacity,1))}.bg-cyan-500\/25{background-color:rgba(6,182,212,.25)}.bg-cyan-950{--tw-bg-opacity:1;background-color:rgb(8 51 68/var(--tw-bg-opacity,1))}.bg-cyan-950\/25{background-color:rgba(8,51,68,.25)}.bg-cyan-950\/40{background-color:rgba(8,51,68,.4)}.bg-cyan-950\/45{background-color:rgba(8,51,68,.45)}.bg-cyan-950\/60{background-color:rgba(8,51,68,.6)}.bg-cyan-950\/65{background-color:rgba(8,51,68,.65)}.bg-cyan-950\/90{background-color:rgba(8,51,68,.9)}.bg-emerald-500{--tw-bg-opacity:1;background-color:rgb(16 185 129/var(--tw-bg-opacity,1))}.bg-emerald-950{--tw-bg-opacity:1;background-color:rgb(2 44 34/var(--tw-bg-opacity,1))}.bg-emerald-950\/30{background-color:rgba(2,44,34,.3)}.bg-emerald-950\/40{background-color:rgba(2,44,34,.4)}.bg-emerald-950\/90{background-color:rgba(2,44,34,.9)}.bg-emerald-950\/95{background-color:rgba(2,44,34,.95)}.bg-purple-950{--tw-bg-opacity:1;background-color:rgb(59 7 100/var(--tw-bg-opacity,1))}.bg-rose-600\/25{background-color:rgba(225,29,72,.25)}.bg-rose-600\/40{background-color:rgba(225,29,72,.4)}.bg-rose-900{--tw-bg-opacity:1;background-color:rgb(136 19 55/var(--tw-bg-opacity,1))}.bg-rose-950{--tw-bg-opacity:1;background-color:rgb(76 5 25/var(--tw-bg-opacity,1))}.bg-rose-950\/40{background-color:rgba(76,5,25,.4)}.bg-rose-950\/60{background-color:rgba(76,5,25,.6)}.bg-rose-950\/80{background-color:rgba(76,5,25,.8)}.bg-rose-950\/90{background-color:rgba(76,5,25,.9)}.bg-rose-950\/95{background-color:rgba(76,5,25,.95)}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42/var(--tw-bg-opacity,1))}.bg-slate-950{--tw-bg-opacity:1;background-color:rgb(2 6 23/var(--tw-bg-opacity,1))}.bg-slate-950\/40{background-color:rgba(2,6,23,.4)}.bg-slate-950\/45{background-color:rgba(2,6,23,.45)}.bg-slate-950\/80{background-color:rgba(2,6,23,.8)}.bg-slate-950\/85{background-color:rgba(2,6,23,.85)}.bg-slate-950\/90{background-color:rgba(2,6,23,.9)}.bg-slate-950\/95{background-color:rgba(2,6,23,.95)}.bg-gradient-to-r{background-image:linear-gradient(to right,var(--tw-gradient-stops))}.from-amber-400{--tw-gradient-from:#fbbf24 var(--tw-gradient-from-position);--tw-gradient-to:rgba(251,191,36,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.from-blue-600{--tw-gradient-from:#2563eb var(--tw-gradient-from-position);--tw-gradient-to:rgba(37,99,235,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.from-cyan-500{--tw-gradient-from:#06b6d4 var(--tw-gradient-from-position);--tw-gradient-to:rgba(6,182,212,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.from-purple-700{--tw-gradient-from:#7e22ce var(--tw-gradient-from-position);--tw-gradient-to:rgba(126,34,206,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.from-rose-600{--tw-gradient-from:#e11d48 var(--tw-gradient-from-position);--tw-gradient-to:rgba(225,29,72,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.from-rose-700{--tw-gradient-from:#be123c var(--tw-gradient-from-position);--tw-gradient-to:rgba(190,18,60,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.via-amber-400{--tw-gradient-to:rgba(251,191,36,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),#fbbf24 var(--tw-gradient-via-position),var(--tw-gradient-to)}.via-cyan-500{--tw-gradient-to:rgba(6,182,212,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),#06b6d4 var(--tw-gradient-via-position),var(--tw-gradient-to)}.via-emerald-500{--tw-gradient-to:rgba(16,185,129,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),#10b981 var(--tw-gradient-via-position),var(--tw-gradient-to)}.to-amber-300{--tw-gradient-to:#fcd34d var(--tw-gradient-to-position)}.to-cyan-300{--tw-gradient-to:#67e8f9 var(--tw-gradient-to-position)}.to-emerald-400{--tw-gradient-to:#34d399 var(--tw-gradient-to-position)}.to-fuchsia-400{--tw-gradient-to:#e879f9 var(--tw-gradient-to-position)}.to-rose-400{--tw-gradient-to:#fb7185 var(--tw-gradient-to-position)}.to-rose-500{--tw-gradient-to:#f43f5e var(--tw-gradient-to-position)}.to-sky-300{--tw-gradient-to:#7dd3fc var(--tw-gradient-to-position)}.p-1\.5{padding:.375rem}.p-2{padding:.5rem}.p-2\.5{padding:.625rem}.p-3{padding:.75rem}.p-3\.5{padding:.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.px-0\.5{padding-left:.125rem;padding-right:.125rem}.px-1{padding-left:.25rem;padding-right:.25rem}.px-1\.5{padding-left:.375rem;padding-right:.375rem}.px-2{padding-left:.5rem;padding-right:.5rem}.px-2\.5{padding-left:.625rem;padding-right:.625rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-3\.5{padding-left:.875rem;padding-right:.875rem}.px-4{padding-left:1rem;padding-right:1rem}.py-0\.5{padding-top:.125rem;padding-bottom:.125rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-2\.5{padding-top:.625rem;padding-bottom:.625rem}.py-3{padding-top:.75rem;padding-bottom:.75rem}.py-8{padding-top:2rem;padding-bottom:2rem}.pb-1{padding-bottom:.25rem}.pb-1\.5{padding-bottom:.375rem}.pb-2{padding-bottom:.5rem}.pb-2\.5{padding-bottom:.625rem}.pb-3{padding-bottom:.75rem}.pr-1{padding-right:.25rem}.pt-0\.5{padding-top:.125rem}.pt-1{padding-top:.25rem}.pt-1\.5{padding-top:.375rem}.pt-2{padding-top:.5rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.font-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-\[9px\]{font-size:9px}.text-base{font-size:1rem;line-height:1.5rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:.75rem;line-height:1rem}.font-black{font-weight:900}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-normal{font-weight:400}.leading-none{line-height:1}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.tracking-\[0\.24em\]{letter-spacing:.24em}.tracking-wider{letter-spacing:.05em}.tracking-widest{letter-spacing:.1em}.text-amber-100{--tw-text-opacity:1;color:rgb(254 243 199/var(--tw-text-opacity,1))}.text-amber-100\/90{color:hsla(48,96%,89%,.9)}.text-amber-200{--tw-text-opacity:1;color:rgb(253 230 138/var(--tw-text-opacity,1))}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77/var(--tw-text-opacity,1))}.text-amber-400{--tw-text-opacity:1;color:rgb(251 191 36/var(--tw-text-opacity,1))}.text-cyan-200{--tw-text-opacity:1;color:rgb(165 243 252/var(--tw-text-opacity,1))}.text-cyan-300{--tw-text-opacity:1;color:rgb(103 232 249/var(--tw-text-opacity,1))}.text-cyan-400{--tw-text-opacity:1;color:rgb(34 211 238/var(--tw-text-opacity,1))}.text-emerald-200{--tw-text-opacity:1;color:rgb(167 243 208/var(--tw-text-opacity,1))}.text-emerald-300{--tw-text-opacity:1;color:rgb(110 231 183/var(--tw-text-opacity,1))}.text-emerald-400{--tw-text-opacity:1;color:rgb(52 211 153/var(--tw-text-opacity,1))}.text-purple-200{--tw-text-opacity:1;color:rgb(233 213 255/var(--tw-text-opacity,1))}.text-purple-300{--tw-text-opacity:1;color:rgb(216 180 254/var(--tw-text-opacity,1))}.text-rose-100{--tw-text-opacity:1;color:rgb(255 228 230/var(--tw-text-opacity,1))}.text-rose-200{--tw-text-opacity:1;color:rgb(254 205 211/var(--tw-text-opacity,1))}.text-rose-200\/90{color:rgba(254,205,211,.9)}.text-rose-300{--tw-text-opacity:1;color:rgb(253 164 175/var(--tw-text-opacity,1))}.text-rose-400{--tw-text-opacity:1;color:rgb(251 113 133/var(--tw-text-opacity,1))}.text-slate-200{--tw-text-opacity:1;color:rgb(226 232 240/var(--tw-text-opacity,1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225/var(--tw-text-opacity,1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184/var(--tw-text-opacity,1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139/var(--tw-text-opacity,1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.opacity-45{opacity:.45}.opacity-60{opacity:.6}.shadow-\[0_0_15px_rgba\(245\2c 158\2c 11\2c 0\.2\)\]{--tw-shadow:0 0 15px rgba(245,158,11,.2);--tw-shadow-colored:0 0 15px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-\[0_0_18px_rgba\(245\2c 158\2c 11\2c 0\.25\)\]{--tw-shadow:0 0 18px rgba(245,158,11,.25);--tw-shadow-colored:0 0 18px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-\[0_0_24px_rgba\(245\2c 158\2c 11\2c 0\.28\)\]{--tw-shadow:0 0 24px rgba(245,158,11,.28);--tw-shadow-colored:0 0 24px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-\[0_0_25px_rgba\(255\2c 30\2c 66\2c 0\.45\)\]{--tw-shadow:0 0 25px rgba(255,30,66,.45);--tw-shadow-colored:0 0 25px var(--tw-shadow-color)}.shadow-\[0_0_25px_rgba\(255\2c 30\2c 66\2c 0\.45\)\],.shadow-xl{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgba(0,0,0,.1),0 8px 10px -6px rgba(0,0,0,.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color),0 8px 10px -6px var(--tw-shadow-color)}.outline{outline-style:solid}.blur{--tw-blur:blur(8px)}.blur,.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-blur-md{--tw-backdrop-blur:blur(12px)}.backdrop-blur-md,.backdrop-blur-sm{-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px)}.backdrop-filter{-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-opacity{transition-property:opacity;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.duration-100{transition-duration:.1s}.duration-200{transition-duration:.2s}.duration-300{transition-duration:.3s}.duration-500{transition-duration:.5s}.ease-linear{transition-timing-function:linear}.hover\:border-cyan-500\/60:hover{border-color:rgba(6,182,212,.6)}.hover\:bg-amber-500\/30:hover{background-color:rgba(245,158,11,.3)}.hover\:bg-amber-500\/40:hover{background-color:rgba(245,158,11,.4)}.hover\:bg-cyan-900\/50:hover{background-color:rgba(22,78,99,.5)}.hover\:bg-rose-600\/40:hover{background-color:rgba(225,29,72,.4)}.hover\:bg-slate-800:hover{--tw-bg-opacity:1;background-color:rgb(30 41 59/var(--tw-bg-opacity,1))}.hover\:bg-slate-900:hover{--tw-bg-opacity:1;background-color:rgb(15 23 42/var(--tw-bg-opacity,1))}.hover\:text-rose-400:hover{--tw-text-opacity:1;color:rgb(251 113 133/var(--tw-text-opacity,1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}@media (min-width:640px){.sm\:ml-1\.5{margin-left:.375rem}.sm\:inline{display:inline}.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.sm\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.sm\:items-center{align-items:center}.sm\:p-5{padding:1.25rem}.sm\:px-4{padding-left:1rem;padding-right:1rem}.sm\:text-2xl{font-size:1.5rem;line-height:2rem}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}.sm\:text-sm{font-size:.875rem;line-height:1.25rem}.sm\:text-xs{font-size:.75rem;line-height:1rem}}</style>
-<script src="/_aistudio-iframe.js?v=659ba4cc"></script></head>
+</head>
 <body class="px-3 sm:px-4 flex flex-col items-center justify-start">
 
     <!-- TOAST NOTIFIKASI SISTEM -->
     <div id="toast-box" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none w-[92%] max-w-[440px] flex justify-center"></div>
 
     <!-- ======================================================================
-         HALAMAN 1: KARAKTER (STATUS & JOB / PERLENGKAPAN / SKILL / LATIH TANDING)
+         HALAMAN 1 (TAMPILAN AWAL MURNI): JENDELA STATUS KARAKTER "SISTEM - ALTA"
          ====================================================================== -->
-    <main id="view-karakter" class="w-full max-w-[560px]">
+    <main id="view-status" class="w-full max-w-[560px]">
         <section id="main-frame" class="status-frame rounded-xl p-4 sm:p-5 space-y-3.5">
             <div class="corner c-tl"></div>
             <div class="corner c-tr"></div>
             <div class="corner c-bl"></div>
             <div class="corner c-br"></div>
 
-            <!-- HEADER UTAMA + TOMBOL EVENT POJOK KANAN ATAS -->
-            <header class="relative flex items-center justify-between gap-2 pb-2.5 border-b border-cyan-500/30">
-                <h1 class="sys-title font-black text-xl sm:text-2xl tracking-widest truncate">SISTEM - ALTA</h1>
-                <button type="button" id="btn-event-header" onclick="openEventModal()" aria-label="Buka Panel Event" class="event-header-btn">
-                    <span>✉️</span>
-                    <span>Event</span>
-                    <span id="event-notif-dot" data-event-dot class="hidden event-notif-dot"></span>
-                </button>
+            <!-- HEADER BERSIH: STRICTLY 'SISTEM - ALTA' -->
+            <header class="text-center pb-2.5 border-b border-current/25 space-y-1">
+                <h1 class="sys-title font-black text-xl sm:text-2xl tracking-[0.24em]">SISTEM - ALTA</h1>
+                <div class="flex items-center justify-center">
+                    <span id="ui-season-badge" class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-950/60 text-cyan-300 border border-cyan-500/40 tracking-wider">Season 1</span>
+                </div>
             </header>
 
-            <!-- SUB-TAB HORIZONTAL: KARAKTER -->
-            <div class="subtab-bar" role="tablist" aria-label="Sub-menu Karakter">
-                <button type="button" id="subtab-btn-karakter-status" onclick="setSubTab('karakter', 'status')" class="subtab-btn active">Status &amp; Job</button>
-                <button type="button" id="subtab-btn-karakter-equip" onclick="setSubTab('karakter', 'equip')" class="subtab-btn">Perlengkapan</button>
-                <button type="button" id="subtab-btn-karakter-skill" onclick="setSubTab('karakter', 'skill')" class="subtab-btn">Skill</button>
-                <button type="button" id="subtab-btn-karakter-sparring" onclick="setSubTab('karakter', 'sparring')" class="subtab-btn">Latih Tanding</button>
-            </div>
-
-            <div id="karakter-pane-status" class="space-y-3.5">
             <!-- BANNER MODE EDIT 1X (HILANG TOTAL SETELAH DIKUNCI) -->
             <div id="edit-mode-banner" class="rounded-lg bg-cyan-950/65 border border-cyan-500/45 px-3 py-1.5 text-center font-mono text-[11px] font-bold text-cyan-200 tracking-wider">
                 🔓 MODE EDIT 1X — ATUR KARAKTER SEBELUM DIKUNCI
@@ -423,7 +341,7 @@
                     <label for="inp-name" class="col-span-3 font-mono text-xs sm:text-sm font-bold text-cyan-300 tracking-wider">NAMA</label>
                     <div class="col-span-9 flex items-center gap-2">
                         <span class="font-mono text-cyan-400">:</span>
-                        <input type="text" id="inp-name" oninput="updateField('name', this.value)" onchange="updateField('name', this.value)" onblur="flushSave()" class="sys-input w-full rounded px-2.5 py-1 text-base text-white" placeholder="Nama Karakter">
+                        <input type="text" id="inp-name" oninput="updateField('name', this.value)" class="sys-input w-full rounded px-2.5 py-1 text-base text-white" placeholder="Nama Karakter">
                     </div>
                 </div>
 
@@ -432,7 +350,7 @@
                     <label for="inp-age" class="col-span-3 font-mono text-xs sm:text-sm font-bold text-cyan-300 tracking-wider">UMUR</label>
                     <div class="col-span-9 flex items-center gap-2">
                         <span class="font-mono text-cyan-400">:</span>
-                        <input type="text" id="inp-age" oninput="updateField('age', this.value)" onchange="updateField('age', this.value)" onblur="flushSave()" class="sys-input w-full rounded px-2.5 py-1 text-base text-slate-200" placeholder="17 Tahun">
+                        <input type="text" id="inp-age" oninput="updateField('age', this.value)" class="sys-input w-full rounded px-2.5 py-1 text-base text-slate-200" placeholder="17 Tahun">
                     </div>
                 </div>
 
@@ -441,7 +359,7 @@
                     <label for="inp-title" class="col-span-3 font-mono text-xs sm:text-sm font-bold text-cyan-300 tracking-wider">TITEL</label>
                     <div class="col-span-9 flex items-center gap-2">
                         <span class="font-mono text-cyan-400">:</span>
-                        <input type="text" id="inp-title" oninput="updateField('title', this.value)" onchange="updateField('title', this.value)" onblur="flushSave()" class="sys-input w-full rounded px-2.5 py-1 text-base text-amber-300" placeholder="Gelar / Reputasi">
+                        <input type="text" id="inp-title" oninput="updateField('title', this.value)" class="sys-input w-full rounded px-2.5 py-1 text-base text-amber-300" placeholder="Gelar / Reputasi">
                     </div>
                 </div>
 
@@ -573,49 +491,26 @@
                 </div>
             </div>
 
+            <!-- BAGIAN 5: DAFTAR SKILL (TANPA LEVEL) -->
+            <div class="section-box rounded-lg p-3.5">
+                <div class="flex items-center justify-between mb-2.5 pb-1 border-b border-slate-800/80">
+                    <span class="font-mono text-[11px] font-bold text-cyan-400 tracking-widest">DAFTAR SKILL (TANPA LEVEL)</span>
+                    <button type="button" id="btn-add-skill" onclick="openSkillModal()" class="sys-btn px-2.5 py-0.5 rounded text-xs">+ Tambah Skill Awal</button>
+                </div>
+                <div id="ui-skills-list" class="space-y-2 font-mono text-xs sm:text-sm"></div>
+            </div>
+
             <!-- TOMBOL SEGEL PERMANEN 1X (HANYA MUNCUL SAAT BELUM DIKUNCI) -->
             <div id="lock-action-wrapper" class="pt-1">
                 <button type="button" id="btn-lock-char" onclick="openLockConfirmModal()" class="w-full py-2.5 px-3 rounded-lg font-mono text-xs sm:text-sm font-bold tracking-wider text-center border border-amber-400/80 text-amber-200 bg-amber-500/15 hover:bg-amber-500/30 transition shadow-[0_0_15px_rgba(245,158,11,0.2)]">
                     [ 🔒 Kunci Permanen Karakter ]
                 </button>
             </div>
-
-            <!-- JALUR UNIQUE WORLD JOB -->
-            <div id="ui-world-job-paths-box" class="space-y-3.5"></div>
-            </div><!-- /karakter-pane-status -->
-
-            <!-- SUB-TAB 2: PERLENGKAPAN & INVENTARIS -->
-            <div id="karakter-pane-equip" class="hidden space-y-3.5">
-                <div id="ui-karakter-equip-box" class="space-y-3.5"></div>
-            </div>
-
-            <!-- SUB-TAB 3: DAFTAR SKILL (TANPA LEVEL) -->
-            <div id="karakter-pane-skill" class="hidden space-y-3.5">
-                <div class="section-box rounded-lg p-3.5">
-                    <div class="flex items-center justify-between mb-2.5 pb-1 border-b border-slate-800/80">
-                        <span class="font-mono text-[11px] font-bold text-cyan-400 tracking-widest">DAFTAR SKILL (TANPA LEVEL)</span>
-                        <button type="button" id="btn-add-skill" onclick="openSkillModal()" class="sys-btn px-2.5 py-0.5 rounded text-xs">+ Tambah Skill Awal</button>
-                    </div>
-                    <div id="ui-skills-list" class="space-y-2 font-mono text-xs sm:text-sm"></div>
-                </div>
-            </div>
-
-            <!-- SUB-TAB 4: LATIH TANDING (SANDBOX TANPA MUTASI) -->
-            <div id="karakter-pane-sparring" class="hidden space-y-3.5">
-                <div class="section-box rounded-lg p-3.5 space-y-2 font-mono text-xs">
-                    <div class="flex flex-wrap items-center justify-between gap-1 pb-1 border-b border-slate-800/80">
-                        <span class="text-amber-300 font-bold tracking-widest">⚔ LATIH TANDING (SANDBOX)</span>
-                        <span class="text-[10px] text-emerald-300">Tanpa risiko HP/MP/Item</span>
-                    </div>
-                    <p class="text-[11px] text-slate-400 leading-snug">Uji kekuatanmu melawan pemegang Job Tunggal. Simulasi terisolasi penuh; kemenangan perdana memberi hadiah 1x permanen.</p>
-                    <div id="ui-sparring-list" class="space-y-2"></div>
-                </div>
-            </div>
         </section>
     </main>
 
     <!-- ======================================================================
-         HALAMAN 2: MENARA ALTA — 100 LANTAI (AKSES LANGSUNG 1-TAP)
+         HALAMAN 2 (TERPISAH): MENARA ALTA — 100 LANTAI (50 MONSTER / LANTAI)
          ====================================================================== -->
     <section id="view-dungeon" class="hidden w-full max-w-[560px]">
         <div id="dungeon-frame" class="status-frame rounded-xl p-4 sm:p-5 space-y-3">
@@ -624,16 +519,9 @@
             <div class="corner c-bl"></div>
             <div class="corner c-br"></div>
 
-            <div class="flex items-center justify-between gap-2 pb-2 border-b border-cyan-500/30">
-                <span class="sys-title font-bold text-base sm:text-lg tracking-wider truncate">MENARA ALTA — 100 LANTAI</span>
-                <div class="flex items-center gap-1.5 shrink-0">
-                    <span id="dg-header-badge" class="font-mono text-[10px] px-2 py-0.5 rounded bg-cyan-950 border border-cyan-500/40 text-cyan-300">LT. 1/100</span>
-                    <button type="button" onclick="openEventModal()" aria-label="Buka Panel Event" class="event-header-btn">
-                        <span>✉️</span>
-                        <span>Event</span>
-                        <span data-event-dot class="hidden event-notif-dot"></span>
-                    </button>
-                </div>
+            <div class="flex items-center justify-between pb-2 border-b border-cyan-500/30">
+                <span class="sys-title font-bold text-base sm:text-lg tracking-wider">MENARA ALTA — 100 LANTAI</span>
+                <span id="dg-header-badge" class="font-mono text-[10px] px-2 py-0.5 rounded bg-cyan-950 border border-cyan-500/40 text-cyan-300">LT. 1/100</span>
             </div>
 
             <!-- LOBI PILIH LANTAI -->
@@ -848,48 +736,152 @@
     </section>
 
     <!-- ======================================================================
-         HALAMAN 3: PASAR (TOKO / ALKIMIA / FUSI & APPRAISAL)
+         HALAMAN 3 (TERPISAH): FITUR BANTUAN (2 BUFF UNIK / HARI + PERISAI ILAHI)
          ====================================================================== -->
-    <section id="view-pasar" class="hidden w-full max-w-[560px]">
+    <section id="view-bantuan" class="hidden w-full max-w-[560px]">
         <div class="status-frame rounded-xl p-4 sm:p-5 space-y-3.5">
-            <div class="corner c-tl"></div><div class="corner c-tr"></div><div class="corner c-bl"></div><div class="corner c-br"></div>
-            <div class="flex items-center justify-between gap-2 pb-2 border-b border-cyan-500/30">
-                <span class="sys-title font-bold text-base sm:text-lg tracking-wider truncate">PASAR // ALTA</span>
-                <div class="flex items-center gap-1.5 shrink-0">
-                    <span class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-amber-950 border border-amber-400/60 text-amber-200">🪙 <span id="tk-gold">0</span> Gold</span>
-                    <button type="button" onclick="openEventModal()" aria-label="Buka Panel Event" class="event-header-btn">
-                        <span>✉️</span>
-                        <span>Event</span>
-                        <span data-event-dot class="hidden event-notif-dot"></span>
-                    </button>
+            <div class="corner c-tl"></div>
+            <div class="corner c-tr"></div>
+            <div class="corner c-bl"></div>
+            <div class="corner c-br"></div>
+
+            <div class="flex items-center justify-between pb-2 border-b border-cyan-500/30">
+                <span class="sys-title font-bold text-base sm:text-lg tracking-wider">BANTUAN SISTEM // ALTA</span>
+                <span id="bn-quota-badge" class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-950 border border-cyan-500/50 text-cyan-300">KUOTA: 2/2</span>
+            </div>
+
+            <!-- RINGKASAN KUOTA HARIAN & HUKUM BANTUAN -->
+            <div class="section-box rounded-lg p-3.5 space-y-2 font-mono text-xs">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-slate-800/80">
+                    <span class="text-cyan-400 font-bold tracking-widest">OTORITAS BANTUAN HARIAN</span>
+                    <span id="bn-reset-countdown" class="text-[10px] text-slate-400">Reset: 00:00:00</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2 text-[11px]">
+                    <div class="bg-slate-950/90 border border-slate-800 rounded p-2">
+                        <div class="text-slate-400 text-[10px]">SISA KUOTA HARI INI</div>
+                        <div id="bn-quota-remaining" class="text-emerald-300 font-bold text-sm mt-0.5">2 / 2 Bantuan</div>
+                    </div>
+                    <div class="bg-slate-950/90 border border-slate-800 rounded p-2">
+                        <div class="text-slate-400 text-[10px]">STATUS COOLDOWN (CD)</div>
+                        <div id="bn-cd-status" class="text-cyan-300 font-bold text-sm mt-0.5">SIAP DIGUNAKAN</div>
+                    </div>
+                </div>
+                <p class="text-[11px] text-slate-300 leading-relaxed">
+                    Hukum Bantuan ALTA: Maksimal <span class="text-amber-300 font-bold">2 buff berbeda dalam 1 hari</span>. Setiap buff yang telah dipakai akan <span class="text-rose-300 font-bold">terkunci permanen hingga pergantian hari (00:00)</span> tanpa pengulangan.
+                </p>
+            </div>
+
+            <!-- PANEL BUFF BANTUAN YANG SEDANG AKTIF -->
+            <div id="bn-active-card" class="hidden rounded-lg bg-amber-950/85 border-2 border-amber-400 p-3.5 space-y-1.5 font-mono text-xs shadow-[0_0_24px_rgba(245,158,11,0.28)]">
+                <div class="flex items-center justify-between gap-2">
+                    <span id="bn-active-name" class="text-sm font-extrabold text-amber-200">✨ PERISAI ILAHI</span>
+                    <span id="bn-active-timer" class="text-xs font-extrabold px-2 py-0.5 rounded bg-black/60 text-cyan-200 border border-amber-400/60">01:00:00</span>
+                </div>
+                <p id="bn-active-desc" class="text-[11px] text-amber-100 leading-snug">Perlindungan Mutlak aktif.</p>
+                <div class="w-full h-1.5 bg-black/60 rounded-full overflow-hidden">
+                    <div id="bn-active-bar" class="h-full bg-gradient-to-r from-amber-400 to-cyan-300 transition-all duration-300" style="width: 100%;"></div>
                 </div>
             </div>
 
-            <!-- SUB-TAB HORIZONTAL: PASAR -->
-            <div class="subtab-bar" role="tablist" aria-label="Sub-menu Pasar">
-                <button type="button" id="subtab-btn-pasar-toko" onclick="setSubTab('pasar', 'toko')" class="subtab-btn active">Toko</button>
-                <button type="button" id="subtab-btn-pasar-alkimia" onclick="setSubTab('pasar', 'alkimia')" class="subtab-btn">Alkimia</button>
-                <button type="button" id="subtab-btn-pasar-fusi" onclick="setSubTab('pasar', 'fusi')" class="subtab-btn">Fusi &amp; Appraisal</button>
+            <!-- PANEL COOLDOWN GLOBAL BANTUAN -->
+            <div id="bn-cooldown-card" class="hidden rounded-lg bg-rose-950/80 border border-rose-500/75 p-3 space-y-1 font-mono text-xs">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="font-bold text-rose-200">⏳ MASA PEMULIHAN BANTUAN (COOLDOWN)</span>
+                    <span id="bn-cd-timer" class="font-extrabold text-amber-300">05:00:00</span>
+                </div>
+                <p class="text-[11px] text-rose-200/90">Saluran energi bantuan sedang stabilisasi. CD hanya berkurang saat bertarung (⏸ = waktu berhenti).</p>
             </div>
 
-            <p class="font-mono text-[11px] text-slate-300 leading-snug">Gold hanya didapat dengan menyelesaikan Lantai Menara dan langsung masuk saat lantai selesai. Nilainya tinggi, belanja dengan bijak.</p>
-
-            <div id="pasar-pane-toko" class="space-y-3 font-mono text-xs">
-                <div id="tk-pane-toko-body" class="space-y-3"></div>
-            </div>
-            <div id="pasar-pane-alkimia" class="hidden space-y-3 font-mono text-xs">
-                <div id="tk-pane-alkimia-body" class="space-y-3"></div>
-            </div>
-            <div id="pasar-pane-fusi" class="hidden space-y-3 font-mono text-xs">
-                <div id="tk-pane-fusi-body" class="space-y-3"></div>
-            </div>
+            <!-- DAFTAR 6 BUFF BANTUAN -->
+            <div id="bn-buff-list" class="space-y-2.5 font-mono text-xs"></div>
         </div>
     </section>
 
     <!-- ======================================================================
-         HALAMAN 4: SISTEM (GUILD / LOG PEMBARUAN / SAVE & PENGATURAN)
+         HALAMAN 4 (TERPISAH): KARAKTER USER & PENGHUNI DUNIA ALTA
          ====================================================================== -->
-    <section id="view-sistem" class="hidden w-full max-w-[560px]">
+    <section id="view-toko" class="hidden w-full max-w-[560px]">
+        <div class="status-frame rounded-xl p-4 sm:p-5 space-y-3.5">
+            <div class="corner c-tl"></div><div class="corner c-tr"></div><div class="corner c-bl"></div><div class="corner c-br"></div>
+            <div class="flex items-center justify-between pb-2 border-b border-cyan-500/30">
+                <span class="sys-title font-bold text-base sm:text-lg tracking-wider">TOKO ALTA</span>
+                <span class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-amber-950 border border-amber-400/60 text-amber-200">🪙 <span id="tk-gold">0</span> Gold</span>
+            </div>
+            <p class="font-mono text-[11px] text-slate-300 leading-snug">Gold hanya didapat dengan menyelesaikan Lantai Menara dan langsung masuk saat lantai selesai. Nilainya tinggi, belanja dengan bijak.</p>
+            <div id="tk-body" class="space-y-3 font-mono text-xs"></div>
+        </div>
+    </section>
+
+    <section id="view-chars" class="hidden w-full max-w-[560px]">
+        <div class="status-frame rounded-xl p-4 sm:p-5 space-y-3.5">
+            <div class="corner c-tl"></div>
+            <div class="corner c-tr"></div>
+            <div class="corner c-bl"></div>
+            <div class="corner c-br"></div>
+
+            <div class="flex items-center justify-between pb-2 border-b border-cyan-500/30">
+                <span class="sys-title font-bold text-base sm:text-lg tracking-wider">KARAKTER USER & DUNIA ALTA</span>
+                <span id="chars-seal-status" class="font-mono text-[10px] px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-cyan-300">TERDAFTAR</span>
+            </div>
+
+            <!-- ARSIP JIWA PENGGUNA -->
+            <div class="section-box rounded-lg p-3.5 space-y-2 font-mono text-xs">
+                <div class="flex items-center justify-between pb-1 border-b border-slate-800/80">
+                    <span class="text-cyan-400 font-bold tracking-widest">ARSIP JIWA USER</span>
+                    <span id="chars-user-lock-badge" class="text-[10px] px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-500/40">1x EDIT</span>
+                </div>
+                <div id="ui-user-archive-card" class="space-y-1.5"></div>
+            </div>
+
+            <!-- SLOT JOB TUNGGAL DUNIA ALTA (HANYA 1 DI DUNIA) -->
+            <div class="section-box rounded-lg p-3.5 space-y-2 font-mono text-xs">
+                <div class="flex items-center justify-between pb-1 border-b border-slate-800/80">
+                    <span class="text-amber-300 font-bold tracking-widest">JOB TUNGGAL DUNIA ALTA (1 PEMEGANG)</span>
+                </div>
+                <div id="ui-exclusive-holders" class="grid grid-cols-3 gap-2 text-[11px]"></div>
+            </div>
+
+            <!-- DAFTAR PENGHUNI DUNIA ALTA & CATATAN RANK GUILD -->
+            <div class="section-box rounded-lg p-3.5 space-y-2 font-mono text-xs">
+                <div class="flex flex-wrap items-center justify-between gap-1 pb-1 border-b border-slate-800/80">
+                    <span class="text-cyan-400 font-bold tracking-widest">JIWA TERDAFTAR DI ALTA</span>
+                    <span class="text-[10px] text-slate-400">Rank hanya administratif Guild</span>
+                </div>
+                <div id="ui-chars-list" class="space-y-2"></div>
+            </div>
+
+            <!-- LATIH TANDING (SANDBOX TANPA MUTASI) -->
+            <div class="section-box rounded-lg p-3.5 space-y-2 font-mono text-xs">
+                <div class="flex flex-wrap items-center justify-between gap-1 pb-1 border-b border-slate-800/80">
+                    <span class="text-amber-300 font-bold tracking-widest">⚔ LATIH TANDING (SANDBOX)</span>
+                    <span class="text-[10px] text-emerald-300">Tanpa risiko HP/MP/Item</span>
+                </div>
+                <p class="text-[11px] text-slate-400 leading-snug">Uji kekuatanmu melawan pemegang Job Tunggal. Simulasi terisolasi penuh; kemenangan perdana memberi hadiah 1x permanen.</p>
+                <div id="ui-sparring-list" class="space-y-2"></div>
+            </div>
+
+            <div id="ui-chars-extra" class="space-y-3.5"></div>
+
+            <!-- CADANGAN PROGRES MANUAL (HALAMAN KARAKTER) -->
+            <div class="section-box rounded-lg p-3.5 space-y-2">
+                <div class="flex items-center justify-between pb-1 border-b border-slate-800/80">
+                    <span class="font-mono text-[11px] font-bold text-cyan-400 tracking-widest">CADANGAN PROGRES</span>
+                    <span class="font-mono text-[10px] text-slate-400">Simpan di luar browser</span>
+                </div>
+                <textarea id="inp-backup" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" class="sys-input w-full rounded px-2.5 py-1.5 font-mono text-xs" placeholder="Kode cadangan muncul di sini. Untuk memulihkan, tempel kode lalu tekan Pulihkan."></textarea>
+                <div class="grid grid-cols-2 gap-2 font-mono text-xs">
+                    <button type="button" onclick="exportBackup()" class="sys-btn py-2 rounded font-bold">Buat &amp; Salin Kode</button>
+                    <button type="button" id="btn-import-backup" onclick="importBackup()" class="sys-btn py-2 rounded font-bold">Pulihkan dari Kode</button>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- ======================================================================
+         HALAMAN 5: LOG SISTEM (UPDATE, LIVE LOG & OTAK AI)
+         ====================================================================== -->
+    <section id="view-log" class="hidden w-full max-w-[560px]">
         <div class="status-frame rounded-xl p-4 sm:p-5 space-y-3.5">
             <div class="corner c-tl"></div>
             <div class="corner c-tr"></div>
@@ -897,216 +889,88 @@
             <div class="corner c-br"></div>
 
             <div class="flex items-center justify-between gap-2 pb-2 border-b border-cyan-500/30">
-                <span class="sys-title font-bold text-base sm:text-lg tracking-wider truncate">SISTEM // ALTA</span>
-                <button type="button" onclick="openEventModal()" aria-label="Buka Panel Event" class="event-header-btn">
-                    <span>✉️</span>
-                    <span>Event</span>
-                    <span data-event-dot class="hidden event-notif-dot"></span>
-                </button>
+                <span class="sys-title font-bold text-base sm:text-lg tracking-wider">LOG SISTEM // ALTA</span>
+                <span id="ai-sys-vital-tag" class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/40 shrink-0">OPTIMAL</span>
             </div>
 
-            <!-- SUB-TAB HORIZONTAL: SISTEM -->
-            <div class="subtab-bar" role="tablist" aria-label="Sub-menu Sistem">
-                <button type="button" id="subtab-btn-sistem-guild" onclick="setSubTab('sistem', 'guild')" class="subtab-btn active">Guild</button>
-                <button type="button" id="subtab-btn-sistem-log" onclick="setSubTab('sistem', 'log')" class="subtab-btn">Log Pembaruan</button>
-                <button type="button" id="subtab-btn-sistem-save" onclick="setSubTab('sistem', 'save')" class="subtab-btn">Save &amp; Pengaturan</button>
+            <!-- PILIH SUB-HALAMAN -->
+            <div class="grid grid-cols-3 gap-1.5 font-mono text-[11px] font-bold">
+                <button type="button" id="log-panel-update" onclick="setLogPanel('update')" class="py-1.5 rounded bg-cyan-500/25 text-cyan-200 border border-cyan-400">📜 UPDATE</button>
+                <button type="button" id="log-panel-live" onclick="setLogPanel('live')" class="py-1.5 rounded bg-slate-900 text-slate-400 border border-slate-700">● LIVE LOG</button>
+                <button type="button" id="log-panel-ai" onclick="setLogPanel('ai')" class="py-1.5 rounded bg-slate-900 text-slate-400 border border-slate-700">🧠 OTAK AI</button>
             </div>
 
-            <!-- SUB-TAB 1: GUILD, BANTUAN SISTEM & DUNIA ALTA -->
-            <div id="sistem-pane-guild" class="space-y-3.5">
-                <!-- OTORITAS BANTUAN HARIAN -->
-                <div class="section-box rounded-lg p-3.5 space-y-2 font-mono text-xs">
-                    <div class="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-slate-800/80">
-                        <span class="text-cyan-400 font-bold tracking-widest">BANTUAN SISTEM &amp; OTORITAS HARIAN</span>
-                        <span id="bn-quota-badge" class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-950 border border-cyan-500/50 text-cyan-300">KUOTA: 2/2</span>
-                    </div>
-                    <div class="flex items-center justify-between text-[10px] text-slate-400">
-                        <span>Buff dukungan harian ALTA</span>
-                        <span id="bn-reset-countdown">Reset: 00:00:00</span>
-                    </div>
-                    <div class="grid grid-cols-2 gap-2 text-[11px]">
-                        <div class="bg-slate-950/90 border border-slate-800 rounded p-2">
-                            <div class="text-slate-400 text-[10px]">SISA KUOTA HARI INI</div>
-                            <div id="bn-quota-remaining" class="text-emerald-300 font-bold text-sm mt-0.5">2 / 2 Bantuan</div>
-                        </div>
-                        <div class="bg-slate-950/90 border border-slate-800 rounded p-2">
-                            <div class="text-slate-400 text-[10px]">STATUS COOLDOWN (CD)</div>
-                            <div id="bn-cd-status" class="text-cyan-300 font-bold text-sm mt-0.5">SIAP DIGUNAKAN</div>
-                        </div>
-                    </div>
-                    <p class="text-[11px] text-slate-300 leading-relaxed">
-                        Hukum Bantuan ALTA: Maksimal <span class="text-amber-300 font-bold">2 buff berbeda dalam 1 hari</span>. Setiap buff yang telah dipakai akan <span class="text-rose-300 font-bold">terkunci permanen hingga pergantian hari (00:00)</span> tanpa pengulangan.
-                    </p>
+            <!-- SUB-HALAMAN 1: LOG UPDATE (APA YANG BARU) -->
+            <div id="log-pane-update" class="space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="font-mono text-[11px] text-slate-400">Catatan perubahan SISTEM - ALTA (<span id="ui-build-version" class="text-cyan-300 font-bold">v10.5</span>). Yang terbaru ada di paling atas.</div>
+                    <a href="https://konhi-px.github.io/Sistem-log-update/" target="_blank" rel="noopener noreferrer" class="sys-btn px-2.5 py-1 rounded text-[11px] font-mono font-bold shrink-0">🌐 Portal Update ↗</a>
                 </div>
-
-                <!-- PANEL BUFF BANTUAN YANG SEDANG AKTIF -->
-                <div id="bn-active-card" class="hidden rounded-lg bg-amber-950/85 border-2 border-amber-400 p-3.5 space-y-1.5 font-mono text-xs shadow-[0_0_24px_rgba(245,158,11,0.28)]">
-                    <div class="flex items-center justify-between gap-2">
-                        <span id="bn-active-name" class="text-sm font-extrabold text-amber-200">✨ PERISAI ILAHI</span>
-                        <span id="bn-active-timer" class="text-xs font-extrabold px-2 py-0.5 rounded bg-black/60 text-cyan-200 border border-amber-400/60">01:00:00</span>
-                    </div>
-                    <p id="bn-active-desc" class="text-[11px] text-amber-100 leading-snug">Perlindungan Mutlak aktif.</p>
-                    <div class="w-full h-1.5 bg-black/60 rounded-full overflow-hidden">
-                        <div id="bn-active-bar" class="h-full bg-gradient-to-r from-amber-400 to-cyan-300 transition-all duration-300" style="width: 100%;"></div>
-                    </div>
-                </div>
-
-                <!-- PANEL COOLDOWN GLOBAL BANTUAN -->
-                <div id="bn-cooldown-card" class="hidden rounded-lg bg-rose-950/80 border border-rose-500/75 p-3 space-y-1 font-mono text-xs">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="font-bold text-rose-200">⏳ MASA PEMULIHAN BANTUAN (COOLDOWN)</span>
-                        <span id="bn-cd-timer" class="font-extrabold text-amber-300">05:00:00</span>
-                    </div>
-                    <p class="text-[11px] text-rose-200/90">Saluran energi bantuan sedang stabilisasi. CD hanya berkurang saat bertarung (⏸ = waktu berhenti).</p>
-                </div>
-
-                <!-- DAFTAR 6 BUFF BANTUAN -->
-                <div id="bn-buff-list" class="space-y-2.5 font-mono text-xs"></div>
-
-                <!-- PAPAN KONTRAK GUILD -->
-                <div id="ui-guild-bounty-box" class="space-y-3.5"></div>
-
-                <!-- SLOT JOB TUNGGAL DUNIA ALTA (HANYA 1 DI DUNIA) -->
-                <div class="section-box rounded-lg p-3.5 space-y-2 font-mono text-xs">
-                    <div class="flex items-center justify-between pb-1 border-b border-slate-800/80">
-                        <span class="text-amber-300 font-bold tracking-widest">JOB TUNGGAL DUNIA ALTA (1 PEMEGANG)</span>
-                    </div>
-                    <div id="ui-exclusive-holders" class="grid grid-cols-3 gap-2 text-[11px]"></div>
-                </div>
-
-                <!-- DAFTAR PENGHUNI DUNIA ALTA & CATATAN RANK GUILD -->
-                <div class="section-box rounded-lg p-3.5 space-y-2 font-mono text-xs">
-                    <div class="flex flex-wrap items-center justify-between gap-1 pb-1 border-b border-slate-800/80">
-                        <span class="text-cyan-400 font-bold tracking-widest">JIWA TERDAFTAR DI ALTA</span>
-                        <span class="text-[10px] text-slate-400">Rank hanya administratif Guild</span>
-                    </div>
-                    <div id="ui-chars-list" class="space-y-2"></div>
-                </div>
-
-                <!-- GELAR PENCAPAIAN -->
-                <div id="ui-guild-titles-box" class="space-y-3.5"></div>
+                <div id="ui-update-list" class="space-y-2.5"></div>
             </div>
 
-            <!-- SUB-TAB 2: LOG PEMBARUAN, LIVE LOG & OTAK AI -->
-            <div id="sistem-pane-log" class="hidden space-y-3.5">
-                <div class="flex items-center justify-between gap-2 pb-1 border-b border-slate-800/80">
-                    <span class="font-mono text-[11px] font-bold text-cyan-400 tracking-widest">LOG &amp; ANALISIS SISTEM</span>
-                    <span id="ai-sys-vital-tag" class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/40 shrink-0">OPTIMAL</span>
-                </div>
-
-                <!-- PILIH SUB-HALAMAN LOG -->
-                <div class="grid grid-cols-3 gap-1.5 font-mono text-[11px] font-bold">
-                    <button type="button" id="log-panel-update" onclick="setLogPanel('update')" class="py-1.5 rounded bg-cyan-500/25 text-cyan-200 border border-cyan-400">📜 UPDATE</button>
-                    <button type="button" id="log-panel-live" onclick="setLogPanel('live')" class="py-1.5 rounded bg-slate-900 text-slate-400 border border-slate-700">● LIVE LOG</button>
-                    <button type="button" id="log-panel-ai" onclick="setLogPanel('ai')" class="py-1.5 rounded bg-slate-900 text-slate-400 border border-slate-700">🧠 OTAK AI</button>
-                </div>
-
-                <!-- SUB-HALAMAN 1: LOG UPDATE -->
-                <div id="log-pane-update" class="space-y-2.5">
-                    <div class="font-mono text-[11px] text-slate-400">Catatan perubahan SISTEM - ALTA (<span id="ui-build-version" class="text-cyan-300 font-bold">v10.3</span>). Yang terbaru ada di paling atas.</div>
-                    <a href="https://konhi-px.github.io/Sistem-log-update/" target="_blank" rel="noopener noreferrer" class="sys-btn w-full rounded-lg px-3 py-2 flex items-center justify-between gap-2 font-mono text-xs text-cyan-200">
-                        <span>🔗 BUKA PORTAL LOG UPDATE</span>
-                        <span class="text-[10px] text-cyan-300 shrink-0">BUKA ↗</span>
-                    </a>
-                    <div id="ui-update-list" class="space-y-2.5"></div>
-                </div>
-
-                <!-- SUB-HALAMAN 2: LOG SISTEM REAL-TIME -->
-                <div id="log-pane-live" class="hidden section-box rounded-lg p-3 space-y-2 font-mono text-xs">
-                    <div class="flex flex-wrap items-center justify-between gap-1.5 pb-1 border-b border-slate-800/80">
-                        <span class="text-cyan-400 font-bold tracking-widest">LOG SISTEM <span class="text-emerald-400 text-[10px] animate-pulse">● LIVE</span></span>
-                        <div class="flex gap-1 text-[10px]">
-                            <button type="button" id="log-filter-all" onclick="setLogFilter('all')" class="px-2 py-0.5 rounded bg-cyan-500/25 text-cyan-200 border border-cyan-400 font-bold">SEMUA</button>
-                            <button type="button" id="log-filter-ai" onclick="setLogFilter('ai')" class="px-2 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-700">AI</button>
-                            <button type="button" id="log-filter-combat" onclick="setLogFilter('combat')" class="px-2 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-700">TEMPUR</button>
-                        </div>
-                    </div>
-                    <div id="ui-log-list" class="space-y-1.5 text-[11px] leading-snug max-h-[55dvh] overflow-y-auto pr-1"></div>
-                </div>
-
-                <!-- SUB-HALAMAN 3: OTAK AI -->
-                <div id="log-pane-ai" class="hidden space-y-3.5">
-                    <div class="grid grid-cols-3 gap-2 font-mono text-[11px]">
-                        <div class="bg-slate-950 border border-slate-800 rounded p-2 text-center">
-                            <div class="text-slate-400 text-[10px]">HP</div>
-                            <div id="ai-metric-hp" class="text-emerald-300 font-bold">-</div>
-                            <div id="ai-metric-hp-sub" class="text-slate-500 text-[10px]">-</div>
-                        </div>
-                        <div class="bg-slate-950 border border-slate-800 rounded p-2 text-center">
-                            <div class="text-slate-400 text-[10px]">MP</div>
-                            <div id="ai-metric-mp" class="text-cyan-300 font-bold">-</div>
-                            <div id="ai-metric-mp-sub" class="text-slate-500 text-[10px]">-</div>
-                        </div>
-                        <div class="bg-slate-950 border border-slate-800 rounded p-2 text-center">
-                            <div class="text-slate-400 text-[10px]">ELEMEN</div>
-                            <div id="ai-metric-el" class="text-amber-300 font-bold">-</div>
-                            <div id="ai-metric-el-sub" class="text-slate-500 text-[10px]">-</div>
-                        </div>
-                    </div>
-                    <div class="section-box rounded-lg p-3 font-mono text-xs">
-                        <div class="text-cyan-400 font-bold tracking-widest pb-1 mb-1.5 border-b border-slate-800/80">ANALISIS OTAK AI</div>
-                        <p id="ai-sys-narrative" class="text-[11px] text-slate-300 leading-snug">Memuat analisis...</p>
+            <!-- SUB-HALAMAN 2: LOG SISTEM REAL-TIME -->
+            <div id="log-pane-live" class="hidden section-box rounded-lg p-3 space-y-2 font-mono text-xs">
+                <div class="flex flex-wrap items-center justify-between gap-1.5 pb-1 border-b border-slate-800/80">
+                    <span class="text-cyan-400 font-bold tracking-widest">LOG SISTEM <span class="text-emerald-400 text-[10px] animate-pulse">● LIVE</span></span>
+                    <div class="flex gap-1 text-[10px]">
+                        <button type="button" id="log-filter-all" onclick="setLogFilter('all')" class="px-2 py-0.5 rounded bg-cyan-500/25 text-cyan-200 border border-cyan-400 font-bold">SEMUA</button>
+                        <button type="button" id="log-filter-ai" onclick="setLogFilter('ai')" class="px-2 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-700">AI</button>
+                        <button type="button" id="log-filter-combat" onclick="setLogFilter('combat')" class="px-2 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-700">TEMPUR</button>
                     </div>
                 </div>
+                <div id="ui-log-list" class="space-y-1.5 text-[11px] leading-snug max-h-[55dvh] overflow-y-auto pr-1"></div>
             </div>
 
-            <!-- SUB-TAB 3: SAVE & PENGATURAN -->
-            <div id="sistem-pane-save" class="hidden space-y-3.5">
-                <!-- ARSIP JIWA PENGGUNA -->
-                <div class="section-box rounded-lg p-3.5 space-y-2 font-mono text-xs">
-                    <div class="flex flex-wrap items-center justify-between gap-1.5 pb-1 border-b border-slate-800/80">
-                        <span class="text-cyan-400 font-bold tracking-widest">ARSIP JIWA USER</span>
-                        <div class="flex items-center gap-1.5">
-                            <span id="chars-seal-status" class="text-[10px] px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-cyan-300">TERDAFTAR</span>
-                            <span id="chars-user-lock-badge" class="text-[10px] px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-500/40">1x EDIT</span>
-                        </div>
+            <!-- SUB-HALAMAN 3: OTAK AI -->
+            <div id="log-pane-ai" class="hidden space-y-3.5">
+                <div class="grid grid-cols-3 gap-2 font-mono text-[11px]">
+                    <div class="bg-slate-950 border border-slate-800 rounded p-2 text-center">
+                        <div class="text-slate-400 text-[10px]">HP</div>
+                        <div id="ai-metric-hp" class="text-emerald-300 font-bold">-</div>
+                        <div id="ai-metric-hp-sub" class="text-slate-500 text-[10px]">-</div>
                     </div>
-                    <div id="ui-user-archive-card" class="space-y-1.5"></div>
-                </div>
-
-                <!-- INFORMASI VERSI & PENYIMPANAN LOKAL -->
-                <div class="section-box rounded-lg p-3.5 space-y-1.5 font-mono text-xs">
-                    <div class="flex items-center justify-between pb-1 border-b border-slate-800/80">
-                        <span class="text-cyan-400 font-bold tracking-widest">PENYIMPANAN &amp; VERSI</span>
-                        <span class="text-[10px] text-emerald-300 font-bold">LOKAL AKTIF</span>
+                    <div class="bg-slate-950 border border-slate-800 rounded p-2 text-center">
+                        <div class="text-slate-400 text-[10px]">MP</div>
+                        <div id="ai-metric-mp" class="text-cyan-300 font-bold">-</div>
+                        <div id="ai-metric-mp-sub" class="text-slate-500 text-[10px]">-</div>
                     </div>
-                    <div class="text-[11px] text-slate-300 leading-relaxed">
-                        Build: <span class="text-cyan-300 font-bold">v10.3</span> • Skema Save: <span class="text-amber-300 font-bold">v20</span>. Seluruh perubahan karakter dan progres Menara tersimpan otomatis di penyimpanan lokal perangkat.
+                    <div class="bg-slate-950 border border-slate-800 rounded p-2 text-center">
+                        <div class="text-slate-400 text-[10px]">ELEMEN</div>
+                        <div id="ai-metric-el" class="text-amber-300 font-bold">-</div>
+                        <div id="ai-metric-el-sub" class="text-slate-500 text-[10px]">-</div>
                     </div>
                 </div>
-
-                <!-- CADANGAN PROGRES MANUAL -->
-                <div class="section-box rounded-lg p-3.5 space-y-2">
-                    <div class="flex items-center justify-between pb-1 border-b border-slate-800/80">
-                        <span class="font-mono text-[11px] font-bold text-cyan-400 tracking-widest">CADANGAN PROGRES</span>
-                        <span class="font-mono text-[10px] text-slate-400">Simpan di luar browser</span>
-                    </div>
-                    <textarea id="inp-backup" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" class="sys-input w-full rounded px-2.5 py-1.5 font-mono text-xs" placeholder="Kode cadangan muncul di sini. Untuk memulihkan, tempel kode lalu tekan Pulihkan."></textarea>
-                    <div class="grid grid-cols-2 gap-2 font-mono text-xs">
-                        <button type="button" onclick="exportBackup()" class="sys-btn py-2 rounded font-bold">Buat &amp; Salin Kode</button>
-                        <button type="button" id="btn-import-backup" onclick="importBackup()" class="sys-btn py-2 rounded font-bold">Pulihkan dari Kode</button>
-                    </div>
+                <div class="section-box rounded-lg p-3 font-mono text-xs">
+                    <div class="text-cyan-400 font-bold tracking-widest pb-1 mb-1.5 border-b border-slate-800/80">ANALISIS OTAK AI</div>
+                    <p id="ai-sys-narrative" class="text-[11px] text-slate-300 leading-snug">Memuat analisis...</p>
                 </div>
             </div>
         </div>
     </section>
 
     <!-- ======================================================================
-         BILAH NAVIGASI BAWAH (4 KATEGORI UTAMA: KARAKTER, MENARA, PASAR, SISTEM)
+         BILAH NAVIGASI BAWAH (5 HALAMAN TERPISAH: STATUS, MENARA, BANTUAN, KARAKTER, LOG)
          ====================================================================== -->
     <nav aria-label="Navigasi Utama SISTEM - ALTA" class="bottom-dock fixed bottom-0 inset-x-0 z-30 px-2 pt-2">
-        <div class="max-w-[560px] mx-auto dock-grid-4 gap-1.5 font-mono text-xs font-bold">
-            <button type="button" id="nav-tab-karakter" onclick="switchView('karakter')" class="dock-tab active-tab py-2.5 px-1 rounded-lg text-center truncate">
-                Karakter
+        <div class="max-w-[560px] mx-auto grid grid-cols-6 gap-1 font-mono text-[10px] sm:text-xs font-bold">
+            <button type="button" id="nav-tab-status" onclick="switchView('status')" class="dock-tab active-tab py-2.5 px-0.5 rounded-lg text-center truncate">
+                Status
             </button>
-            <button type="button" id="nav-tab-dungeon" onclick="switchView('dungeon')" class="dock-tab py-2.5 px-1 rounded-lg text-center truncate">
+            <button type="button" id="nav-tab-dungeon" onclick="switchView('dungeon')" class="dock-tab py-2.5 px-0.5 rounded-lg text-center truncate">
                 Menara
             </button>
-            <button type="button" id="nav-tab-pasar" onclick="switchView('pasar')" class="dock-tab py-2.5 px-1 rounded-lg text-center truncate">
-                Pasar
+            <button type="button" id="nav-tab-toko" onclick="switchView('toko')" class="dock-tab py-2.5 px-0.5 rounded-lg text-center truncate">
+                Toko
             </button>
-            <button type="button" id="nav-tab-sistem" onclick="switchView('sistem')" class="dock-tab py-2.5 px-1 rounded-lg text-center truncate">
-                Sistem
+            <button type="button" id="nav-tab-bantuan" onclick="switchView('bantuan')" class="dock-tab py-2.5 px-0.5 rounded-lg text-center truncate">
+                Bantuan
+            </button>
+            <button type="button" id="nav-tab-chars" onclick="switchView('chars')" class="dock-tab py-2.5 px-0.5 rounded-lg text-center truncate">
+                Karakter
+            </button>
+            <button type="button" id="nav-tab-log" onclick="switchView('log')" class="dock-tab py-2.5 px-0.5 rounded-lg text-center truncate">
+                Log
             </button>
         </div>
     </nav>
@@ -1314,16 +1178,37 @@
     </div>
 
     <!-- ======================================================================
-         MODAL: PANEL EVENT DUNIA ALTA
+         MODAL: REKAP SEASON BARU (BULANAN REAL-TIME)
          ====================================================================== -->
-    <div id="modal-event" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-3">
-        <div class="status-frame rounded-xl w-full max-w-[460px] p-4 sm:p-5 max-h-[88dvh] flex flex-col space-y-3">
-            <div class="flex items-center justify-between pb-2 border-b border-cyan-500/30">
-                <span class="sys-title font-bold text-sm tracking-wider">✉️ EVENT // DUNIA ALTA</span>
-                <button type="button" onclick="closeModal('modal-event')" class="text-slate-400 hover:text-white font-mono text-base px-1">✕</button>
+    <div id="modal-season-recap" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-3">
+        <div class="status-frame rounded-xl w-full max-w-[440px] p-4 sm:p-5 space-y-3.5 font-mono text-xs">
+            <div class="flex items-center justify-between gap-2 pb-2 border-b border-cyan-500/30">
+                <span id="sr-modal-title" class="sys-title font-bold text-sm tracking-wider text-cyan-300">SEASON 2 DIMULAI</span>
+                <button type="button" onclick="closeSeasonRecapModal()" class="text-slate-400 hover:text-white font-mono text-base px-1">✕</button>
             </div>
-            <div id="ui-event-announcements" class="space-y-2 overflow-y-auto flex-1 pr-1 font-mono text-xs"></div>
-            <button type="button" onclick="closeModal('modal-event')" class="w-full py-2 rounded-lg font-mono text-xs font-bold bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 transition">Tutup</button>
+            <div class="rounded-lg bg-cyan-950/40 border border-cyan-500/40 p-2.5 text-[11px] text-cyan-200 leading-snug">
+                Siklus bulanan telah berganti (<span id="sr-season-key" class="font-bold text-white">-</span>). Penyesuaian awal Season diterapkan satu kali.
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <div class="section-box rounded-lg p-2.5 text-center space-y-1">
+                    <div class="text-[10px] text-slate-400">LEVEL KARAKTER</div>
+                    <div id="sr-level-diff" class="text-sm font-bold text-amber-300">Lv. 1 → Lv. 1</div>
+                </div>
+                <div class="section-box rounded-lg p-2.5 text-center space-y-1">
+                    <div class="text-[10px] text-slate-400">LANTAI MENARA</div>
+                    <div id="sr-floor-diff" class="text-sm font-bold text-amber-300">Lt. 1 → Lt. 1</div>
+                </div>
+            </div>
+            <div class="section-box rounded-lg p-2.5 space-y-1 text-[11px]">
+                <div class="text-cyan-300 font-bold">KONDISI AWAL SEASON BARU:</div>
+                <div class="text-slate-200">• EXP di-reset ke <span class="text-amber-300 font-bold">0</span> &amp; stat dasar dikalkulasi ulang mengikuti level baru.</div>
+                <div class="text-emerald-300 font-bold">• HP &amp; MP dipulihkan penuh 100% dari batas maksimum baru.</div>
+            </div>
+            <div class="rounded-lg bg-emerald-950/40 border border-emerald-500/40 p-2.5 space-y-1 text-[11px]">
+                <div class="text-emerald-300 font-bold">ASET TETAP UTUH 100%:</div>
+                <div class="text-slate-200">✓ Gold, Job, daftar Skill yang sudah terbuka, Equipment, dan stok item di Inventory tetap utuh.</div>
+            </div>
+            <button type="button" onclick="closeSeasonRecapModal()" class="sys-btn w-full py-2 rounded font-bold text-xs tracking-wider">MENGERTI &amp; LANJUTKAN</button>
         </div>
     </div>
 
@@ -1336,21 +1221,12 @@
         const STORAGE_BACKUP_KEY = 'SISTEM_ALTA_CANON_BACKUP';
         const STORAGE_RECOVERY_KEY = 'SISTEM_ALTA_CANON_RECOVERY';
         const LEGACY_KEYS = ['SISTEM_ALTA_CANON_V5', 'SISTEM_ALTA_CANON_V4'];
-        const BUILD_VERSION = 'v10.3';
+        const BUILD_VERSION = 'v10.5';
         const SAVE_SCHEMA = 20;
         const PRE_V19_BACKUP_KEY = 'ALTA_SAVE_BACKUP_PRE_V19';
         const PRE_V20_BACKUP_KEY = 'ALTA_SAVE_BACKUP_PRE_V20';
-        const IDB_NAME = 'SISTEM_ALTA_DB';
-        const IDB_STORE = 'saves';
-        const IDB_PRIMARY_KEY = 'primary';
-        const ACTIVE_COMPENSATION_EVENT_ID = 'comp_bug_reset_v10_3';
-        const EVENT_DURATION_MS = 24 * 60 * 60 * 1000;
-        const EVENT_COMPENSATION_GOLD = 1000;
-        const COUPON_DURATION_MS = 7 * 24 * 60 * 60 * 1000;
-        const SHOP_DISCOUNT_RATE = 0.20;
         const BACKUP_INTERVAL_MS = 30000;
         let lastBackupAt = 0;
-        let userTouchedState = false;
         const STAT_KEYS = ['atk', 'def', 'agi', 'int', 'vit', 'luk'];
         const EXCLUSIVE_JOBS = ['Hero', 'Raja Iblis', 'Saint'];
         const ELEMENT_ORDER = ['Api', 'Air', 'Tanah', 'Angin', 'Petir', 'Es', 'Cahaya', 'Gelap'];
@@ -1787,10 +1663,7 @@
         let invFilter = 'all';
         function setInvFilter(f) { invFilter = f; renderCharsExtra(); }
         let worldState = null;
-        let activeTab = 'karakter';
-        const activeSubTabs = { karakter: 'status', pasar: 'toko', sistem: 'guild' };
-        let eventHasNotification = false;
-        const EVENT_ANNOUNCEMENTS = [];
+        let activeTab = 'status';
         let logFilter = 'all';
         let logPanel = 'update';
         let selectedFloor = 1;
@@ -1805,114 +1678,15 @@
         let higherSchemaBlocked = false;
 
         /* ==========================================================================
-           2. PENYIMPANAN LINTAS BROWSER (LOCALSTORAGE + CADANGAN + INDEXEDDB MIRROR)
+           2. PENYIMPANAN LINTAS BROWSER (iOS SAFARI / ANDROID / DESKTOP + FALLBACK)
            ========================================================================== */
-        function scoreSaveProgress(state) {
-            if (!state || !state.player) return 0;
-            const p = state.player;
-            let score = 0;
-            if (!isUntouchedDefaultStarter(state)) score += 10000;
-            if (state.locked) score += 2000;
-            score += (Number(p.level) || 1) * 100;
-            score += (Number(p.exp) || 0) * 0.01;
-            score += (Number(p.gold) || 0) * 0.05;
-            score += Array.isArray(p.clearedFloors) ? p.clearedFloors.length * 500 : 0;
-            score += Array.isArray(p.items) ? p.items.length * 150 : 0;
-            score += Array.isArray(p.skills) ? Math.max(0, p.skills.length - 2) * 120 : 0;
-            score += Array.isArray(p.titles) ? p.titles.length * 80 : 0;
-            if (p.name && p.name !== 'Atl') score += 300;
-            if (p.job && p.job !== 'Warrior') score += 200;
-            if (state.event && (state.event.goldClaimed || state.event.extraBantuanClaimed || (state.event.shopDiscountCoupon && state.event.shopDiscountCoupon.claimed))) score += 150;
-            return score;
-        }
-
-        function idbOpenDb() {
-            return new Promise((resolve, reject) => {
-                try {
-                    if (typeof indexedDB === 'undefined') return reject(new Error('no idb'));
-                    const req = indexedDB.open(IDB_NAME, 1);
-                    req.onupgradeneeded = () => {
-                        const db = req.result;
-                        if (!db.objectStoreNames.contains(IDB_STORE)) {
-                            db.createObjectStore(IDB_STORE);
-                        }
-                    };
-                    req.onsuccess = () => resolve(req.result);
-                    req.onerror = () => reject(req.error || new Error('idb open err'));
-                } catch (e) {
-                    reject(e);
-                }
-            });
-        }
-
-        let idbWriteSeq = 0;
-        function idbSaveMirror(serialized) {
-            const seq = ++idbWriteSeq;
-            idbOpenDb().then(db => {
-                try {
-                    if (seq !== idbWriteSeq) {
-                        try { db.close(); } catch (e) {}
-                        return;
-                    }
-                    const tx = db.transaction(IDB_STORE, 'readwrite');
-                    tx.objectStore(IDB_STORE).put(serialized, IDB_PRIMARY_KEY);
-                    tx.oncomplete = () => { try { db.close(); } catch (e) {} };
-                    tx.onerror = () => { try { db.close(); } catch (e) {} };
-                } catch (e) {
-                    try { db.close(); } catch (err) {}
-                }
-            }).catch(() => {});
-        }
-
-        function idbLoadMirror() {
-            return idbOpenDb().then(db => new Promise((resolve) => {
-                try {
-                    const tx = db.transaction(IDB_STORE, 'readonly');
-                    const req = tx.objectStore(IDB_STORE).get(IDB_PRIMARY_KEY);
-                    req.onsuccess = () => {
-                        const val = typeof req.result === 'string' ? req.result : null;
-                        try { db.close(); } catch (e) {}
-                        resolve(val);
-                    };
-                    req.onerror = () => {
-                        try { db.close(); } catch (e) {}
-                        resolve(null);
-                    };
-                } catch (e) {
-                    try { db.close(); } catch (err) {}
-                    resolve(null);
-                }
-            })).catch(() => null);
-        }
-
         function readPersistentCandidates() {
             const out = [];
-            const seen = new Set();
             try {
                 if (typeof window !== 'undefined' && window.localStorage) {
-                    const baseKeys = [
-                        STORAGE_KEY,
-                        STORAGE_BACKUP_KEY,
-                        STORAGE_RECOVERY_KEY,
-                        PRE_V20_BACKUP_KEY,
-                        PRE_V19_BACKUP_KEY,
-                        ...LEGACY_KEYS
-                    ];
-                    try {
-                        for (let i = 0; i < window.localStorage.length; i++) {
-                            const k = window.localStorage.key(i);
-                            if (k && (k.startsWith('SISTEM_ALTA') || k.startsWith('ALTA_SAVE')) && !baseKeys.includes(k)) {
-                                baseKeys.push(k);
-                            }
-                        }
-                    } catch (scanErr) {}
-                    baseKeys.forEach(k => {
-                        if (seen.has(k)) return;
-                        seen.add(k);
-                        try {
-                            const v = window.localStorage.getItem(k);
-                            if (v) out.push({ key: k, raw: v });
-                        } catch (itemErr) {}
+                    [STORAGE_KEY, STORAGE_BACKUP_KEY, ...LEGACY_KEYS].forEach(k => {
+                        const v = window.localStorage.getItem(k);
+                        if (v) out.push({ key: k, raw: v });
                     });
                 }
             } catch (e) {
@@ -1922,120 +1696,21 @@
             return out;
         }
 
-        function writePersistentRaw(serialized, opts = {}) {
+        function writePersistentRaw(serialized) {
             memoryFallbackStorage = serialized;
             if (migrationAborted || higherSchemaBlocked) return; // Jaga save utama tetap utuh jika migrasi dibatalkan / skema > 20
-            let parsedIncoming = null;
-            try { parsedIncoming = JSON.parse(serialized); } catch (e) {}
-            const incomingIsStarter = parsedIncoming ? isUntouchedDefaultStarter(parsedIncoming) : false;
-
-            if (!opts.skipIdbMirror && (!incomingIsStarter || opts.forceMirror)) {
-                idbSaveMirror(serialized);
-            }
-
-            if (typeof window === 'undefined' || !window.localStorage) return;
-
-            // Pastikan cadangan sehat tidak tertimpa oleh starter kosong
-            if (!incomingIsStarter) {
-                const now = Date.now();
-                let needInitialBackup = false;
-                try {
-                    const existingBak = window.localStorage.getItem(STORAGE_BACKUP_KEY);
-                    if (!existingBak) {
-                        needInitialBackup = true;
-                    } else {
-                        const parsedBak = JSON.parse(existingBak);
-                        if (!parsedBak || !parsedBak.player || isUntouchedDefaultStarter(parsedBak)) {
-                            needInitialBackup = true;
-                        }
-                    }
-                } catch (bakReadErr) {
-                    needInitialBackup = true;
-                }
-
-                if (now - lastBackupAt > BACKUP_INTERVAL_MS || opts.forceBackup || needInitialBackup) {
-                    try {
-                        let backupPayload = null;
-                        let parsedBackupObj = null;
-                        const prev = window.localStorage.getItem(STORAGE_KEY);
-                        if (prev) {
-                            const parsedPrev = JSON.parse(prev);
-                            if (parsedPrev && parsedPrev.player && !isUntouchedDefaultStarter(parsedPrev)) {
-                                backupPayload = prev;
-                                parsedBackupObj = parsedPrev;
-                            }
-                        }
-                        if (!backupPayload && needInitialBackup) {
-                            backupPayload = serialized;
-                            parsedBackupObj = parsedIncoming;
-                        }
-                        if (backupPayload) {
-                            let wroteBackup = false;
-                            try {
-                                window.localStorage.setItem(STORAGE_BACKUP_KEY, backupPayload);
-                                wroteBackup = true;
-                            } catch (bQuotaErr) {
-                                if (parsedBackupObj && Array.isArray(parsedBackupObj.logs) && parsedBackupObj.logs.length > 30) {
-                                    const trimmedBak = { ...parsedBackupObj, logs: parsedBackupObj.logs.slice(0, 30) };
-                                    window.localStorage.setItem(STORAGE_BACKUP_KEY, JSON.stringify(trimmedBak));
-                                    wroteBackup = true;
-                                }
-                            }
-                            if (wroteBackup) lastBackupAt = now;
-                        }
-                    } catch (backupErr) {
-                        // Jangan gagalkan penyimpanan utama jika slot backup penuh/rusak
-                    }
-                }
-            }
-
             try {
-                window.localStorage.setItem(STORAGE_KEY, serialized);
-            } catch (e) {
-                // Pemulihan kuota penyimpanan: bersihkan duplikat lama dulu tanpa menghapus backup utama
-                try { window.localStorage.removeItem(STORAGE_RECOVERY_KEY); } catch (rmErr) {}
-                try { window.localStorage.removeItem(PRE_V19_BACKUP_KEY); } catch (rmErr2) {}
-                try { window.localStorage.removeItem(PRE_V20_BACKUP_KEY); } catch (rmErr3) {}
-                try {
-                    const obj = parsedIncoming || JSON.parse(serialized);
-                    if (obj && Array.isArray(obj.logs) && obj.logs.length > 30) {
-                        obj.logs = obj.logs.slice(0, 30);
-                        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(obj));
-                        return;
+                if (typeof window !== 'undefined' && window.localStorage) {
+                    const now = Date.now();
+                    if (now - lastBackupAt > BACKUP_INTERVAL_MS) {
+                        const prev = window.localStorage.getItem(STORAGE_KEY);
+                        if (prev) window.localStorage.setItem(STORAGE_BACKUP_KEY, prev);
+                        lastBackupAt = now;
                     }
                     window.localStorage.setItem(STORAGE_KEY, serialized);
-                    return;
-                } catch (trimErr) {}
-                try {
-                    const obj = parsedIncoming || JSON.parse(serialized);
-                    if (obj) {
-                        obj.logs = [];
-                        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(obj));
-                        return;
-                    }
-                } catch (finalErr) {}
-                try {
-                    if (!incomingIsStarter) {
-                        // Ringkas logs pada cadangan alih-alih menghapus cadangan secara membabi-buta
-                        const curBak = window.localStorage.getItem(STORAGE_BACKUP_KEY);
-                        if (curBak) {
-                            try {
-                                const bakObj = JSON.parse(curBak);
-                                if (bakObj && Array.isArray(bakObj.logs) && bakObj.logs.length > 0) {
-                                    bakObj.logs = [];
-                                    window.localStorage.setItem(STORAGE_BACKUP_KEY, JSON.stringify(bakObj));
-                                }
-                            } catch (bakTrimErr) {}
-                        }
-                        const obj = parsedIncoming || JSON.parse(serialized);
-                        if (obj) {
-                            obj.logs = [];
-                            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(obj));
-                        }
-                    }
-                } catch (lastErr) {
-                    // Tetap berjalan lewat memoryFallbackStorage & IndexedDB
                 }
+            } catch (e) {
+                // Tetap berjalan lewat memoryFallbackStorage
             }
         }
 
@@ -2054,21 +1729,15 @@
             return `${y}-${m}-${day}`;
         }
 
-        function createDefaultEventState(nowMs = Date.now()) {
-            return {
-                id: ACTIVE_COMPENSATION_EVENT_ID,
-                startedAt: nowMs,
-                expiresAt: nowMs + EVENT_DURATION_MS,
-                goldClaimed: false,
-                extraBantuanClaimed: false,
-                extraBantuanRemaining: 0,
-                shopDiscountCoupon: {
-                    claimed: false,
-                    claimedAt: null,
-                    expiresAt: null,
-                    expiredNotified: false
-                }
-            };
+        function getCurrentMonthKey(nowMs = Date.now()) {
+            const d = new Date(nowMs);
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            return `${y}-${m}`;
+        }
+
+        function isValidMonthKey(k) {
+            return typeof k === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(k);
         }
 
         function createDefaultBantuanState(nowMs = Date.now()) {
@@ -2100,12 +1769,16 @@
 
             return {
                 schemaVersion: SAVE_SCHEMA,
+                seasonNumber: 1,
+                seasonKey: getCurrentMonthKey(now),
+                prevLevel: null,
+                prevFloor: null,
+                pendingSeasonRecap: false,
                 locked: false,
                 lockedAt: null,
                 lastAiPulseAt: now,
                 autoWaveTactics: { autoPotion: false, autoElemSkill: false },
                 bantuan: createDefaultBantuanState(now),
-                event: createDefaultEventState(now),
                 player: {
                     name: 'Atl',
                     age: '17 Tahun',
@@ -2206,23 +1879,17 @@
                 });
             }
 
-            const levelVal = Math.min(MAX_LEVEL, Math.max(1, Math.floor(Number(pRaw.level)) || 1));
-            const rawSpNum = Number(pRaw.sp);
-            const rawExpNum = Number(pRaw.exp);
-            const rawGoldNum = Number(pRaw.gold);
-            const cleanAge = typeof pRaw.age === 'string'
-                ? pRaw.age
-                : (typeof pRaw.age === 'number' && Number.isFinite(pRaw.age) ? `${pRaw.age} Tahun` : '17 Tahun');
+            const levelVal = Math.min(MAX_LEVEL, Math.max(1, parseInt(pRaw.level, 10) || 1));
 
             const player = {
                 name: typeof pRaw.name === 'string' ? pRaw.name : 'Atl',
-                age: cleanAge,
+                age: typeof pRaw.age === 'string' ? pRaw.age : '17 Tahun',
                 title: typeof pRaw.title === 'string' ? pRaw.title : 'Pendatang Baru',
                 job: validJob,
                 element: validEl,
                 level: levelVal,
-                exp: levelVal >= MAX_LEVEL ? 0 : Math.max(0, Math.floor(Number.isFinite(rawExpNum) ? rawExpNum : 0)),
-                sp: Number.isFinite(rawSpNum) ? Math.max(0, Math.floor(rawSpNum)) : (raw.locked ? 0 : 10),
+                exp: levelVal >= MAX_LEVEL ? 0 : Math.max(0, parseInt(pRaw.exp, 10) || 0),
+                sp: Number.isFinite(parseInt(pRaw.sp, 10)) ? Math.max(0, parseInt(pRaw.sp, 10)) : (raw.locked ? 0 : 10),
                 alloc: cleanAlloc,
                 hp: Number.isFinite(Number(pRaw.hp)) ? Math.max(0, Math.round(Number(pRaw.hp))) : 120,
                 mp: Number.isFinite(Number(pRaw.mp)) ? Math.max(0, Number(Number(pRaw.mp).toFixed(2))) : 80,
@@ -2231,7 +1898,7 @@
                 hpAccumMs: Number.isFinite(Number(pRaw.hpAccumMs)) ? Math.max(0, Number(pRaw.hpAccumMs)) : 0,
                 lastTickAt: Number(pRaw.lastTickAt) || Date.now(),
                 unlockedFloor: derivedUnlocked,
-                gold: Math.min(GOLD_CAP, Math.max(0, Math.floor(Number.isFinite(rawGoldNum) ? rawGoldNum : 0))),
+                gold: Math.min(GOLD_CAP, Math.max(0, parseInt(pRaw.gold, 10) || 0)),
                 ...sanitizeGear(pRaw),
                 potions: {
                     hp: Math.min(POTION_CAP, Math.max(0, parseInt(pRaw.potions && pRaw.potions.hp, 10) || 0)),
@@ -2275,7 +1942,7 @@
             const bRaw = (raw.bantuan && typeof raw.bantuan === 'object') ? raw.bantuan : createDefaultBantuanState();
             const validBuffIds = BANTUAN_BUFFS.map(b => b.id);
             const usedTodayIds = Array.isArray(bRaw.usedTodayIds)
-                ? Array.from(new Set(bRaw.usedTodayIds.filter(id => validBuffIds.includes(id)))).slice(0, DAILY_BUFF_LIMIT + 1)
+                ? Array.from(new Set(bRaw.usedTodayIds.filter(id => validBuffIds.includes(id)))).slice(0, DAILY_BUFF_LIMIT)
                 : [];
             let activeBuff = null;
             if (bRaw.activeBuff && typeof bRaw.activeBuff === 'object' && validBuffIds.includes(bRaw.activeBuff.id)) {
@@ -2375,49 +2042,128 @@
                 autoElemSkill: Boolean(twRaw.autoElemSkill)
             };
 
-            const nowEv = Date.now();
-            const evRaw = (raw.event && typeof raw.event === 'object' && raw.event.id === ACTIVE_COMPENSATION_EVENT_ID)
-                ? raw.event
-                : null;
-            const evStart = evRaw && Number.isFinite(Number(evRaw.startedAt)) ? Number(evRaw.startedAt) : nowEv;
-            const evExp = evRaw && Number.isFinite(Number(evRaw.expiresAt)) ? Number(evRaw.expiresAt) : (evStart + EVENT_DURATION_MS);
-            const evExpired = nowEv >= evExp;
-            const cpRaw = (raw.event && typeof raw.event === 'object' && raw.event.shopDiscountCoupon && typeof raw.event.shopDiscountCoupon === 'object')
-                ? raw.event.shopDiscountCoupon
-                : null;
-            const cpClaimed = Boolean(cpRaw && cpRaw.claimed);
-            const cpClaimedAt = (cpRaw && cpRaw.claimedAt !== null && Number.isFinite(Number(cpRaw.claimedAt))) ? Number(cpRaw.claimedAt) : null;
-            const cpExpiresAt = (cpRaw && cpRaw.expiresAt !== null && Number.isFinite(Number(cpRaw.expiresAt)))
-                ? Number(cpRaw.expiresAt)
-                : (cpClaimed && cpClaimedAt !== null ? cpClaimedAt + COUPON_DURATION_MS : null);
-            const eventState = {
-                id: ACTIVE_COMPENSATION_EVENT_ID,
-                startedAt: evStart,
-                expiresAt: evExp,
-                goldClaimed: Boolean(evRaw && evRaw.goldClaimed),
-                extraBantuanClaimed: Boolean(evRaw && evRaw.extraBantuanClaimed),
-                extraBantuanRemaining: evExpired ? 0 : (evRaw ? Math.min(1, Math.max(0, parseInt(evRaw.extraBantuanRemaining, 10) || 0)) : 0),
-                shopDiscountCoupon: {
-                    claimed: cpClaimed,
-                    claimedAt: cpClaimedAt,
-                    expiresAt: cpExpiresAt,
-                    expiredNotified: Boolean(cpRaw && cpRaw.expiredNotified)
-                }
-            };
+            const rawSeasonNum = parseInt(raw.seasonNumber, 10);
+            const hasValidSeasonKey = isValidMonthKey(raw.seasonKey);
+            const seasonNumber = Number.isFinite(rawSeasonNum) && rawSeasonNum >= 1 ? rawSeasonNum : 1;
+            const seasonKey = hasValidSeasonKey ? raw.seasonKey : getCurrentMonthKey();
+            const rawPrevLv = parseInt(raw.prevLevel, 10);
+            const rawPrevFl = parseInt(raw.prevFloor, 10);
+            const prevLevel = hasValidSeasonKey && Number.isFinite(rawPrevLv) && rawPrevLv >= 1 ? Math.min(MAX_LEVEL, rawPrevLv) : null;
+            const prevFloor = hasValidSeasonKey && Number.isFinite(rawPrevFl) && rawPrevFl >= 1 ? Math.min(100, rawPrevFl) : null;
+            const pendingSeasonRecap = hasValidSeasonKey && Boolean(raw.pendingSeasonRecap) && prevLevel !== null && prevFloor !== null;
 
             return {
                 schemaVersion: SAVE_SCHEMA,
+                seasonNumber,
+                seasonKey,
+                prevLevel,
+                prevFloor,
+                pendingSeasonRecap,
                 locked: Boolean(raw.locked),
                 lockedAt: Number.isFinite(Number(raw.lockedAt)) ? Number(raw.lockedAt) : null,
                 lastAiPulseAt: Number.isFinite(Number(raw.lastAiPulseAt)) ? Number(raw.lastAiPulseAt) : Date.now(),
                 autoWaveTactics,
                 bantuan,
-                event: eventState,
                 player,
                 inhabitants,
                 activeBattle: validBattle,
                 logs
             };
+        }
+
+        let shownSeasonRecapKey = null;
+
+        function checkAndApplySeasonRollover(nowMs = Date.now()) {
+            if (!worldState || !worldState.player || higherSchemaBlocked || migrationAborted) return false;
+            const currentMonthKey = getCurrentMonthKey(nowMs);
+            if (!isValidMonthKey(worldState.seasonKey)) {
+                worldState.seasonNumber = Math.max(1, parseInt(worldState.seasonNumber, 10) || 1);
+                worldState.seasonKey = currentMonthKey;
+                worldState.prevLevel = null;
+                worldState.prevFloor = null;
+                worldState.pendingSeasonRecap = false;
+                return false;
+            }
+            // Perbandingan maju (YYYY-MM): mundur jam perangkat atau reload tidak memicu reset ulang
+            if (!(currentMonthKey > worldState.seasonKey)) {
+                return false;
+            }
+
+            if (typeof stopAutoWave === 'function' && isAutoWaveActive) {
+                stopAutoWave();
+            }
+
+            const char = worldState.player;
+            const oldLevel = Math.min(MAX_LEVEL, Math.max(1, parseInt(char.level, 10) || 1));
+            const oldFloor = Math.min(100, Math.max(1, parseInt(char.unlockedFloor, 10) || 1));
+
+            const newLevel = oldLevel > 5 ? Math.max(5, Math.floor(oldLevel * 0.5)) : oldLevel;
+            const newFloor = oldFloor > 5 ? Math.max(5, Math.floor(oldFloor * 0.5)) : oldFloor;
+
+            char.level = newLevel;
+            char.exp = 0;
+            char.unlockedFloor = newFloor;
+            char.clearedFloors = Array.isArray(char.clearedFloors)
+                ? char.clearedFloors.filter(f => f >= 1 && f < newFloor)
+                : [];
+            if (char.floorWaves && typeof char.floorWaves === 'object') {
+                Object.keys(char.floorWaves).forEach(k => {
+                    if ((parseInt(k, 10) || 0) >= newFloor) delete char.floorWaves[k];
+                });
+            } else {
+                char.floorWaves = {};
+            }
+            if (!char.clearedFloors.includes(100)) {
+                char.apexTrialEnabled = false;
+            }
+
+            worldState.activeBattle = null;
+            selectedFloor = newFloor;
+            char.exhausted = false;
+            char.debuffs = [];
+            char.hpAccumMs = 0;
+            char.mpAccumMs = 0;
+            wasDungeonSealed = false;
+
+            const newSt = computeStats(char);
+            char.hp = newSt.maxHp;
+            char.mp = newSt.maxMp;
+
+            worldState.seasonNumber = Math.max(1, parseInt(worldState.seasonNumber, 10) || 1) + 1;
+            worldState.seasonKey = currentMonthKey;
+            worldState.prevLevel = oldLevel;
+            worldState.prevFloor = oldFloor;
+            worldState.pendingSeasonRecap = true;
+
+            addLog(`[SEASON ${worldState.seasonNumber}] Pergantian Season (${currentMonthKey}): Level Lv. ${oldLevel} → Lv. ${newLevel}, Lantai Menara Lt. ${oldFloor} → Lt. ${newFloor}. EXP di-reset ke 0, HP & MP pulih 100%. Gold, Job, Skill, Equipment & Inventory tetap utuh.`, 'system');
+            return true;
+        }
+
+        function maybeShowSeasonRecapModal() {
+            if (!worldState || !worldState.player || !worldState.pendingSeasonRecap) return false;
+            if (worldState.prevLevel === null || worldState.prevFloor === null) return false;
+            const recapTag = `${worldState.seasonNumber}|${worldState.seasonKey}`;
+            if (shownSeasonRecapKey === recapTag) return false;
+
+            const modal = document.getElementById('modal-season-recap');
+            if (!modal) return false;
+            shownSeasonRecapKey = recapTag;
+
+            setText('sr-modal-title', `SEASON ${worldState.seasonNumber} DIMULAI`);
+            setText('sr-season-key', worldState.seasonKey);
+            setText('sr-level-diff', `Lv. ${worldState.prevLevel} → Lv. ${worldState.player.level}`);
+            setText('sr-floor-diff', `Lt. ${worldState.prevFloor} → Lt. ${worldState.player.unlockedFloor}`);
+            modal.classList.remove('hidden');
+            return true;
+        }
+
+        function closeSeasonRecapModal() {
+            const modal = document.getElementById('modal-season-recap');
+            if (modal) modal.classList.add('hidden');
+            if (worldState) {
+                worldState.pendingSeasonRecap = false;
+                saveState();
+            }
         }
 
         function ensurePreV19Backup(rawSave) {
@@ -2426,12 +2172,10 @@
             }
             const existingBackup = window.localStorage.getItem(PRE_V19_BACKUP_KEY);
             if (existingBackup) {
-                try {
-                    const parsedExisting = JSON.parse(existingBackup);
-                    if (parsedExisting && typeof parsedExisting === 'object' && parsedExisting.player) {
-                        return true; // Idempoten: backup pra-v19 yang valid sudah tersedia
-                    }
-                } catch (e) {}
+                const parsedExisting = JSON.parse(existingBackup);
+                if (parsedExisting && typeof parsedExisting === 'object' && parsedExisting.player) {
+                    return true; // Idempoten: backup pra-v19 yang valid sudah tersedia
+                }
             }
             window.localStorage.setItem(PRE_V19_BACKUP_KEY, rawSave);
             const verified = window.localStorage.getItem(PRE_V19_BACKUP_KEY);
@@ -2462,478 +2206,125 @@
             return true;
         }
 
-        function isUntouchedDefaultStarter(state) {
-            if (!state || !state.player) return false;
-            const p = state.player;
-            const hasAlloc = p.alloc && STAT_KEYS.some(k => (p.alloc[k] || 0) > 0);
-            const hasWaves = p.floorWaves && Object.keys(p.floorWaves).length > 0;
-            const hasPotions = p.potions && ['hp', 'mp', 'o2', 'elixir'].some(k => (p.potions[k] || 0) > 0);
-            const hasBantuan = state.bantuan && ((state.bantuan.usedTodayIds && state.bantuan.usedTodayIds.length > 0) || Boolean(state.bantuan.activeBuff));
-            const hasCouponClaim = Boolean(state.event && state.event.shopDiscountCoupon && state.event.shopDiscountCoupon.claimed);
-            const hasEventClaim = state.event && (Boolean(state.event.goldClaimed) || Boolean(state.event.extraBantuanClaimed) || (Number(state.event.extraBantuanRemaining) || 0) > 0 || hasCouponClaim);
-            const hasMetaProgress = (Array.isArray(p.titles) && p.titles.length > 0)
-                || (p.stats && ((Number(p.stats.uniqueKills) || 0) > 0 || (Number(p.stats.goldSpent) || 0) > 0))
-                || Boolean(p.bounty)
-                || Boolean(p.coat)
-                || (Number(p.sealed) || 0) > 0
-                || (Number(p.o2Turns) || 0) > 0
-                || (p.fused && Object.keys(p.fused).length > 0)
-                || (Array.isArray(p.uniqueGoldClaimedFloors) && p.uniqueGoldClaimedFloors.length > 0)
-                || (Number(p.unlockedFloor) || 1) > 1;
-            const hasDefaultSkills = Array.isArray(p.skills)
-                && p.skills.length === 2
-                && p.skills[0] && p.skills[0].id === 101
-                && p.skills[1] && p.skills[1].id === 102;
-            return (
-                p.name === 'Atl'
-                && p.age === '17 Tahun'
-                && p.title === 'Pendatang Baru'
-                && p.job === 'Warrior'
-                && p.element === 'Api'
-                && p.level === 1
-                && p.exp === 0
-                && p.sp === 10
-                && !hasAlloc
-                && p.gold === 0
-                && (!p.clearedFloors || p.clearedFloors.length === 0)
-                && !hasWaves
-                && (!p.items || p.items.length === 0)
-                && (!p.equip || (!p.equip.weapon && !p.equip.artifact))
-                && !hasPotions
-                && (!p.sparringClaimed || p.sparringClaimed.length === 0)
-                && !state.activeBattle
-                && !hasBantuan
-                && !hasEventClaim
-                && !hasMetaProgress
-                && hasDefaultSkills
-            );
-        }
-
         function loadState() {
             let loaded = null;
-            let loadedSourceKey = null;
             migrationAborted = false;
             higherSchemaBlocked = false;
             let blockedSchemaVer = null;
-            let recoveredFromBackup = false;
             const cands = readPersistentCandidates();
-
-            const validEntries = [];
             for (const c of cands) {
                 let parsed;
                 try {
                     parsed = JSON.parse(c.raw);
                     if (!parsed || typeof parsed !== 'object' || !parsed.player) throw new Error('save tidak valid');
                 } catch (e) {
+                    loaded = null; // coba kandidat berikutnya (cadangan / versi lama)
                     continue;
                 }
 
                 const parsedVer = Number(parsed.schemaVersion) || 0;
                 if (parsedVer > SAVE_SCHEMA) {
-                    if (c.key === STORAGE_KEY || validEntries.length === 0 || validEntries.every(e => isUntouchedDefaultStarter(e.migrated))) {
-                        higherSchemaBlocked = true;
-                        blockedSchemaVer = parsedVer;
+                    higherSchemaBlocked = true;
+                    blockedSchemaVer = parsedVer;
+                    loaded = sanitizeState(parsed);
+                    loaded.schemaVersion = parsedVer;
+                    break;
+                }
+
+                if (!(parsedVer >= 19)) {
+                    try {
+                        ensurePreV19Backup(c.raw);
+                    } catch (backupErr) {
+                        console.error('Migrasi v19 dibatalkan secara aman: gagal menyimpan backup pra-v19:', backupErr);
+                        migrationAborted = true;
                         loaded = sanitizeState(parsed);
-                        loaded.schemaVersion = parsedVer;
-                        loadedSourceKey = c.key;
                         break;
                     }
-                    continue;
+                }
+
+                if (!(parsedVer >= SAVE_SCHEMA)) {
+                    try {
+                        ensurePreV20Backup(c.raw);
+                    } catch (backupV20Err) {
+                        console.error('Migrasi v20 dibatalkan secara aman: gagal menyimpan backup pra-v20:', backupV20Err);
+                        migrationAborted = true;
+                        loaded = sanitizeState(parsed);
+                        break;
+                    }
                 }
 
                 try {
                     const migrated = sanitizeState(parsed);
                     computeStats(migrated.player);
-                    const score = scoreSaveProgress(migrated);
-                    validEntries.push({ c, parsed, parsedVer, migrated, score });
-                    // Jika slot utama memiliki progres nyata (bukan starter kosong), langsung pakai tanpa ragu
-                    if (c.key === STORAGE_KEY && !isUntouchedDefaultStarter(migrated)) {
-                        loaded = migrated;
-                        loadedSourceKey = c.key;
-                        break;
-                    }
+                    loaded = migrated;
                 } catch (migErr) {
-                    console.error(`Gagal membaca kandidat save (${c.key}):`, migErr);
-                }
-            }
-
-            if (!loaded && validEntries.length > 0) {
-                // Slot utama kosong/hilang/starter: pilih kandidat cadangan dengan progres terbaik
-                validEntries.sort((a, b) => b.score - a.score);
-                const best = validEntries[0];
-                loaded = best.migrated;
-                loadedSourceKey = best.c.key;
-                if (best.c.key !== STORAGE_KEY) {
-                    recoveredFromBackup = true;
-                    lastBackupAt = Date.now(); // lindungi slot cadangan sehat
-                }
-            }
-
-            if (loaded && !higherSchemaBlocked) {
-                const chosenEntry = validEntries.find(e => e.c.key === loadedSourceKey);
-                if (chosenEntry && !(chosenEntry.parsedVer >= 19)) {
-                    try { ensurePreV19Backup(chosenEntry.c.raw); } catch (e) {}
-                }
-                if (chosenEntry && !(chosenEntry.parsedVer >= SAVE_SCHEMA)) {
-                    try { ensurePreV20Backup(chosenEntry.c.raw); } catch (e) {}
-                }
-            }
-
-            if (!loaded) {
-                if (cands.length > 0) {
-                    // Data lama ada tapi semuanya gagal dibaca: lindungi agar tidak ditimpa save kosong
+                    console.error('Migrasi v20 gagal; rollback ke data pra-migrasi:', migErr);
                     migrationAborted = true;
+                    try {
+                        if (typeof window !== 'undefined' && window.localStorage && c.key === STORAGE_KEY) {
+                            window.localStorage.setItem(STORAGE_KEY, c.raw);
+                        }
+                    } catch (restoreErr) {}
+                    loaded = createDefaultState();
+                    break;
+                }
+
+                if (c.key !== STORAGE_KEY) lastBackupAt = Date.now(); // jangan timpa cadangan sehat
+                break;
+            }
+            if (!loaded) {
+                // Data ada tapi semua gagal dibaca: amankan salinan mentah sebelum memulai baru
+                if (cands.length > 0) {
                     try { window.localStorage.setItem(STORAGE_RECOVERY_KEY, cands[0].raw); } catch (e) {}
                 }
                 loaded = createDefaultState();
-            }
-
-            if (!higherSchemaBlocked && loaded.locked && isUntouchedDefaultStarter(loaded)) {
-                loaded.locked = false;
-                loaded.lockedAt = null;
             }
             worldState = loaded;
             if (higherSchemaBlocked) {
                 addLog(`[PERINGATAN] Save berasal dari versi skema lebih baru (v${blockedSchemaVer}); penulisan otomatis diblokir agar data tidak tertimpa.`, 'system');
             } else if (migrationAborted) {
-                addLog('[PERINGATAN] Save utama gagal dimuat; data mentah diamankan agar progres tidak tertimpa.', 'system');
-            } else if (recoveredFromBackup) {
-                addLog(`[MEMORI SISTEM] Progres karakter (${worldState.player.name}, Lv. ${worldState.player.level}) dipulihkan otomatis dari cadangan lokal.`, 'system');
+                addLog('[PERINGATAN] Migrasi/backup pra-v20 dibatalkan secara aman agar save utama tetap utuh tanpa kerusakan.', 'system');
             }
-
             try {
-                processEventLifecycle(Date.now());
-                processBantuanLifecycle(Date.now());
-                processRealtimeRegen(worldState.player, Date.now());
+                const now = Date.now();
+                processBantuanLifecycle(now);
+                processRealtimeRegen(worldState.player, now);
+                checkAndApplySeasonRollover(now);
                 const initSt = computeStats(worldState.player);
                 wasDungeonSealed = initSt.isDungeonSealed;
                 selectedFloor = worldState.player.unlockedFloor || 1;
             } catch (e) {
                 console.error('Gagal inisialisasi pasca-muat (data tetap aman):', e);
             }
-
-            // Hanya sinkronkan ke storage saat boot jika memuat/memulihkan save nyata (jangan timpa storage kosong saat baru rilis dengan starter default)
-            if (!migrationAborted && !higherSchemaBlocked && (recoveredFromBackup || !isUntouchedDefaultStarter(worldState))) {
-                flushSave({ force: true, forceBackup: recoveredFromBackup });
+            if (!migrationAborted && !higherSchemaBlocked) {
+                saveState();
             }
         }
 
         let saveTimer = null;
-        function flushSave(opts = {}) {
-            if (!worldState || migrationAborted || higherSchemaBlocked) return;
-            if (opts.userAction) userTouchedState = true;
-            if (!opts.force && !userTouchedState && isUntouchedDefaultStarter(worldState)) return;
+        function flushSave() {
+            if (migrationAborted || higherSchemaBlocked) return;
             try { checkTitles(); } catch (e) {}
             if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
             try {
                 worldState.schemaVersion = SAVE_SCHEMA;
-                writePersistentRaw(JSON.stringify(worldState), opts);
+                writePersistentRaw(JSON.stringify(worldState));
             } catch (e) {
                 // Abaikan jika penyimpanan gagal
             }
         }
 
         // OPTIMASI: banyak aksi beruntun (Auto-Serang) digabung jadi 1x tulis per 300ms
-        function saveState(opts = {}) {
-            if (!opts.systemTick) userTouchedState = true;
+        function saveState() {
             if (!worldState || saveTimer || migrationAborted || higherSchemaBlocked) return;
-            if (!userTouchedState && isUntouchedDefaultStarter(worldState)) return;
-            saveTimer = setTimeout(() => flushSave(opts), isAutoWaveActive ? 1500 : 300);
+            saveTimer = setTimeout(flushSave, isAutoWaveActive ? 1500 : 300);
         }
 
                 /* ==========================================================================
-           3. NAVIGASI 4 KATEGORI UTAMA (KARAKTER / MENARA / PASAR / SISTEM) + SUB-TAB + EVENT
+           3. NAVIGASI HALAMAN TERPISAH (STATUS / MENARA / BANTUAN / KARAKTER / LOG)
            ========================================================================== */
-        const SUB_TAB_GROUPS = {
-            karakter: ['status', 'equip', 'skill', 'sparring'],
-            pasar: ['toko', 'alkimia', 'fusi'],
-            sistem: ['guild', 'log', 'save']
-        };
-
-        function setSubTab(category, subTabName) {
-            const validSubs = SUB_TAB_GROUPS[category];
-            if (!validSubs || !validSubs.includes(subTabName)) return;
-            activeSubTabs[category] = subTabName;
-
-            validSubs.forEach(s => {
-                const pane = document.getElementById(`${category}-pane-${s}`);
-                const btn = document.getElementById(`subtab-btn-${category}-${s}`);
-                if (pane) pane.classList.toggle('hidden', s !== subTabName);
-                if (btn) btn.classList.toggle('active', s === subTabName);
-            });
-
-            if (category === 'karakter') {
-                if (subTabName === 'status') renderStatic();
-                if (subTabName === 'equip' || subTabName === 'sparring') renderCharsView();
-                if (subTabName === 'skill') renderStatic();
-            } else if (category === 'pasar') {
-                renderTokoView();
-            } else if (category === 'sistem') {
-                if (subTabName === 'guild') { renderBantuanView(); renderCharsView(); }
-                if (subTabName === 'log') renderLogView();
-                if (subTabName === 'save') renderCharsView();
-            }
-        }
-
-        function setEventNotification(active) {
-            eventHasNotification = Boolean(active);
-            const dots = document.querySelectorAll ? document.querySelectorAll('[data-event-dot]') : [];
-            dots.forEach(el => el.classList.toggle('hidden', !eventHasNotification));
-            const mainDot = document.getElementById('event-notif-dot');
-            if (mainDot) mainDot.classList.toggle('hidden', !eventHasNotification);
-        }
-
-        function isEventActive(nowMs = Date.now()) {
-            const ev = worldState && worldState.event;
-            return Boolean(ev && ev.id === ACTIVE_COMPENSATION_EVENT_ID && nowMs < ev.expiresAt);
-        }
-
-        function getEventExtraBantuanRemaining(nowMs = Date.now()) {
-            const ev = worldState && worldState.event;
-            if (!ev || ev.id !== ACTIVE_COMPENSATION_EVENT_ID || nowMs >= ev.expiresAt) return 0;
-            return Math.max(0, Number(ev.extraBantuanRemaining) || 0);
-        }
-
-        function getShopDiscountCoupon() {
-            const ev = worldState && worldState.event;
-            if (!ev || typeof ev !== 'object') return null;
-            if (!ev.shopDiscountCoupon || typeof ev.shopDiscountCoupon !== 'object') {
-                ev.shopDiscountCoupon = { claimed: false, claimedAt: null, expiresAt: null, expiredNotified: false };
-            }
-            return ev.shopDiscountCoupon;
-        }
-
-        function isShopDiscountActive(nowMs = Date.now()) {
-            const cp = getShopDiscountCoupon();
-            return Boolean(cp && cp.claimed && Number.isFinite(cp.expiresAt) && nowMs < cp.expiresAt);
-        }
-
-        function isShopDiscountExpired(nowMs = Date.now()) {
-            const cp = getShopDiscountCoupon();
-            return Boolean(cp && cp.claimed && Number.isFinite(cp.expiresAt) && nowMs >= cp.expiresAt);
-        }
-
-        function getShopPrice(basePrice, nowMs = Date.now()) {
-            const base = Math.max(0, Math.floor(Number(basePrice) || 0));
-            return isShopDiscountActive(nowMs) ? Math.floor(base * (1 - SHOP_DISCOUNT_RATE)) : base;
-        }
-
-        function formatCouponCountdown(remMs) {
-            const totalSec = Math.max(0, Math.ceil(remMs / 1000));
-            const days = Math.floor(totalSec / 86400);
-            const hrs = Math.floor((totalSec % 86400) / 3600);
-            const mins = Math.floor((totalSec % 3600) / 60);
-            const secs = totalSec % 60;
-            const hms = `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-            return days > 0 ? `${days} Hari ${hms}` : hms;
-        }
-
-        function syncEventNotifDot(nowMs = Date.now()) {
-            const ev = worldState && worldState.event;
-            const hasCompReward = isEventActive(nowMs) && ev && (!ev.goldClaimed || !ev.extraBantuanClaimed);
-            const cp = getShopDiscountCoupon();
-            const hasUnclaimedCoupon = Boolean(!cp || !cp.claimed);
-            setEventNotification(hasCompReward || hasUnclaimedCoupon);
-        }
-
-        function processEventLifecycle(nowMs = Date.now()) {
-            if (!worldState) return false;
-            if (!worldState.event || worldState.event.id !== ACTIVE_COMPENSATION_EVENT_ID) {
-                const prevCoupon = worldState.event && worldState.event.shopDiscountCoupon ? worldState.event.shopDiscountCoupon : null;
-                worldState.event = createDefaultEventState(nowMs);
-                if (prevCoupon && typeof prevCoupon === 'object') {
-                    worldState.event.shopDiscountCoupon = prevCoupon;
-                }
-                syncEventNotifDot(nowMs);
-                return true;
-            }
-            const ev = worldState.event;
-            const cp = getShopDiscountCoupon();
-            let changed = false;
-            if (nowMs >= ev.expiresAt && ev.extraBantuanRemaining > 0) {
-                ev.extraBantuanRemaining = 0;
-                addLog('[EVENT] Masa berlaku Event Kompensasi (1 hari) telah berakhir.', 'system');
-                changed = true;
-            }
-            if (cp && cp.claimed && Number.isFinite(cp.expiresAt) && nowMs >= cp.expiresAt && !cp.expiredNotified) {
-                cp.expiredNotified = true;
-                addLog('[EVENT] Masa berlaku Kupon Diskon 20% (7 hari) telah berakhir. Harga Toko kembali normal.', 'system');
-                changed = true;
-            }
-            syncEventNotifDot(nowMs);
-            return changed;
-        }
-
-        function claimEventGold() {
-            const now = Date.now();
-            if (!isEventActive(now)) {
-                showToast('Masa event telah berakhir.', true);
-                renderEventModal();
-                return;
-            }
-            const ev = worldState.event;
-            if (ev.goldClaimed) {
-                showToast('Kompensasi +1.000 Gold sudah diklaim.', true);
-                return;
-            }
-            const char = worldState.player;
-            userTouchedState = true;
-            ev.goldClaimed = true;
-            char.gold = Math.min(GOLD_CAP, (char.gold || 0) + EVENT_COMPENSATION_GOLD);
-            addLog(`[EVENT] Kompensasi +${EVENT_COMPENSATION_GOLD.toLocaleString('id-ID')} Gold diklaim oleh ${char.name} (1x klaim permanen).`, 'system');
-            showToast(`🪙 +${EVENT_COMPENSATION_GOLD.toLocaleString('id-ID')} Gold diterima (Permanen)!`);
-            syncEventNotifDot(now);
-            flushSave({ userAction: true, force: true });
-            renderEventModal();
-            renderTokoView();
-        }
-
-        function claimEventExtraBantuan() {
-            const now = Date.now();
-            if (!isEventActive(now)) {
-                showToast('Masa event telah berakhir.', true);
-                renderEventModal();
-                return;
-            }
-            const ev = worldState.event;
-            if (ev.extraBantuanClaimed) {
-                showToast('+1 Bantuan Tambahan sudah diambil.', true);
-                return;
-            }
-            userTouchedState = true;
-            ev.extraBantuanClaimed = true;
-            ev.extraBantuanRemaining = 1;
-            addLog(`[EVENT] +1 Bantuan Tambahan diaktifkan untuk ${worldState.player.name} (berlaku selama durasi event 1 hari).`, 'ai');
-            showToast('✨ +1 Bantuan Tambahan siap dipakai di menu Guild → Bantuan!');
-            syncEventNotifDot(now);
-            flushSave({ userAction: true, force: true });
-            renderEventModal();
-            if (activeTab === 'sistem' && activeSubTabs.sistem === 'guild') {
-                renderBantuanView();
-            }
-        }
-
-        function claimEventShopCoupon() {
-            const now = Date.now();
-            processEventLifecycle(now);
-            const cp = getShopDiscountCoupon();
-            if (!cp) return;
-            if (cp.claimed) {
-                showToast(isShopDiscountActive(now) ? 'Kupon Diskon 20% sudah aktif di Toko!' : 'Masa berlaku Kupon Diskon 20% telah habis.', true);
-                renderEventModal();
-                return;
-            }
-            userTouchedState = true;
-            cp.claimed = true;
-            cp.claimedAt = now;
-            cp.expiresAt = now + COUPON_DURATION_MS;
-            cp.expiredNotified = false;
-            addLog(`[EVENT] ${worldState.player.name} mengklaim Kupon Diskon 20% (berlaku 7 hari untuk semua transaksi Toko).`, 'system');
-            showToast('🏷️ Kupon Diskon 20% aktif selama 7 hari di Toko!');
-            syncEventNotifDot(now);
-            flushSave({ userAction: true, force: true });
-            renderEventModal();
-            renderTokoView();
-        }
-
-        function renderEventModal() {
-            const list = document.getElementById('ui-event-announcements');
-            if (!list) return;
-            const now = Date.now();
-            processEventLifecycle(now);
-            const ev = worldState.event;
-            const cp = getShopDiscountCoupon();
-            const couponActive = isShopDiscountActive(now);
-            const couponExpired = isShopDiscountExpired(now);
-            const couponRemMs = couponActive ? Math.max(0, cp.expiresAt - now) : 0;
-
-            let html = '';
-
-            if (isEventActive(now)) {
-                const remSec = Math.max(1, Math.ceil((ev.expiresAt - now) / 1000));
-                const extraReady = ev.extraBantuanRemaining > 0;
-                html += `
-                    <div class="section-box rounded-lg p-3.5 space-y-3 border border-amber-400/50 bg-slate-950/90">
-                        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800">
-                            <span class="font-bold text-amber-300 text-xs tracking-wider">🎁 EVENT KOMPENSASI SISTEM</span>
-                            <span id="ui-event-countdown" class="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-950/90 border border-rose-500/60 text-rose-200">⏳ ${formatHms(remSec)}</span>
-                        </div>
-                        <p class="text-[11px] text-slate-300 leading-snug">
-                            Kompensasi perbaikan bug memori sistem. Semua hadiah &amp; event ini akan hilang otomatis dalam 1 hari.
-                        </p>
-                        <div class="space-y-2">
-                            <div class="rounded-lg border border-amber-500/35 bg-slate-950/85 p-2.5 flex items-center justify-between gap-2">
-                                <div class="min-w-0">
-                                    <div class="font-bold text-amber-200 text-xs">🪙 +1.000 Gold</div>
-                                    <div class="text-[10px] text-slate-400">1 kali klaim • Permanen</div>
-                                </div>
-                                <button type="button" onclick="claimEventGold()" ${ev.goldClaimed ? 'disabled' : ''} class="${ev.goldClaimed ? 'px-2.5 py-1.5 rounded text-[10px] font-bold bg-emerald-950/90 border border-emerald-500/40 text-emerald-300 cursor-not-allowed shrink-0' : 'sys-btn px-3 py-1.5 rounded text-[11px] font-bold shrink-0'}">
-                                    ${ev.goldClaimed ? '✓ Diklaim' : 'Klaim'}
-                                </button>
-                            </div>
-                            <div class="rounded-lg border border-cyan-500/40 bg-slate-950/85 p-2.5 flex items-center justify-between gap-2">
-                                <div class="min-w-0">
-                                    <div class="font-bold text-cyan-200 text-xs">✨ +1 Bantuan Tambahan</div>
-                                    <div class="text-[10px] text-slate-400">Durasi 1 hari • Boleh ambil 1 buff ekstra</div>
-                                </div>
-                                <button type="button" onclick="claimEventExtraBantuan()" ${ev.extraBantuanClaimed ? 'disabled' : ''} class="${ev.extraBantuanClaimed ? 'px-2.5 py-1.5 rounded text-[10px] font-bold bg-emerald-950/90 border border-emerald-500/40 text-emerald-300 cursor-not-allowed shrink-0' : 'sys-btn px-3 py-1.5 rounded text-[11px] font-bold shrink-0'}">
-                                    ${ev.extraBantuanClaimed ? (extraReady ? '✓ Siap Dipakai' : '✓ Terpakai') : 'Ambil'}
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                `;
-            }
-
-            const couponBadge = couponActive
-                ? `<span id="ui-coupon-modal-countdown" class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-950/90 border border-emerald-500/50 text-emerald-200">⏳ ${formatCouponCountdown(couponRemMs)}</span>`
-                : couponExpired
-                    ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400">BERAKHIR</span>`
-                    : `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-950/90 border border-cyan-400/60 text-cyan-200">TERSEDIA</span>`;
-
-            html += `
-                <div class="section-box rounded-lg p-3.5 space-y-3 border ${couponActive ? 'border-emerald-400/60' : 'border-cyan-400/50'} bg-slate-950/90">
-                    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800">
-                        <span class="font-bold text-emerald-300 text-xs tracking-wider">🏷️ EVENT TOKO: KUPON DISKON 20%</span>
-                        ${couponBadge}
-                    </div>
-                    <p class="text-[11px] text-slate-300 leading-snug">
-                        ${couponActive
-                            ? 'Kupon aktif! Seluruh item di Toko (Potion, Skill, Senjata &amp; Artefak) mendapat potongan harga 20% berulang kali hingga masa aktif 7 hari berakhir.'
-                            : couponExpired
-                                ? 'Masa berlaku 7 hari Kupon Diskon 20% telah selesai. Semua harga di Toko telah kembali normal.'
-                                : 'Klaim Kupon Diskon 20% untuk memotong harga seluruh item di Toko (Potion, Skill, Senjata &amp; Artefak) secara berulang selama 7 hari penuh.'}
-                    </p>
-                    <div class="rounded-lg border border-emerald-500/35 bg-slate-950/85 p-2.5 flex items-center justify-between gap-2">
-                        <div class="min-w-0">
-                            <div class="font-bold text-emerald-200 text-xs">🏷️ Kupon Diskon 20%</div>
-                            <div class="text-[10px] text-slate-400">Masa aktif 7 hari • Semua transaksi Toko</div>
-                        </div>
-                        <button type="button" onclick="claimEventShopCoupon()" ${cp && cp.claimed ? 'disabled' : ''} class="${cp && cp.claimed ? (couponActive ? 'px-2.5 py-1.5 rounded text-[10px] font-bold bg-emerald-950/90 border border-emerald-500/40 text-emerald-300 cursor-not-allowed shrink-0' : 'px-2.5 py-1.5 rounded text-[10px] font-bold bg-slate-900 border border-slate-700 text-slate-400 cursor-not-allowed shrink-0') : 'sys-btn px-3 py-1.5 rounded text-[11px] font-bold shrink-0'}">
-                            ${couponActive ? '✓ Aktif' : (couponExpired ? 'Kedaluwarsa' : 'Klaim')}
-                        </button>
-                    </div>
-                </div>
-            `;
-
-            list.innerHTML = html;
-        }
-
-        function openEventModal() {
-            renderEventModal();
-            const modal = document.getElementById('modal-event');
-            if (modal) modal.classList.remove('hidden');
-        }
-
-        function switchView(tabName, subTabName = null) {
-            if (tabName === 'status') { tabName = 'karakter'; subTabName = subTabName || 'status'; }
-            else if (tabName === 'chars') { tabName = 'karakter'; subTabName = subTabName || activeSubTabs.karakter; }
-            else if (tabName === 'menara') { tabName = 'dungeon'; }
-            else if (tabName === 'toko') { tabName = 'pasar'; subTabName = subTabName || 'toko'; }
-            else if (tabName === 'bantuan') { tabName = 'sistem'; subTabName = subTabName || 'guild'; }
-            else if (tabName === 'log') { tabName = 'sistem'; subTabName = subTabName || 'log'; }
-
-            const validTabs = ['karakter', 'dungeon', 'pasar', 'sistem'];
+        function switchView(tabName) {
+            const validTabs = ['status', 'dungeon', 'toko', 'bantuan', 'chars', 'log'];
             if (!validTabs.includes(tabName)) return;
 
             if (tabName !== 'dungeon' && isAutoWaveActive) {
@@ -2958,18 +2349,20 @@
                 if (navBtn) navBtn.classList.toggle('active-tab', t === tabName);
             });
 
-            if (window.scrollTo) {
-                window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
-            }
+            window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
 
-            if (tabName === 'karakter') {
-                setSubTab('karakter', subTabName || activeSubTabs.karakter || 'status');
+            if (tabName === 'status') {
+                renderStatic();
             } else if (tabName === 'dungeon') {
                 renderDungeonView();
-            } else if (tabName === 'pasar') {
-                setSubTab('pasar', subTabName || activeSubTabs.pasar || 'toko');
-            } else if (tabName === 'sistem') {
-                setSubTab('sistem', subTabName || activeSubTabs.sistem || 'guild');
+            } else if (tabName === 'bantuan') {
+                renderBantuanView();
+            } else if (tabName === 'chars') {
+                renderCharsView();
+            } else if (tabName === 'toko') {
+                renderTokoView();
+            } else if (tabName === 'log') {
+                renderLogView();
             }
         }
 
@@ -3049,7 +2442,6 @@
 
         function activateBantuanBuff(buffId) {
             const now = Date.now();
-            processEventLifecycle(now);
             processBantuanLifecycle(now);
 
             const bn = worldState.bantuan;
@@ -3061,9 +2453,7 @@
                 showToast(`[${buffDef.name}] sudah digunakan hari ini! Tidak dapat diulang.`, true);
                 return;
             }
-            const normalRem = Math.max(0, DAILY_BUFF_LIMIT - bn.usedTodayIds.length);
-            const eventExtra = getEventExtraBantuanRemaining(now);
-            if ((normalRem + eventExtra) <= 0) {
+            if (bn.usedTodayIds.length >= DAILY_BUFF_LIMIT) {
                 showToast('Kuota Bantuan hari ini sudah habis (2/2)!', true);
                 return;
             }
@@ -3078,15 +2468,8 @@
             }
 
             const beforeSt = computeStats(char);
-            let usedEventSlot = false;
-            if (normalRem > 0) {
-                bn.usedTodayIds.push(buffId);
-            } else {
-                usedEventSlot = true;
-                worldState.event.extraBantuanRemaining = Math.max(0, worldState.event.extraBantuanRemaining - 1);
-                bn.usedTodayIds.push(buffId);
-            }
 
+            bn.usedTodayIds.push(buffId);
             bn.activeBuff = {
                 id: buffId,
                 startedAt: now,
@@ -3112,14 +2495,13 @@
                 char.mp = Math.min(afterSt.maxMp, Number((char.mp + (afterSt.maxMp - beforeSt.maxMp)).toFixed(2)));
             }
 
-            const remNormalAfter = Math.max(0, DAILY_BUFF_LIMIT - bn.usedTodayIds.length);
-            const remEventAfter = getEventExtraBantuanRemaining(now);
-            addLog(`[BANTUAN${usedEventSlot ? ' EVENT' : ''}] ${char.name} mengaktifkan [${buffDef.name}] (Durasi ${buffDef.durationLabel}, CD ${buffDef.cdLabel}). Sisa kuota: ${remNormalAfter}/2${remEventAfter > 0 ? ' +1 Event' : ''}.`, 'ai');
+            const remQuota = Math.max(0, DAILY_BUFF_LIMIT - bn.usedTodayIds.length);
+            addLog(`[BANTUAN] ${char.name} mengaktifkan [${buffDef.name}] (Durasi ${buffDef.durationLabel}, CD ${buffDef.cdLabel}). Sisa kuota hari ini: ${remQuota}/2.`, 'ai');
             showToast(`✨ [${buffDef.name}] AKTIF! (${buffDef.durationLabel})`);
 
             saveState();
             renderStatic();
-            if (activeTab === 'sistem' && activeSubTabs.sistem === 'guild') {
+            if (activeTab === 'bantuan') {
                 renderBantuanView();
             }
         }
@@ -3140,22 +2522,18 @@
 
         function renderBantuanView() {
             const now = Date.now();
-            processEventLifecycle(now);
             const bn = worldState.bantuan;
-            const normalRem = Math.max(0, DAILY_BUFF_LIMIT - bn.usedTodayIds.length);
-            const eventExtra = getEventExtraBantuanRemaining(now);
-            const remQuota = normalRem + eventExtra;
+            const usedCount = bn.usedTodayIds.length;
+            const remQuota = Math.max(0, DAILY_BUFF_LIMIT - usedCount);
             const activeBuff = getActiveBantuanBuff(now);
             const cdRemSec = bn.cooldownMs > 0 ? Math.ceil(bn.cooldownMs / 1000) : 0;
             const pausePrefix = isBantuanTimeRunning() ? '' : '⏸ ';
 
-            setText('bn-quota-badge', eventExtra > 0 ? `KUOTA: ${normalRem}/2 (+1 EVENT)` : `KUOTA: ${normalRem}/2`);
+            setText('bn-quota-badge', `KUOTA: ${remQuota}/2`);
             setText('bn-reset-countdown', `Reset Harian: ${formatHms(getSecondsUntilMidnight(now))}`);
 
             const quotaRemEl = document.getElementById('bn-quota-remaining');
-            quotaRemEl.textContent = eventExtra > 0
-                ? `${normalRem} / ${DAILY_BUFF_LIMIT} + 1 Event`
-                : `${normalRem} / ${DAILY_BUFF_LIMIT} Bantuan`;
+            quotaRemEl.textContent = `${remQuota} / ${DAILY_BUFF_LIMIT} Bantuan`;
             quotaRemEl.className = remQuota > 0 ? 'text-emerald-300 font-bold text-sm mt-0.5' : 'text-rose-400 font-bold text-sm mt-0.5';
 
             const cdStatusEl = document.getElementById('bn-cd-status');
@@ -3168,9 +2546,6 @@
             } else if (remQuota <= 0) {
                 cdStatusEl.textContent = 'KUOTA HABIS';
                 cdStatusEl.className = 'text-slate-400 font-bold text-sm mt-0.5';
-            } else if (normalRem <= 0 && eventExtra > 0) {
-                cdStatusEl.textContent = '+1 BONUS EVENT SIAP';
-                cdStatusEl.className = 'text-amber-300 font-bold text-sm mt-0.5';
             } else {
                 cdStatusEl.textContent = 'SIAP DIGUNAKAN';
                 cdStatusEl.className = 'text-cyan-300 font-bold text-sm mt-0.5';
@@ -3206,7 +2581,7 @@
                 const isThisActive = activeBuff && activeBuff.id === b.id;
                 const canActivate = !isUsedToday && remQuota > 0 && !activeBuff && cdRemSec <= 0;
 
-                let btnText = (normalRem <= 0 && eventExtra > 0) ? 'AKTIFKAN (EVENT)' : 'AKTIFKAN';
+                let btnText = 'AKTIFKAN';
                 let btnClass = 'sys-btn px-3 py-1.5 rounded text-xs font-bold shrink-0';
                 let cardBorder = b.isDivine ? 'border-amber-400/70 bg-amber-950/20' : 'border-slate-800 bg-slate-950/85';
 
@@ -3597,6 +2972,7 @@
             if (char.hp > st.maxHp) char.hp = st.maxHp;
             if (char.mp > st.maxMp) char.mp = st.maxMp;
 
+            setText('ui-season-badge', `Season ${worldState.seasonNumber || 1}`);
             syncLockNotificationState();
 
             ['inp-name', 'inp-age', 'inp-title'].forEach(id => {
@@ -3904,48 +3280,15 @@
                 `;
             }).join(''));
 
-            const modalEvent = document.getElementById('modal-event');
-            if (modalEvent && !modalEvent.classList.contains('hidden')) {
-                const nowUi = Date.now();
-                const ev = worldState && worldState.event;
-                const hasCompEl = Boolean(document.getElementById('ui-event-countdown'));
-                const hasCouponActiveEl = Boolean(document.getElementById('ui-coupon-modal-countdown'));
-                if ((hasCompEl && !isEventActive(nowUi)) || (hasCouponActiveEl && !isShopDiscountActive(nowUi))) {
-                    renderEventModal();
-                } else {
-                    if (ev && isEventActive(nowUi)) {
-                        const remSec = Math.max(1, Math.ceil((ev.expiresAt - nowUi) / 1000));
-                        setText('ui-event-countdown', `⏳ ${formatHms(remSec)}`);
-                    }
-                    if (isShopDiscountActive(nowUi)) {
-                        const cp = getShopDiscountCoupon();
-                        setText('ui-coupon-modal-countdown', `⏳ ${formatCouponCountdown(cp.expiresAt - nowUi)}`);
-                    }
-                }
-            }
-
             if (activeTab === 'dungeon') {
                 if (worldState.activeBattle && !worldState.activeBattle.finished) {
                     syncBattleVitalsUI(flashStatKeys);
                 } else {
                     previewFloor(selectedFloor);
                 }
-            } else if (activeTab === 'pasar' && activeSubTabs.pasar === 'toko') {
-                const nowToko = Date.now();
-                const bannerEl = document.getElementById('tk-coupon-banner');
-                if (isShopDiscountActive(nowToko)) {
-                    const cp = getShopDiscountCoupon();
-                    if (bannerEl) {
-                        setText('tk-coupon-countdown', `⏳ ${formatCouponCountdown(cp.expiresAt - nowToko)}`);
-                    } else {
-                        renderTokoView();
-                    }
-                } else if (bannerEl) {
-                    renderTokoView();
-                }
-            } else if (activeTab === 'sistem' && activeSubTabs.sistem === 'guild') {
+            } else if (activeTab === 'bantuan') {
                 renderBantuanView();
-            } else if (activeTab === 'sistem' && activeSubTabs.sistem === 'log') {
+            } else if (activeTab === 'log') {
                 updateAiSystemBrainPanel();
             }
         }
@@ -4074,22 +3417,14 @@
            ========================================================================== */
         const UPDATE_LOG = [
             {
-                version: 'v10.x (Dev)',
+                version: 'v10.5',
                 date: '6 Des 2026',
-                title: 'Perbaikan MP Monster & Event Kupon Diskon 20%',
+                title: 'Sistem Season Bulanan Real-Time (Major Update)',
                 items: [
-                    { t: 'perbaikan', x: 'Pertarungan Menara: Memperbaiki AI monster agar MP benar-benar berkurang secara real-time saat memakai skill. Jika MP monster tidak mencukupi biaya skill, monster otomatis melakukan serangan fisik biasa.' },
-                    { t: 'baru', x: 'Event Kupon Diskon 20%: Dapat diklaim lewat menu ✉️ Event di pojok kanan atas (lengkap dengan titik notifikasi). Tersimpan lokal dan aktif berulang kali selama 7 hari penuh.' },
-                    { t: 'baru', x: 'Diskon Toko 20%: Selama kupon aktif, seluruh item Toko (Potion, Skill, Senjata & Artefak) mendapat potongan harga 20% dengan tampilan harga coret dan hitung mundur sisa masa aktif.' }
-                ]
-            },
-            {
-                version: 'v10.3',
-                date: '6 Des 2026',
-                title: 'Perbaikan Memori Save & Event Kompensasi',
-                items: [
-                    { t: 'perbaikan', x: 'Memori Sistem: Memperbaiki bug reset data saat rilis dengan pemulihan otomatis berlapis (LocalStorage, Backup, Recovery, & IndexedDB) serta mencegah progres tertimpa save kosong.' },
-                    { t: 'baru', x: 'Event Kompensasi: Hadiah +1.000 Gold (1x klaim permanen) dan +1 Bantuan Tambahan (durasi 1 hari). Seluruh event & hadiah yang belum diambil berakhir otomatis dalam 1 hari.' }
+                    { t: 'baru', x: 'Sistem Season Bulanan: Season berganti otomatis setiap tanggal 1 pukul 00:00 waktu lokal. Karakter di atas Lv. 5 dan Lantai Menara di atas Lt. 5 mengalami penurunan 50% (batas aman pemula Lv. 5 & Lt. 5 tidak turun).' },
+                    { t: 'ubah', x: 'Awal Season Baru: Stat dasar dikalkulasi ulang mengikuti level baru (bonus Equipment tetap utuh), EXP di-reset ke 0, serta HP & MP langsung pulih penuh 100%. Gold, Job, Skill, Equipment, dan Inventory tetap utuh 100%.' },
+                    { t: 'perbaikan', x: 'Perlindungan Progres: Absen lebih dari 1 bulan hanya terkena penalti 50% satu kali saat kembali, aman dari perubahan mundur jam perangkat maupun muat ulang halaman, dan data lama otomatis masuk Season 1 tanpa pemotongan mendadak.' },
+                    { t: 'baru', x: 'Antarmuka & Portal Update: Penambahan label Season di header utama, jendela Rekap Season Baru saat pergantian bulan, serta tombol tautan Portal Update di halaman Log.' }
                 ]
             }
         ];
@@ -4178,7 +3513,7 @@
         function updateField(field, value) {
             if (worldState.locked) return;
             worldState.player[field] = value;
-            flushSave({ userAction: true });
+            saveState();
         }
 
         // Mengembalikan nama pemegang Job Tunggal (pemain atau NPC), atau null bila kosong
@@ -4258,7 +3593,7 @@
             char.mp = st.maxMp;
             wasDungeonSealed = false;
             addLog(`${char.name} memilih Job: ${oldJob} → ${jobKey}.`, 'system');
-            flushSave({ userAction: true });
+            saveState();
             renderStatic();
         }
 
@@ -4296,7 +3631,7 @@
             const char = worldState.player;
             char.element = elKey;
             addLog(`${char.name} menetapkan Elemen Bawaan: ${elKey}.`, 'system');
-            flushSave({ userAction: true });
+            saveState();
             renderStatic();
         }
 
@@ -4310,7 +3645,7 @@
             if (after.maxHp > before.maxHp) applyHpChange(char, after.maxHp - before.maxHp, { stats: after });
             if (after.maxMp > before.maxMp) char.mp += (after.maxMp - before.maxMp);
             addLog(`${char.name} mengalokasikan +1 SP ke ${statKey.toUpperCase()} (Sisa SP: ${char.sp}).`, 'system');
-            flushSave({ userAction: true });
+            saveState();
             renderStatic();
         }
 
@@ -4323,7 +3658,7 @@
             const after = computeStats(char);
             if (char.hp > after.maxHp) char.hp = after.maxHp;
             if (char.mp > after.maxMp) char.mp = after.maxMp;
-            flushSave({ userAction: true });
+            saveState();
             renderStatic();
         }
 
@@ -4342,7 +3677,7 @@
             char.mp = st.maxMp;
             wasDungeonSealed = false;
             addLog(`${char.name} mereset alokasi SP awal (+${refunded} SP).`, 'system');
-            flushSave({ userAction: true });
+            saveState();
             renderStatic();
         }
 
@@ -4456,7 +3791,7 @@
                 passiveVal: ps.passiveVal || 1
             });
             addLog(`${char.name} mempelajari skill awal [${ps.tier}] ${ps.name}.`, 'system');
-            flushSave({ userAction: true });
+            saveState();
             closeModal('modal-skill');
             renderStatic();
         }
@@ -4488,7 +3823,7 @@
             }
 
             addLog(`${char.name} menciptakan skill awal [${tier}] ${name}.`, 'system');
-            flushSave({ userAction: true });
+            saveState();
             closeModal('modal-skill');
             renderStatic();
         }
@@ -4499,7 +3834,7 @@
             const sk = char.skills.find(s => s.id === id);
             char.skills = char.skills.filter(s => s.id !== id);
             if (sk) addLog(`${char.name} menghapus skill awal ${sk.name}.`, 'system');
-            flushSave({ userAction: true });
+            saveState();
             renderStatic();
         }
 
@@ -4526,7 +3861,7 @@
             worldState.locked = true;
             worldState.lockedAt = Date.now();
             addLog(`🔒 Jiwa [${worldState.player.name}] (${worldState.player.job} / ${worldState.player.element}) dikunci permanen di ALTA.`, 'ai');
-            flushSave({ userAction: true });
+            saveState();
             closeModal('modal-lock-confirm');
             renderStatic();
         }
@@ -4665,10 +4000,6 @@
             };
         }
 
-        const MONSTER_SKILL_COST_HEAVY = 25;
-        const MONSTER_SKILL_COST_BURST = 20;
-        const MONSTER_SKILL_COST_GUARD = 15;
-
         function evaluateMonsterBrain(battle) {
             const m = battle.monster;
             const ai = battle.aiState;
@@ -4676,18 +4007,17 @@
             const st = computeStats(char);
             const mHpRatio = m.hp / Math.max(1, m.maxHp);
 
+            m.mp = Math.min(m.maxMp, m.mp + Math.max(6, Math.round(m.maxMp * 0.14)));
+
             if (mHpRatio <= 0.35 && !ai.enraged && (m.rankKey === 'elite' || m.rankKey === 'boss' || m.temperamentId === 'berserker')) {
                 ai.enraged = true;
                 appendBattleLog(`Mata ${m.name} memerah! Naluri tempur memicu mode AMUK (+25% ATK)!`, 'text-rose-400 font-bold');
             }
 
-            if (ai.chargingHeavy) {
-                if (m.mp >= MONSTER_SKILL_COST_HEAVY) {
-                    ai.nextIntentType = 'element_burst';
-                    ai.nextIntentText = `SIAP MELEPASKAN LEDAKAN ${m.element.toUpperCase()} (${MONSTER_SKILL_COST_HEAVY} MP • Menembus pertahanan & memicu debuff)!`;
-                    return;
-                }
-                ai.chargingHeavy = false;
+            if (ai.chargingHeavy && m.mp >= 25) {
+                ai.nextIntentType = 'element_burst';
+                ai.nextIntentText = `SIAP MELEPASKAN LEDAKAN ${m.element.toUpperCase()} (Menembus pertahanan & memicu debuff)!`;
+                return;
             }
 
             if (char.exhausted || st.hpRatio <= 0.25) {
@@ -4698,7 +4028,7 @@
                 return;
             }
 
-            if (ai.consecutiveDefends >= 2 && m.mp >= MONSTER_SKILL_COST_HEAVY && (m.rankKey === 'elite' || m.rankKey === 'boss')) {
+            if (ai.consecutiveDefends >= 2 && m.mp >= 25 && (m.rankKey === 'elite' || m.rankKey === 'boss')) {
                 ai.chargingHeavy = true;
                 ai.nextIntentType = 'charge';
                 ai.nextIntentText = `Membaca kuda-kuda bertahanmu! Sedang menghimpun mana ${m.element} untuk menghancurkan perisaimu!`;
@@ -4713,56 +4043,54 @@
                 return;
             }
             if (m.temperamentId === 'tactician' && (m.rankKey === 'elite' || m.rankKey === 'boss')) {
-                if (pattern.skills >= 2 && pattern.skills > pattern.attacks && m.mp >= MONSTER_SKILL_COST_BURST) {
+                if (pattern.skills >= 2 && pattern.skills > pattern.attacks && m.mp >= 20) {
                     ai.nextIntentType = 'element_burst';
-                    ai.nextIntentText = `Taktisi membaca spam skill dan menyiapkan interupsi ledakan elemen (${MONSTER_SKILL_COST_BURST} MP).`;
+                    ai.nextIntentText = 'Taktisi membaca spam skill dan menyiapkan interupsi ledakan elemen.';
                     return;
                 }
-                if (pattern.attacks >= 3 && pattern.attacks > pattern.skills && mHpRatio > 0.25 && m.mp >= MONSTER_SKILL_COST_GUARD) {
+                if (pattern.attacks >= 3 && pattern.attacks > pattern.skills && m.hp / Math.max(1, m.maxHp) > 0.25) {
                     ai.nextIntentType = 'guard_counter';
-                    ai.nextIntentText = `Taktisi memetakan serangan berulang dan memadatkan perisai mana (${MONSTER_SKILL_COST_GUARD} MP).`;
+                    ai.nextIntentText = 'Taktisi memetakan serangan berulang dan memadatkan perisai mana.';
                     return;
                 }
-                if (pattern.defends >= 2 && m.mp >= MONSTER_SKILL_COST_HEAVY) {
+                if (pattern.defends >= 2 && m.mp >= 25) {
                     ai.chargingHeavy = true;
                     ai.nextIntentType = 'charge';
                     ai.nextIntentText = 'Taktisi memancing pertahanan berulang lalu mengisi serangan penghancur.';
                     return;
                 }
             }
-            if (m.temperamentId === 'guardian' && mHpRatio <= 0.5 && m.mp >= MONSTER_SKILL_COST_GUARD) {
+            if (m.temperamentId === 'guardian' && m.hp / Math.max(1, m.maxHp) <= 0.5 && m.mp >= 20) {
                 ai.nextIntentType = 'guard_counter';
-                ai.nextIntentText = `Guardian memasang benteng mana (${MONSTER_SKILL_COST_GUARD} MP) saat kondisi tubuhnya mulai kritis.`;
+                ai.nextIntentText = 'Guardian memasang benteng mana saat kondisi tubuhnya mulai kritis.';
                 return;
             }
 
-            if ((m.rankKey === 'elite' || m.rankKey === 'boss') && pattern.skills >= 3 && pattern.skills > pattern.attacks && m.mp >= MONSTER_SKILL_COST_BURST) {
+            if ((m.rankKey === 'elite' || m.rankKey === 'boss') && pattern.skills >= 3 && pattern.skills > pattern.attacks && m.mp >= 20) {
                 ai.nextIntentType = 'element_burst';
-                ai.nextIntentText = `Menganalisis rentetan skill-mu (${pattern.skills} kali)! Menyiapkan semburan ${m.element} (${MONSTER_SKILL_COST_BURST} MP).`;
+                ai.nextIntentText = `Menganalisis rentetan skill-mu (${pattern.skills} kali)! Mengganggu ritme sihir dengan ${m.element}.`;
                 return;
             }
-            if ((m.rankKey === 'elite' || m.rankKey === 'boss') && pattern.attacks >= 4 && pattern.attacks > pattern.skills && mHpRatio > 0.25 && m.mp >= MONSTER_SKILL_COST_GUARD) {
+            if ((m.rankKey === 'elite' || m.rankKey === 'boss') && pattern.attacks >= 4 && pattern.attacks > pattern.skills && mHpRatio > 0.25) {
                 ai.nextIntentType = 'guard_counter';
-                ai.nextIntentText = `Membaca pola serangan fisik berulang. Memadatkan perisai mana (${MONSTER_SKILL_COST_GUARD} MP) untuk meredam tebasan berikutnya.`;
+                ai.nextIntentText = `Membaca pola serangan fisik berulang. Memadatkan mana untuk meredam tebasan berikutnya.`;
                 return;
             }
 
-            if (ai.hitByWeaknessCount >= 2 && mHpRatio < 0.65 && m.mp >= MONSTER_SKILL_COST_GUARD && m.rankKey !== 'common') {
+            if (ai.hitByWeaknessCount >= 2 && mHpRatio < 0.65 && m.mp >= 20 && m.rankKey !== 'common') {
                 ai.nextIntentType = 'guard_counter';
-                ai.nextIntentText = `Terdesak oleh elemen kelemahannya! Memperkuat pertahanan mana (${MONSTER_SKILL_COST_GUARD} MP, -35% DMG masuk)!`;
+                ai.nextIntentText = `Terdesak oleh elemen kelemahannya! Memperkuat pertahanan mana (-35% DMG masuk)!`;
                 return;
             }
 
-            if (m.mp >= Math.max(MONSTER_SKILL_COST_BURST, Math.round(m.maxMp * 0.70)) && (m.rankKey === 'elite' || m.rankKey === 'boss')) {
+            if (m.mp >= Math.round(m.maxMp * 0.70) && (m.rankKey === 'elite' || m.rankKey === 'boss')) {
                 ai.nextIntentType = 'element_burst';
-                ai.nextIntentText = `Mana penuh! Mengalirkan energi ${m.element} (${MONSTER_SKILL_COST_BURST} MP) ke senjatanya.`;
+                ai.nextIntentText = `Mana penuh! Mengalirkan energi ${m.element} ke senjatanya.`;
                 return;
             }
 
             ai.nextIntentType = 'normal';
-            if (m.mp < MONSTER_SKILL_COST_GUARD) {
-                ai.nextIntentText = `MP tidak cukup untuk skill (${m.mp}/${m.maxMp} MP) — bersiap melakukan serangan fisik biasa.`;
-            } else if (m.rankKey === 'common') {
+            if (m.rankKey === 'common') {
                 ai.nextIntentText = `Bergerak mengikuti insting dasar gelombang ${m.wave}/${WAVES_PER_FLOOR}.`;
             } else if (m.rankKey === 'soldier') {
                 ai.nextIntentText = `Menyerang secara terorganisir bersama barisan ${m.name}.`;
@@ -5581,70 +4909,19 @@
 
             const beforeSt = computeStats(char);
 
-            if (ai.nextIntentType === 'charge') {
-                const gatheredMp = Math.max(6, Math.round(m.maxMp * 0.14));
-                m.mp = Math.min(m.maxMp, Math.round(m.mp + gatheredMp));
-                appendBattleLog(`${m.name} berdiri kokoh menghimpun pusaran mana ${m.element} (+${gatheredMp} MP)!`, 'text-amber-300 font-bold');
+            // PERISAI ILAHI: Perlindungan Mutlak 100% dari seluruh serangan & debuff monster
+            if (beforeSt.activeBuff && beforeSt.activeBuff.id === 'divine_shield') {
+                ai.chargingHeavy = false;
+                triggerArenaImpact(`🛡️ PERISAI ILAHI: PERLINDUNGAN MUTLAK (0 DMG)`, 'bg-amber-950/95 border-amber-400 text-amber-200', false);
+                appendBattleLog(`${m.name} melancarkan serangan ganas, namun PERISAI ILAHI memantulkan seluruh kerusakan (0 DMG — Perlindungan Mutlak)!`, 'text-amber-300 font-bold');
                 evaluateMonsterBrain(b);
                 saveState();
                 updateRealtimeVitals();
                 return;
             }
 
-            let actionMult = 1.0;
-            let pierceDef = 0.60;
-            let forceDebuff = false;
-            let attackLabel = 'menyerang balik';
-            let skillCost = 0;
-            let usedSkill = false;
-            let lackedSkillMp = false;
-
-            if (ai.chargingHeavy) {
-                if (m.mp >= MONSTER_SKILL_COST_HEAVY) {
-                    skillCost = MONSTER_SKILL_COST_HEAVY;
-                    usedSkill = true;
-                    actionMult = 1.55;
-                    pierceDef = 0.25;
-                    forceDebuff = true;
-                    attackLabel = `melepaskan LEDAKAN ${m.element.toUpperCase()} yang menembus pertahanan`;
-                } else {
-                    lackedSkillMp = true;
-                }
-                ai.chargingHeavy = false;
-            } else if (ai.nextIntentType === 'execute') {
-                actionMult = 1.35;
-                attackLabel = 'menerkam titik buta dengan naluri pemangsa';
-            } else if (ai.nextIntentType === 'element_burst') {
-                if (m.mp >= MONSTER_SKILL_COST_BURST) {
-                    skillCost = MONSTER_SKILL_COST_BURST;
-                    usedSkill = true;
-                    actionMult = 1.30;
-                    forceDebuff = true;
-                    attackLabel = `melepaskan semburan elemen ${m.element}`;
-                } else {
-                    lackedSkillMp = true;
-                }
-            } else if (ai.nextIntentType === 'guard_counter') {
-                if (m.mp >= MONSTER_SKILL_COST_GUARD) {
-                    skillCost = MONSTER_SKILL_COST_GUARD;
-                    usedSkill = true;
-                    actionMult = 1.15;
-                    attackLabel = 'membalas dari balik perisai mana';
-                } else {
-                    lackedSkillMp = true;
-                }
-            }
-
-            if (usedSkill && skillCost > 0) {
-                m.mp = Math.max(0, Math.round(m.mp - skillCost));
-            } else if (lackedSkillMp) {
-                appendBattleLog(`${m.name} kehabisan MP (${m.mp}/${m.maxMp}) untuk memakai skill dan beralih ke serangan fisik biasa!`, 'text-slate-300');
-            }
-
-            // PERISAI ILAHI: Perlindungan Mutlak 100% dari seluruh serangan & debuff monster
-            if (beforeSt.activeBuff && beforeSt.activeBuff.id === 'divine_shield') {
-                triggerArenaImpact(`🛡️ PERISAI ILAHI: PERLINDUNGAN MUTLAK (0 DMG)`, 'bg-amber-950/95 border-amber-400 text-amber-200', false);
-                appendBattleLog(`${m.name} melancarkan serangan ganas${usedSkill ? ` (-${skillCost} MP)` : ''}, namun PERISAI ILAHI memantulkan seluruh kerusakan (0 DMG — Perlindungan Mutlak)!`, 'text-amber-300 font-bold');
+            if (ai.nextIntentType === 'charge') {
+                appendBattleLog(`${m.name} berdiri kokoh menghimpun pusaran mana ${m.element} di sekeliling tubuhnya!`, 'text-amber-300 font-bold');
                 evaluateMonsterBrain(b);
                 saveState();
                 updateRealtimeVitals();
@@ -5655,11 +4932,34 @@
             const dodgeChance = Math.min(38, Math.max(3, agiDiff * 0.65 + beforeSt.effective.luk * 0.12));
             if (Math.random() * 100 < dodgeChance) {
                 triggerArenaImpact(`MENGHINDAR! (DODGE)`, 'bg-emerald-950/90 border-emerald-400 text-emerald-200', false);
-                appendBattleLog(`${m.name} menerjang${usedSkill ? ` dengan skill (-${skillCost} MP)` : ''}, namun kelincahanmu (AGI ${beforeSt.effective.agi} vs ${m.agi}) berhasil menghindarinya!`, 'text-emerald-300');
+                appendBattleLog(`${m.name} menerjang, namun kelincahanmu (AGI ${beforeSt.effective.agi} vs ${m.agi}) berhasil menghindarinya!`, 'text-emerald-300');
+                ai.chargingHeavy = false;
                 evaluateMonsterBrain(b);
                 saveState();
                 updateRealtimeVitals();
                 return;
+            }
+
+            let actionMult = 1.0;
+            let pierceDef = 0.60;
+            let forceDebuff = false;
+            let attackLabel = 'menyerang balik';
+
+            if (ai.chargingHeavy && m.mp >= 25) {
+                m.mp -= 25;
+                ai.chargingHeavy = false;
+                actionMult = 1.55;
+                pierceDef = 0.25;
+                forceDebuff = true;
+                attackLabel = `melepaskan LEDAKAN ${m.element.toUpperCase()} yang menembus pertahanan`;
+            } else if (ai.nextIntentType === 'execute') {
+                actionMult = 1.35;
+                attackLabel = 'menerkam titik buta dengan naluri pemangsa';
+            } else if (ai.nextIntentType === 'element_burst' && m.mp >= 20) {
+                m.mp -= 20;
+                actionMult = 1.30;
+                forceDebuff = true;
+                attackLabel = `melepaskan semburan elemen ${m.element}`;
             }
 
             if (ai.enraged) actionMult *= 1.25;
@@ -5671,7 +4971,7 @@
             const dmg = Math.max(1, Math.round(rawDmg * elMatch.mult * (1 - defendMit) * (char.job === 'Raja Iblis' ? 1.1 : 1)));
 
             applyHpChange(char, -dmg, { stats: beforeSt });
-            appendBattleLog(`${m.name} ${attackLabel}: -${dmg} HP [${elMatch.label}]${usedSkill ? ` (-${skillCost} MP)` : ''}${b.defending ? ` (Tertahan ${Math.round(defendMit * 100)}%)` : ''}.`, 'text-rose-300');
+            appendBattleLog(`${m.name} ${attackLabel}: -${dmg} HP [${elMatch.label}]${b.defending ? ` (Tertahan ${Math.round(defendMit * 100)}%)` : ''}.`, 'text-rose-300');
 
             if (m.affix === 'mana_drain' && dmg > 0) {
                 consumePlayerMp(char, 3);
@@ -5953,6 +5253,10 @@
 
         function encodeBackupCode() {
             worldState.schemaVersion = SAVE_SCHEMA;
+            if (!Number.isInteger(worldState.seasonNumber) || worldState.seasonNumber < 1) worldState.seasonNumber = 1;
+            if (!isValidMonthKey(worldState.seasonKey)) worldState.seasonKey = getCurrentMonthKey();
+            if (worldState.prevLevel !== null && (!Number.isInteger(worldState.prevLevel) || worldState.prevLevel < 1 || worldState.prevLevel > MAX_LEVEL)) worldState.prevLevel = null;
+            if (worldState.prevFloor !== null && (!Number.isInteger(worldState.prevFloor) || worldState.prevFloor < 1 || worldState.prevFloor > 100)) worldState.prevFloor = null;
             const bytes = new TextEncoder().encode(JSON.stringify(worldState));
             let bin = '';
             for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
@@ -5975,6 +5279,21 @@
             for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
             const parsed = JSON.parse(new TextDecoder().decode(bytes));
             if (!parsed || typeof parsed !== 'object' || !parsed.player) throw new Error('isi');
+            if (parsed.seasonNumber !== undefined) {
+                const sn = Number(parsed.seasonNumber);
+                if (!Number.isInteger(sn) || sn < 1) throw new Error('season');
+            }
+            if (parsed.seasonKey !== undefined && !isValidMonthKey(parsed.seasonKey)) {
+                throw new Error('season');
+            }
+            if (parsed.prevLevel !== undefined && parsed.prevLevel !== null) {
+                const pl = Number(parsed.prevLevel);
+                if (!Number.isInteger(pl) || pl < 1 || pl > MAX_LEVEL) throw new Error('season');
+            }
+            if (parsed.prevFloor !== undefined && parsed.prevFloor !== null) {
+                const pf = Number(parsed.prevFloor);
+                if (!Number.isInteger(pf) || pf < 1 || pf > 100) throw new Error('season');
+            }
             return parsed;
         }
 
@@ -6066,38 +5385,25 @@
             delete btn.dataset.armed;
             btn.textContent = 'Pulihkan dari Kode';
             try {
-                const parsedVer = Number(parsed.schemaVersion) || 0;
-                if (parsedVer > SAVE_SCHEMA) {
-                    showToast(`Kode berasal dari skema v${parsedVer} (lebih baru dari v${SAVE_SCHEMA}).`, true);
-                    return;
-                }
                 const restored = sanitizeState(parsed);
-                // Amankan progres saat ini ke slot cadangan hanya bila valid & bukan starter kosong
+                // Amankan progres saat ini ke slot cadangan sebelum ditimpa
                 try {
                     const cur = window.localStorage.getItem(STORAGE_KEY);
-                    if (cur) {
-                        const parsedCur = JSON.parse(cur);
-                        if (parsedCur && parsedCur.player && !isUntouchedDefaultStarter(parsedCur)) {
-                            window.localStorage.setItem(STORAGE_BACKUP_KEY, cur);
-                        }
-                    }
+                    if (cur) window.localStorage.setItem(STORAGE_BACKUP_KEY, cur);
                 } catch (e) {}
-                migrationAborted = false;
-                higherSchemaBlocked = false;
-                userTouchedState = true;
                 lastBackupAt = Date.now();
                 stopAutoWave();
                 worldState = restored;
                 wasDungeonSealed = false;
+                shownSeasonRecapKey = null;
+                checkAndApplySeasonRollover(Date.now());
+                selectedFloor = worldState.player.unlockedFloor || 1;
                 box.value = '';
-                addLog(`[CADANGAN] Progres dipulihkan dari kode cadangan (${restored.player.name}, Lv. ${restored.player.level}).`, 'system');
-                flushSave({ userAction: true, force: true, forceMirror: true, forceBackup: true });
+                addLog(`[CADANGAN] Progres dipulihkan dari kode cadangan (${restored.player.name}, Lv. ${worldState.player.level}).`, 'system');
+                saveState();
                 renderStatic();
-                renderCharsView();
-                renderTokoView();
-                renderBantuanView();
-                renderLogView();
-                syncEventNotifDot();
+                if (activeTab === 'chars') renderCharsView();
+                maybeShowSeasonRecapModal();
                 showToast(`✓ Progres ${restored.player.name} dipulihkan!`);
             } catch (e) {
                 showToast('Gagal memulihkan. Progres saat ini tidak diubah.', true);
@@ -6154,7 +5460,7 @@
             char.mp = st.maxMp;
 
             addLog(`[RESET LEVEL] ${char.name} mereset level dari Lv. ${oldLv} ke Lv. 1 (EXP 0, SP dikembalikan ke 10). Job, Elemen, Skill, dan progres Menara tetap aman.`, 'system');
-            flushSave({ userAction: true, force: true });
+            saveState();
             renderStatic();
             showToast(`⟲ Level direset ke Lv. 1 (SP: 10)`);
         }
@@ -6283,15 +5589,11 @@
             const char = worldState.player;
             const pt = POTIONS.find(x => x.id === id);
             if (!pt) return;
-            const now = Date.now();
-            processEventLifecycle(now);
-            const discountOn = isShopDiscountActive(now);
-            const finalPrice = getShopPrice(pt.price, now);
             if (char.potions[id] >= POTION_CAP) { showToast(`${pt.name} sudah maksimal (${POTION_CAP}).`, true); return; }
-            if (char.gold < finalPrice) { showToast(`Gold kurang! Butuh ${finalPrice}.`, true); return; }
-            spendGold(char, finalPrice);
+            if (char.gold < pt.price) { showToast(`Gold kurang! Butuh ${pt.price}.`, true); return; }
+            spendGold(char, pt.price);
             char.potions[id] += 1;
-            addLog(`[TOKO] ${char.name} membeli ${pt.name} (-${finalPrice} Gold${discountOn ? ' • Kupon Diskon 20%' : ''}).`, 'system');
+            addLog(`[TOKO] ${char.name} membeli ${pt.name} (-${pt.price} Gold).`, 'system');
             saveState();
             renderTokoView();
         }
@@ -6300,15 +5602,11 @@
             const char = worldState.player;
             const k = SKILL_CATALOG.find(x => x.id === id);
             if (!k) return;
-            const now = Date.now();
-            processEventLifecycle(now);
-            const discountOn = isShopDiscountActive(now);
-            const finalPrice = getShopPrice(k.price, now);
             if (char.skills.some(x => x.name === k.name)) { showToast('Skill ini sudah dimiliki.', true); return; }
-            if (char.gold < finalPrice) { showToast(`Gold kurang! Butuh ${finalPrice}.`, true); return; }
-            spendGold(char, finalPrice);
+            if (char.gold < k.price) { showToast(`Gold kurang! Butuh ${k.price}.`, true); return; }
+            spendGold(char, k.price);
             addCatalogSkill(char, k);
-            addLog(`[TOKO] ${char.name} membeli skill [${k.tier}] ${k.name} (-${finalPrice} Gold${discountOn ? ' • Kupon Diskon 20%' : ''}).`, 'system');
+            addLog(`[TOKO] ${char.name} membeli skill [${k.tier}] ${k.name} (-${k.price} Gold).`, 'system');
             showToast(`✓ Skill ${k.name} dibeli!`);
             saveState();
             renderTokoView();
@@ -6317,46 +5615,21 @@
 
         function renderTokoView() {
             const char = worldState.player;
-            const now = Date.now();
-            processEventLifecycle(now);
-            const discountActive = isShopDiscountActive(now);
-            const cp = getShopDiscountCoupon();
             setText('tk-gold', char.gold);
-
             const btn = (label, fn, ok) => `<button type="button" onclick="${fn}" ${ok ? '' : 'disabled'} class="sys-btn px-2.5 py-1.5 rounded text-[11px] font-bold shrink-0">${label}</button>`;
-            const priceBtn = (basePrice, fn, canBuy) => {
-                if (!discountActive) return btn(`🪙 ${basePrice}`, fn, canBuy);
-                const discPrice = getShopPrice(basePrice, now);
-                return `<button type="button" onclick="${fn}" ${canBuy ? '' : 'disabled'} class="sys-btn px-2.5 py-1.5 rounded text-[11px] font-bold shrink-0 flex items-center gap-1.5"><span class="line-through text-slate-400 text-[10px] font-normal">🪙 ${basePrice}</span><span class="text-emerald-300 font-extrabold">🪙 ${discPrice}</span></button>`;
-            };
             const row = (title, sub, right) => `<div class="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/85 p-2.5"><div class="min-w-0"><div class="font-bold text-white break-words">${title}</div><div class="text-[10px] text-slate-400 leading-snug">${sub}</div></div>${right}</div>`;
             const tierColor = { 'Skill': 'text-cyan-300', 'Unique Skill': 'text-purple-300', 'Ultimate Skill': 'text-amber-300' };
-
-            const couponBannerHtml = discountActive && cp
-                ? `<div id="tk-coupon-banner" class="rounded-lg border border-emerald-400/60 bg-emerald-950/40 p-2.5 flex flex-wrap items-center justify-between gap-2">
-                        <div class="min-w-0">
-                            <div class="text-[11px] font-bold text-emerald-300">🏷️ KUPON DISKON 20% AKTIF</div>
-                            <div class="text-[10px] text-slate-300">Potongan 20% otomatis berlaku berulang kali untuk semua item Toko.</div>
-                        </div>
-                        <span id="tk-coupon-countdown" class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-950 border border-emerald-500/50 text-emerald-200 shrink-0">⏳ ${formatCouponCountdown(cp.expiresAt - now)}</span>
-                   </div>`
-                : '';
-
-            const potionRows = POTIONS.map(pt => {
-                const finalPrice = getShopPrice(pt.price, now);
-                return row(
-                    `🧪 ${escapeHtml(pt.name)} <span class="text-slate-400 font-normal">(punya ${char.potions[pt.id]})</span>`,
-                    escapeHtml(pt.desc),
-                    `<div class="flex flex-col gap-1">${btn('Gunakan', `usePotionField('${pt.id}')`, char.potions[pt.id] > 0)}${priceBtn(pt.price, `buyPotion('${pt.id}')`, char.gold >= finalPrice && char.potions[pt.id] < POTION_CAP)}</div>`
-                );
-            }).join('');
+            const potionRows = POTIONS.map(pt => row(
+                `🧪 ${escapeHtml(pt.name)} <span class="text-slate-400 font-normal">(punya ${char.potions[pt.id]})</span>`,
+                escapeHtml(pt.desc),
+                `<div class="flex flex-col gap-1">${btn('Gunakan', `usePotionField('${pt.id}')`, char.potions[pt.id] > 0)}${btn(`🪙 ${pt.price}`, `buyPotion('${pt.id}')`, char.gold >= pt.price && char.potions[pt.id] < POTION_CAP)}</div>`
+            )).join('');
             const skillRows = SKILL_CATALOG.map(k => {
                 const owned = char.skills.some(x => x.name === k.name);
-                const finalPrice = getShopPrice(k.price, now);
                 return row(
                     `<span class="${tierColor[k.tier]}">[${k.tier}]</span> ${escapeHtml(k.name)}`,
                     escapeHtml(k.desc),
-                    owned ? '<span class="text-[10px] text-emerald-300 font-bold shrink-0">DIMILIKI ✓</span>' : priceBtn(k.price, `buyShopSkill('${k.id}')`, char.gold >= finalPrice)
+                    owned ? '<span class="text-[10px] text-emerald-300 font-bold shrink-0">DIMILIKI ✓</span>' : btn(`🪙 ${k.price}`, `buyShopSkill('${k.id}')`, char.gold >= k.price)
                 );
             }).join('');
             const slotName = { weapon: 'Senjata', artifact: 'Artefak' };
@@ -6364,9 +5637,8 @@
             const itemRows = ITEM_CATALOG.map(it => {
                 const owned = char.items.includes(it.id);
                 const worn = char.equip[it.slot] === it.id;
-                const finalPrice = getShopPrice(it.price, now);
                 const tierTag = it.tier === 'Puncak' ? ' <span class="text-[9px] px-1 py-0.5 rounded bg-purple-950 text-purple-200 border border-purple-400">PUNCAK</span>' : '';
-                const right = !owned ? priceBtn(it.price, `buyItem('${it.id}')`, char.gold >= finalPrice)
+                const right = !owned ? btn(`🪙 ${it.price}`, `buyItem('${it.id}')`, char.gold >= it.price)
                     : worn ? btn('Lepas', `unequipItem('${it.slot}')`, true) : btn('Pakai', `equipItem('${it.id}')`, true);
                 return row(`<span class="text-amber-300">[${slotName[it.slot]}]</span>${tierTag} ${escapeHtml(it.name)}${worn ? ' <span class="text-emerald-300 text-[10px]">TERPASANG</span>' : ''}`,
                     `${statTxt(it)} • ${escapeHtml(it.desc)}`, right);
@@ -6380,37 +5652,26 @@
                 return row(escapeHtml(it.name), f ? `Terfusi: stat +50% & ${f === 'hpRegen' ? '+1 Regen HP' : '+1 Regen MP'}` : (char.job === 'Blacksmith' ? `Fusi: stat +50% & 1 pasif baru (Diskon Blacksmith -20%: 🪙 ${fuseCost})` : 'Fusi: stat +50% & 1 pasif baru (biaya 1:1 harga item)'),
                     f ? '<span class="text-[10px] text-emerald-300 font-bold shrink-0">TERFUSI ✓</span>' : btn(`Fusi 🪙 ${fuseCost}`, `fuseItem('${it.id}')`, char.gold >= fuseCost));
             }).join('');
-
-            const tokoHtml = `${couponBannerHtml}<div class="text-cyan-400 font-bold tracking-widest">POTION</div>${potionRows}<div class="text-cyan-400 font-bold tracking-widest pt-1">SKILL</div>${skillRows}<div class="text-cyan-400 font-bold tracking-widest pt-1">SENJATA &amp; ARTEFAK</div>${itemRows}<div class="text-[10px] text-slate-500">Skill juga bisa didapat acak dari Monster Unik di Menara.</div>`;
-            const alkimiaHtml = `<div class="text-cyan-400 font-bold tracking-widest">ALKIMIA</div>`
+            const extraToko = `<div class="text-cyan-400 font-bold tracking-widest pt-1">ALKIMIA</div>`
                 + row(`⚗ Potion Oksigen Prima <span class="text-slate-400 font-normal">(punya ${char.potions.o2})</span>`, 'Pulihkan 80% MP. Resep: 2 Potion MP + 100 Gold', `<div class="flex flex-col gap-1">${btn('Gunakan', "usePotionField('o2')", char.potions.o2 > 0)}${btn('Racik', 'craftO2()', char.potions.mp >= 2 && char.gold >= 100)}</div>`)
                 + row(`✨ Elixir Pemurni <span class="text-slate-400 font-normal">(punya ${char.potions.elixir || 0})</span>`, 'Pulihkan +25% HP & MP serta hapus semua debuff. Resep: 1 Potion HP + 1 Potion MP + 200 Gold', `<div class="flex flex-col gap-1">${btn('Gunakan', "usePotionField('elixir')", (char.potions.elixir || 0) > 0)}${btn('Racik', 'craftElixir()', char.potions.hp >= 1 && char.potions.mp >= 1 && char.gold >= 200 && (char.potions.elixir || 0) < POTION_CAP)}</div>`)
-                + row('⚗ Pelapis Elemen', coatTxt, `<div class="flex flex-col gap-1"><select id="tk-coat-el" class="sys-input rounded px-1 py-1 text-xs">${elOpts}</select>${btn('Racik', 'craftCoat()', char.potions.mp >= 1 && char.gold >= 150)}</div>`);
-            const fusiHtml = `<div class="text-cyan-400 font-bold tracking-widest">APPRAISAL &amp; FUSI</div>`
+                + row('⚗ Pelapis Elemen', coatTxt, `<div class="flex flex-col gap-1"><select id="tk-coat-el" class="sys-input rounded px-1 py-1 text-xs">${elOpts}</select>${btn('Racik', 'craftCoat()', char.potions.mp >= 1 && char.gold >= 150)}</div>`)
+                + `<div class="text-cyan-400 font-bold tracking-widest pt-1">APPRAISAL &amp; FUSI</div>`
                 + row(`📦 Artefak Tersegel ×${char.sealed}`, `Taksir 🪙 ${appCost}: acak Senjata/Artefak atau Kristal Skill — atau tukar langsung 🪙 75 Gold.`, `<div class="flex flex-col gap-1">${btn('Taksir', 'appraiseRelic()', char.sealed > 0 && char.gold >= appCost)}${btn('Tukar 🪙 75', 'exchangeSealedRelic()', char.sealed > 0 && char.gold < GOLD_CAP)}</div>`)
-                + (fuseRows || `<div class="text-[11px] text-slate-400 rounded-lg border border-slate-800 bg-slate-950/85 p-2.5">Belum ada Senjata/Artefak untuk difusi. Beli perlengkapan di Toko atau taksir Artefak Tersegel.</div>`);
-
-            setHtmlIfChanged(document.getElementById('tk-pane-toko-body'), tokoHtml);
-            const prevCoat = document.getElementById('tk-coat-el') ? document.getElementById('tk-coat-el').value : null;
-            setHtmlIfChanged(document.getElementById('tk-pane-alkimia-body'), alkimiaHtml);
-            const coatSel = document.getElementById('tk-coat-el');
-            if (coatSel && prevCoat && ELEMENT_ORDER.includes(prevCoat)) coatSel.value = prevCoat;
-            setHtmlIfChanged(document.getElementById('tk-pane-fusi-body'), fusiHtml);
+                + fuseRows;
+            setHtmlIfChanged(document.getElementById('tk-body'),
+                `<div class="text-cyan-400 font-bold tracking-widest">POTION</div>${potionRows}<div class="text-cyan-400 font-bold tracking-widest pt-1">SKILL</div>${skillRows}<div class="text-cyan-400 font-bold tracking-widest pt-1">SENJATA &amp; ARTEFAK</div>${itemRows}${extraToko}<div class="text-[10px] text-slate-500">Skill juga bisa didapat acak dari Monster Unik di Menara.</div>`);
         }
 
         function buyItem(id) {
             const char = worldState.player;
             const it = ITEM_CATALOG.find(x => x.id === id);
             if (!it || char.items.includes(id)) return;
-            const now = Date.now();
-            processEventLifecycle(now);
-            const discountOn = isShopDiscountActive(now);
-            const finalPrice = getShopPrice(it.price, now);
-            if (char.gold < finalPrice) { showToast(`Gold kurang! Butuh ${finalPrice}.`, true); return; }
-            spendGold(char, finalPrice);
+            if (char.gold < it.price) { showToast(`Gold kurang! Butuh ${it.price}.`, true); return; }
+            spendGold(char, it.price);
             char.items.push(id);
             if (!char.equip[it.slot]) char.equip[it.slot] = id; // otomatis dipasang bila slot kosong
-            addLog(`[TOKO] ${char.name} membeli ${it.name} (-${finalPrice} Gold${discountOn ? ' • Kupon Diskon 20%' : ''}).`, 'system');
+            addLog(`[TOKO] ${char.name} membeli ${it.name} (-${it.price} Gold).`, 'system');
             showToast(`✓ ${it.name} dibeli!`);
             saveState();
             renderTokoView();
@@ -6539,7 +5800,7 @@
             c.gold += gained;
             addLog(`[APPRAISAL] ${c.name} menukar 1 Artefak Tersegel menjadi 🪙 +${gained} Gold.`, 'system');
             showToast(`🪙 1 Artefak Tersegel ditukar (+${gained} Gold)!`);
-            saveState(); renderTokoView(); renderCharsView();
+            saveState(); renderTokoView(); if (activeTab === 'chars') renderCharsView();
         }
 
         function fuseItem(id) {
@@ -6589,6 +5850,8 @@
         }
 
         function renderCharsExtra() {
+            const box = document.getElementById('ui-chars-extra');
+            if (!box) return;
             const c = worldState.player, myRank = RANK_ORDER.indexOf(computeGuildRank(c.level));
             const btn = (l, fn, ok) => `<button type="button" onclick="${fn}" ${ok ? '' : 'disabled'} class="sys-btn px-2.5 py-1.5 rounded text-[11px] font-bold shrink-0">${l}</button>`;
             const row = (a, b, r) => `<div class="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/85 p-2.5"><div class="min-w-0"><div class="font-bold text-white break-words">${a}</div><div class="text-[10px] text-slate-400 leading-snug">${b}</div></div>${r}</div>`;
@@ -6612,34 +5875,15 @@
             const fbtn = (k, l) => `<button type="button" onclick="setInvFilter('${k}')" class="px-2.5 py-1 rounded text-[11px] font-bold border ${invFilter === k ? 'bg-cyan-500/25 text-cyan-200 border-cyan-400' : 'bg-slate-900 text-slate-400 border-slate-700'}">${l}</button>`;
             const inv = [];
             if (invFilter !== 'alkimia') {
-                const ownedItems = ITEM_CATALOG.filter(i => c.items.includes(i.id));
-                if (ownedItems.length === 0) {
-                    inv.push(row('Belum ada Senjata atau Artefak', 'Beli di Pasar → Toko atau taksir Artefak Tersegel di Fusi & Appraisal.', ''));
-                } else {
-                    ownedItems.forEach(i => {
-                        const worn = c.equip[i.slot] === i.id;
-                        const actBtn = worn ? btn('Lepas', `unequipItem('${i.slot}')`, true) : btn('Pakai', `equipItem('${i.id}')`, true);
-                        inv.push(row(`${escapeHtml(i.name)}${worn ? ' <span class="text-emerald-300 text-[10px]">TERPASANG</span>' : ''}`, `${i.slot === 'weapon' ? 'Senjata' : 'Artefak'}${c.fused[i.id] ? ' • Terfusi' : ''}`, actBtn));
-                    });
-                }
-                inv.push(row(`📦 Artefak Tersegel ×${c.sealed}`, 'Taksir atau tukar di Pasar → Fusi & Appraisal', ''));
+                ITEM_CATALOG.filter(i => c.items.includes(i.id)).forEach(i => inv.push(row(`${escapeHtml(i.name)}${c.equip[i.slot] === i.id ? ' <span class="text-emerald-300 text-[10px]">TERPASANG</span>' : ''}`, `${i.slot === 'weapon' ? 'Senjata' : 'Artefak'}${c.fused[i.id] ? ' • Terfusi' : ''}`, '')));
+                inv.push(row(`📦 Artefak Tersegel ×${c.sealed}`, 'Taksir atau tukar di Toko', ''));
             }
             if (invFilter !== 'equip') {
-                inv.push(row(`🧪 Potion HP ×${c.potions.hp}`, 'Pulihkan 40% Max HP di luar/dalam arena', btn('Gunakan', "usePotionField('hp')", c.potions.hp > 0)));
-                inv.push(row(`🧪 Potion MP ×${c.potions.mp}`, 'Pulihkan 40% Max MP', btn('Gunakan', "usePotionField('mp')", c.potions.mp > 0)));
-                inv.push(row(`⚗ Potion Oksigen Prima ×${c.potions.o2}`, c.o2Turns > 0 ? `Buff Oksigen aktif: ${c.o2Turns} giliran` : 'Pulihkan 80% MP & buff Oksigen 12 giliran', btn('Gunakan', "usePotionField('o2')", c.potions.o2 > 0)));
-                inv.push(row(`✨ Elixir Pemurni ×${c.potions.elixir || 0}`, 'Pulihkan +25% HP & MP serta hapus semua debuff', btn('Gunakan', "usePotionField('elixir')", (c.potions.elixir || 0) > 0)));
-                inv.push(row('Pelapis Elemen', c.coat ? `${c.coat.el} • ${c.coat.turns} giliran` : 'Tidak aktif (racik di Pasar → Alkimia)', ''));
+                inv.push(row(`🧪 Potion HP ×${c.potions.hp} • MP ×${c.potions.mp} • O2 ×${c.potions.o2} • Elixir ×${c.potions.elixir || 0}`, c.o2Turns > 0 ? `Buff Oksigen aktif: ${c.o2Turns} giliran` : 'Gunakan di Toko atau arena', ''));
+                inv.push(row('Pelapis Elemen', c.coat ? `${c.coat.el} • ${c.coat.turns} giliran` : 'Tidak aktif', ''));
             }
-            const equipSummaryHtml = `<div class="section-box rounded-lg p-3.5 space-y-2 font-mono text-xs">${h('SLOT PERLENGKAPAN AKTIF')}`
-                + row('Senjata Terpasang', c.equip.weapon ? escapeHtml((ITEM_CATALOG.find(x => x.id === c.equip.weapon) || {}).name || '-') : 'Kosong', c.equip.weapon ? btn('Lepas', `unequipItem('weapon')`, true) : '')
-                + row('Artefak Terpasang', c.equip.artifact ? escapeHtml((ITEM_CATALOG.find(x => x.id === c.equip.artifact) || {}).name || '-') : 'Kosong', c.equip.artifact ? btn('Lepas', `unequipItem('artifact')`, true) : '')
-                + `</div>`;
-            const invHtml = `<div class="section-box rounded-lg p-3.5 space-y-2 font-mono text-xs">${h('INVENTARIS &amp; PERLENGKAPAN')}<div class="flex gap-1.5">${fbtn('all', 'Semua')}${fbtn('equip', 'Equip')}${fbtn('alkimia', 'Alkimia')}</div>${inv.join('')}</div>`;
-            setHtmlIfChanged(document.getElementById('ui-karakter-equip-box'), equipSummaryHtml + invHtml);
-            setHtmlIfChanged(document.getElementById('ui-world-job-paths-box'), `<div class="section-box rounded-lg p-3.5 space-y-2 font-mono text-xs">${h('JALUR UNIQUE WORLD JOB')}${paths}</div>`);
-            setHtmlIfChanged(document.getElementById('ui-guild-bounty-box'), `<div class="section-box rounded-lg p-3.5 space-y-2 font-mono text-xs">${h('PAPAN KONTRAK GUILD')}${bounty}</div>`);
-            setHtmlIfChanged(document.getElementById('ui-guild-titles-box'), `<div class="section-box rounded-lg p-3.5 space-y-2 font-mono text-xs">${h('GELAR PENCAPAIAN')}${titles}</div>`);
+            const invHtml = `<div class="section-box rounded-lg p-3.5 space-y-2 font-mono text-xs">${h('INVENTARIS')}<div class="flex gap-1.5">${fbtn('all', 'Semua')}${fbtn('equip', 'Equip')}${fbtn('alkimia', 'Alkimia')}</div>${inv.join('')}</div>`;
+            setHtmlIfChanged(box, invHtml + `<div class="section-box rounded-lg p-3.5 space-y-2 font-mono text-xs">${h('PAPAN KONTRAK GUILD')}${bounty}</div><div class="section-box rounded-lg p-3.5 space-y-2 font-mono text-xs">${h('GELAR PENCAPAIAN')}${titles}</div><div class="section-box rounded-lg p-3.5 space-y-2 font-mono text-xs">${h('JALUR UNIQUE WORLD JOB')}${paths}</div>`);
             renderSparringList();
         }
 
@@ -7053,8 +6297,8 @@
                 addLog(`[LATIH TANDING] ${realPlayer.name} mengalahkan ${opp.name} dan mengklaim hadiah pertama (+${goldGain} Gold${grantedNames.length ? `, ${grantedNames.join(', ')}` : ''}).`, 'system');
                 saveState();
                 renderStatic();
-                renderCharsView();
-                renderTokoView();
+                if (activeTab === 'chars') renderCharsView();
+                if (activeTab === 'toko') renderTokoView();
             }
 
             appendSparringLog(rewardMsg, 'text-amber-300 font-bold');
@@ -7074,7 +6318,7 @@
             if (!worldState) return;
             worldState.logs.unshift({ time: formatClock(Date.now()), tag, text });
             if (worldState.logs.length > 300) worldState.logs.pop();
-            if (activeTab === 'sistem' && activeSubTabs.sistem === 'log' && document.getElementById('ui-log-list')) {
+            if (activeTab === 'log' && document.getElementById('ui-log-list')) {
                 renderLogListOnly();
             }
         }
@@ -7117,25 +6361,23 @@
             if (!char) return;
             if (document.hidden) return; // hemat baterai; regen dihitung ulang saat layar dibuka
             const now = Date.now();
-            const eventChanged = processEventLifecycle(now);
+            const seasonRolled = checkAndApplySeasonRollover(now);
             const bantuanChanged = processBantuanLifecycle(now);
             const regenChanged = processRealtimeRegen(char, now);
-            if (eventChanged || bantuanChanged || regenChanged) {
+            if (seasonRolled) {
+                flushSave();
+                renderStatic();
+                if (activeTab === 'dungeon') renderDungeonView();
+                maybeShowSeasonRecapModal();
+            } else if (bantuanChanged || regenChanged) {
                 if (now - lastTickSaveAt >= 5000) {
                     lastTickSaveAt = now;
-                    saveState({ systemTick: true });
+                    saveState();
                 }
             }
             const curHpSec = Math.ceil((HP_REGEN_INTERVAL_MS - (char.hpAccumMs || 0)) / 1000);
             const hpSecChanged = curHpSec !== lastHpTimerSec;
-            if (eventChanged) {
-                renderTokoView();
-                const modalEvent = document.getElementById('modal-event');
-                if (modalEvent && !modalEvent.classList.contains('hidden')) {
-                    renderEventModal();
-                }
-            }
-            if (eventChanged || bantuanChanged || regenChanged || hpSecChanged || now - lastIdleUiAt >= 1000) {
+            if (seasonRolled || bantuanChanged || regenChanged || hpSecChanged || now - lastIdleUiAt >= 1000) {
                 lastHpTimerSec = curHpSec;
                 lastIdleUiAt = now;
                 updateRealtimeVitals();
@@ -7147,47 +6389,8 @@
                 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
             } catch (e) {}
             loadState();
-            syncEventNotifDot();
             renderStatic();
-            renderCharsView();
-            renderTokoView();
-            renderBantuanView();
-            renderLogView();
-
-            // Pemulihan asinkron dari IndexedDB bila LocalStorage sempat terhapus atau gagal dimuat saat rilis/update
-            if (!userTouchedState && !higherSchemaBlocked && isUntouchedDefaultStarter(worldState)) {
-                idbLoadMirror().then(rawIdb => {
-                    if (!rawIdb || userTouchedState || higherSchemaBlocked || !isUntouchedDefaultStarter(worldState)) return;
-                    try {
-                        const parsed = JSON.parse(rawIdb);
-                        if (!parsed || typeof parsed !== 'object' || !parsed.player) return;
-                        const parsedVer = Number(parsed.schemaVersion) || 0;
-                        if (parsedVer > SAVE_SCHEMA) {
-                            higherSchemaBlocked = true;
-                            addLog(`[PERINGATAN] Cadangan IndexedDB memakai skema lebih baru (v${parsedVer}); penulisan otomatis diblokir agar data tidak tertimpa.`, 'system');
-                            renderLogView();
-                            return;
-                        }
-                        const restored = sanitizeState(parsed);
-                        if (isUntouchedDefaultStarter(restored)) return;
-                        computeStats(restored.player);
-                        migrationAborted = false;
-                        worldState = restored;
-                        processEventLifecycle(Date.now());
-                        processBantuanLifecycle(Date.now());
-                        processRealtimeRegen(worldState.player, Date.now());
-                        selectedFloor = worldState.player.unlockedFloor || 1;
-                        addLog(`[MEMORI SISTEM] Progres ${worldState.player.name} (Lv. ${worldState.player.level}) dipulihkan dari cadangan IndexedDB.`, 'system');
-                        flushSave({ force: true, skipIdbMirror: true, forceBackup: true });
-                        renderStatic();
-                        renderCharsView();
-                        renderTokoView();
-                        renderBantuanView();
-                        renderLogView();
-                        syncEventNotifDot();
-                    } catch (e) {}
-                });
-            }
+            maybeShowSeasonRecapModal();
 
             // Detak 250ms presisi agar hitung mundur 35s HP & 0.40/s MP mulus di semua browser
             setInterval(runRealtimeTick, 250);
