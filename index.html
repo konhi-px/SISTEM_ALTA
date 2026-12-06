@@ -848,11 +848,11 @@
                         </div>
                     </div>
                     <p class="text-[11px] text-slate-300 leading-relaxed">
-                        Hukum Bantuan ALTA: Buff berbeda per hari sesuai kuota. Setiap buff yang telah dipakai akan <span class="text-rose-300 font-bold">terkunci hingga pergantian hari (00:00)</span> tanpa pengulangan.
+                        Hukum Bantuan ALTA: Berbagai buff berbeda dapat <span class="text-amber-300 font-bold">ditumpuk aktif bersamaan</span> sesuai kuota harian. Setiap buff yang telah dipakai akan <span class="text-rose-300 font-bold">terkunci hingga pergantian hari (00:00)</span> tanpa pengulangan.
                     </p>
                 </div>
 
-                <div id="bn-active-card" class="hidden rounded-lg bg-amber-950/85 border-2 border-amber-400 p-3.5 space-y-1.5 font-mono text-xs shadow-[0_0_24px_rgba(245,158,11,0.28)]">
+                <div id="bn-active-card" class="hidden rounded-lg bg-amber-950/85 border-2 border-amber-400 p-3.5 space-y-2.5 font-mono text-xs shadow-[0_0_24px_rgba(245,158,11,0.28)]">
                     <div class="flex items-center justify-between gap-2">
                         <span id="bn-active-name" class="text-sm font-extrabold text-amber-200">✨ PERISAI ILAHI</span>
                         <span id="bn-active-timer" class="text-xs font-extrabold px-2 py-0.5 rounded bg-black/60 text-cyan-200 border border-amber-400/60">01:00:00</span>
@@ -861,6 +861,7 @@
                     <div class="w-full h-1.5 bg-black/60 rounded-full overflow-hidden">
                         <div id="bn-active-bar" class="h-full bg-gradient-to-r from-amber-400 to-cyan-300 transition-all duration-300" style="width: 100%;"></div>
                     </div>
+                    <div id="bn-active-stack-list" class="space-y-2 pt-1 border-t border-amber-400/30 hidden"></div>
                 </div>
 
                 <div id="bn-cooldown-card" class="hidden rounded-lg bg-rose-950/80 border border-rose-500/75 p-3 space-y-1 font-mono text-xs">
@@ -2518,8 +2519,10 @@
             return {
                 dateKey: getTodayDateKey(nowMs),
                 usedTodayIds: [],
-                activeBuff: null,      // { id, startedAt, remainingMs } -> sisa durasi (hanya berkurang saat bertarung)
-                cooldownMs: 0,         // sisa CD (hanya berkurang saat bertarung)
+                activeBuff: null,      // kompatibilitas save lama (elemen pertama activeBuffs)
+                activeBuffs: [],       // array { id, startedAt, remainingMs } -> dapat ditumpuk bersamaan
+                cooldownMs: 0,         // kompatibilitas save lama (tidak lagi memblokir buff lain)
+                cooldowns: {},         // CD per-buff { [id]: remainingMs } (hanya berkurang saat bertarung)
                 lastTickAt: nowMs
             };
         }
@@ -2717,31 +2720,54 @@
 
             const bRaw = (raw.bantuan && typeof raw.bantuan === 'object') ? raw.bantuan : createDefaultBantuanState();
             const validBuffIds = BANTUAN_BUFFS.map(b => b.id);
-            const usedTodayIds = Array.isArray(bRaw.usedTodayIds)
-                ? Array.from(new Set(bRaw.usedTodayIds.filter(id => validBuffIds.includes(id)))).slice(0, DAILY_BUFF_LIMIT + 1)
-                : [];
-            let activeBuff = null;
-            if (bRaw.activeBuff && typeof bRaw.activeBuff === 'object' && validBuffIds.includes(bRaw.activeBuff.id)) {
-                const defB = BANTUAN_BUFFS.find(b => b.id === bRaw.activeBuff.id);
+            const usedTodayIds = Array.from(new Set(
+                (Array.isArray(bRaw.usedTodayIds) ? bRaw.usedTodayIds : []).filter(id => validBuffIds.includes(id))
+            )).slice(0, DAILY_BUFF_LIMIT + 1);
+
+            const activeBuffs = [];
+            const seenActiveIds = new Set();
+            const rawActiveList = Array.isArray(bRaw.activeBuffs)
+                ? bRaw.activeBuffs
+                : (bRaw.activeBuff ? [bRaw.activeBuff] : []);
+            rawActiveList.forEach(item => {
+                if (!item || typeof item !== 'object' || !validBuffIds.includes(item.id) || seenActiveIds.has(item.id)) return;
+                const defB = BANTUAN_BUFFS.find(b => b.id === item.id);
                 const maxMs = defB ? defB.durationSec * 1000 : 0;
-                let remMs = Number(bRaw.activeBuff.remainingMs);
+                let remMs = Number(item.remainingMs);
                 if (!Number.isFinite(remMs)) {
-                    // Migrasi save lama (expiresAt = waktu nyata)
-                    remMs = Math.max(0, (Number(bRaw.activeBuff.expiresAt) || 0) - Date.now());
+                    remMs = Math.max(0, (Number(item.expiresAt) || 0) - Date.now());
                 }
-                activeBuff = {
-                    id: bRaw.activeBuff.id,
-                    startedAt: Number(bRaw.activeBuff.startedAt) || Date.now(),
-                    remainingMs: Math.max(0, Math.min(maxMs, remMs))
-                };
+                const clampedRem = Math.max(0, Math.min(maxMs, remMs));
+                if (clampedRem > 0) {
+                    seenActiveIds.add(item.id);
+                    activeBuffs.push({
+                        id: item.id,
+                        startedAt: Number(item.startedAt) || Date.now(),
+                        remainingMs: clampedRem
+                    });
+                }
+            });
+
+            const cooldowns = {};
+            if (bRaw.cooldowns && typeof bRaw.cooldowns === 'object') {
+                Object.keys(bRaw.cooldowns).forEach(k => {
+                    if (validBuffIds.includes(k)) {
+                        const v = Number(bRaw.cooldowns[k]);
+                        if (Number.isFinite(v) && v > 0) cooldowns[k] = v;
+                    }
+                });
+            } else if (Number.isFinite(Number(bRaw.cooldownMs)) && Number(bRaw.cooldownMs) > 0 && activeBuffs.length > 0) {
+                // Migrasi save lama: pindahkan CD lama hanya ke buff yang sedang aktif agar buff lain bebas ditumpuk
+                cooldowns[activeBuffs[0].id] = Number(bRaw.cooldownMs);
             }
+
             const bantuan = {
                 dateKey: typeof bRaw.dateKey === 'string' ? bRaw.dateKey : getTodayDateKey(),
                 usedTodayIds,
-                activeBuff,
-                cooldownMs: Number.isFinite(Number(bRaw.cooldownMs))
-                    ? Math.max(0, Number(bRaw.cooldownMs))
-                    : Math.max(0, (Number(bRaw.cooldownUntil) || 0) - Date.now()),
+                activeBuff: activeBuffs[0] || null,
+                activeBuffs,
+                cooldownMs: 0,
+                cooldowns,
                 lastTickAt: Date.now()
             };
 
@@ -3196,19 +3222,35 @@
         }
 
         /* ==========================================================================
-           4. LOGIKA FITUR BANTUAN (2 BUFF UNIK / HARI + PERISAI ILAHI 1 JAM / CD 5 JAM)
+           4. LOGIKA FITUR BANTUAN (STACKABLE MULTI-BUFF + KUOTA 5/HARI + PER-BUFF CD)
            ========================================================================== */
-        function getActiveBantuanBuff(nowMs = Date.now()) {
+        function getActiveBantuanBuffs(nowMs = Date.now()) {
             const bn = worldState?.bantuan;
-            if (!bn || !bn.activeBuff) return null;
-            if (bn.activeBuff.remainingMs <= 0) return null;
-            const def = BANTUAN_BUFFS.find(b => b.id === bn.activeBuff.id);
-            if (!def) return null;
-            return {
-                ...def,
-                startedAt: bn.activeBuff.startedAt,
-                remainingMs: Math.max(0, bn.activeBuff.remainingMs)
-            };
+            if (!bn) return [];
+            const rawList = Array.isArray(bn.activeBuffs)
+                ? bn.activeBuffs
+                : (bn.activeBuff ? [bn.activeBuff] : []);
+            const result = [];
+            for (const entry of rawList) {
+                if (!entry || entry.remainingMs <= 0) continue;
+                const def = BANTUAN_BUFFS.find(b => b.id === entry.id);
+                if (!def) continue;
+                result.push({
+                    ...def,
+                    startedAt: entry.startedAt,
+                    remainingMs: Math.max(0, entry.remainingMs)
+                });
+            }
+            return result;
+        }
+
+        function getActiveBantuanBuff(nowMs = Date.now()) {
+            const list = getActiveBantuanBuffs(nowMs);
+            return list[0] || null;
+        }
+
+        function hasActiveBantuanBuff(buffId, nowMs = Date.now()) {
+            return getActiveBantuanBuffs(nowMs).some(b => b.id === buffId);
         }
 
         // Waktu Bantuan (durasi & CD) HANYA berjalan saat benar-benar bertarung:
@@ -3228,6 +3270,12 @@
                 return true;
             }
             const bn = worldState.bantuan;
+            if (!Array.isArray(bn.activeBuffs)) {
+                bn.activeBuffs = bn.activeBuff ? [bn.activeBuff] : [];
+            }
+            if (!bn.cooldowns || typeof bn.cooldowns !== 'object') {
+                bn.cooldowns = {};
+            }
             let changed = false;
 
             // Reset kuota & penguncian harian tepat saat tanggal berganti (00:00)
@@ -3240,15 +3288,22 @@
                 changed = true;
             }
 
-            // Kurangi sisa durasi & CD hanya jika sedang bertarung
+            // Kurangi sisa durasi setiap buff aktif & CD per-buff hanya jika sedang bertarung
             const lastTick = Number(bn.lastTickAt) || nowMs;
             let dt = Math.max(0, nowMs - lastTick);
             bn.lastTickAt = nowMs;
+            const hasAnyCd = Object.keys(bn.cooldowns).some(k => Number(bn.cooldowns[k]) > 0);
             if (dt > 0 && isBantuanTimeRunning()) {
                 dt = Math.min(dt, 2000);
-                if (bn.activeBuff) bn.activeBuff.remainingMs -= dt;
-                if (bn.cooldownMs > 0) bn.cooldownMs = Math.max(0, bn.cooldownMs - dt);
-                if (bn.activeBuff || bn.cooldownMs > 0) {
+                for (const entry of bn.activeBuffs) {
+                    entry.remainingMs -= dt;
+                }
+                for (const k of Object.keys(bn.cooldowns)) {
+                    const nextCd = Math.max(0, (Number(bn.cooldowns[k]) || 0) - dt);
+                    if (nextCd > 0) bn.cooldowns[k] = nextCd;
+                    else delete bn.cooldowns[k];
+                }
+                if (bn.activeBuffs.length > 0 || hasAnyCd) {
                     bantuanSaveAccumMs += dt;
                     if (bantuanSaveAccumMs >= 3000) {
                         bantuanSaveAccumMs = 0;
@@ -3257,15 +3312,25 @@
                 }
             }
 
-            // Cek apakah buff yang sedang aktif telah habis durasinya
-            if (bn.activeBuff && bn.activeBuff.remainingMs <= 0) {
-                const expiredDef = BANTUAN_BUFFS.find(b => b.id === bn.activeBuff.id);
-                const buffName = expiredDef ? expiredDef.name : 'Buff Bantuan';
-                bn.activeBuff = null;
-                addLog(`[BANTUAN] Durasi [${buffName}] telah berakhir. Efek stat kembali ke kondisi normal.`, 'ai');
-                showToast(`Durasi [${buffName}] berakhir.`);
-                changed = true;
+            // Cek masing-masing buff aktif yang telah habis durasinya secara independen
+            if (bn.activeBuffs.length > 0) {
+                const stillActive = [];
+                for (const entry of bn.activeBuffs) {
+                    if (entry.remainingMs <= 0) {
+                        const expiredDef = BANTUAN_BUFFS.find(b => b.id === entry.id);
+                        const buffName = expiredDef ? expiredDef.name : 'Buff Bantuan';
+                        addLog(`[BANTUAN] Durasi [${buffName}] telah berakhir. Efek buff kembali ke kondisi normal.`, 'ai');
+                        showToast(`Durasi [${buffName}] berakhir.`);
+                        changed = true;
+                    } else {
+                        stillActive.push(entry);
+                    }
+                }
+                bn.activeBuffs = stillActive;
             }
+
+            bn.activeBuff = bn.activeBuffs[0] || null;
+            bn.cooldownMs = 0;
 
             return changed;
         }
@@ -3276,11 +3341,22 @@
             processBantuanLifecycle(now);
 
             const bn = worldState.bantuan;
+            if (!Array.isArray(bn.activeBuffs)) {
+                bn.activeBuffs = bn.activeBuff ? [bn.activeBuff] : [];
+            }
+            if (!bn.cooldowns || typeof bn.cooldowns !== 'object') {
+                bn.cooldowns = {};
+            }
+
             const char = worldState.player;
             const buffDef = BANTUAN_BUFFS.find(b => b.id === buffId);
             if (!buffDef) return;
             const dailyLimit = getDailyBuffLimit(now);
 
+            if (bn.activeBuffs.some(a => a.id === buffId && a.remainingMs > 0)) {
+                showToast(`[${buffDef.name}] sedang aktif! Kamu dapat menumpuk buff lain.`, true);
+                return;
+            }
             if (bn.usedTodayIds.includes(buffId)) {
                 showToast(`[${buffDef.name}] sudah digunakan hari ini! Tidak dapat diulang.`, true);
                 return;
@@ -3289,25 +3365,24 @@
                 showToast(`Kuota Bantuan hari ini sudah habis (${dailyLimit}/${dailyLimit})!`, true);
                 return;
             }
-            if (bn.activeBuff && bn.activeBuff.remainingMs > 0) {
-                showToast('Masih ada Bantuan yang sedang aktif!', true);
-                return;
-            }
-            if (bn.cooldownMs > 0) {
-                const remSec = Math.ceil(bn.cooldownMs / 1000);
-                showToast(`Bantuan masih dalam Cooldown (${formatHms(remSec)})! CD hanya berjalan saat bertarung.`, true);
+            const selfCdMs = Number(bn.cooldowns[buffId]) || 0;
+            if (selfCdMs > 0) {
+                const remSec = Math.ceil(selfCdMs / 1000);
+                showToast(`[${buffDef.name}] masih Cooldown (${formatHms(remSec)})!`, true);
                 return;
             }
 
             const beforeSt = computeStats(char);
 
             bn.usedTodayIds.push(buffId);
-            bn.activeBuff = {
+            bn.activeBuffs.push({
                 id: buffId,
                 startedAt: now,
                 remainingMs: buffDef.durationSec * 1000
-            };
-            bn.cooldownMs = buffDef.cooldownSec * 1000;
+            });
+            bn.cooldowns[buffId] = buffDef.cooldownSec * 1000;
+            bn.activeBuff = bn.activeBuffs[0] || null;
+            bn.cooldownMs = 0;
             bn.lastTickAt = now;
 
             // Jika Aliran Oksigen Murni aktif, cabut status Kelelahan seketika
@@ -3328,8 +3403,9 @@
             }
 
             const remQuota = Math.max(0, dailyLimit - bn.usedTodayIds.length);
-            addLog(`[BANTUAN] ${char.name} mengaktifkan [${buffDef.name}] (Durasi ${buffDef.durationLabel}, CD ${buffDef.cdLabel}). Sisa kuota hari ini: ${remQuota}/${dailyLimit}.`, 'ai');
-            showToast(`✨ [${buffDef.name}] AKTIF! (${buffDef.durationLabel})`);
+            const activeTotal = bn.activeBuffs.length;
+            addLog(`[BANTUAN] ${char.name} mengaktifkan [${buffDef.name}] (Durasi ${buffDef.durationLabel}, CD ${buffDef.cdLabel}). Total buff aktif: ${activeTotal}. Sisa kuota: ${remQuota}/${dailyLimit}.`, 'ai');
+            showToast(`✨ [${buffDef.name}] AKTIF! (${activeTotal} buff ditumpuk)`);
 
             saveState();
             renderStatic();
@@ -3358,8 +3434,7 @@
             const dailyLimit = getDailyBuffLimit(now);
             const usedCount = bn.usedTodayIds.length;
             const remQuota = Math.max(0, dailyLimit - usedCount);
-            const activeBuff = getActiveBantuanBuff(now);
-            const cdRemSec = bn.cooldownMs > 0 ? Math.ceil(bn.cooldownMs / 1000) : 0;
+            const activeBuffs = getActiveBantuanBuffs(now);
             const pausePrefix = isBantuanTimeRunning() ? '' : '⏸ ';
 
             const bonusNoteEl = document.getElementById('bn-event-bonus-note');
@@ -3380,12 +3455,9 @@
             quotaRemEl.className = remQuota > 0 ? 'text-emerald-300 font-bold text-sm mt-0.5' : 'text-rose-400 font-bold text-sm mt-0.5';
 
             const cdStatusEl = document.getElementById('bn-cd-status');
-            if (activeBuff) {
-                cdStatusEl.textContent = 'BUFF SEDANG AKTIF';
-                cdStatusEl.className = 'text-amber-300 font-bold text-sm mt-0.5';
-            } else if (cdRemSec > 0) {
-                cdStatusEl.textContent = `CD ${pausePrefix}${formatHms(cdRemSec)}`;
-                cdStatusEl.className = 'text-rose-300 font-bold text-sm mt-0.5';
+            if (activeBuffs.length > 0) {
+                cdStatusEl.textContent = `${activeBuffs.length} BUFF AKTIF (BISA DITUMPUK)`;
+                cdStatusEl.className = 'text-amber-300 font-bold text-xs sm:text-sm mt-0.5';
             } else if (remQuota <= 0) {
                 cdStatusEl.textContent = 'KUOTA HABIS';
                 cdStatusEl.className = 'text-slate-400 font-bold text-sm mt-0.5';
@@ -3394,42 +3466,72 @@
                 cdStatusEl.className = 'text-cyan-300 font-bold text-sm mt-0.5';
             }
 
-            // Kartu Buff Sedang Aktif
+            // Kartu Buff Sedang Aktif (Mendukung Tumpukan Multi-Buff)
             const activeCard = document.getElementById('bn-active-card');
-            if (activeBuff) {
+            const stackListEl = document.getElementById('bn-active-stack-list');
+            if (activeBuffs.length > 0) {
                 activeCard.classList.remove('hidden');
-                const remSec = Math.ceil(activeBuff.remainingMs / 1000);
-                const pct = Math.max(0, Math.min(100, (activeBuff.remainingMs / (activeBuff.durationSec * 1000)) * 100));
-                setText('bn-active-name', `✨ ${activeBuff.name.toUpperCase()} (${activeBuff.tier})`);
+                const primary = activeBuffs[0];
+                const remSec = Math.ceil(primary.remainingMs / 1000);
+                const pct = Math.max(0, Math.min(100, (primary.remainingMs / (primary.durationSec * 1000)) * 100));
+                setText('bn-active-name', `✨ ${primary.name.toUpperCase()} (${primary.tier})`);
                 setText('bn-active-timer', pausePrefix + formatHms(remSec));
-                setText('bn-active-desc', activeBuff.shortDesc);
+                setText('bn-active-desc', primary.shortDesc);
                 document.getElementById('bn-active-bar').style.width = `${pct}%`;
+
+                if (stackListEl) {
+                    const extras = activeBuffs.slice(1);
+                    if (extras.length > 0) {
+                        stackListEl.classList.remove('hidden');
+                        stackListEl.innerHTML = extras.map(ex => {
+                            const exSec = Math.ceil(ex.remainingMs / 1000);
+                            const exPct = Math.max(0, Math.min(100, (ex.remainingMs / (ex.durationSec * 1000)) * 100));
+                            return `
+                                <div class="space-y-1.5 pt-1.5 border-t border-amber-400/20 first:border-t-0 first:pt-0">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="text-xs font-extrabold text-amber-200">✨ ${escapeHtml(ex.name.toUpperCase())} (${escapeHtml(ex.tier)})</span>
+                                        <span class="text-[11px] font-extrabold px-2 py-0.5 rounded bg-black/60 text-cyan-200 border border-amber-400/50">${pausePrefix}${formatHms(exSec)}</span>
+                                    </div>
+                                    <p class="text-[11px] text-amber-100/90 leading-snug">${escapeHtml(ex.shortDesc)}</p>
+                                    <div class="w-full h-1 bg-black/60 rounded-full overflow-hidden">
+                                        <div class="h-full bg-gradient-to-r from-amber-400 to-cyan-300 transition-all duration-300" style="width: ${exPct}%;"></div>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('');
+                    } else {
+                        stackListEl.classList.add('hidden');
+                        stackListEl.innerHTML = '';
+                    }
+                }
             } else {
                 activeCard.classList.add('hidden');
+                if (stackListEl) {
+                    stackListEl.classList.add('hidden');
+                    stackListEl.innerHTML = '';
+                }
             }
 
-            // Kartu Cooldown Global
+            // Kartu Cooldown Global tidak lagi memblokir buff lain
             const cdCard = document.getElementById('bn-cooldown-card');
-            if (cdRemSec > 0) {
-                cdCard.classList.remove('hidden');
-                setText('bn-cd-timer', pausePrefix + formatHms(cdRemSec));
-            } else {
-                cdCard.classList.add('hidden');
-            }
+            if (cdCard) cdCard.classList.add('hidden');
 
-            // Daftar 6 Pilihan Buff
+            // Daftar 6 Pilihan Buff (bisa ditumpuk bersamaan tanpa menunggu durasi/CD buff lain)
             const listBox = document.getElementById('bn-buff-list');
             listBox.innerHTML = BANTUAN_BUFFS.map(b => {
                 const isUsedToday = bn.usedTodayIds.includes(b.id);
-                const isThisActive = activeBuff && activeBuff.id === b.id;
-                const canActivate = !isUsedToday && remQuota > 0 && !activeBuff && cdRemSec <= 0;
+                const activeEntry = activeBuffs.find(a => a.id === b.id);
+                const isThisActive = Boolean(activeEntry);
+                const selfCdMs = (bn.cooldowns && Number(bn.cooldowns[b.id])) ? Number(bn.cooldowns[b.id]) : 0;
+                const selfCdSec = selfCdMs > 0 ? Math.ceil(selfCdMs / 1000) : 0;
+                const canActivate = !isThisActive && !isUsedToday && remQuota > 0 && selfCdSec <= 0;
 
-                let btnText = 'AKTIFKAN';
+                let btnText = activeBuffs.length > 0 ? 'TUMPUK AKTIF' : 'AKTIFKAN';
                 let btnClass = 'sys-btn px-3 py-1.5 rounded text-xs font-bold shrink-0';
                 let cardBorder = b.isDivine ? 'border-amber-400/70 bg-amber-950/20' : 'border-slate-800 bg-slate-950/85';
 
                 if (isThisActive) {
-                    btnText = `AKTIF (${formatHms(Math.ceil(activeBuff.remainingMs / 1000))})`;
+                    btnText = `AKTIF (${pausePrefix}${formatHms(Math.ceil(activeEntry.remainingMs / 1000))})`;
                     btnClass = 'px-2.5 py-1.5 rounded text-[11px] font-bold bg-amber-500/25 border border-amber-400 text-amber-200 shrink-0';
                     cardBorder = 'border-amber-400 bg-amber-950/35';
                 } else if (isUsedToday) {
@@ -3439,11 +3541,8 @@
                 } else if (remQuota <= 0) {
                     btnText = `KUOTA 0/${dailyLimit}`;
                     btnClass = 'px-2.5 py-1.5 rounded text-[11px] font-bold bg-slate-900 border border-slate-800 text-slate-500 cursor-not-allowed shrink-0';
-                } else if (activeBuff) {
-                    btnText = 'TUNGGU DURASI';
-                    btnClass = 'px-2.5 py-1.5 rounded text-[10px] font-bold bg-slate-900 border border-slate-700 text-slate-400 cursor-not-allowed shrink-0';
-                } else if (cdRemSec > 0) {
-                    btnText = `CD ${formatHms(cdRemSec)}`;
+                } else if (selfCdSec > 0) {
+                    btnText = `CD ${pausePrefix}${formatHms(selfCdSec)}`;
                     btnClass = 'px-2.5 py-1.5 rounded text-[10px] font-bold bg-rose-950/60 border border-rose-500/40 text-rose-300 cursor-not-allowed shrink-0';
                 }
 
@@ -3499,9 +3598,10 @@
                 return { mult: 0.75, label: 'TAHAN 0.75x', short: '0.75x' };
             }
             if (ELEMENTS[attackerEl].strong.includes(defenderEl)) {
-                const activeBuff = isPlayerAttacking ? getActiveBantuanBuff() : null;
-                if (activeBuff && activeBuff.elementBoostMult) {
-                    return { mult: activeBuff.elementBoostMult, label: `UNGGUL ${activeBuff.elementBoostMult.toFixed(1)}x`, short: `${activeBuff.elementBoostMult.toFixed(1)}x` };
+                const activeBuffs = isPlayerAttacking ? getActiveBantuanBuffs() : [];
+                const elemBuff = activeBuffs.find(b => b.elementBoostMult);
+                if (elemBuff) {
+                    return { mult: elemBuff.elementBoostMult, label: `UNGGUL ${elemBuff.elementBoostMult.toFixed(1)}x`, short: `${elemBuff.elementBoostMult.toFixed(1)}x` };
                 }
                 return { mult: 1.5, label: 'UNGGUL 1.5x', short: '1.5x' };
             }
@@ -3514,7 +3614,9 @@
         function computeStats(char, opts = {}) {
             const jobData = JOBS[char.job] || JOBS.Warrior;
             const lvOffset = Math.max(0, (char.level || 1) - 1);
-            const activeBuff = opts.ignoreBantuan ? null : getActiveBantuanBuff();
+            const activeBuffs = opts.ignoreBantuan ? [] : getActiveBantuanBuffs();
+            const activeBuff = activeBuffs.length > 0 ? (activeBuffs.find(b => b.isDivine) || activeBuffs[0]) : null;
+            const hasDivineShield = activeBuffs.some(b => b.id === 'divine_shield');
             const terr = opts.ignoreTerrain ? 'normal' : getTerrain(terrainFloor()), isHeroJ = char.job === 'Hero', o2On = (char.o2Turns || 0) > 0;
             const abyssPen = terr === 'abyss' && !hasFusedEquipped(char) ? ((isHeroJ || o2On) ? 0.05 : 0.15) : 0;
             const hampaRegen = terr === 'hampa' && !o2On ? (isHeroJ ? 0.75 : 0.5) : 1;
@@ -3549,18 +3651,18 @@
                 basePlusSp[k] = jobVal + spVal + passiveBonus[k];
             });
 
-            // Hitung pengali buff Bantuan per stat (jika ada)
+            // Hitung pengali seluruh buff Bantuan yang sedang ditumpuk
             const bantuanMult = { atk: 1, def: 1, agi: 1, int: 1, vit: 1, luk: 1 };
-            if (activeBuff) {
-                if (activeBuff.statMultAll) {
-                    STAT_KEYS.forEach(k => { bantuanMult[k] += activeBuff.statMultAll; });
+            activeBuffs.forEach(b => {
+                if (b.statMultAll) {
+                    STAT_KEYS.forEach(k => { bantuanMult[k] += b.statMultAll; });
                 }
-                if (activeBuff.statMultMap) {
-                    Object.keys(activeBuff.statMultMap).forEach(k => {
-                        if (bantuanMult.hasOwnProperty(k)) bantuanMult[k] += activeBuff.statMultMap[k];
+                if (b.statMultMap) {
+                    Object.keys(b.statMultMap).forEach(k => {
+                        if (bantuanMult.hasOwnProperty(k)) bantuanMult[k] += b.statMultMap[k];
                     });
                 }
-            }
+            });
 
             const buffedVit = Math.round(basePlusSp.vit * bantuanMult.vit);
             const buffedInt = Math.round(basePlusSp.int * bantuanMult.int);
@@ -3593,7 +3695,7 @@
                 vitalZone = 'low';
             }
 
-            const isImmuneExhaust = activeBuff && activeBuff.id === 'pure_oxygen';
+            const isImmuneExhaust = activeBuffs.some(b => b.id === 'pure_oxygen');
             const exhaustMult = (char.exhausted && !isImmuneExhaust) ? 0.60 : 1.0;
 
             const debuffPct = { atk: 0, def: 0, agi: 0, int: 0, vit: 0, luk: 0 };
@@ -3625,7 +3727,7 @@
             });
 
             const baseMpRate = (char.exhausted && !isImmuneExhaust) ? MP_EXHAUST_RATE_PER_SEC : MP_BASE_RATE_PER_SEC;
-            const bantuanMpBonus = (activeBuff && activeBuff.mpRegenBonus) ? activeBuff.mpRegenBonus : 0;
+            const bantuanMpBonus = activeBuffs.reduce((sum, b) => sum + (b.mpRegenBonus || 0), 0);
             const mpPerSec = Number((Math.max(0.02, baseMpRate + bantuanMpBonus + (passiveBonus.mpRegen * 0.05) - debuffMpRegen) * hampaRegen * saintRegen).toFixed(2));
             const hpPer35Sec = Math.max(1, 1 + passiveBonus.hpRegen);
 
@@ -3652,7 +3754,9 @@
                 secondsToUnseal,
                 mpPerSec,
                 hpPer35Sec,
-                activeBuff
+                activeBuff,
+                activeBuffs,
+                hasDivineShield
             };
         }
 
@@ -3959,14 +4063,20 @@
                 if (navDungeonBtn.textContent !== nextNavTxt) navDungeonBtn.textContent = nextNavTxt;
             }
 
-            // Sinkronisasi Banner Buff Bantuan Aktif di Jendela Status Utama
+            // Sinkronisasi Banner Buff Bantuan Aktif di Jendela Status Utama (mendukung stack)
             const statusBuffBanner = document.getElementById('status-active-buff-banner');
-            if (st.activeBuff) {
+            const stBuffs = Array.isArray(st.activeBuffs) ? st.activeBuffs : (st.activeBuff ? [st.activeBuff] : []);
+            if (stBuffs.length > 0) {
                 statusBuffBanner.classList.remove('hidden');
-                const remSec = Math.ceil(st.activeBuff.remainingMs / 1000);
-                setText('status-buff-title', `✨ BANTUAN AKTIF: ${st.activeBuff.name.toUpperCase()}`);
+                const primary = st.activeBuff || stBuffs[0];
+                const remSec = Math.ceil(primary.remainingMs / 1000);
+                setText('status-buff-title', stBuffs.length > 1
+                    ? `✨ ${stBuffs.length} BANTUAN DITUMPUK AKTIF`
+                    : `✨ BANTUAN AKTIF: ${primary.name.toUpperCase()}`);
                 setText('status-buff-timer', formatHms(remSec));
-                setText('status-buff-desc', st.activeBuff.shortDesc);
+                setText('status-buff-desc', stBuffs.length > 1
+                    ? stBuffs.map(b => `${b.name} (${formatHms(Math.ceil(b.remainingMs / 1000))})`).join(' • ')
+                    : primary.shortDesc);
             } else {
                 statusBuffBanner.classList.add('hidden');
             }
@@ -4269,7 +4379,7 @@
                 date: '6 Des 2026',
                 title: 'Update Minor: Peningkatan Kuota Buff Bantuan (2 → 5)',
                 items: [
-                    { t: 'buff', x: 'Fitur Bantuan Sistem: Kuota harian Buff Bantuan ditingkatkan dari 2 menjadi 5 buff unik per hari.' },
+                    { t: 'buff', x: 'Fitur Bantuan Sistem: Kuota harian Buff Bantuan ditingkatkan dari 2 → 5 buff unik per hari, serta seluruh buff berbeda kini dapat ditumpuk aktif bersamaan tanpa menunggu durasi atau cooldown buff lain.' },
                     { t: 'perbaikan', x: 'Kupon Diskon 20% Real-Time: Batas waktu 7 hari kupon berjalan secara real-time dan otomatis hilang setelah 7 hari berakhir, baik diklaim maupun tidak.' }
                 ]
             },
@@ -5331,12 +5441,16 @@
             }
 
             const btBuffBox = document.getElementById('bt-live-buff-box');
-            if (st.activeBuff) {
+            const btBuffs = Array.isArray(st.activeBuffs) ? st.activeBuffs : (st.activeBuff ? [st.activeBuff] : []);
+            if (btBuffs.length > 0) {
                 btBuffBox.classList.remove('hidden');
-                const remSec = Math.ceil(st.activeBuff.remainingMs / 1000);
-                document.getElementById('bt-live-buff-name').textContent = st.activeBuff.id === 'divine_shield'
-                    ? '🛡️ PERISAI ILAHI — PERLINDUNGAN MUTLAK (0 DMG)'
-                    : `✨ BANTUAN AKTIF: ${st.activeBuff.name.toUpperCase()}`;
+                const primary = st.activeBuff || btBuffs[0];
+                const remSec = Math.ceil(primary.remainingMs / 1000);
+                document.getElementById('bt-live-buff-name').textContent = btBuffs.length > 1
+                    ? `✨ ${btBuffs.length} BANTUAN DITUMPUK: ${btBuffs.map(x => x.name).join(' + ')}`
+                    : (primary.id === 'divine_shield'
+                        ? '🛡️ PERISAI ILAHI — PERLINDUNGAN MUTLAK (0 DMG)'
+                        : `✨ BANTUAN AKTIF: ${primary.name.toUpperCase()}`);
                 setText('bt-live-buff-timer', formatHms(remSec));
             } else {
                 btBuffBox.classList.add('hidden');
@@ -5419,8 +5533,7 @@
 
         function consumePlayerMp(char, amount) {
             char.mp = Math.max(0, Number((char.mp - amount).toFixed(2)));
-            const activeBuff = getActiveBantuanBuff();
-            const isImmuneExhaust = activeBuff && activeBuff.id === 'pure_oxygen';
+            const isImmuneExhaust = hasActiveBantuanBuff('pure_oxygen');
             if (char.mp === 0 && !char.exhausted && !isImmuneExhaust) {
                 char.exhausted = true;
                 stopAutoWave();
@@ -5770,7 +5883,7 @@
             const beforeSt = computeStats(char);
 
             if (ai.nextIntentType === 'charge') {
-                if (beforeSt.activeBuff && beforeSt.activeBuff.id === 'divine_shield') {
+                if (beforeSt.hasDivineShield) {
                     ai.chargingHeavy = false;
                     triggerArenaImpact(`🛡️ PERISAI ILAHI: PERLINDUNGAN MUTLAK (0 DMG)`, 'bg-amber-950/95 border-amber-400 text-amber-200', false);
                     appendBattleLog(`PERISAI ILAHI menggagalkan penghimpunan mana ${m.name}!`, 'text-amber-300 font-bold');
@@ -5821,7 +5934,7 @@
             const mpCostTag = mpSpent > 0 ? ` (-${mpSpent} MP)` : '';
 
             // PERISAI ILAHI: Perlindungan Mutlak 100% dari seluruh serangan & debuff monster
-            if (beforeSt.activeBuff && beforeSt.activeBuff.id === 'divine_shield') {
+            if (beforeSt.hasDivineShield) {
                 triggerArenaImpact(`🛡️ PERISAI ILAHI: PERLINDUNGAN MUTLAK (0 DMG)`, 'bg-amber-950/95 border-amber-400 text-amber-200', false);
                 appendBattleLog(`${m.name} ${attackLabel}${mpCostTag}, namun PERISAI ILAHI memantulkan seluruh kerusakan (0 DMG)!`, 'text-amber-300 font-bold');
                 evaluateMonsterBrain(b);
