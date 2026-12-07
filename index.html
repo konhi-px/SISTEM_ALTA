@@ -333,6 +333,208 @@
             font-weight: 700;
             color: #ffe885;
         }
+        /* PORTAL LOG PEMBARUAN (ATLA UPDATE LOG v12) */
+        .update-portal-header {
+            text-align: center;
+            padding: 14px 10px 14px;
+            margin-bottom: 14px;
+            border-bottom: 1px solid rgba(245, 197, 66, 0.35);
+        }
+        .update-portal-runes {
+            color: #d4af37;
+            font-size: 0.72rem;
+            letter-spacing: 0.32em;
+            opacity: 0.88;
+            margin-bottom: 4px;
+        }
+        .update-portal-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.28rem;
+            font-weight: 900;
+            letter-spacing: 0.08em;
+            background: linear-gradient(135deg, #fff3b0 0%, #f5c542 50%, #b8860b 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 22px rgba(245, 197, 66, 0.24);
+        }
+        .update-portal-subtitle {
+            font-size: 0.78rem;
+            color: #a4acc4;
+            margin-top: 3px;
+        }
+        .update-portal-card {
+            background: #12141d;
+            border: 1px solid rgba(245, 197, 66, 0.35);
+            border-radius: 14px;
+            padding: 16px 14px;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.52), 0 0 22px rgba(245, 197, 66, 0.08);
+        }
+        .update-portal-meta {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .update-portal-ver {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: linear-gradient(135deg, rgba(245, 197, 66, 0.24), rgba(184, 134, 11, 0.14));
+            border: 1px solid #f5c542;
+            color: #ffe885;
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 8px;
+            letter-spacing: 0.04em;
+        }
+        .update-portal-date {
+            font-size: 0.74rem;
+            color: #a4acc4;
+        }
+        .update-portal-headline {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #ffffff;
+            line-height: 1.35;
+            margin-bottom: 14px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .update-feature-block {
+            background: #181b26;
+            border: 1px solid rgba(245, 197, 66, 0.2);
+            border-radius: 12px;
+            padding: 12px 13px;
+            margin-bottom: 11px;
+        }
+        .update-feature-block:last-child {
+            margin-bottom: 0;
+        }
+        .update-feature-header {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: #f5c542;
+            margin-bottom: 7px;
+        }
+        .update-feature-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            font-size: 0.8rem;
+            color: #dce1ef;
+            line-height: 1.5;
+        }
+        .update-feature-list li {
+            position: relative;
+            padding-left: 14px;
+        }
+        .update-feature-list li::before {
+            content: "◆";
+            position: absolute;
+            left: 0;
+            top: 1px;
+            font-size: 0.6rem;
+            color: #d4af37;
+        }
+        .update-hl {
+            color: #ffe885;
+            font-weight: 700;
+        }
+        .update-tag-nerf {
+            display: inline-block;
+            background: rgba(239, 68, 68, 0.16);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.35);
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 0 6px;
+            border-radius: 5px;
+        }
+        .update-buff-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        @media (min-width: 480px) {
+            .update-buff-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        .update-buff-card {
+            background: rgba(10, 11, 16, 0.7);
+            border-radius: 10px;
+            padding: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .update-buff-card.darkness {
+            border-color: rgba(168, 85, 247, 0.48);
+        }
+        .update-buff-card.divine {
+            border-color: rgba(56, 189, 248, 0.48);
+        }
+        .update-buff-name {
+            font-weight: 700;
+            font-size: 0.84rem;
+            margin-bottom: 5px;
+        }
+        .update-buff-card.darkness .update-buff-name { color: #d8b4fe; }
+        .update-buff-card.divine .update-buff-name { color: #7dd3fc; }
+        .update-buff-stats {
+            font-size: 0.76rem;
+            color: #a4acc4;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .update-buff-stats strong {
+            color: #f1f3f9;
+        }
+        .update-warning-box {
+            margin-top: 9px;
+            background: rgba(239, 68, 68, 0.12);
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            color: #fca5a5;
+            border-radius: 8px;
+            padding: 8px 10px;
+            font-size: 0.76rem;
+            line-height: 1.45;
+        }
+        .update-reward-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 7px;
+            margin-top: 7px;
+        }
+        @media (min-width: 480px) {
+            .update-reward-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+        .update-reward-item {
+            background: rgba(245, 197, 66, 0.08);
+            border: 1px solid rgba(245, 197, 66, 0.35);
+            border-radius: 8px;
+            padding: 7px 5px;
+            text-align: center;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #ffe885;
+        }
+        .update-portal-footer {
+            text-align: center;
+            margin-top: 14px;
+            font-size: 0.72rem;
+            color: #a4acc4;
+            opacity: 0.8;
+        }
 
         ::-webkit-scrollbar { width: 4px; }
         ::-webkit-scrollbar-track { background: #090704; }
@@ -1106,11 +1308,7 @@
                 </div>
 
                 <div id="log-pane-update" class="space-y-2.5">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div class="font-mono text-[11px] text-slate-400">Catatan perubahan SISTEM - ALTA (<span id="ui-build-version" class="text-amber-300 font-bold">v12</span>).</div>
-                        <a href="https://konhi-px.github.io/Sistem-log-update/" target="_blank" rel="noopener noreferrer" class="sys-btn px-2.5 py-1 rounded text-[11px] font-mono font-bold shrink-0">🌐 Portal Update ↗</a>
-                    </div>
-                    <div id="ui-update-list" class="space-y-2.5"></div>
+                    <div id="ui-update-list"></div>
                 </div>
 
                 <div id="log-pane-live" class="hidden section-box rounded-lg p-3 space-y-2 font-mono text-xs">
@@ -1468,6 +1666,7 @@
         const STORAGE_RECOVERY_KEY = 'SISTEM_ALTA_CANON_RECOVERY';
         const LEGACY_KEYS = ['SISTEM_ALTA_CANON_V5', 'SISTEM_ALTA_CANON_V4'];
         const SHOP_COUPON_STORAGE_KEY = 'SISTEM_ALTA_SHOP_COUPON_V1';
+        const GOLDEN_COUPON_LOCK_KEY = 'SISTEM_ALTA_GOLDEN_COUPON_LOCK_V1';
         const IDB_NAME = 'SISTEM_ALTA_IDB_V1';
         const IDB_STORE = 'saves';
         const BUILD_VERSION = 'v12';
@@ -2059,7 +2258,10 @@
             }
             if (p.name && p.name !== 'Atl') score += 150;
             if (p.title && p.title !== 'Pendatang Baru') score += 50;
-            if (state.event && (state.event.goldClaimed || state.event.bantuanClaimed || state.event.shopCouponClaimed)) score += 30;
+            if (state.event && (state.event.goldClaimed || state.event.bantuanClaimed || state.event.shopCouponClaimed || state.event.goldenCouponClaimed || state.event.goldenCouponUsed)) {
+                score += state.event.goldenCouponUsed ? 40 : 30;
+            }
+            if (state.dailyLogin && state.dailyLogin.lastClaimDate) score += 15;
             if (state.bantuan && Array.isArray(state.bantuan.usedTodayIds)) score += state.bantuan.usedTodayIds.length * 10;
             if (!isUntouchedDefaultStarter(state)) {
                 score += Math.max(0, (parseInt(state.seasonNumber, 10) || 1) - 1) * 500000;
@@ -2083,7 +2285,9 @@
                 && (!p.skills || p.skills.length <= 2)
                 && allocSum === 0
                 && (p.name === 'Atl' || !p.name)
-                && !ev.goldClaimed && !ev.bantuanClaimed && !ev.shopCouponClaimed;
+                && !ev.goldClaimed && !ev.bantuanClaimed && !ev.shopCouponClaimed
+                && !ev.goldenCouponClaimed && !ev.goldenCouponUsed
+                && !(state.dailyLogin && state.dailyLogin.lastClaimDate);
         }
 
         function readPersistentCandidates() {
@@ -2286,12 +2490,73 @@
         /* ==========================================================================
            2B. SISTEM EVENT (KUPON EMAS 1x GRATIS) & LOGIN HARIAN (1x / HARI)
            ========================================================================== */
+        let memoryCouponLock = null;
+
         function clearDeprecatedCouponStorage() {
             try {
                 if (typeof window !== 'undefined' && window.localStorage) {
                     window.localStorage.removeItem(SHOP_COUPON_STORAGE_KEY);
                 }
             } catch (e) {}
+        }
+
+        function readCouponStorageRecord(key) {
+            try {
+                if (typeof window !== 'undefined' && window.localStorage) {
+                    const raw = window.localStorage.getItem(key);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (parsed && typeof parsed === 'object') return parsed;
+                    }
+                }
+            } catch (e) {}
+            return null;
+        }
+
+        function readPersistentCouponLock() {
+            const v12Lock = readCouponStorageRecord(GOLDEN_COUPON_LOCK_KEY);
+            const legacyLock = readCouponStorageRecord(SHOP_COUPON_STORAGE_KEY);
+            const sources = [v12Lock, legacyLock, memoryCouponLock].filter(Boolean);
+            if (sources.length === 0) {
+                return { claimed: false, active: false, used: false, usedAt: 0 };
+            }
+            let used = false;
+            let claimed = false;
+            let active = false;
+            let usedAt = 0;
+            for (const s of sources) {
+                if (s.used) {
+                    used = true;
+                    usedAt = Math.max(usedAt, Number(s.usedAt) || 0);
+                }
+                if (s.claimed) claimed = true;
+                if (s.active && !s.used) active = true;
+            }
+            if (legacyLock && legacyLock.claimed && !legacyLock.active && legacyLock.used !== false) {
+                used = true;
+            }
+            if (used) {
+                claimed = true;
+                active = false;
+            }
+            return { claimed, active, used, usedAt };
+        }
+
+        function writePersistentCouponLock(ev) {
+            if (!ev || typeof ev !== 'object') return;
+            const used = Boolean(ev.goldenCouponUsed);
+            const claimed = Boolean(ev.goldenCouponClaimed) || used;
+            const active = !used && Boolean(ev.goldenCouponActive);
+            if (!claimed && !used && !active) return;
+            const payload = {
+                eventId: ev.eventId || V12_EVENT_ID,
+                claimed,
+                active,
+                used,
+                usedAt: used ? (Number(ev.goldenCouponUsedAt) || Date.now()) : 0
+            };
+            memoryCouponLock = payload;
+            safeLocalStorageSet(GOLDEN_COUPON_LOCK_KEY, JSON.stringify(payload));
         }
 
         function createDefaultEventState(nowMs = Date.now()) {
@@ -2306,20 +2571,31 @@
         }
 
         function sanitizeEventState(rawEv, nowMs = Date.now()) {
-            if (!rawEv || typeof rawEv !== 'object' || rawEv.eventId !== V12_EVENT_ID) {
-                clearDeprecatedCouponStorage();
-                return createDefaultEventState(nowMs);
-            }
-            const used = Boolean(rawEv.goldenCouponUsed);
-            const claimed = Boolean(rawEv.goldenCouponClaimed) || used;
-            return {
+            const lock = readPersistentCouponLock();
+            const rawObj = (rawEv && typeof rawEv === 'object') ? rawEv : {};
+            const isSameEvent = rawObj.eventId === V12_EVENT_ID;
+
+            const legacyClaimed = Boolean(rawObj.shopCouponClaimed);
+            const legacyUsed = Boolean(rawObj.shopCouponUsed) || (legacyClaimed && !lock.active);
+
+            const used = Boolean(rawObj.goldenCouponUsed) || legacyUsed || lock.used;
+            const claimed = used || Boolean(rawObj.goldenCouponClaimed) || legacyClaimed || lock.claimed;
+            const active = !used && (Boolean(rawObj.goldenCouponActive) || lock.active);
+
+            const sanitized = {
                 eventId: V12_EVENT_ID,
-                startedAt: Number(rawEv.startedAt) || nowMs,
+                startedAt: isSameEvent ? (Number(rawObj.startedAt) || nowMs) : nowMs,
                 goldenCouponClaimed: claimed,
-                goldenCouponActive: !used && Boolean(rawEv.goldenCouponActive),
+                goldenCouponActive: active,
                 goldenCouponUsed: used,
-                goldenCouponUsedAt: used ? (Number(rawEv.goldenCouponUsedAt) || nowMs) : 0
+                goldenCouponUsedAt: used ? (Number(rawObj.goldenCouponUsedAt) || lock.usedAt || nowMs) : 0
             };
+
+            if (claimed || used || active) {
+                writePersistentCouponLock(sanitized);
+                clearDeprecatedCouponStorage();
+            }
+            return sanitized;
         }
 
         function createDefaultDailyLoginState() {
@@ -2436,9 +2712,10 @@
             ev.goldenCouponClaimed = true;
             ev.goldenCouponActive = true;
             ev.goldenCouponUsed = false;
+            writePersistentCouponLock(ev);
             addLog(`[EVENT] ${worldState.player.name} mengklaim 🎟️ Kupon Emas! Pembelian item Toko berikutnya GRATIS (0 Gold, 1x pakai).`, 'system');
             showToast('🎟️ Kupon Emas AKTIF! 1x Pembelian Toko GRATIS!');
-            saveState();
+            flushSave({ userAction: true, forceOverwrite: true });
             syncEventNotifDot(now);
             renderEventModal(now);
             if (activeTab === 'toko') renderTokoView();
@@ -2451,6 +2728,7 @@
             ev.goldenCouponActive = false;
             ev.goldenCouponUsed = true;
             ev.goldenCouponUsedAt = Date.now();
+            writePersistentCouponLock(ev);
             addLog(`[EVENT] 🎟️ Kupon Emas telah digunakan untuk [${itemName}] (0 Gold) dan langsung menghilang.`, 'system');
             syncEventNotifDot();
             return true;
@@ -2476,12 +2754,15 @@
 
         function processEventLifecycle(nowMs = Date.now()) {
             if (!worldState) return false;
-            if (!worldState.event || worldState.event.eventId !== V12_EVENT_ID) {
-                clearDeprecatedCouponStorage();
-                worldState.event = createDefaultEventState(nowMs);
-                return true;
-            }
-            return false;
+            const prev = worldState.event;
+            const next = sanitizeEventState(prev, nowMs);
+            const changed = !prev
+                || prev.eventId !== next.eventId
+                || Boolean(prev.goldenCouponClaimed) !== next.goldenCouponClaimed
+                || Boolean(prev.goldenCouponActive) !== next.goldenCouponActive
+                || Boolean(prev.goldenCouponUsed) !== next.goldenCouponUsed;
+            worldState.event = next;
+            return changed;
         }
 
         function hasUnclaimedEventRewards() {
@@ -3081,10 +3362,11 @@
                 addLog('[PERINGATAN] Migrasi/backup pra-v20 dibatalkan secara aman agar save utama tetap utuh tanpa kerusakan.', 'system');
             }
             let seasonChanged = false;
+            let eventChanged = false;
             try {
                 const now = Date.now();
                 seasonChanged = checkAndApplySeasonRollover(now);
-                processEventLifecycle(now);
+                eventChanged = processEventLifecycle(now);
                 processBatuanLifecycle(now);
                 processBantuanLifecycle(now);
                 processRealtimeRegen(worldState.player, now);
@@ -3094,8 +3376,8 @@
             } catch (e) {
                 console.error('Gagal inisialisasi pasca-muat (data tetap aman):', e);
             }
-            if (!migrationAborted && !higherSchemaBlocked && (bestCandidate || seasonChanged)) {
-                if (seasonChanged && !isUntouchedDefaultStarter(worldState)) {
+            if (!migrationAborted && !higherSchemaBlocked && (bestCandidate || seasonChanged || eventChanged)) {
+                if ((seasonChanged || eventChanged) && !isUntouchedDefaultStarter(worldState)) {
                     flushSave({ forceOverwrite: true });
                 } else {
                     saveState({ silentInit: true });
@@ -3129,6 +3411,7 @@
             }
 
             if (bestState && (!userTouchedState || isUntouchedDefaultStarter(worldState))) {
+                if (worldState && worldState.event) writePersistentCouponLock(worldState.event);
                 worldState = bestState;
                 const now = Date.now();
                 checkAndApplySeasonRollover(now);
@@ -4666,73 +4949,102 @@
         }
 
         /* ==========================================================================
-           LOG UPDATE (CATATAN PERUBAHAN) — TAMBAHKAN ENTRI BARU DI PALING ATAS
-           Tipe item: baru | perbaikan | buff | nerf | ubah
+           LOG UPDATE (CATATAN PEMBARUAN RESMI DUNIA ATLA — HANYA VERSI TERBARU)
            ========================================================================== */
         const UPDATE_LOG = [
             {
                 version: 'v12',
-                date: '7 Des 2026',
-                title: 'Update Besar: Era Emas, Batuan Kegelapan & Cahaya Ilahi, dan Login Harian',
-                items: [
-                    { t: 'baru', x: 'UI & Sistem Tema Emas: Tampilan utama kini menggunakan Tema Emas Default. Mencapai Level 50 ke atas membuka evolusi Emas Menyala dengan bingkai berkilau serta aksen tulisan kuno pada Status, dilengkapi optimasi performa.' },
-                    { t: 'ubah', x: 'Menara — Kunci Lantai Berjenjang & Penyesuaian Hadiah: Lantai berikutnya terkunci sebelum lantai sebelumnya ditaklukkan (Lantai 2–100 terkunci bila Lantai 1 belum selesai) dan hadiah Gold penyelesaian lantai disesuaikan (-2 Gold).' },
-                    { t: 'baru', x: 'Sistem Buff Batuan (Eksklusif): Hadir Buff Kegelapan (Stat ↑ +90%, Durasi 30 Menit, CD 1 Jam, Lemah Cahaya) dan Buff Cahaya Ilahi (Status ↑ +90%, Durasi 31 Menit, Lemah Kegelapan). Tidak dapat ditumpuk—mengaktifkan bersamaan membuat kedua energi saling serang dan menghilang.' },
-                    { t: 'ubah', x: 'Event — Kupon Emas: Item event lama dihapus dan digantikan Kupon Emas untuk 1x pembelian gratis (0 Gold) item Toko apa saja, lalu langsung hilang setelah digunakan.' },
-                    { t: 'baru', x: 'Login Harian (1x / Hari): Tersedia klaim hadiah harian berupa 20 Gold, 20 EXP, 1 Potion HP, dan 1 Potion MP setiap hari.' }
-                ]
-            },
-            {
-                version: 'v10.9',
-                date: '6 Des 2026',
-                title: 'Update Minor: Peningkatan Kuota Buff Bantuan (2 → 5)',
-                items: [
-                    { t: 'buff', x: 'Fitur Bantuan Sistem: Kuota harian Buff Bantuan ditingkatkan dari 2 → 5 buff unik per hari, serta seluruh buff berbeda kini dapat ditumpuk aktif bersamaan tanpa menunggu durasi atau cooldown buff lain.' },
-                    { t: 'perbaikan', x: 'Kupon Real-Time: Pembaruan aturan masa berlaku kupon real-time.' }
-                ]
-            },
-            {
-                version: 'v10.8',
-                date: '6 Des 2026',
-                title: 'Monthly Real-Time Season System (Update Major)',
-                items: [
-                    { t: 'baru', x: 'Siklus Season Bulanan Real-Time: Season otomatis berganti setiap tanggal 1 pukul 00:00 waktu lokal (format YYYY-MM) dengan indikator "Season X" di header dan perbandingan maju anti-reset ganda.' },
-                    { t: 'ubah', x: 'Penyesuaian Progres 50% & Batas Aman Pemula: Level > 5 dan Lantai Menara > 5 turun 50% (minimum 5), sedangkan Level ≤ 5 dan Lantai ≤ 5 tetap aman. Jika absen lebih dari 1 bulan, penalti tetap berlaku 1 kali saja.' },
-                    { t: 'baru', x: 'Kondisi Awal & Aset Utuh 100%: Stat dasar dikalkulasi ulang mengikuti level baru, EXP di-reset ke 0, HP & MP pulih penuh 100%. Gold, Job, Skill, Equipment, dan Inventory tetap utuh 100%.' },
-                    { t: 'perbaikan', x: 'Modal Rekap Season, Migrasi Save Lama & Validasi Backup: Save lama otomatis bermigrasi ke Season 1 tanpa pemotongan mendadak, kode Ekspor/Impor menyertakan & memvalidasi field season, serta Modal Rekap muncul satu kali saat pergantian season.' }
-                ]
+                badge: '★ UPDATE BESAR • v12',
+                date: '7 Desember 2026',
+                title: 'Era Emas, Batuan Kegelapan & Cahaya Ilahi, dan Login Harian'
             }
         ];
 
         function renderUpdateLog() {
-            setText('ui-build-version', BUILD_VERSION);
             const box = document.getElementById('ui-update-list');
             if (!box) return;
-            const badge = {
-                baru:      ['BARU',      'bg-emerald-950 text-emerald-300 border-emerald-500/50'],
-                perbaikan: ['PERBAIKAN', 'bg-cyan-950 text-cyan-300 border-cyan-500/50'],
-                buff:      ['BUFF ↑',    'bg-amber-950 text-amber-300 border-amber-500/50'],
-                nerf:      ['NERF ↓',    'bg-rose-950 text-rose-300 border-rose-500/50'],
-                ubah:      ['UBAH',      'bg-purple-950 text-purple-300 border-purple-500/50']
-            };
-            setHtmlIfChanged(box, UPDATE_LOG.map((u, idx) => `
-                <div class="section-box rounded-lg p-3 space-y-2 font-mono text-xs ${idx === 0 ? 'border-amber-400/75' : ''}">
-                    <div class="flex flex-wrap items-center justify-between gap-1.5 pb-1.5 border-b border-slate-800/80">
-                        <div class="flex items-center gap-1.5">
-                            <span class="text-sm font-extrabold text-amber-300">${escapeHtml(u.version)}</span>
-                            ${idx === 0 ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/25 text-amber-200 border border-amber-400">TERBARU</span>' : ''}
-                        </div>
-                        <span class="text-[10px] text-slate-400">${escapeHtml(u.date)}</span>
-                    </div>
-                    <div class="text-[11px] text-amber-200 font-bold">${escapeHtml(u.title)}</div>
-                    <ul class="space-y-1.5">
-                        ${u.items.map(it => {
-                            const b = badge[it.t] || badge.ubah;
-                            return `<li class="flex gap-2 items-start"><span class="shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded border ${b[1]}">${b[0]}</span><span class="text-[11px] text-slate-200 leading-snug">${escapeHtml(it.x)}</span></li>`;
-                        }).join('')}
-                    </ul>
+            const current = UPDATE_LOG[0];
+            setHtmlIfChanged(box, `
+                <div class="update-portal-header">
+                    <div class="update-portal-runes">✦ ❖ ✦</div>
+                    <div class="update-portal-title">ATLA UPDATE LOG</div>
+                    <div class="update-portal-subtitle">Catatan Pembaruan Resmi Dunia ATLA</div>
                 </div>
-            `).join(''));
+
+                <article class="update-portal-card">
+                    <div class="update-portal-meta">
+                        <span class="update-portal-ver">${escapeHtml(current.badge)}</span>
+                        <span class="update-portal-date">${escapeHtml(current.date)}</span>
+                    </div>
+                    <h3 class="update-portal-headline">${escapeHtml(current.title)}</h3>
+
+                    <section class="update-feature-block">
+                        <div class="update-feature-header">👑 UI &amp; Sistem</div>
+                        <ul class="update-feature-list">
+                            <li>Antarmuka utama kini menggunakan <span class="update-hl">Tema Emas Default</span>.</li>
+                            <li>Mencapai <span class="update-hl">Level 50 ke atas</span> membuka evolusi tampilan <span class="update-hl">Emas Menyala</span> disertai aksen tulisan kuno di sisi panel Status.</li>
+                            <li>Pengoptimalan performa dan stabilitas sistem game.</li>
+                        </ul>
+                    </section>
+
+                    <section class="update-feature-block">
+                        <div class="update-feature-header">🗼 Menara</div>
+                        <ul class="update-feature-list">
+                            <li><span class="update-hl">Kunci Lantai Berjenjang:</span> Lantai berikutnya kini terkunci hingga lantai sebelumnya ditaklukkan (jika Lantai 1 belum selesai, Lantai 2–100 terkunci).</li>
+                            <li><span class="update-hl">Penyesuaian Hadiah:</span> Hadiah setiap lantai disesuaikan sebesar <span class="update-tag-nerf">-2 Gold</span> serta pengoptimalan alur Menara.</li>
+                        </ul>
+                    </section>
+
+                    <section class="update-feature-block">
+                        <div class="update-feature-header">🔮 Sistem Buff Batuan</div>
+                        <div class="update-buff-grid">
+                            <div class="update-buff-card darkness">
+                                <div class="update-buff-name">🌑 Buff Kegelapan</div>
+                                <div class="update-buff-stats">
+                                    <span>Efek: <strong>Stat ↑ +90%</strong></span>
+                                    <span>Durasi: <strong>30 Menit</strong></span>
+                                    <span>Cooldown: <strong>1 Jam</strong></span>
+                                    <span>Kelemahan: <strong>Cahaya</strong></span>
+                                </div>
+                            </div>
+                            <div class="update-buff-card divine">
+                                <div class="update-buff-name">✨ Buff Cahaya Ilahi</div>
+                                <div class="update-buff-stats">
+                                    <span>Efek: <strong>Status ↑ +90%</strong></span>
+                                    <span>Durasi: <strong>31 Menit</strong></span>
+                                    <span>Kelemahan: <strong>Kegelapan</strong></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="update-warning-box">
+                            ⚠️ <strong>Aturan Eksklusif:</strong> Kedua buff tidak dapat ditumpuk. Jika diaktifkan bersamaan, kedua energi akan saling serang dan langsung menghilang—pemain wajib memilih salah satu.
+                        </div>
+                    </section>
+
+                    <section class="update-feature-block">
+                        <div class="update-feature-header">✉️ Event — Kupon Emas</div>
+                        <ul class="update-feature-list">
+                            <li>Item event lama telah dihapus dan digantikan oleh <span class="update-hl">Kupon Emas</span>.</li>
+                            <li>Memberikan <span class="update-hl">1x pembelian gratis</span> di Toko dan langsung hilang setelah digunakan.</li>
+                        </ul>
+                    </section>
+
+                    <section class="update-feature-block">
+                        <div class="update-feature-header">📅 Login Harian (1x / Hari)</div>
+                        <div class="update-reward-grid">
+                            <div class="update-reward-item">🪙 20 Gold</div>
+                            <div class="update-reward-item">⚡ 20 EXP</div>
+                            <div class="update-reward-item">❤️ 1 Potion HP</div>
+                            <div class="update-reward-item">💧 1 Potion MP</div>
+                        </div>
+                    </section>
+                </article>
+
+                <div class="update-portal-footer">
+                    ATLA Dev Team • Pembaruan <span id="ui-build-version">${escapeHtml(BUILD_VERSION)}</span>
+                </div>
+            `);
+            setText('ui-build-version', BUILD_VERSION);
         }
 
         function setLogPanel(key) {
@@ -6929,7 +7241,8 @@
             if (couponOn) consumeGoldenCoupon(pt.name);
             addLog(`[TOKO] ${char.name} membeli ${pt.name} (-${finalPrice} Gold${couponOn ? ' • 🎟️ Kupon Emas 1x Gratis' : ''}).`, 'system');
             if (couponOn) showToast(`🎟️ Kupon Emas dipakai! ${pt.name} gratis (0 Gold)`);
-            saveState();
+            if (couponOn) flushSave({ userAction: true, forceOverwrite: true });
+            else saveState();
             renderTokoView();
         }
 
@@ -6946,7 +7259,8 @@
             if (couponOn) consumeGoldenCoupon(k.name);
             addLog(`[TOKO] ${char.name} membeli skill [${k.tier}] ${k.name} (-${finalPrice} Gold${couponOn ? ' • 🎟️ Kupon Emas 1x Gratis' : ''}).`, 'system');
             showToast(couponOn ? `🎟️ Kupon Emas dipakai! Skill ${k.name} gratis (0 Gold)` : `✓ Skill ${k.name} dibeli!`);
-            saveState();
+            if (couponOn) flushSave({ userAction: true, forceOverwrite: true });
+            else saveState();
             renderTokoView();
             renderStatic();
         }
@@ -7048,7 +7362,8 @@
             if (couponOn) consumeGoldenCoupon(it.name);
             addLog(`[TOKO] ${char.name} membeli ${it.name} (-${finalPrice} Gold${couponOn ? ' • 🎟️ Kupon Emas 1x Gratis' : ''}).`, 'system');
             showToast(couponOn ? `🎟️ Kupon Emas dipakai! ${it.name} gratis (0 Gold)` : `✓ ${it.name} dibeli!`);
-            saveState();
+            if (couponOn) flushSave({ userAction: true, forceOverwrite: true });
+            else saveState();
             renderTokoView();
             renderStatic();
         }
