@@ -9,15 +9,15 @@
     <meta name="description" content="SISTEM - ALTA interactive character status, tower dungeon, and RPG progression web application.">
     <meta property="og:title" content="SISTEM - ALTA">
     <meta property="og:description" content="SISTEM - ALTA interactive character status, tower dungeon, and RPG progression web application.">
-    <meta name="app-version" content="v10.9">
+    <meta name="app-version" content="v12">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@700;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
         <style>
         :root {
-            --accent: #00f0ff;
-            --accent-rgb: 0, 240, 255;
-            --bg-main: #040911;
+            --accent: #f5c542;
+            --accent-rgb: 245, 197, 66;
+            --bg-main: #090704;
         }
         * {
             box-sizing: border-box;
@@ -33,15 +33,26 @@
         body {
             background-color: var(--bg-main);
             background-image:
-                radial-gradient(circle at 50% 0%, rgba(var(--accent-rgb), 0.14) 0%, transparent 62%),
-                linear-gradient(rgba(var(--accent-rgb), 0.03) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(var(--accent-rgb), 0.03) 1px, transparent 1px);
+                radial-gradient(circle at 50% 0%, rgba(var(--accent-rgb), 0.17) 0%, transparent 62%),
+                linear-gradient(rgba(var(--accent-rgb), 0.035) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(var(--accent-rgb), 0.035) 1px, transparent 1px);
             background-size: 100% 100%, 28px 28px, 28px 28px;
-            color: #e2e8f0;
+            color: #f3ecd8;
             font-family: 'Rajdhani', -apple-system, BlinkMacSystemFont, sans-serif;
             transition: background-color 0.35s ease;
             padding-top: max(14px, env(safe-area-inset-top));
             padding-bottom: calc(84px + env(safe-area-inset-bottom));
+        }
+
+        /* EVOLUSI EMAS MENYALA (LEVEL 50+) */
+        body.golden-ascended-state {
+            --accent: #ffe066;
+            --accent-rgb: 255, 224, 102;
+            --bg-main: #0d0902;
+            background-image:
+                radial-gradient(circle at 50% 0%, rgba(255, 215, 70, 0.28) 0%, transparent 65%),
+                linear-gradient(rgba(255, 224, 102, 0.045) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 224, 102, 0.045) 1px, transparent 1px);
         }
 
         /* ZONA 2: VITALITAS RENDAH (26% <= HP < 35%) */
@@ -58,6 +69,21 @@
             --accent-rgb: 255, 30, 66;
             background-color: #1a0207;
             animation: bgDangerPulse 1.35s infinite ease-in-out;
+        }
+
+        @keyframes goldAscendedPulse {
+            0%, 100% {
+                border-color: rgba(255, 224, 102, 0.88);
+                box-shadow: 0 0 28px rgba(245, 197, 66, 0.34), inset 0 0 22px rgba(255, 224, 102, 0.1);
+            }
+            50% {
+                border-color: rgba(255, 243, 176, 1);
+                box-shadow: 0 0 50px rgba(255, 215, 64, 0.55), inset 0 0 34px rgba(255, 224, 102, 0.2);
+            }
+        }
+        @keyframes ancientRuneShimmer {
+            0%, 100% { opacity: 0.68; text-shadow: 0 0 8px rgba(255, 215, 64, 0.55); }
+            50% { opacity: 1; text-shadow: 0 0 16px rgba(255, 240, 150, 0.95); }
         }
 
         @keyframes bgDangerPulse {
@@ -134,12 +160,38 @@
         }
 
         .status-frame {
-            background: linear-gradient(175deg, rgba(8, 17, 31, 0.96), rgba(4, 9, 17, 0.98));
-            border: 1.5px solid rgba(var(--accent-rgb), 0.5);
-            box-shadow: 0 0 30px rgba(var(--accent-rgb), 0.15), inset 0 0 18px rgba(var(--accent-rgb), 0.04);
+            background: linear-gradient(175deg, rgba(22, 16, 8, 0.96), rgba(10, 8, 4, 0.98));
+            border: 1.5px solid rgba(var(--accent-rgb), 0.56);
+            box-shadow: 0 0 30px rgba(var(--accent-rgb), 0.18), inset 0 0 18px rgba(var(--accent-rgb), 0.05);
             position: relative;
             transition: border-color 0.3s, box-shadow 0.3s;
         }
+        body.golden-ascended-state:not(.low-vital-state):not(.critical-state) #main-frame.status-frame {
+            background: linear-gradient(175deg, rgba(36, 25, 8, 0.97), rgba(14, 10, 3, 0.99));
+            animation: goldAscendedPulse 2.4s infinite ease-in-out;
+        }
+        body.golden-ascended-state:not(.low-vital-state):not(.critical-state) #main-frame.status-frame.has-ancient-runes {
+            padding-left: 1.45rem;
+            padding-right: 1.45rem;
+        }
+        .status-ancient-rune {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            writing-mode: vertical-rl;
+            text-orientation: upright;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: 0.22em;
+            color: #ffe885;
+            pointer-events: none;
+            user-select: none;
+            z-index: 5;
+            animation: ancientRuneShimmer 2.6s infinite ease-in-out;
+        }
+        .status-ancient-rune.rune-left { left: 4px; }
+        .status-ancient-rune.rune-right { right: 4px; }
         body.low-vital-state .status-frame {
             background: linear-gradient(175deg, rgba(38, 5, 12, 0.97), rgba(18, 2, 6, 0.99));
             animation: frameLowVitalPulse 1.6s infinite ease-in-out;
@@ -150,8 +202,8 @@
         }
 
         .section-box {
-            background: rgba(5, 10, 18, 0.86);
-            border: 1px solid rgba(var(--accent-rgb), 0.3);
+            background: rgba(15, 12, 6, 0.88);
+            border: 1px solid rgba(var(--accent-rgb), 0.32);
             transition: border-color 0.3s, background-color 0.3s;
         }
         body.low-vital-state .section-box {
@@ -183,9 +235,9 @@
         }
         /* Ukuran 16px mencegah auto-zoom iOS Safari saat fokus input */
         .sys-input {
-            background: rgba(4, 9, 16, 0.94);
-            border: 1px solid rgba(var(--accent-rgb), 0.36);
-            color: #f8fafc;
+            background: rgba(12, 9, 4, 0.94);
+            border: 1px solid rgba(var(--accent-rgb), 0.38);
+            color: #fef9e7;
             font-family: 'Rajdhani', sans-serif;
             font-weight: 700;
             font-size: 16px;
@@ -195,7 +247,7 @@
         .sys-input:focus {
             outline: none;
             border-color: var(--accent);
-            box-shadow: 0 0 8px rgba(var(--accent-rgb), 0.35);
+            box-shadow: 0 0 8px rgba(var(--accent-rgb), 0.38);
         }
         .sys-input:disabled {
             background: transparent;
@@ -205,9 +257,9 @@
             cursor: default;
         }
         .sys-btn {
-            background: rgba(var(--accent-rgb), 0.14);
-            border: 1px solid rgba(var(--accent-rgb), 0.48);
-            color: #e0f2fe;
+            background: rgba(var(--accent-rgb), 0.16);
+            border: 1px solid rgba(var(--accent-rgb), 0.52);
+            color: #fef3c7;
             font-family: 'Rajdhani', sans-serif;
             font-weight: 700;
             touch-action: manipulation;
@@ -216,41 +268,75 @@
             transition: all 0.15s ease;
         }
         .sys-btn:hover:not(:disabled) {
-            background: rgba(var(--accent-rgb), 0.28);
+            background: rgba(var(--accent-rgb), 0.3);
             border-color: var(--accent);
             color: #ffffff;
-            box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.36);
+            box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.4);
         }
         .sys-btn:active:not(:disabled) { transform: scale(0.97); }
         .sys-btn:disabled { opacity: 0.38; cursor: not-allowed; }
 
         /* BILAH NAVIGASI BAWAH TERPISAH */
         .bottom-dock {
-            background: rgba(4, 9, 17, 0.96);
+            background: rgba(12, 9, 4, 0.96);
             backdrop-filter: blur(12px);
             -webkit-backdrop-filter: blur(12px);
-            border-top: 1.5px solid rgba(var(--accent-rgb), 0.45);
-            box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.65);
+            border-top: 1.5px solid rgba(var(--accent-rgb), 0.48);
+            box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.72);
             padding-bottom: max(8px, env(safe-area-inset-bottom));
         }
         .dock-tab {
             border: 1px solid rgba(var(--accent-rgb), 0.24);
-            background: rgba(8, 17, 31, 0.72);
-            color: #94a3b8;
+            background: rgba(22, 16, 8, 0.76);
+            color: #cbd5e1;
             touch-action: manipulation;
             user-select: none;
             transition: all 0.18s ease;
         }
         .dock-tab.active-tab {
             border-color: var(--accent);
-            background: rgba(var(--accent-rgb), 0.22);
-            color: #ffffff;
-            box-shadow: 0 0 14px rgba(var(--accent-rgb), 0.32);
+            background: rgba(var(--accent-rgb), 0.24);
+            color: #fffbeb;
+            box-shadow: 0 0 14px rgba(var(--accent-rgb), 0.34);
+        }
+
+        .stone-card-darkness {
+            background: linear-gradient(155deg, rgba(30, 14, 48, 0.92), rgba(11, 7, 18, 0.96));
+            border: 1px solid rgba(168, 85, 247, 0.55);
+        }
+        .stone-card-divine {
+            background: linear-gradient(155deg, rgba(46, 33, 8, 0.92), rgba(14, 18, 28, 0.96));
+            border: 1px solid rgba(255, 224, 102, 0.65);
+        }
+        .daily-login-card {
+            background: linear-gradient(160deg, rgba(44, 31, 8, 0.9), rgba(16, 12, 5, 0.96));
+            border: 1px solid rgba(245, 197, 66, 0.6);
+            box-shadow: 0 0 18px rgba(245, 197, 66, 0.14);
+        }
+        .daily-reward-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.375rem;
+        }
+        @media (min-width: 480px) {
+            .daily-reward-grid {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
+        }
+        .daily-reward-pill {
+            background: rgba(245, 197, 66, 0.1);
+            border: 1px solid rgba(245, 197, 66, 0.42);
+            border-radius: 0.45rem;
+            padding: 0.35rem 0.25rem;
+            text-align: center;
+            font-size: 10px;
+            font-weight: 700;
+            color: #ffe885;
         }
 
         ::-webkit-scrollbar { width: 4px; }
-        ::-webkit-scrollbar-track { background: #040911; }
-        ::-webkit-scrollbar-thumb { background: rgba(var(--accent-rgb), 0.45); border-radius: 4px; }
+        ::-webkit-scrollbar-track { background: #090704; }
+        ::-webkit-scrollbar-thumb { background: rgba(var(--accent-rgb), 0.48); border-radius: 4px; }
         /* FIX DARURAT MODAL: Tailwind .hidden dan .flex dapat bertabrakan
            urutan stylesheet CDN. Paksa state modal berdasarkan class hidden. */
         [id^="modal-"].hidden { display: none !important; }
@@ -340,12 +426,15 @@
             <div class="corner c-tr"></div>
             <div class="corner c-bl"></div>
             <div class="corner c-br"></div>
+            <div id="status-ancient-left" aria-hidden="true" class="hidden status-ancient-rune rune-left">ᛟᚱᛞᛟ✧ᚨᛚᛏᚨ✧ᛋᚢᛗᛗᚢᛗ</div>
+            <div id="status-ancient-right" aria-hidden="true" class="hidden status-ancient-rune rune-right">✧ᚺᚨᛚᛏᚨ✧ᛚᚢᛪ✧ᛖᛏᛖᚱᚾᚨ✧</div>
 
             <header class="flex items-center justify-between gap-2 pb-2.5 border-b border-current/25">
                 <div class="min-w-0">
                     <div class="flex items-center gap-2 flex-wrap">
                         <h1 class="sys-title font-black text-lg sm:text-xl tracking-[0.2em] truncate">SISTEM - ALTA</h1>
-                        <span id="ui-season-badge" class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-950/65 border border-cyan-500/45 text-cyan-300 tracking-wider shrink-0">Season 1</span>
+                        <span id="ui-season-badge" class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-amber-950/80 border border-amber-400/50 text-amber-200 tracking-wider shrink-0">Season 1</span>
+                        <span id="ui-level-50-badge" class="hidden font-mono text-[10px] font-extrabold px-2 py-0.5 rounded bg-amber-500/25 border border-amber-400 text-amber-200 tracking-wider shrink-0">👑 EMAS MENYALA</span>
                     </div>
                     <div class="font-mono text-[10px] text-slate-400">Jendela Jiwa &amp; Statistik Karakter</div>
                 </div>
@@ -364,7 +453,7 @@
 
             <!-- SUB-TAB 1: STATUS & JOB -->
             <div id="char-pane-status" class="space-y-3.5">
-                <div id="edit-mode-banner" class="rounded-lg bg-cyan-950/65 border border-cyan-500/45 px-3 py-1.5 text-center font-mono text-[11px] font-bold text-cyan-200 tracking-wider">
+                <div id="edit-mode-banner" class="rounded-lg bg-amber-950/80 border border-amber-400/45 px-3 py-1.5 text-center font-mono text-[11px] font-bold text-amber-200 tracking-wider">
                     🔓 MODE EDIT 1X — ATUR KARAKTER SEBELUM DIKUNCI
                 </div>
 
@@ -376,6 +465,20 @@
                     <div class="w-full h-1 bg-amber-950 rounded-full overflow-hidden">
                         <div id="lock-countdown-bar" class="h-full bg-amber-400 transition-all duration-100 ease-linear" style="width: 100%;"></div>
                     </div>
+                </div>
+
+                <div id="status-daily-login-card" class="daily-login-card rounded-lg p-3 font-mono text-xs space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-extrabold text-amber-200 tracking-wider">📅 LOGIN HARIAN (1x / HARI)</span>
+                        <span id="daily-login-badge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/60 text-amber-200 shrink-0">SIAP KLAIM</span>
+                    </div>
+                    <div class="daily-reward-grid">
+                        <div class="daily-reward-pill">🪙 20 Gold</div>
+                        <div class="daily-reward-pill">⚡ 20 EXP</div>
+                        <div class="daily-reward-pill">❤️ 1 Potion HP</div>
+                        <div class="daily-reward-pill">💧 1 Potion MP</div>
+                    </div>
+                    <button type="button" id="btn-claim-daily-login" onclick="claimDailyLoginReward()" class="sys-btn w-full py-2 rounded text-[11px] font-bold text-amber-200 border-amber-400/70">🎁 KLAIM HADIAH LOGIN HARIAN</button>
                 </div>
 
                 <div id="status-active-buff-banner" class="hidden rounded-lg bg-amber-950/80 border border-amber-400/80 px-3 py-2 font-mono text-xs space-y-1 shadow-[0_0_18px_rgba(245,158,11,0.25)]">
@@ -627,7 +730,7 @@
 
             <div class="subtab-bar" role="tablist" aria-label="Sub-menu Menara">
                 <button type="button" id="dg-sub-btn-tower" onclick="setDungeonSubTab('tower')" class="subtab-btn active-subtab">Menara 100 Lantai</button>
-                <button type="button" id="dg-sub-btn-bantuan" onclick="setDungeonSubTab('bantuan')" class="subtab-btn">✨ Bantuan Sistem</button>
+                <button type="button" id="dg-sub-btn-bantuan" onclick="setDungeonSubTab('bantuan')" class="subtab-btn">🔮 Batuan &amp; Bantuan</button>
             </div>
 
             <!-- SUB-TAB 1: MENARA 100 LANTAI -->
@@ -824,8 +927,27 @@
                 </div>
             </div>
 
-            <!-- SUB-TAB 2: BANTUAN SISTEM -->
+            <!-- SUB-TAB 2: BUFF BATUAN & BANTUAN SISTEM -->
             <div id="dg-pane-bantuan" class="hidden space-y-3.5">
+                <!-- SISTEM BUFF BATUAN (Kegelapan & Cahaya Ilahi) -->
+                <div id="bn-stone-section" class="section-box rounded-lg p-3.5 space-y-2.5 font-mono text-xs">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-amber-400/30">
+                        <span class="text-amber-300 font-extrabold tracking-widest">🔮 SISTEM BUFF BATUAN</span>
+                        <span id="bn-stone-status-badge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-950 border border-amber-400/50 text-amber-200">PILIH SALAH SATU</span>
+                    </div>
+                    <div id="bn-stone-active-card" class="hidden rounded-lg p-3 space-y-1.5 border border-amber-400 bg-amber-950/80">
+                        <div class="flex items-center justify-between gap-2">
+                            <span id="bn-stone-active-name" class="font-extrabold text-amber-200 text-xs">✨ BUFF BATUAN AKTIF</span>
+                            <span id="bn-stone-active-timer" class="text-[11px] font-extrabold px-2 py-0.5 rounded bg-black/60 text-amber-200 border border-amber-400/50">30:00</span>
+                        </div>
+                        <div id="bn-stone-active-desc" class="text-[11px] text-amber-100 leading-snug">Stat ↑ +90%</div>
+                    </div>
+                    <div id="bn-stone-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+                    <div class="rounded bg-rose-950/60 border border-rose-500/45 px-2.5 py-2 text-[10px] text-rose-200 leading-snug">
+                        ⚠️ <strong>Aturan Eksklusif:</strong> Kedua buff tidak dapat ditumpuk. Jika diaktifkan bersamaan, kedua energi akan saling serang dan langsung menghilang—pemain wajib memilih salah satu.
+                    </div>
+                </div>
+
                 <div class="section-box rounded-lg p-3.5 space-y-2 font-mono text-xs">
                     <div class="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-slate-800/80">
                         <span class="text-cyan-400 font-bold tracking-widest">OTORITAS BANTUAN HARIAN</span>
@@ -894,12 +1016,12 @@
                 </div>
             </div>
 
-            <div id="tk-coupon-banner" class="hidden rounded-lg bg-emerald-950/80 border border-emerald-400/75 px-3 py-2 font-mono text-xs space-y-1">
+            <div id="tk-coupon-banner" class="hidden rounded-lg bg-amber-950/85 border border-amber-400 px-3 py-2 font-mono text-xs space-y-1 shadow-[0_0_18px_rgba(245,158,11,0.25)]">
                 <div class="flex items-center justify-between gap-2">
-                    <span class="font-extrabold text-emerald-200 tracking-wider">🎟️ KUPON DISKON 20% AKTIF</span>
-                    <span id="tk-coupon-countdown" class="font-bold px-2 py-0.5 rounded bg-black/55 text-amber-300 border border-emerald-400/50 shrink-0">7h 00j 00m</span>
+                    <span class="font-extrabold text-amber-200 tracking-wider">🎟️ KUPON EMAS AKTIF</span>
+                    <span id="tk-coupon-countdown" class="font-bold px-2 py-0.5 rounded bg-black/55 text-amber-300 border border-amber-400/60 shrink-0">1x GRATIS</span>
                 </div>
-                <div class="text-[11px] text-emerald-100/90">Potongan harga 20% berlaku berulang kali untuk semua item Toko (Potion, Skill, Senjata &amp; Artefak).</div>
+                <div class="text-[11px] text-amber-100/90">Memberikan 1x pembelian gratis (0 Gold) untuk item Toko apa saja, lalu Kupon Emas langsung hilang setelah digunakan.</div>
             </div>
 
             <div class="subtab-bar" role="tablist" aria-label="Sub-menu Pasar">
@@ -985,7 +1107,7 @@
 
                 <div id="log-pane-update" class="space-y-2.5">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div class="font-mono text-[11px] text-slate-400">Catatan perubahan SISTEM - ALTA (<span id="ui-build-version" class="text-cyan-300 font-bold">v10.9</span>).</div>
+                        <div class="font-mono text-[11px] text-slate-400">Catatan perubahan SISTEM - ALTA (<span id="ui-build-version" class="text-amber-300 font-bold">v12</span>).</div>
                         <a href="https://konhi-px.github.io/Sistem-log-update/" target="_blank" rel="noopener noreferrer" class="sys-btn px-2.5 py-1 rounded text-[11px] font-mono font-bold shrink-0">🌐 Portal Update ↗</a>
                     </div>
                     <div id="ui-update-list" class="space-y-2.5"></div>
@@ -1033,7 +1155,7 @@
                 <div class="section-box rounded-lg p-3.5 space-y-2 font-mono text-xs">
                     <div class="flex items-center justify-between pb-1 border-b border-slate-800/80">
                         <span class="text-cyan-400 font-bold tracking-widest">VERSI &amp; MEMORI SISTEM</span>
-                        <span id="sys-save-version-badge" class="text-[10px] px-2 py-0.5 rounded bg-cyan-950 text-cyan-200 border border-cyan-500/40 font-bold">v10.9</span>
+                        <span id="sys-save-version-badge" class="text-[10px] px-2 py-0.5 rounded bg-amber-950 text-amber-200 border border-amber-400/50 font-bold">v12</span>
                     </div>
                     <div class="space-y-1 text-[11px] text-slate-300">
                         <div class="flex justify-between gap-2">
@@ -1348,20 +1470,23 @@
         const SHOP_COUPON_STORAGE_KEY = 'SISTEM_ALTA_SHOP_COUPON_V1';
         const IDB_NAME = 'SISTEM_ALTA_IDB_V1';
         const IDB_STORE = 'saves';
-        const BUILD_VERSION = 'v10.9';
+        const BUILD_VERSION = 'v12';
         const SAVE_SCHEMA = 20;
         const PRE_V19_BACKUP_KEY = 'ALTA_SAVE_BACKUP_PRE_V19';
         const PRE_V20_BACKUP_KEY = 'ALTA_SAVE_BACKUP_PRE_V20';
         const BACKUP_INTERVAL_MS = 30000;
         let lastBackupAt = 0;
 
-        // Event Kompensasi (1 Hari) & Kupon Diskon Toko 20% (7 Hari)
-        const ACTIVE_COMPENSATION_EVENT_ID = 'comp_bug_reset_v10_3';
-        const COMPENSATION_EVENT_DURATION_MS = 24 * 60 * 60 * 1000; // 1 hari
-        const EVENT_COMPENSATION_GOLD = 1000;
-        const COUPON_DISCOUNT_EVENT_ID = 'coupon_discount_20_7d';
-        const COUPON_DURATION_MS = 7 * 24 * 60 * 60 * 1000; // tepat 7 hari
-        const SHOP_DISCOUNT_RATE = 0.20;
+        // Event v12: Kupon Emas (1x Pembelian Gratis 0 Gold, Hilang Setelah Digunakan)
+        const V12_EVENT_ID = 'v12_golden_coupon_event';
+
+        // Hadiah Login Harian (1x / Hari)
+        const DAILY_LOGIN_REWARDS = {
+            gold: 20,
+            exp: 20,
+            hpPotion: 1,
+            mpPotion: 1
+        };
 
         // Biaya MP Skill Monster (Konsumsi MP Aktif)
         const MONSTER_SKILL_COST_HEAVY = 25;
@@ -1601,6 +1726,38 @@
                 cdLabel: '3 Menit',
                 shortDesc: 'Regenerasi MP oksigen naik +0.5/s (total +0.6/s) dan tubuh kebal terhadap status Kelelahan.',
                 mpRegenBonus: 0.5
+            }
+        ];
+
+        // Katalog Sistem Buff Batuan (Eksklusif: Tidak Bisa Ditumpuk)
+        const STONE_BUFFS = [
+            {
+                id: 'stone_darkness',
+                name: 'Buff Kegelapan',
+                icon: '🌑',
+                statMultAll: 0.90,
+                durationSec: 1800, // 30 Menit
+                cooldownSec: 3600, // 1 Jam
+                durationLabel: '30 Menit',
+                cdLabel: '1 Jam',
+                weaknessEl: 'Cahaya',
+                weaknessLabel: 'Cahaya',
+                cardClass: 'stone-card-darkness',
+                shortDesc: 'Stat ↑ +90% selama 30 Menit (Cooldown 1 Jam). Kelemahan terhadap elemen Cahaya.'
+            },
+            {
+                id: 'stone_divine',
+                name: 'Buff Cahaya Ilahi',
+                icon: '✨',
+                statMultAll: 0.90,
+                durationSec: 1860, // 31 Menit
+                cooldownSec: 0,
+                durationLabel: '31 Menit',
+                cdLabel: 'Tanpa CD',
+                weaknessEl: 'Gelap',
+                weaknessLabel: 'Kegelapan',
+                cardClass: 'stone-card-divine',
+                shortDesc: 'Status ↑ +90% selama 31 Menit. Kelemahan terhadap elemen Kegelapan.'
             }
         ];
 
@@ -2026,6 +2183,15 @@
             return typeof key === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(key);
         }
 
+        function computeSequentialUnlockedFloor(clearedFloors) {
+            const clearedSet = new Set(Array.isArray(clearedFloors) ? clearedFloors : []);
+            let seq = 1;
+            while (seq < 100 && clearedSet.has(seq)) {
+                seq += 1;
+            }
+            return Math.min(100, Math.max(1, seq));
+        }
+
         function checkAndApplySeasonRollover(nowMs = Date.now()) {
             if (!worldState || !worldState.player || higherSchemaBlocked) return false;
             const curKey = getCurrentMonthKey(nowMs);
@@ -2049,7 +2215,6 @@
             const newFloor = oldFloor > 5 ? Math.max(5, Math.floor(oldFloor * 0.5)) : oldFloor;
 
             char.level = newLevel;
-            char.unlockedFloor = newFloor;
             if (newFloor < oldFloor) {
                 char.clearedFloors = (Array.isArray(char.clearedFloors) ? char.clearedFloors : []).filter(f => f < newFloor);
                 if (char.floorWaves && typeof char.floorWaves === 'object') {
@@ -2058,6 +2223,7 @@
                     });
                 }
             }
+            char.unlockedFloor = computeSequentialUnlockedFloor(char.clearedFloors);
             char.apexTrialEnabled = Boolean(char.apexTrialEnabled) && Array.isArray(char.clearedFloors) && char.clearedFloors.includes(100);
 
             char.exp = 0;
@@ -2118,175 +2284,182 @@
         }
 
         /* ==========================================================================
-           2B. SISTEM EVENT KOMPENSASI (1 HARI) & KUPON DISKON TOKO 20% (7 HARI)
+           2B. SISTEM EVENT (KUPON EMAS 1x GRATIS) & LOGIN HARIAN (1x / HARI)
            ========================================================================== */
-        function readCouponFromLocalStorage() {
+        function clearDeprecatedCouponStorage() {
             try {
-                if (typeof window === 'undefined' || !window.localStorage) return null;
-                const raw = window.localStorage.getItem(SHOP_COUPON_STORAGE_KEY);
-                if (!raw) return null;
-                const parsed = JSON.parse(raw);
-                if (!parsed || typeof parsed !== 'object') return null;
-                return {
-                    claimed: Boolean(parsed.claimed),
-                    claimedAt: Number(parsed.claimedAt) || 0,
-                    expiresAt: Number(parsed.expiresAt) || 0,
-                    offerExpiresAt: Number(parsed.offerExpiresAt) || 0
-                };
-            } catch (e) {
-                return null;
-            }
-        }
-
-        function syncShopCouponToLocalStorage() {
-            try {
-                if (typeof window === 'undefined' || !window.localStorage || !worldState || !worldState.event) return;
-                const ev = worldState.event;
-                const payload = {
-                    couponId: COUPON_DISCOUNT_EVENT_ID,
-                    discountRate: SHOP_DISCOUNT_RATE,
-                    claimed: Boolean(ev.shopCouponClaimed),
-                    claimedAt: Number(ev.shopCouponClaimedAt) || 0,
-                    expiresAt: Number(ev.shopCouponExpiresAt) || 0,
-                    offerExpiresAt: Number(ev.shopCouponOfferExpiresAt) || 0
-                };
-                window.localStorage.setItem(SHOP_COUPON_STORAGE_KEY, JSON.stringify(payload));
+                if (typeof window !== 'undefined' && window.localStorage) {
+                    window.localStorage.removeItem(SHOP_COUPON_STORAGE_KEY);
+                }
             } catch (e) {}
         }
 
         function createDefaultEventState(nowMs = Date.now()) {
-            const lsCoupon = readCouponFromLocalStorage();
-            const offerExpiresAt = (lsCoupon && lsCoupon.offerExpiresAt > 0)
-                ? lsCoupon.offerExpiresAt
-                : (nowMs + COUPON_DURATION_MS);
-            const claimedCoupon = Boolean(lsCoupon && lsCoupon.claimed && lsCoupon.expiresAt > 0);
-            const clampedExp = claimedCoupon ? Math.min(lsCoupon.expiresAt, offerExpiresAt) : 0;
             return {
-                eventId: ACTIVE_COMPENSATION_EVENT_ID,
+                eventId: V12_EVENT_ID,
                 startedAt: nowMs,
-                expiresAt: nowMs + COMPENSATION_EVENT_DURATION_MS,
-                goldClaimed: false,
-                bantuanClaimed: false,
-                bonusBantuanGrantedDate: null,
-                bonusBantuanExpiresAt: 0,
-                shopCouponClaimed: claimedCoupon,
-                shopCouponClaimedAt: claimedCoupon ? lsCoupon.claimedAt : 0,
-                shopCouponExpiresAt: clampedExp,
-                shopCouponOfferExpiresAt: offerExpiresAt,
-                shopCouponExpiredNotified: false
+                goldenCouponClaimed: false,
+                goldenCouponActive: false,
+                goldenCouponUsed: false,
+                goldenCouponUsedAt: 0
             };
         }
 
         function sanitizeEventState(rawEv, nowMs = Date.now()) {
-            const def = createDefaultEventState(nowMs);
-            if (!rawEv || typeof rawEv !== 'object') return def;
-
-            const lsCoupon = readCouponFromLocalStorage();
-            let couponClaimed = Boolean(rawEv.shopCouponClaimed);
-            let couponClaimedAt = Number(rawEv.shopCouponClaimedAt) || 0;
-            let couponExpiresAt = Number(rawEv.shopCouponExpiresAt) || 0;
-            if (lsCoupon && lsCoupon.claimed && lsCoupon.expiresAt > couponExpiresAt) {
-                couponClaimed = true;
-                couponClaimedAt = lsCoupon.claimedAt || couponClaimedAt;
-                couponExpiresAt = lsCoupon.expiresAt;
+            if (!rawEv || typeof rawEv !== 'object' || rawEv.eventId !== V12_EVENT_ID) {
+                clearDeprecatedCouponStorage();
+                return createDefaultEventState(nowMs);
             }
-            if (!couponClaimed || couponExpiresAt <= 0) {
-                couponClaimed = false;
-                couponClaimedAt = 0;
-                couponExpiresAt = 0;
-            }
-
-            const rawOfferExp = Number(rawEv.shopCouponOfferExpiresAt) || 0;
-            const lsOfferExp = (lsCoupon && Number(lsCoupon.offerExpiresAt)) || 0;
-            let offerExpiresAt = 0;
-            if (rawOfferExp > 0 && lsOfferExp > 0) {
-                offerExpiresAt = Math.min(rawOfferExp, lsOfferExp);
-            } else if (rawOfferExp > 0) {
-                offerExpiresAt = rawOfferExp;
-            } else if (lsOfferExp > 0) {
-                offerExpiresAt = lsOfferExp;
-            } else if (couponClaimed && couponExpiresAt > 0) {
-                offerExpiresAt = couponExpiresAt;
-            } else {
-                const baseStart = Number(rawEv.startedAt) > 0 ? Number(rawEv.startedAt) : nowMs;
-                offerExpiresAt = baseStart + COUPON_DURATION_MS;
-            }
-            if (couponClaimed && couponExpiresAt > offerExpiresAt) {
-                couponExpiresAt = offerExpiresAt;
-            }
-
-            if (rawEv.eventId !== ACTIVE_COMPENSATION_EVENT_ID) {
-                return {
-                    ...def,
-                    shopCouponClaimed: couponClaimed,
-                    shopCouponClaimedAt: couponClaimedAt,
-                    shopCouponExpiresAt: couponExpiresAt,
-                    shopCouponOfferExpiresAt: offerExpiresAt,
-                    shopCouponExpiredNotified: Boolean(rawEv.shopCouponExpiredNotified)
-                };
-            }
-
-            const startedAt = Number(rawEv.startedAt) || nowMs;
-            const expiresAt = Number(rawEv.expiresAt) || (startedAt + COMPENSATION_EVENT_DURATION_MS);
+            const used = Boolean(rawEv.goldenCouponUsed);
+            const claimed = Boolean(rawEv.goldenCouponClaimed) || used;
             return {
-                eventId: ACTIVE_COMPENSATION_EVENT_ID,
-                startedAt,
-                expiresAt,
-                goldClaimed: Boolean(rawEv.goldClaimed),
-                bantuanClaimed: Boolean(rawEv.bantuanClaimed),
-                bonusBantuanGrantedDate: typeof rawEv.bonusBantuanGrantedDate === 'string' ? rawEv.bonusBantuanGrantedDate : null,
-                bonusBantuanExpiresAt: Number(rawEv.bonusBantuanExpiresAt) || 0,
-                shopCouponClaimed: couponClaimed,
-                shopCouponClaimedAt: couponClaimedAt,
-                shopCouponExpiresAt: couponExpiresAt,
-                shopCouponOfferExpiresAt: offerExpiresAt,
-                shopCouponExpiredNotified: Boolean(rawEv.shopCouponExpiredNotified)
+                eventId: V12_EVENT_ID,
+                startedAt: Number(rawEv.startedAt) || nowMs,
+                goldenCouponClaimed: claimed,
+                goldenCouponActive: !used && Boolean(rawEv.goldenCouponActive),
+                goldenCouponUsed: used,
+                goldenCouponUsedAt: used ? (Number(rawEv.goldenCouponUsedAt) || nowMs) : 0
             };
         }
 
-        function isCompensationEventActive(nowMs = Date.now()) {
+        function createDefaultDailyLoginState() {
+            return {
+                lastClaimDate: null,
+                totalClaims: 0
+            };
+        }
+
+        function sanitizeDailyLoginState(rawDl) {
+            if (!rawDl || typeof rawDl !== 'object') return createDefaultDailyLoginState();
+            const validDate = (typeof rawDl.lastClaimDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(rawDl.lastClaimDate))
+                ? rawDl.lastClaimDate
+                : null;
+            return {
+                lastClaimDate: validDate,
+                totalClaims: Math.max(0, parseInt(rawDl.totalClaims, 10) || 0)
+            };
+        }
+
+        function hasClaimedDailyLoginToday(nowMs = Date.now()) {
+            const dl = worldState && worldState.dailyLogin;
+            return Boolean(dl && dl.lastClaimDate === getTodayDateKey(nowMs));
+        }
+
+        function renderDailyLoginUI(nowMs = Date.now()) {
+            const badge = document.getElementById('daily-login-badge');
+            const btn = document.getElementById('btn-claim-daily-login');
+            if (!badge || !btn || !worldState) return;
+            const claimed = hasClaimedDailyLoginToday(nowMs);
+            if (claimed) {
+                badge.textContent = '✓ DIKLAIM HARI INI';
+                badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-950 border border-emerald-500/50 text-emerald-300 shrink-0';
+                btn.disabled = true;
+                btn.textContent = `✓ SUDAH DIKLAIM HARI INI (Reset ${formatHms(getSecondsUntilMidnight(nowMs))})`;
+                btn.className = 'w-full py-2 rounded text-[11px] font-bold bg-slate-900 text-slate-400 border border-slate-700 cursor-not-allowed';
+            } else {
+                badge.textContent = 'SIAP KLAIM';
+                badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/60 text-amber-200 shrink-0';
+                btn.disabled = false;
+                btn.textContent = '🎁 KLAIM HADIAH LOGIN HARIAN';
+                btn.className = 'sys-btn w-full py-2 rounded text-[11px] font-bold text-amber-200 border-amber-400/70';
+            }
+        }
+
+        function claimDailyLoginReward() {
+            if (!worldState || !worldState.player) return false;
+            const now = Date.now();
+            if (!worldState.dailyLogin) worldState.dailyLogin = createDefaultDailyLoginState();
+            const todayKey = getTodayDateKey(now);
+            if (worldState.dailyLogin.lastClaimDate === todayKey) {
+                showToast('Hadiah Login Harian hari ini sudah diklaim! Kembali lagi besok.', true);
+                renderDailyLoginUI(now);
+                return false;
+            }
+
+            const char = worldState.player;
+            char.gold = Math.min(GOLD_CAP, (char.gold || 0) + DAILY_LOGIN_REWARDS.gold);
+            if (!char.potions) char.potions = { hp: 0, mp: 0, o2: 0, elixir: 0 };
+            char.potions.hp = Math.min(POTION_CAP, (char.potions.hp || 0) + DAILY_LOGIN_REWARDS.hpPotion);
+            char.potions.mp = Math.min(POTION_CAP, (char.potions.mp || 0) + DAILY_LOGIN_REWARDS.mpPotion);
+            if (char.level < MAX_LEVEL) {
+                grantExp(char, DAILY_LOGIN_REWARDS.exp);
+            }
+
+            worldState.dailyLogin.lastClaimDate = todayKey;
+            worldState.dailyLogin.totalClaims = (worldState.dailyLogin.totalClaims || 0) + 1;
+
+            addLog(`[LOGIN HARIAN] ${char.name} mengklaim hadiah harian (${todayKey}): +${DAILY_LOGIN_REWARDS.gold} Gold, +${DAILY_LOGIN_REWARDS.exp} EXP, +${DAILY_LOGIN_REWARDS.hpPotion} Potion HP, +${DAILY_LOGIN_REWARDS.mpPotion} Potion MP.`, 'system');
+            showToast('🎁 Login Harian diklaim! (+20 Gold, +20 EXP, +1 HP, +1 MP)');
+            saveState();
+            renderDailyLoginUI(now);
+            renderStatic();
+            if (activeTab === 'toko') renderTokoView();
+            return true;
+        }
+
+        function hasBonusBantuanActive() {
+            return false;
+        }
+
+        function getDailyBuffLimit() {
+            return DAILY_BUFF_LIMIT;
+        }
+
+        function hasAvailableGoldenCoupon() {
             const ev = worldState && worldState.event;
-            return Boolean(ev && ev.eventId === ACTIVE_COMPENSATION_EVENT_ID && nowMs < ev.expiresAt);
+            return Boolean(ev && ev.eventId === V12_EVENT_ID && !ev.goldenCouponClaimed && !ev.goldenCouponUsed);
         }
 
-        function hasBonusBantuanActive(nowMs = Date.now()) {
+        function hasActiveGoldenCoupon() {
             const ev = worldState && worldState.event;
-            if (!ev || !ev.bantuanClaimed) return false;
-            return ev.bonusBantuanExpiresAt > nowMs && nowMs < ev.expiresAt;
+            return Boolean(ev && ev.eventId === V12_EVENT_ID && ev.goldenCouponActive && !ev.goldenCouponUsed);
         }
 
-        function getDailyBuffLimit(nowMs = Date.now()) {
-            return DAILY_BUFF_LIMIT + (hasBonusBantuanActive(nowMs) ? 1 : 0);
+        function isShopCouponActive() {
+            return hasActiveGoldenCoupon();
         }
 
-        function isShopCouponOfferActive(nowMs = Date.now()) {
-            const ev = worldState && worldState.event;
-            if (!ev || !ev.shopCouponOfferExpiresAt) return false;
-            return nowMs < ev.shopCouponOfferExpiresAt;
-        }
-
-        function isShopCouponActive(nowMs = Date.now()) {
-            const ev = worldState && worldState.event;
-            if (!ev || !ev.shopCouponClaimed || !ev.shopCouponExpiresAt) return false;
-            const deadline = ev.shopCouponOfferExpiresAt > 0
-                ? Math.min(ev.shopCouponExpiresAt, ev.shopCouponOfferExpiresAt)
-                : ev.shopCouponExpiresAt;
-            return nowMs < deadline;
-        }
-
-        function getShopCouponRemainingMs(nowMs = Date.now()) {
-            if (!isShopCouponActive(nowMs)) return 0;
+        function claimGoldenCoupon() {
+            const now = Date.now();
+            processEventLifecycle(now);
             const ev = worldState.event;
-            const deadline = ev.shopCouponOfferExpiresAt > 0
-                ? Math.min(ev.shopCouponExpiresAt, ev.shopCouponOfferExpiresAt)
-                : ev.shopCouponExpiresAt;
-            return Math.max(0, deadline - nowMs);
+            if (!ev || ev.goldenCouponUsed) {
+                showToast('Kupon Emas sudah digunakan dan telah menghilang.', true);
+                renderEventModal(now);
+                return false;
+            }
+            if (ev.goldenCouponActive || ev.goldenCouponClaimed) {
+                showToast('Kupon Emas sudah diklaim! Gunakan di Toko untuk 1x pembelian gratis (0 Gold).', true);
+                renderEventModal(now);
+                return false;
+            }
+            ev.goldenCouponClaimed = true;
+            ev.goldenCouponActive = true;
+            ev.goldenCouponUsed = false;
+            addLog(`[EVENT] ${worldState.player.name} mengklaim 🎟️ Kupon Emas! Pembelian item Toko berikutnya GRATIS (0 Gold, 1x pakai).`, 'system');
+            showToast('🎟️ Kupon Emas AKTIF! 1x Pembelian Toko GRATIS!');
+            saveState();
+            syncEventNotifDot(now);
+            renderEventModal(now);
+            if (activeTab === 'toko') renderTokoView();
+            return true;
         }
 
-        function getShopPrice(basePrice, nowMs = Date.now()) {
+        function consumeGoldenCoupon(itemName = 'Item Toko') {
+            if (!hasActiveGoldenCoupon()) return false;
+            const ev = worldState.event;
+            ev.goldenCouponActive = false;
+            ev.goldenCouponUsed = true;
+            ev.goldenCouponUsedAt = Date.now();
+            addLog(`[EVENT] 🎟️ Kupon Emas telah digunakan untuk [${itemName}] (0 Gold) dan langsung menghilang.`, 'system');
+            syncEventNotifDot();
+            return true;
+        }
+
+        function getShopPrice(basePrice) {
             const raw = Math.max(0, Number(basePrice) || 0);
-            if (!isShopCouponActive(nowMs)) return raw;
-            return Math.max(1, Math.floor(raw * (1 - SHOP_DISCOUNT_RATE)));
+            if (hasActiveGoldenCoupon()) return 0;
+            return raw;
         }
 
         function formatRemainingDuration(ms) {
@@ -2303,55 +2476,20 @@
 
         function processEventLifecycle(nowMs = Date.now()) {
             if (!worldState) return false;
-            if (!worldState.event) {
+            if (!worldState.event || worldState.event.eventId !== V12_EVENT_ID) {
+                clearDeprecatedCouponStorage();
                 worldState.event = createDefaultEventState(nowMs);
-                syncShopCouponToLocalStorage();
                 return true;
             }
-            const ev = worldState.event;
-            let changed = false;
-
-            if (!ev.shopCouponOfferExpiresAt || ev.shopCouponOfferExpiresAt <= 0) {
-                ev.shopCouponOfferExpiresAt = (ev.shopCouponClaimed && ev.shopCouponExpiresAt > 0)
-                    ? ev.shopCouponExpiresAt
-                    : ((Number(ev.startedAt) > 0 ? Number(ev.startedAt) : nowMs) + COUPON_DURATION_MS);
-                syncShopCouponToLocalStorage();
-                changed = true;
-            }
-            if (ev.shopCouponClaimed && ev.shopCouponExpiresAt > ev.shopCouponOfferExpiresAt) {
-                ev.shopCouponExpiresAt = ev.shopCouponOfferExpiresAt;
-                syncShopCouponToLocalStorage();
-                changed = true;
-            }
-
-            if (ev.bantuanClaimed && ev.bonusBantuanGrantedDate && (nowMs >= ev.bonusBantuanExpiresAt || nowMs >= ev.expiresAt)) {
-                ev.bonusBantuanGrantedDate = null;
-                changed = true;
-            }
-            if (ev.shopCouponOfferExpiresAt > 0 && nowMs >= ev.shopCouponOfferExpiresAt && !ev.shopCouponExpiredNotified) {
-                ev.shopCouponExpiredNotified = true;
-                syncShopCouponToLocalStorage();
-                if (ev.shopCouponClaimed) {
-                    addLog('[EVENT] Masa berlaku Kupon Diskon 20% (7 Hari) telah berakhir. Seluruh harga Toko kembali normal.', 'system');
-                    showToast('Masa berlaku Kupon Diskon 20% berakhir.');
-                } else {
-                    addLog('[EVENT] Kupon Diskon 20% (7 Hari) telah kedaluwarsa dan dihapus dari daftar Event.', 'system');
-                }
-                changed = true;
-            }
-            return changed;
+            return false;
         }
 
-        function hasUnclaimedEventRewards(nowMs = Date.now()) {
-            const ev = worldState && worldState.event;
-            if (!ev) return false;
-            const hasComp = isCompensationEventActive(nowMs) && (!ev.goldClaimed || !ev.bantuanClaimed);
-            const hasCoupon = isShopCouponOfferActive(nowMs) && !ev.shopCouponClaimed;
-            return hasComp || hasCoupon;
+        function hasUnclaimedEventRewards() {
+            return hasAvailableGoldenCoupon();
         }
 
-        function syncEventNotifDot(nowMs = Date.now()) {
-            const showDot = hasUnclaimedEventRewards(nowMs);
+        function syncEventNotifDot() {
+            const showDot = hasUnclaimedEventRewards();
             document.querySelectorAll('[data-event-dot]').forEach(el => {
                 el.classList.toggle('hidden', !showDot);
             });
@@ -2365,154 +2503,85 @@
             if (modal) modal.classList.remove('hidden');
         }
 
-        function claimCompensationGold() {
-            const now = Date.now();
-            if (!isCompensationEventActive(now)) {
-                showToast('Periode Event Kompensasi (1 Hari) telah berakhir.', true);
-                renderEventModal(now);
-                return;
-            }
-            const ev = worldState.event;
-            if (ev.goldClaimed) {
-                showToast('Kompensasi +1000 Gold sudah diklaim.', true);
-                return;
-            }
-            const char = worldState.player;
-            char.gold = Math.min(GOLD_CAP, (char.gold || 0) + EVENT_COMPENSATION_GOLD);
-            ev.goldClaimed = true;
-            addLog(`[EVENT KOMPENSASI] ${char.name} mengklaim +${EVENT_COMPENSATION_GOLD} Gold permanen.`, 'system');
-            showToast(`🪙 +${EVENT_COMPENSATION_GOLD} Gold Kompensasi diklaim!`);
-            saveState();
-            syncEventNotifDot(now);
-            renderEventModal(now);
-            renderStatic();
-            if (activeTab === 'toko') renderTokoView();
+        function goToShopFromEvent() {
+            closeModal('modal-event');
+            switchView('toko');
         }
 
-        function claimCompensationBantuan() {
-            const now = Date.now();
-            if (!isCompensationEventActive(now)) {
-                showToast('Periode Event Kompensasi (1 Hari) telah berakhir.', true);
-                renderEventModal(now);
-                return;
-            }
-            const ev = worldState.event;
-            if (ev.bantuanClaimed) {
-                showToast('+1 Bantuan Tambahan sudah diaktifkan.', true);
-                return;
-            }
-            ev.bantuanClaimed = true;
-            ev.bonusBantuanGrantedDate = getTodayDateKey(now);
-            ev.bonusBantuanExpiresAt = ev.expiresAt;
-            addLog(`[EVENT KOMPENSASI] ${worldState.player.name} mengaktifkan +1 Kuota Bantuan Tambahan (durasi 1 hari).`, 'ai');
-            showToast('✨ +1 Bantuan Tambahan AKTIF (1 Hari)!');
-            saveState();
-            syncEventNotifDot(now);
-            renderEventModal(now);
-            if (activeTab === 'dungeon' && dungeonSubTab === 'bantuan') renderBantuanView();
-        }
-
-        function claimEventShopCoupon() {
-            const now = Date.now();
-            processEventLifecycle(now);
-            const ev = worldState.event;
-            if (!ev || !isShopCouponOfferActive(now)) {
-                showToast('Kupon Diskon 20% telah kedaluwarsa (7 hari berakhir).', true);
-                syncEventNotifDot(now);
-                renderEventModal(now);
-                return;
-            }
-            if (ev.shopCouponClaimed) {
-                showToast('Kupon Diskon 20% sudah pernah diklaim.', true);
-                return;
-            }
-            ev.shopCouponClaimed = true;
-            ev.shopCouponClaimedAt = now;
-            ev.shopCouponExpiresAt = ev.shopCouponOfferExpiresAt;
-            ev.shopCouponExpiredNotified = false;
-            syncShopCouponToLocalStorage();
-            addLog(`[EVENT] Kupon Diskon 20% Toko diklaim! Aktif hingga sisa durasi real-time berakhir (${formatRemainingDuration(Math.max(0, ev.shopCouponExpiresAt - now))}).`, 'system');
-            showToast('🎟️ Kupon Diskon 20% AKTIF!');
-            saveState();
-            syncEventNotifDot(now);
-            renderEventModal(now);
-            if (activeTab === 'toko') renderTokoView();
-        }
-
-        function renderEventModal(nowMs = Date.now()) {
+        function renderEventModal() {
             const body = document.getElementById('event-modal-body');
             if (!body || !worldState) return;
-            const ev = worldState.event || createDefaultEventState(nowMs);
-            const compActive = isCompensationEventActive(nowMs);
-            const compRem = Math.max(0, (ev.expiresAt || 0) - nowMs);
-            const couponOfferActive = isShopCouponOfferActive(nowMs);
-            const couponActive = isShopCouponActive(nowMs);
-            const couponRem = getShopCouponRemainingMs(nowMs);
-            const offerRem = Math.max(0, (ev.shopCouponOfferExpiresAt || 0) - nowMs);
+            const ev = worldState.event || createDefaultEventState();
 
-            const couponCard = couponOfferActive ? `
-                <div class="rounded-lg border ${couponActive ? 'border-emerald-400/75 bg-emerald-950/30' : 'border-cyan-400/60 bg-cyan-950/25'} p-3 space-y-2">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="font-bold text-emerald-300 tracking-wider">🎟️ KUPON DISKON 20% TOKO</span>
-                        <span class="text-[10px] font-bold px-2 py-0.5 rounded border ${
-                            couponActive
-                                ? 'bg-emerald-950 text-emerald-200 border-emerald-400/60'
-                                : 'bg-amber-950 text-amber-200 border-amber-400/60'
-                        }">${couponActive ? 'AKTIF' : 'SIAP KLAIM'}</span>
-                    </div>
-                    <p class="text-[11px] text-slate-200 leading-snug">
-                        Potongan harga <span class="text-emerald-300 font-bold">20% otomatis</span> untuk semua item Toko (Potion, Skill, Senjata &amp; Artefak). Kupon akan <span class="text-amber-300 font-bold">hilang otomatis setelah 7 hari real-time</span>, baik diklaim maupun tidak.
-                    </p>
-                    <div class="text-[11px] text-amber-300 font-bold">⏳ ${couponActive ? 'Sisa Waktu Aktif' : 'Hilang dalam'}: ${formatRemainingDuration(couponActive ? couponRem : offerRem)}</div>
-                    ${ev.shopCouponClaimed
-                        ? `<button type="button" disabled class="w-full py-2 rounded text-[11px] font-bold bg-slate-900 text-slate-400 border border-slate-700 cursor-not-allowed">✓ KUPON SUDAH DIKLAIM &amp; AKTIF</button>`
-                        : `<button type="button" onclick="claimEventShopCoupon()" class="sys-btn w-full py-2 rounded text-[11px] font-bold text-emerald-200 border-emerald-400/70">🎟️ KLAIM KUPON DISKON 20%</button>`
-                    }
-                </div>
-            ` : '';
-
-            const compCard = compActive ? `
-                <div class="rounded-lg border border-amber-400/60 bg-amber-950/25 p-3 space-y-2.5">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="font-bold text-amber-300 tracking-wider">🎁 EVENT KOMPENSASI BUG RESET</span>
-                        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-black/55 text-cyan-200 border border-amber-400/50">⏳ ${formatRemainingDuration(compRem)}</span>
-                    </div>
-                    <p class="text-[11px] text-slate-200 leading-snug">
-                        Kompensasi pemulihan sistem memori save. Semua penawaran pada kartu kompensasi ini otomatis hilang setelah 1 hari berakhir.
-                    </p>
-                    <div class="rounded border border-slate-800 bg-slate-950/85 p-2.5 flex items-center justify-between gap-2">
-                        <div class="min-w-0">
-                            <div class="font-bold text-white">🪙 +${EVENT_COMPENSATION_GOLD} Gold (Permanen)</div>
-                            <div class="text-[10px] text-slate-400">1x klaim • Gold masuk permanen ke akun</div>
-                        </div>
-                        ${ev.goldClaimed
-                            ? '<span class="text-[10px] font-bold text-emerald-300 shrink-0">DIKLAIM ✓</span>'
-                            : '<button type="button" onclick="claimCompensationGold()" class="sys-btn px-2.5 py-1.5 rounded text-[11px] font-bold text-amber-200 border-amber-400/60 shrink-0">Klaim</button>'
-                        }
-                    </div>
-                    <div class="rounded border border-slate-800 bg-slate-950/85 p-2.5 flex items-center justify-between gap-2">
-                        <div class="min-w-0">
-                            <div class="font-bold text-white">✨ +1 Bantuan Tambahan (1 Hari)</div>
-                            <div class="text-[10px] text-slate-400">Kuota Bantuan Sistem naik 5 → 6 selama event</div>
-                        </div>
-                        ${ev.bantuanClaimed
-                            ? '<span class="text-[10px] font-bold text-emerald-300 shrink-0">AKTIF ✓</span>'
-                            : '<button type="button" onclick="claimCompensationBantuan()" class="sys-btn px-2.5 py-1.5 rounded text-[11px] font-bold text-cyan-200 border-cyan-400/60 shrink-0">Ambil</button>'
-                        }
-                    </div>
-                </div>
-            ` : '';
-
-            if (!couponCard && !compCard) {
+            if (ev.goldenCouponUsed) {
                 body.innerHTML = `
                     <div class="rounded-lg border border-slate-800 bg-slate-950/75 p-4 text-[11px] text-slate-400 text-center">
-                        Tidak ada event aktif saat ini.
+                        Tidak ada item event aktif saat ini. Kupon Emas telah digunakan (1x gratis) dan menghilang.
                     </div>
                 `;
                 return;
             }
 
-            body.innerHTML = couponCard + compCard;
+            const isActive = hasActiveGoldenCoupon();
+            body.innerHTML = `
+                <div class="rounded-lg border ${isActive ? 'border-amber-400 bg-amber-950/35' : 'border-amber-400/65 bg-amber-950/20'} p-3.5 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-extrabold text-amber-300 tracking-wider">🎟️ KUPON EMAS</span>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded border ${
+                            isActive
+                                ? 'bg-emerald-950 text-emerald-200 border-emerald-400/60'
+                                : 'bg-amber-950 text-amber-200 border-amber-400/60'
+                        }">${isActive ? 'AKTIF • SIAP DIPAKAI' : 'SIAP KLAIM'}</span>
+                    </div>
+                    <p class="text-[11px] text-slate-200 leading-snug">
+                        Memberikan <span class="text-amber-300 font-bold">1x pembelian gratis (0 Gold)</span> di Toko untuk item apa saja (Potion, Skill, Senjata, atau Artefak), dan langsung <span class="text-rose-300 font-bold">hilang setelah 1x digunakan</span>.
+                    </p>
+                    ${isActive
+                        ? `<button type="button" onclick="goToShopFromEvent()" class="sys-btn w-full py-2 rounded text-[11px] font-bold text-amber-200 border-amber-400/75">🛒 BUKA TOKO &amp; PAKAI KUPON EMAS</button>`
+                        : `<button type="button" onclick="claimGoldenCoupon()" class="sys-btn w-full py-2 rounded text-[11px] font-bold text-amber-200 border-amber-400/75">🎟️ KLAIM KUPON EMAS (1x GRATIS)</button>`
+                    }
+                </div>
+            `;
+        }
+
+        function createDefaultBatuanState(nowMs = Date.now()) {
+            return {
+                activeStone: null,
+                cooldowns: {},
+                lastTickAt: nowMs
+            };
+        }
+
+        function sanitizeBatuanState(rawBatuan, nowMs = Date.now()) {
+            if (!rawBatuan || typeof rawBatuan !== 'object') return createDefaultBatuanState(nowMs);
+            const validIds = STONE_BUFFS.map(s => s.id);
+            let activeStone = null;
+            if (rawBatuan.activeStone && typeof rawBatuan.activeStone === 'object' && validIds.includes(rawBatuan.activeStone.id)) {
+                const defS = STONE_BUFFS.find(s => s.id === rawBatuan.activeStone.id);
+                const maxExp = (Number(rawBatuan.activeStone.startedAt) || nowMs) + (defS.durationSec * 1000);
+                const expiresAt = Math.min(maxExp, Number(rawBatuan.activeStone.expiresAt) || 0);
+                if (expiresAt > nowMs) {
+                    activeStone = {
+                        id: rawBatuan.activeStone.id,
+                        startedAt: Number(rawBatuan.activeStone.startedAt) || nowMs,
+                        expiresAt
+                    };
+                }
+            }
+            const cooldowns = {};
+            if (rawBatuan.cooldowns && typeof rawBatuan.cooldowns === 'object') {
+                Object.keys(rawBatuan.cooldowns).forEach(k => {
+                    if (validIds.includes(k)) {
+                        const expAt = Number(rawBatuan.cooldowns[k]);
+                        if (Number.isFinite(expAt) && expAt > nowMs) cooldowns[k] = expAt;
+                    }
+                });
+            }
+            return {
+                activeStone,
+                cooldowns,
+                lastTickAt: Number(rawBatuan.lastTickAt) || nowMs
+            };
         }
 
         function createDefaultBantuanState(nowMs = Date.now()) {
@@ -2557,6 +2626,8 @@
                 lastAiPulseAt: now,
                 autoWaveTactics: { autoPotion: false, autoElemSkill: false },
                 bantuan: createDefaultBantuanState(now),
+                batuan: createDefaultBatuanState(now),
+                dailyLogin: createDefaultDailyLoginState(),
                 event: createDefaultEventState(now),
                 player: {
                     name: 'Atl',
@@ -2645,7 +2716,7 @@
                 ? Array.from(new Set(pRaw.clearedFloors.map(n => parseInt(n, 10)).filter(n => n >= 1 && n <= 100))).sort((a, b) => a - b)
                 : [];
 
-            const derivedUnlocked = Math.min(100, Math.max(1, clearedFloors.length > 0 ? Math.max(...clearedFloors) + 1 : (parseInt(pRaw.unlockedFloor, 10) || 1)));
+            const derivedUnlocked = computeSequentialUnlockedFloor(clearedFloors);
 
             const floorWaves = {};
             if (pRaw.floorWaves && typeof pRaw.floorWaves === 'object') {
@@ -2771,6 +2842,8 @@
                 lastTickAt: Date.now()
             };
 
+            const batuan = sanitizeBatuanState(raw.batuan, Date.now());
+            const dailyLogin = sanitizeDailyLoginState(raw.dailyLogin);
             const event = sanitizeEventState(raw.event, Date.now());
 
             const logs = Array.isArray(raw.logs)
@@ -2876,6 +2949,8 @@
                 lastAiPulseAt: Number.isFinite(Number(raw.lastAiPulseAt)) ? Number(raw.lastAiPulseAt) : Date.now(),
                 autoWaveTactics,
                 bantuan,
+                batuan,
+                dailyLogin,
                 event,
                 player,
                 inhabitants,
@@ -3010,9 +3085,9 @@
                 const now = Date.now();
                 seasonChanged = checkAndApplySeasonRollover(now);
                 processEventLifecycle(now);
+                processBatuanLifecycle(now);
                 processBantuanLifecycle(now);
                 processRealtimeRegen(worldState.player, now);
-                syncShopCouponToLocalStorage();
                 const initSt = computeStats(worldState.player);
                 wasDungeonSealed = initSt.isDungeonSealed;
                 selectedFloor = worldState.player.unlockedFloor || 1;
@@ -3058,9 +3133,9 @@
                 const now = Date.now();
                 checkAndApplySeasonRollover(now);
                 processEventLifecycle(now);
+                processBatuanLifecycle(now);
                 processBantuanLifecycle(now);
                 processRealtimeRegen(worldState.player, now);
-                syncShopCouponToLocalStorage();
                 selectedFloor = worldState.player.unlockedFloor || 1;
                 writePersistentRaw(JSON.stringify(worldState), { forceOverwrite: true });
                 renderStatic();
@@ -3086,7 +3161,6 @@
             try { checkTitles(); } catch (e) {}
             try {
                 worldState.schemaVersion = SAVE_SCHEMA;
-                syncShopCouponToLocalStorage();
                 writePersistentRaw(JSON.stringify(worldState), opts);
             } catch (e) {
                 // Abaikan jika penyimpanan gagal
@@ -3222,8 +3296,189 @@
         }
 
         /* ==========================================================================
-           4. LOGIKA FITUR BANTUAN (STACKABLE MULTI-BUFF + KUOTA 5/HARI + PER-BUFF CD)
+           4. SISTEM BUFF BATUAN (EKSKLUSIF) & BANTUAN SISTEM (STACKABLE 5/HARI)
            ========================================================================== */
+        function getActiveStoneBuff(nowMs = Date.now()) {
+            const bs = worldState && worldState.batuan;
+            if (!bs || !bs.activeStone) return null;
+            if (bs.activeStone.expiresAt <= nowMs) return null;
+            const def = STONE_BUFFS.find(s => s.id === bs.activeStone.id);
+            if (!def) return null;
+            return {
+                ...def,
+                startedAt: bs.activeStone.startedAt,
+                expiresAt: bs.activeStone.expiresAt,
+                remainingMs: Math.max(0, bs.activeStone.expiresAt - nowMs)
+            };
+        }
+
+        function hasActiveStoneBuff(stoneId, nowMs = Date.now()) {
+            const active = getActiveStoneBuff(nowMs);
+            return Boolean(active && active.id === stoneId);
+        }
+
+        function processBatuanLifecycle(nowMs = Date.now()) {
+            if (!worldState) return false;
+            if (!worldState.batuan) {
+                worldState.batuan = createDefaultBatuanState(nowMs);
+                return true;
+            }
+            const bs = worldState.batuan;
+            if (!bs.cooldowns || typeof bs.cooldowns !== 'object') bs.cooldowns = {};
+            let changed = false;
+
+            if (bs.activeStone && nowMs >= bs.activeStone.expiresAt) {
+                const expiredDef = STONE_BUFFS.find(s => s.id === bs.activeStone.id);
+                const sName = expiredDef ? expiredDef.name : 'Buff Batuan';
+                bs.activeStone = null;
+                addLog(`[BATUAN] Durasi [${sName}] berakhir. Energi kembali ke kondisi normal.`, 'system');
+                showToast(`Durasi [${sName}] berakhir.`);
+                changed = true;
+            }
+
+            Object.keys(bs.cooldowns).forEach(k => {
+                if (Number(bs.cooldowns[k]) <= nowMs) {
+                    delete bs.cooldowns[k];
+                    changed = true;
+                }
+            });
+
+            bs.lastTickAt = nowMs;
+            return changed;
+        }
+
+        function activateStoneBuff(stoneId) {
+            const now = Date.now();
+            processBatuanLifecycle(now);
+            if (!worldState.batuan) worldState.batuan = createDefaultBatuanState(now);
+            const bs = worldState.batuan;
+            const char = worldState.player;
+            const stoneDef = STONE_BUFFS.find(s => s.id === stoneId);
+            if (!stoneDef) return false;
+
+            const currentActive = getActiveStoneBuff(now);
+            if (currentActive) {
+                if (currentActive.id === stoneId) {
+                    showToast(`${stoneDef.icon} [${stoneDef.name}] sedang aktif!`, true);
+                    return false;
+                }
+                // ATURAN EKSKLUSIF: kedua energi saling serang dan langsung menghilang!
+                const prevName = currentActive.name;
+                bs.activeStone = null;
+                if (stoneDef.cooldownSec > 0) {
+                    bs.cooldowns[stoneId] = now + stoneDef.cooldownSec * 1000;
+                }
+                addLog(`[BATUAN] ⚡ ENERGI SALING SERANG! [${stoneDef.name}] dan [${prevName}] saling bertabrakan dan langsung menghilang! Wajib memilih salah satu.`, 'system');
+                showToast('⚡ KEDUA ENERGI SALING SERANG! Kedua Buff Batuan langsung menghilang!', true);
+                saveState();
+                renderStatic();
+                if (activeTab === 'dungeon' && dungeonSubTab === 'bantuan') renderBantuanView();
+                return false;
+            }
+
+            const cdExp = Number(bs.cooldowns && bs.cooldowns[stoneId]) || 0;
+            if (cdExp > now) {
+                const remSec = Math.ceil((cdExp - now) / 1000);
+                showToast(`[${stoneDef.name}] masih Cooldown (${formatHms(remSec)})!`, true);
+                return false;
+            }
+
+            const beforeSt = computeStats(char);
+            bs.activeStone = {
+                id: stoneId,
+                startedAt: now,
+                expiresAt: now + stoneDef.durationSec * 1000
+            };
+            if (stoneDef.cooldownSec > 0) {
+                bs.cooldowns[stoneId] = now + stoneDef.cooldownSec * 1000;
+            }
+
+            const afterSt = computeStats(char);
+            if (afterSt.maxHp > beforeSt.maxHp) {
+                applyHpChange(char, afterSt.maxHp - beforeSt.maxHp, { stats: afterSt });
+            }
+            if (afterSt.maxMp > beforeSt.maxMp) {
+                char.mp = Math.min(afterSt.maxMp, Number((char.mp + (afterSt.maxMp - beforeSt.maxMp)).toFixed(2)));
+            }
+
+            addLog(`[BATUAN] ${char.name} mengaktifkan ${stoneDef.icon} [${stoneDef.name}] (Stat ↑ +90%, Durasi ${stoneDef.durationLabel}, Kelemahan: ${stoneDef.weaknessLabel}).`, 'ai');
+            showToast(`${stoneDef.icon} [${stoneDef.name}] AKTIF! Stat ↑ +90%`);
+            saveState();
+            renderStatic();
+            if (activeTab === 'dungeon' && dungeonSubTab === 'bantuan') renderBantuanView();
+            return true;
+        }
+
+        function renderBatuanView(nowMs = Date.now()) {
+            const listEl = document.getElementById('bn-stone-list');
+            const badgeEl = document.getElementById('bn-stone-status-badge');
+            const activeCard = document.getElementById('bn-stone-active-card');
+            if (!listEl || !worldState) return;
+
+            const bs = worldState.batuan || createDefaultBatuanState(nowMs);
+            const active = getActiveStoneBuff(nowMs);
+
+            if (badgeEl) {
+                if (active) {
+                    badgeEl.textContent = `AKTIF: ${active.name.toUpperCase()}`;
+                    badgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400 text-amber-200';
+                } else {
+                    badgeEl.textContent = 'PILIH SALAH SATU';
+                    badgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-slate-950 border border-amber-400/50 text-amber-200';
+                }
+            }
+
+            if (activeCard) {
+                if (active) {
+                    activeCard.classList.remove('hidden');
+                    const remSec = Math.ceil(active.remainingMs / 1000);
+                    setText('bn-stone-active-name', `${active.icon} ${active.name.toUpperCase()} AKTIF`);
+                    setText('bn-stone-active-timer', formatHms(remSec));
+                    setText('bn-stone-active-desc', `Stat ↑ +90% • Kelemahan: ${active.weaknessLabel}`);
+                } else {
+                    activeCard.classList.add('hidden');
+                }
+            }
+
+            listEl.innerHTML = STONE_BUFFS.map(s => {
+                const isThisActive = Boolean(active && active.id === s.id);
+                const isOtherActive = Boolean(active && active.id !== s.id);
+                const cdExp = Number(bs.cooldowns && bs.cooldowns[s.id]) || 0;
+                const cdRemSec = cdExp > nowMs ? Math.ceil((cdExp - nowMs) / 1000) : 0;
+
+                let btnText = 'AKTIFKAN';
+                let btnDisabled = false;
+                let btnClass = 'sys-btn w-full py-1.5 rounded text-[11px] font-bold text-amber-200 border-amber-400/70';
+                if (isThisActive) {
+                    btnText = `AKTIF (${formatHms(Math.ceil(active.remainingMs / 1000))})`;
+                    btnDisabled = true;
+                    btnClass = 'w-full py-1.5 rounded text-[11px] font-bold bg-amber-500/25 border border-amber-400 text-amber-200 cursor-not-allowed';
+                } else if (isOtherActive) {
+                    btnText = '⚡ AKTIFKAN (BENTROK)';
+                    btnDisabled = false;
+                    btnClass = 'w-full py-1.5 rounded text-[11px] font-bold bg-rose-950/80 border border-rose-500/70 text-rose-200 hover:bg-rose-600/40';
+                } else if (cdRemSec > 0) {
+                    btnText = `CD ${formatHms(cdRemSec)}`;
+                    btnDisabled = true;
+                    btnClass = 'w-full py-1.5 rounded text-[11px] font-bold bg-rose-950/60 border border-rose-500/40 text-rose-300 cursor-not-allowed';
+                }
+
+                return `
+                    <div class="rounded-lg border ${s.cardClass} p-3 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-extrabold text-sm text-amber-200">${s.icon} ${escapeHtml(s.name)}</span>
+                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-200">+90%</span>
+                        </div>
+                        <div class="text-[10px] text-slate-300 space-y-0.5">
+                            <div>Durasi: <span class="text-emerald-300 font-bold">${s.durationLabel}</span> • CD: <span class="text-rose-300 font-bold">${s.cdLabel}</span></div>
+                            <div>Kelemahan: <span class="text-amber-300 font-bold">${s.weaknessLabel}</span></div>
+                        </div>
+                        <button type="button" onclick="activateStoneBuff('${s.id}')" ${btnDisabled ? 'disabled' : ''} class="${btnClass}">${btnText}</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
         function getActiveBantuanBuffs(nowMs = Date.now()) {
             const bn = worldState?.bantuan;
             if (!bn) return [];
@@ -3430,6 +3685,7 @@
 
         function renderBantuanView() {
             const now = Date.now();
+            renderBatuanView(now);
             const bn = worldState.bantuan;
             const dailyLimit = getDailyBuffLimit(now);
             const usedCount = bn.usedTodayIds.length;
@@ -3615,6 +3871,7 @@
             const jobData = JOBS[char.job] || JOBS.Warrior;
             const lvOffset = Math.max(0, (char.level || 1) - 1);
             const activeBuffs = opts.ignoreBantuan ? [] : getActiveBantuanBuffs();
+            const activeStone = opts.ignoreBatuan ? null : getActiveStoneBuff();
             const activeBuff = activeBuffs.length > 0 ? (activeBuffs.find(b => b.isDivine) || activeBuffs[0]) : null;
             const hasDivineShield = activeBuffs.some(b => b.id === 'divine_shield');
             const terr = opts.ignoreTerrain ? 'normal' : getTerrain(terrainFloor()), isHeroJ = char.job === 'Hero', o2On = (char.o2Turns || 0) > 0;
@@ -3651,7 +3908,7 @@
                 basePlusSp[k] = jobVal + spVal + passiveBonus[k];
             });
 
-            // Hitung pengali seluruh buff Bantuan yang sedang ditumpuk
+            // Hitung pengali seluruh buff Bantuan yang sedang ditumpuk + Buff Batuan aktif (+90%)
             const bantuanMult = { atk: 1, def: 1, agi: 1, int: 1, vit: 1, luk: 1 };
             activeBuffs.forEach(b => {
                 if (b.statMultAll) {
@@ -3663,6 +3920,9 @@
                     });
                 }
             });
+            if (activeStone && activeStone.statMultAll) {
+                STAT_KEYS.forEach(k => { bantuanMult[k] += activeStone.statMultAll; });
+            }
 
             const buffedVit = Math.round(basePlusSp.vit * bantuanMult.vit);
             const buffedInt = Math.round(basePlusSp.int * bantuanMult.int);
@@ -3756,6 +4016,7 @@
                 hpPer35Sec,
                 activeBuff,
                 activeBuffs,
+                activeStone,
                 hasDivineShield
             };
         }
@@ -4048,6 +4309,21 @@
             if (char.hp > st.maxHp) char.hp = st.maxHp;
             if (char.mp > st.maxMp) char.mp = st.maxMp;
 
+            const wantGoldAscended = (char.level || 1) >= 50;
+            if (document.body.classList.contains('golden-ascended-state') !== wantGoldAscended) {
+                document.body.classList.toggle('golden-ascended-state', wantGoldAscended);
+            }
+            const mainFrame = document.getElementById('main-frame');
+            if (mainFrame && mainFrame.classList.contains('has-ancient-runes') !== wantGoldAscended) {
+                mainFrame.classList.toggle('has-ancient-runes', wantGoldAscended);
+            }
+            const ancLeft = document.getElementById('status-ancient-left');
+            const ancRight = document.getElementById('status-ancient-right');
+            const lv50Badge = document.getElementById('ui-level-50-badge');
+            if (ancLeft) ancLeft.classList.toggle('hidden', !wantGoldAscended);
+            if (ancRight) ancRight.classList.toggle('hidden', !wantGoldAscended);
+            if (lv50Badge) lv50Badge.classList.toggle('hidden', !wantGoldAscended);
+
             const wantCrit = st.vitalZone === 'critical';
             const wantLow = st.vitalZone === 'low';
             if (document.body.classList.contains('critical-state') !== wantCrit) {
@@ -4057,26 +4333,41 @@
                 document.body.classList.toggle('low-vital-state', wantLow);
             }
 
+            renderDailyLoginUI();
+
             const navDungeonBtn = document.getElementById('nav-tab-dungeon');
             if (navDungeonBtn) {
                 const nextNavTxt = st.isDungeonSealed ? '🔒 Menara' : 'Menara';
                 if (navDungeonBtn.textContent !== nextNavTxt) navDungeonBtn.textContent = nextNavTxt;
             }
 
-            // Sinkronisasi Banner Buff Bantuan Aktif di Jendela Status Utama (mendukung stack)
+            // Sinkronisasi Banner Buff Batuan & Bantuan Aktif di Jendela Status Utama
             const statusBuffBanner = document.getElementById('status-active-buff-banner');
             const stBuffs = Array.isArray(st.activeBuffs) ? st.activeBuffs : (st.activeBuff ? [st.activeBuff] : []);
-            if (stBuffs.length > 0) {
+            const stStone = st.activeStone;
+            if (stStone || stBuffs.length > 0) {
                 statusBuffBanner.classList.remove('hidden');
-                const primary = st.activeBuff || stBuffs[0];
-                const remSec = Math.ceil(primary.remainingMs / 1000);
-                setText('status-buff-title', stBuffs.length > 1
-                    ? `✨ ${stBuffs.length} BANTUAN DITUMPUK AKTIF`
-                    : `✨ BANTUAN AKTIF: ${primary.name.toUpperCase()}`);
-                setText('status-buff-timer', formatHms(remSec));
-                setText('status-buff-desc', stBuffs.length > 1
-                    ? stBuffs.map(b => `${b.name} (${formatHms(Math.ceil(b.remainingMs / 1000))})`).join(' • ')
-                    : primary.shortDesc);
+                if (stStone && stBuffs.length > 0) {
+                    const stoneRem = Math.ceil(stStone.remainingMs / 1000);
+                    setText('status-buff-title', `${stStone.icon} ${stStone.name.toUpperCase()} + ${stBuffs.length} BANTUAN`);
+                    setText('status-buff-timer', formatHms(stoneRem));
+                    setText('status-buff-desc', `Batuan (+90%, Lemah ${stStone.weaknessLabel}) • Bantuan: ${stBuffs.map(b => `${b.name} (${formatHms(Math.ceil(b.remainingMs / 1000))})`).join(', ')}`);
+                } else if (stStone) {
+                    const stoneRem = Math.ceil(stStone.remainingMs / 1000);
+                    setText('status-buff-title', `${stStone.icon} BATUAN: ${stStone.name.toUpperCase()}`);
+                    setText('status-buff-timer', formatHms(stoneRem));
+                    setText('status-buff-desc', stStone.shortDesc);
+                } else {
+                    const primary = st.activeBuff || stBuffs[0];
+                    const remSec = Math.ceil(primary.remainingMs / 1000);
+                    setText('status-buff-title', stBuffs.length > 1
+                        ? `✨ ${stBuffs.length} BANTUAN DITUMPUK AKTIF`
+                        : `✨ BANTUAN AKTIF: ${primary.name.toUpperCase()}`);
+                    setText('status-buff-timer', formatHms(remSec));
+                    setText('status-buff-desc', stBuffs.length > 1
+                        ? stBuffs.map(b => `${b.name} (${formatHms(Math.ceil(b.remainingMs / 1000))})`).join(' • ')
+                        : primary.shortDesc);
+                }
             } else {
                 statusBuffBanner.classList.add('hidden');
             }
@@ -4182,6 +4473,12 @@
             if (hasAnyDrop) {
                 condNote.textContent = 'TERPENGARUH LUKA / DEBUFF';
                 condNote.className = 'font-mono text-[10px] text-rose-400 font-bold';
+            } else if (st.activeStone && st.activeBuff) {
+                condNote.textContent = 'DIPERKUAT BATUAN & BANTUAN';
+                condNote.className = 'font-mono text-[10px] text-amber-300 font-bold';
+            } else if (st.activeStone) {
+                condNote.textContent = 'DIPERKUAT ENERGI BATUAN';
+                condNote.className = 'font-mono text-[10px] text-amber-300 font-bold';
             } else if (hasAnyBoost || st.activeBuff) {
                 condNote.textContent = 'DIPERKUAT BANTUAN SISTEM';
                 condNote.className = 'font-mono text-[10px] text-amber-300 font-bold';
@@ -4246,8 +4543,6 @@
                 renderBantuanView();
             } else if (activeTab === 'chars' && systemSubTab === 'log') {
                 updateAiSystemBrainPanel();
-            } else if (activeTab === 'toko' && isShopCouponActive()) {
-                setText('tk-coupon-countdown', formatRemainingDuration(getShopCouponRemainingMs()));
             }
         }
 
@@ -4375,12 +4670,24 @@
            ========================================================================== */
         const UPDATE_LOG = [
             {
+                version: 'v12',
+                date: '7 Des 2026',
+                title: 'Update Besar: Era Emas, Batuan Kegelapan & Cahaya Ilahi, dan Login Harian',
+                items: [
+                    { t: 'baru', x: 'UI & Sistem Tema Emas: Tampilan utama kini menggunakan Tema Emas Default. Mencapai Level 50 ke atas membuka evolusi Emas Menyala dengan bingkai berkilau serta aksen tulisan kuno pada Status, dilengkapi optimasi performa.' },
+                    { t: 'ubah', x: 'Menara — Kunci Lantai Berjenjang & Penyesuaian Hadiah: Lantai berikutnya terkunci sebelum lantai sebelumnya ditaklukkan (Lantai 2–100 terkunci bila Lantai 1 belum selesai) dan hadiah Gold penyelesaian lantai disesuaikan (-2 Gold).' },
+                    { t: 'baru', x: 'Sistem Buff Batuan (Eksklusif): Hadir Buff Kegelapan (Stat ↑ +90%, Durasi 30 Menit, CD 1 Jam, Lemah Cahaya) dan Buff Cahaya Ilahi (Status ↑ +90%, Durasi 31 Menit, Lemah Kegelapan). Tidak dapat ditumpuk—mengaktifkan bersamaan membuat kedua energi saling serang dan menghilang.' },
+                    { t: 'ubah', x: 'Event — Kupon Emas: Item event lama dihapus dan digantikan Kupon Emas untuk 1x pembelian gratis (0 Gold) item Toko apa saja, lalu langsung hilang setelah digunakan.' },
+                    { t: 'baru', x: 'Login Harian (1x / Hari): Tersedia klaim hadiah harian berupa 20 Gold, 20 EXP, 1 Potion HP, dan 1 Potion MP setiap hari.' }
+                ]
+            },
+            {
                 version: 'v10.9',
                 date: '6 Des 2026',
                 title: 'Update Minor: Peningkatan Kuota Buff Bantuan (2 → 5)',
                 items: [
                     { t: 'buff', x: 'Fitur Bantuan Sistem: Kuota harian Buff Bantuan ditingkatkan dari 2 → 5 buff unik per hari, serta seluruh buff berbeda kini dapat ditumpuk aktif bersamaan tanpa menunggu durasi atau cooldown buff lain.' },
-                    { t: 'perbaikan', x: 'Kupon Diskon 20% Real-Time: Batas waktu 7 hari kupon berjalan secara real-time dan otomatis hilang setelah 7 hari berakhir, baik diklaim maupun tidak.' }
+                    { t: 'perbaikan', x: 'Kupon Real-Time: Pembaruan aturan masa berlaku kupon real-time.' }
                 ]
             },
             {
@@ -4408,11 +4715,11 @@
                 ubah:      ['UBAH',      'bg-purple-950 text-purple-300 border-purple-500/50']
             };
             setHtmlIfChanged(box, UPDATE_LOG.map((u, idx) => `
-                <div class="section-box rounded-lg p-3 space-y-2 font-mono text-xs ${idx === 0 ? 'border-cyan-400/60' : ''}">
+                <div class="section-box rounded-lg p-3 space-y-2 font-mono text-xs ${idx === 0 ? 'border-amber-400/75' : ''}">
                     <div class="flex flex-wrap items-center justify-between gap-1.5 pb-1.5 border-b border-slate-800/80">
                         <div class="flex items-center gap-1.5">
-                            <span class="text-sm font-extrabold text-cyan-300">${escapeHtml(u.version)}</span>
-                            ${idx === 0 ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-cyan-500/25 text-cyan-200 border border-cyan-400">TERBARU</span>' : ''}
+                            <span class="text-sm font-extrabold text-amber-300">${escapeHtml(u.version)}</span>
+                            ${idx === 0 ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/25 text-amber-200 border border-amber-400">TERBARU</span>' : ''}
                         </div>
                         <span class="text-[10px] text-slate-400">${escapeHtml(u.date)}</span>
                     </div>
@@ -5136,7 +5443,8 @@
         function previewFloor(val) {
             const char = worldState.player;
             const st = computeStats(char);
-            const unlocked = Math.min(100, Math.max(1, char.unlockedFloor || 1));
+            const unlocked = computeSequentialUnlockedFloor(char.clearedFloors);
+            char.unlockedFloor = unlocked;
             const f = Math.min(100, Math.max(1, parseInt(val, 10) || 1));
             selectedFloor = f;
 
@@ -5239,12 +5547,12 @@
         }
 
         function stepFloor(delta) {
-            const unlocked = Math.min(100, Math.max(1, worldState.player.unlockedFloor || 1));
+            const unlocked = computeSequentialUnlockedFloor(worldState.player.clearedFloors);
             previewFloor(Math.min(unlocked, Math.max(1, selectedFloor + delta)));
         }
 
         function jumpHighestFloor() {
-            previewFloor(Math.min(100, Math.max(1, worldState.player.unlockedFloor || 1)));
+            previewFloor(computeSequentialUnlockedFloor(worldState.player.clearedFloors));
         }
 
         function restoreBattleArenaHeaders() {
@@ -5309,7 +5617,8 @@
         function startDungeonBattle(restartFromWaveOne = false) {
             const char = worldState.player;
             const st = computeStats(char);
-            const unlocked = Math.min(100, Math.max(1, char.unlockedFloor || 1));
+            const unlocked = computeSequentialUnlockedFloor(char.clearedFloors);
+            char.unlockedFloor = unlocked;
 
             if (st.isDungeonSealed) {
                 showToast(`MENARA DISEGEL! Pulihkan HP hingga 35% (+${st.hpNeededToUnseal} HP).`, true);
@@ -5442,16 +5751,27 @@
 
             const btBuffBox = document.getElementById('bt-live-buff-box');
             const btBuffs = Array.isArray(st.activeBuffs) ? st.activeBuffs : (st.activeBuff ? [st.activeBuff] : []);
-            if (btBuffs.length > 0) {
+            const btStone = st.activeStone;
+            if (btStone || btBuffs.length > 0) {
                 btBuffBox.classList.remove('hidden');
-                const primary = st.activeBuff || btBuffs[0];
-                const remSec = Math.ceil(primary.remainingMs / 1000);
-                document.getElementById('bt-live-buff-name').textContent = btBuffs.length > 1
-                    ? `✨ ${btBuffs.length} BANTUAN DITUMPUK: ${btBuffs.map(x => x.name).join(' + ')}`
-                    : (primary.id === 'divine_shield'
-                        ? '🛡️ PERISAI ILAHI — PERLINDUNGAN MUTLAK (0 DMG)'
-                        : `✨ BANTUAN AKTIF: ${primary.name.toUpperCase()}`);
-                setText('bt-live-buff-timer', formatHms(remSec));
+                if (btStone && btBuffs.length > 0) {
+                    const stoneSec = Math.ceil(btStone.remainingMs / 1000);
+                    document.getElementById('bt-live-buff-name').textContent = `${btStone.icon} ${btStone.name.toUpperCase()} (+90%) + ${btBuffs.map(x => x.name).join(' + ')}`;
+                    setText('bt-live-buff-timer', formatHms(stoneSec));
+                } else if (btStone) {
+                    const stoneSec = Math.ceil(btStone.remainingMs / 1000);
+                    document.getElementById('bt-live-buff-name').textContent = `${btStone.icon} ${btStone.name.toUpperCase()} (+90% • Lemah ${btStone.weaknessLabel})`;
+                    setText('bt-live-buff-timer', formatHms(stoneSec));
+                } else {
+                    const primary = st.activeBuff || btBuffs[0];
+                    const remSec = Math.ceil(primary.remainingMs / 1000);
+                    document.getElementById('bt-live-buff-name').textContent = btBuffs.length > 1
+                        ? `✨ ${btBuffs.length} BANTUAN DITUMPUK: ${btBuffs.map(x => x.name).join(' + ')}`
+                        : (primary.id === 'divine_shield'
+                            ? '🛡️ PERISAI ILAHI — PERLINDUNGAN MUTLAK (0 DMG)'
+                            : `✨ BANTUAN AKTIF: ${primary.name.toUpperCase()}`);
+                    setText('bt-live-buff-timer', formatHms(remSec));
+                }
             } else {
                 btBuffBox.classList.add('hidden');
             }
@@ -5956,7 +6276,16 @@
 
             if (ai.enraged) actionMult *= 1.25;
 
-            const elMatch = getElementMultiplier(m.element, char.element);
+            let elMatch = getElementMultiplier(m.element, char.element);
+            const activeStone = beforeSt.activeStone;
+            if (activeStone && activeStone.weaknessEl === m.element) {
+                const stoneWeakMult = Math.max(elMatch.mult, 1.5);
+                elMatch = {
+                    mult: stoneWeakMult,
+                    label: `LEMAH BATUAN ${stoneWeakMult.toFixed(1)}x (${m.element})`,
+                    short: `${stoneWeakMult.toFixed(1)}x`
+                };
+            }
             const defendMit = b.defending ? Math.min(0.75, 0.55 + (char.job === 'Knight' ? 0.12 : 0)) : 0;
             const effDef = beforeSt.effective.def * (1 + defendMit);
             const rawDmg = Math.max(2, (m.atk * 1.15 * actionMult) - (effDef * pierceDef));
@@ -6138,7 +6467,7 @@
                 grantExp(char, extraFloorExp);
                 appendBattleLog(`🧭 [Naluri Penjelajah] Bonus EXP penyelesaian lantai +${extraFloorExp} EXP!`, 'text-emerald-300');
             }
-            const goldGain = Math.round((50 + b.floor * 25) * (firstTimeClear ? 1 : 0.5) * advMult);
+            const goldGain = Math.max(1, Math.round((50 + b.floor * 25) * (firstTimeClear ? 1 : 0.5) * advMult) - 2);
             char.gold = Math.min(GOLD_CAP, (char.gold || 0) + goldGain);
             char.sealed = (char.sealed || 0) + 1; // Penguasa Lantai menjatuhkan Artefak Tersegel
             appendBattleLog(`🪙 +${goldGain} Gold diterima langsung${firstTimeClear ? '' : ' (ulang lantai: 50%)'}${char.job === 'Adventurer' ? ' (termasuk +15% Adventurer)' : ''}!`, 'text-amber-300 font-bold');
@@ -6147,9 +6476,7 @@
                 char.clearedFloors.sort((a, z) => a - z);
             }
 
-            if (b.floor >= (char.unlockedFloor || 1) && b.floor < 100) {
-                char.unlockedFloor = b.floor + 1;
-            }
+            char.unlockedFloor = computeSequentialUnlockedFloor(char.clearedFloors);
 
             triggerArenaImpact(`🏆 LANTAI ${b.floor} SELESAI! (+${expGain} EXP)`, 'bg-amber-950/95 border-amber-400 text-amber-200', true);
             appendBattleLog(`PENGUASA LANTAI ${m.name} tumbang (+${expGain} EXP)! Seluruh ${WAVES_PER_FLOOR} monster Lantai ${b.floor} selesai & tersimpan permanen!`, 'text-amber-300 font-bold');
@@ -6393,7 +6720,7 @@
                 const now = Date.now();
                 checkAndApplySeasonRollover(now);
                 processEventLifecycle(now);
-                syncShopCouponToLocalStorage();
+                processBatuanLifecycle(now);
                 syncEventNotifDot();
                 selectedFloor = worldState.player.unlockedFloor || 1;
                 box.value = '';
@@ -6593,13 +6920,14 @@
             const pt = POTIONS.find(x => x.id === id);
             if (!pt) return;
             if (char.potions[id] >= POTION_CAP) { showToast(`${pt.name} sudah maksimal (${POTION_CAP}).`, true); return; }
-            const now = Date.now();
-            const couponOn = isShopCouponActive(now);
-            const finalPrice = getShopPrice(pt.price, now);
+            const couponOn = hasActiveGoldenCoupon();
+            const finalPrice = getShopPrice(pt.price);
             if (char.gold < finalPrice) { showToast(`Gold kurang! Butuh ${finalPrice}.`, true); return; }
             spendGold(char, finalPrice);
             char.potions[id] += 1;
-            addLog(`[TOKO] ${char.name} membeli ${pt.name} (-${finalPrice} Gold${couponOn ? ' • Kupon Diskon 20%' : ''}).`, 'system');
+            if (couponOn) consumeGoldenCoupon(pt.name);
+            addLog(`[TOKO] ${char.name} membeli ${pt.name} (-${finalPrice} Gold${couponOn ? ' • 🎟️ Kupon Emas 1x Gratis' : ''}).`, 'system');
+            if (couponOn) showToast(`🎟️ Kupon Emas dipakai! ${pt.name} gratis (0 Gold)`);
             saveState();
             renderTokoView();
         }
@@ -6609,14 +6937,14 @@
             const k = SKILL_CATALOG.find(x => x.id === id);
             if (!k) return;
             if (char.skills.some(x => x.name === k.name)) { showToast('Skill ini sudah dimiliki.', true); return; }
-            const now = Date.now();
-            const couponOn = isShopCouponActive(now);
-            const finalPrice = getShopPrice(k.price, now);
+            const couponOn = hasActiveGoldenCoupon();
+            const finalPrice = getShopPrice(k.price);
             if (char.gold < finalPrice) { showToast(`Gold kurang! Butuh ${finalPrice}.`, true); return; }
             spendGold(char, finalPrice);
             addCatalogSkill(char, k);
-            addLog(`[TOKO] ${char.name} membeli skill [${k.tier}] ${k.name} (-${finalPrice} Gold${couponOn ? ' • Kupon Diskon 20%' : ''}).`, 'system');
-            showToast(`✓ Skill ${k.name} dibeli!`);
+            if (couponOn) consumeGoldenCoupon(k.name);
+            addLog(`[TOKO] ${char.name} membeli skill [${k.tier}] ${k.name} (-${finalPrice} Gold${couponOn ? ' • 🎟️ Kupon Emas 1x Gratis' : ''}).`, 'system');
+            showToast(couponOn ? `🎟️ Kupon Emas dipakai! Skill ${k.name} gratis (0 Gold)` : `✓ Skill ${k.name} dibeli!`);
             saveState();
             renderTokoView();
             renderStatic();
@@ -6626,42 +6954,41 @@
             const char = worldState.player;
             const now = Date.now();
             processEventLifecycle(now);
-            const couponOn = isShopCouponActive(now);
+            const couponOn = hasActiveGoldenCoupon();
             setText('tk-gold', char.gold);
 
             const couponBanner = document.getElementById('tk-coupon-banner');
             if (couponBanner) {
                 couponBanner.classList.toggle('hidden', !couponOn);
                 if (couponOn) {
-                    setText('tk-coupon-countdown', formatRemainingDuration(getShopCouponRemainingMs(now)));
+                    setText('tk-coupon-countdown', '1x GRATIS (0 🪙)');
                 }
             }
 
             const btn = (label, fn, ok) => `<button type="button" onclick="${fn}" ${ok ? '' : 'disabled'} class="sys-btn px-2.5 py-1.5 rounded text-[11px] font-bold shrink-0">${label}</button>`;
             const row = (title, sub, right) => `<div class="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/85 p-2.5"><div class="min-w-0"><div class="font-bold text-white break-words">${title}</div><div class="text-[10px] text-slate-400 leading-snug">${sub}</div></div>${right}</div>`;
             const priceTagHtml = (basePrice) => {
-                const finalPrice = getShopPrice(basePrice, now);
-                if (!couponOn || finalPrice >= basePrice) return '';
-                return `<div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px]"><span class="line-through text-slate-400">🪙 ${basePrice}</span><span class="text-emerald-300 font-bold">🪙 ${finalPrice}</span><span class="px-1 py-0.2 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/50 font-bold">-20%</span></div>`;
+                if (!couponOn) return '';
+                return `<div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px]"><span class="line-through text-slate-400">🪙 ${basePrice}</span><span class="text-amber-300 font-bold">🪙 0</span><span class="px-1 py-0.2 rounded bg-amber-950 text-amber-200 border border-amber-400/60 font-bold">🎁 KUPON EMAS GRATIS</span></div>`;
             };
 
             const tierColor = { 'Skill': 'text-cyan-300', 'Unique Skill': 'text-purple-300', 'Ultimate Skill': 'text-amber-300' };
             const potionRows = POTIONS.map(pt => {
-                const finalPrice = getShopPrice(pt.price, now);
+                const finalPrice = getShopPrice(pt.price);
                 return row(
                     `🧪 ${escapeHtml(pt.name)} <span class="text-slate-400 font-normal">(punya ${char.potions[pt.id]})</span>`,
                     `${escapeHtml(pt.desc)}${priceTagHtml(pt.price)}`,
-                    `<div class="flex flex-col gap-1">${btn('Gunakan', `usePotionField('${pt.id}')`, char.potions[pt.id] > 0)}${btn(`🪙 ${finalPrice}`, `buyPotion('${pt.id}')`, char.gold >= finalPrice && char.potions[pt.id] < POTION_CAP)}</div>`
+                    `<div class="flex flex-col gap-1">${btn('Gunakan', `usePotionField('${pt.id}')`, char.potions[pt.id] > 0)}${btn(couponOn ? '🎁 0 🪙' : `🪙 ${finalPrice}`, `buyPotion('${pt.id}')`, char.gold >= finalPrice && char.potions[pt.id] < POTION_CAP)}</div>`
                 );
             }).join('');
 
             const skillRows = SKILL_CATALOG.map(k => {
                 const owned = char.skills.some(x => x.name === k.name);
-                const finalPrice = getShopPrice(k.price, now);
+                const finalPrice = getShopPrice(k.price);
                 return row(
                     `<span class="${tierColor[k.tier]}">[${k.tier}]</span> ${escapeHtml(k.name)}`,
                     `${escapeHtml(k.desc)}${owned ? '' : priceTagHtml(k.price)}`,
-                    owned ? '<span class="text-[10px] text-emerald-300 font-bold shrink-0">DIMILIKI ✓</span>' : btn(`🪙 ${finalPrice}`, `buyShopSkill('${k.id}')`, char.gold >= finalPrice)
+                    owned ? '<span class="text-[10px] text-emerald-300 font-bold shrink-0">DIMILIKI ✓</span>' : btn(couponOn ? '🎁 0 🪙' : `🪙 ${finalPrice}`, `buyShopSkill('${k.id}')`, char.gold >= finalPrice)
                 );
             }).join('');
 
@@ -6670,9 +6997,9 @@
             const itemRows = ITEM_CATALOG.map(it => {
                 const owned = char.items.includes(it.id);
                 const worn = char.equip[it.slot] === it.id;
-                const finalPrice = getShopPrice(it.price, now);
+                const finalPrice = getShopPrice(it.price);
                 const tierTag = it.tier === 'Puncak' ? ' <span class="text-[9px] px-1 py-0.5 rounded bg-purple-950 text-purple-200 border border-purple-400">PUNCAK</span>' : '';
-                const right = !owned ? btn(`🪙 ${finalPrice}`, `buyItem('${it.id}')`, char.gold >= finalPrice)
+                const right = !owned ? btn(couponOn ? '🎁 0 🪙' : `🪙 ${finalPrice}`, `buyItem('${it.id}')`, char.gold >= finalPrice)
                     : worn ? btn('Lepas', `unequipItem('${it.slot}')`, true) : btn('Pakai', `equipItem('${it.id}')`, true);
                 return row(`<span class="text-amber-300">[${slotName[it.slot]}]</span>${tierTag} ${escapeHtml(it.name)}${worn ? ' <span class="text-emerald-300 text-[10px]">TERPASANG</span>' : ''}`,
                     `${statTxt(it)} • ${escapeHtml(it.desc)}${owned ? '' : priceTagHtml(it.price)}`, right);
@@ -6711,15 +7038,15 @@
             const char = worldState.player;
             const it = ITEM_CATALOG.find(x => x.id === id);
             if (!it || char.items.includes(id)) return;
-            const now = Date.now();
-            const couponOn = isShopCouponActive(now);
-            const finalPrice = getShopPrice(it.price, now);
+            const couponOn = hasActiveGoldenCoupon();
+            const finalPrice = getShopPrice(it.price);
             if (char.gold < finalPrice) { showToast(`Gold kurang! Butuh ${finalPrice}.`, true); return; }
             spendGold(char, finalPrice);
             char.items.push(id);
             if (!char.equip[it.slot]) char.equip[it.slot] = id; // otomatis dipasang bila slot kosong
-            addLog(`[TOKO] ${char.name} membeli ${it.name} (-${finalPrice} Gold${couponOn ? ' • Kupon Diskon 20%' : ''}).`, 'system');
-            showToast(`✓ ${it.name} dibeli!`);
+            if (couponOn) consumeGoldenCoupon(it.name);
+            addLog(`[TOKO] ${char.name} membeli ${it.name} (-${finalPrice} Gold${couponOn ? ' • 🎟️ Kupon Emas 1x Gratis' : ''}).`, 'system');
+            showToast(couponOn ? `🎟️ Kupon Emas dipakai! ${it.name} gratis (0 Gold)` : `✓ ${it.name} dibeli!`);
             saveState();
             renderTokoView();
             renderStatic();
@@ -7446,6 +7773,7 @@
             const now = Date.now();
             const seasonChanged = checkAndApplySeasonRollover(now);
             const eventChanged = processEventLifecycle(now);
+            const batuanChanged = processBatuanLifecycle(now);
             const bantuanChanged = processBantuanLifecycle(now);
             const regenChanged = processRealtimeRegen(char, now);
             if (seasonChanged) {
@@ -7455,9 +7783,9 @@
                 if (activeTab === 'toko') renderTokoView();
                 if (activeTab === 'chars') renderCharsView();
                 maybeShowSeasonRecapModal();
-            } else if (eventChanged) {
+            } else if (eventChanged || batuanChanged) {
                 flushSave();
-                syncEventNotifDot(now);
+                syncEventNotifDot();
                 if (activeTab === 'toko') renderTokoView();
                 if (activeTab === 'dungeon' && dungeonSubTab === 'bantuan') renderBantuanView();
             } else if (bantuanChanged || regenChanged) {
@@ -7468,14 +7796,14 @@
             }
             const curHpSec = Math.ceil((HP_REGEN_INTERVAL_MS - (char.hpAccumMs || 0)) / 1000);
             const hpSecChanged = curHpSec !== lastHpTimerSec;
-            if (seasonChanged || eventChanged || bantuanChanged || regenChanged || hpSecChanged || now - lastIdleUiAt >= 1000) {
+            if (seasonChanged || eventChanged || batuanChanged || bantuanChanged || regenChanged || hpSecChanged || now - lastIdleUiAt >= 1000) {
                 lastHpTimerSec = curHpSec;
                 lastIdleUiAt = now;
-                syncEventNotifDot(now);
+                syncEventNotifDot();
                 updateRealtimeVitals();
                 const evModal = document.getElementById('modal-event');
                 if (evModal && !evModal.classList.contains('hidden')) {
-                    renderEventModal(now);
+                    renderEventModal();
                 }
             }
         }
