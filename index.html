@@ -334,40 +334,46 @@
             color: #ffe885;
         }
         /* PORTAL LOG PEMBARUAN (ATLA UPDATE LOG v12) */
+        .update-portal-shell {
+            background: radial-gradient(circle at top, #1b1710 0%, #090a0f 55%);
+            border: 1px solid rgba(245, 197, 66, 0.24);
+            border-radius: 16px;
+            padding: 14px 12px 16px;
+        }
         .update-portal-header {
             text-align: center;
-            padding: 14px 10px 14px;
+            padding: 12px 10px 14px;
             margin-bottom: 14px;
             border-bottom: 1px solid rgba(245, 197, 66, 0.35);
         }
         .update-portal-runes {
             color: #d4af37;
-            font-size: 0.72rem;
-            letter-spacing: 0.32em;
-            opacity: 0.88;
-            margin-bottom: 4px;
+            font-size: 0.74rem;
+            letter-spacing: 0.35em;
+            opacity: 0.85;
+            margin-bottom: 5px;
         }
         .update-portal-title {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 1.28rem;
-            font-weight: 900;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            font-size: 1.42rem;
+            font-weight: 800;
             letter-spacing: 0.08em;
             background: linear-gradient(135deg, #fff3b0 0%, #f5c542 50%, #b8860b 100%);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
-            text-shadow: 0 0 22px rgba(245, 197, 66, 0.24);
+            text-shadow: 0 0 24px rgba(245, 197, 66, 0.25);
         }
         .update-portal-subtitle {
-            font-size: 0.78rem;
+            font-size: 0.82rem;
             color: #a4acc4;
-            margin-top: 3px;
+            margin-top: 4px;
         }
         .update-portal-card {
             background: #12141d;
             border: 1px solid rgba(245, 197, 66, 0.35);
-            border-radius: 14px;
-            padding: 16px 14px;
-            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.52), 0 0 22px rgba(245, 197, 66, 0.08);
+            border-radius: 16px;
+            padding: 18px 15px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 24px rgba(245, 197, 66, 0.08);
         }
         .update-portal-meta {
             display: flex;
@@ -375,40 +381,41 @@
             align-items: center;
             justify-content: space-between;
             gap: 8px;
-            margin-bottom: 10px;
+            margin-bottom: 11px;
         }
         .update-portal-ver {
             display: inline-flex;
             align-items: center;
-            gap: 5px;
-            background: linear-gradient(135deg, rgba(245, 197, 66, 0.24), rgba(184, 134, 11, 0.14));
+            gap: 6px;
+            background: linear-gradient(135deg, rgba(245, 197, 66, 0.25), rgba(184, 134, 11, 0.15));
             border: 1px solid #f5c542;
             color: #ffe885;
-            font-size: 0.72rem;
+            font-size: 0.74rem;
             font-weight: 700;
-            padding: 3px 10px;
-            border-radius: 8px;
+            padding: 4px 12px;
+            border-radius: 999px;
             letter-spacing: 0.04em;
         }
         .update-portal-date {
-            font-size: 0.74rem;
+            font-size: 0.78rem;
             color: #a4acc4;
         }
         .update-portal-headline {
-            font-size: 1rem;
+            font-size: 1.08rem;
             font-weight: 700;
             color: #ffffff;
             line-height: 1.35;
-            margin-bottom: 14px;
-            padding-bottom: 10px;
+            margin-bottom: 15px;
+            padding-bottom: 12px;
             border-bottom: 1px solid rgba(255, 255, 255, 0.08);
         }
         .update-feature-block {
             background: #181b26;
-            border: 1px solid rgba(245, 197, 66, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-left: 3px solid #f5c542;
             border-radius: 12px;
-            padding: 12px 13px;
-            margin-bottom: 11px;
+            padding: 13px 14px;
+            margin-bottom: 12px;
         }
         .update-feature-block:last-child {
             margin-bottom: 0;
@@ -1296,13 +1303,13 @@
 
             <!-- SUB-TAB 2: LOG PEMBARUAN & OTAK AI -->
             <div id="sys-pane-log" class="hidden space-y-3.5">
-                <div class="flex items-center justify-between gap-2 pb-1 border-b border-slate-800/80 font-mono">
-                    <span class="text-xs font-bold text-cyan-400 tracking-widest">LOG &amp; ANALISIS SISTEM</span>
+                <div class="flex items-center justify-between gap-2 pb-1 border-b border-amber-500/35 font-mono">
+                    <span class="text-xs font-bold text-amber-300 tracking-widest">LOG &amp; ANALISIS SISTEM</span>
                     <span id="ai-sys-vital-tag" class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/40 shrink-0">OPTIMAL</span>
                 </div>
 
                 <div class="grid grid-cols-3 gap-1.5 font-mono text-[11px] font-bold">
-                    <button type="button" id="log-panel-update" onclick="setLogPanel('update')" class="py-1.5 rounded bg-cyan-500/25 text-cyan-200 border border-cyan-400">📜 UPDATE</button>
+                    <button type="button" id="log-panel-update" onclick="setLogPanel('update')" class="py-1.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400">📜 UPDATE</button>
                     <button type="button" id="log-panel-live" onclick="setLogPanel('live')" class="py-1.5 rounded bg-slate-900 text-slate-400 border border-slate-700">● LIVE LOG</button>
                     <button type="button" id="log-panel-ai" onclick="setLogPanel('ai')" class="py-1.5 rounded bg-slate-900 text-slate-400 border border-slate-700">🧠 OTAK AI</button>
                 </div>
@@ -1312,10 +1319,10 @@
                 </div>
 
                 <div id="log-pane-live" class="hidden section-box rounded-lg p-3 space-y-2 font-mono text-xs">
-                    <div class="flex flex-wrap items-center justify-between gap-1.5 pb-1 border-b border-slate-800/80">
-                        <span class="text-cyan-400 font-bold tracking-widest">LOG SISTEM <span class="text-emerald-400 text-[10px] animate-pulse">● LIVE</span></span>
+                    <div class="flex flex-wrap items-center justify-between gap-1.5 pb-1 border-b border-amber-500/35">
+                        <span class="text-amber-300 font-bold tracking-widest">LOG SISTEM <span class="text-emerald-400 text-[10px] animate-pulse">● LIVE</span></span>
                         <div class="flex gap-1 text-[10px]">
-                            <button type="button" id="log-filter-all" onclick="setLogFilter('all')" class="px-2 py-0.5 rounded bg-cyan-500/25 text-cyan-200 border border-cyan-400 font-bold">SEMUA</button>
+                            <button type="button" id="log-filter-all" onclick="setLogFilter('all')" class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400 font-bold">SEMUA</button>
                             <button type="button" id="log-filter-ai" onclick="setLogFilter('ai')" class="px-2 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-700">AI</button>
                             <button type="button" id="log-filter-combat" onclick="setLogFilter('combat')" class="px-2 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-700">TEMPUR</button>
                         </div>
@@ -1342,7 +1349,7 @@
                         </div>
                     </div>
                     <div class="section-box rounded-lg p-3 font-mono text-xs">
-                        <div class="text-cyan-400 font-bold tracking-widest pb-1 mb-1.5 border-b border-slate-800/80">ANALISIS OTAK AI</div>
+                        <div class="text-amber-300 font-bold tracking-widest pb-1 mb-1.5 border-b border-amber-500/35">ANALISIS OTAK AI</div>
                         <p id="ai-sys-narrative" class="text-[11px] text-slate-300 leading-snug">Memuat analisis...</p>
                     </div>
                 </div>
@@ -4965,6 +4972,7 @@
             if (!box) return;
             const current = UPDATE_LOG[0];
             setHtmlIfChanged(box, `
+                <div class="update-portal-shell">
                 <div class="update-portal-header">
                     <div class="update-portal-runes">✦ ❖ ✦</div>
                     <div class="update-portal-title">ATLA UPDATE LOG</div>
@@ -5043,6 +5051,7 @@
                 <div class="update-portal-footer">
                     ATLA Dev Team • Pembaruan <span id="ui-build-version">${escapeHtml(BUILD_VERSION)}</span>
                 </div>
+                </div>
             `);
             setText('ui-build-version', BUILD_VERSION);
         }
@@ -5056,7 +5065,7 @@
                 if (pane) pane.classList.toggle('hidden', k !== key);
                 if (btn) {
                     btn.className = k === key
-                        ? 'py-1.5 rounded bg-cyan-500/25 text-cyan-200 border border-cyan-400'
+                        ? 'py-1.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400'
                         : 'py-1.5 rounded bg-slate-900 text-slate-400 border border-slate-700';
                 }
             });
@@ -5071,7 +5080,7 @@
                 const btn = document.getElementById(`log-filter-${k}`);
                 if (!btn) return;
                 if (k === filterKey) {
-                    btn.className = 'px-2 py-0.5 rounded bg-cyan-500/25 text-cyan-200 border border-cyan-400 font-bold';
+                    btn.className = 'px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400 font-bold';
                 } else {
                     btn.className = 'px-2 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-700';
                 }
