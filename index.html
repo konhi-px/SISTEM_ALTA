@@ -9,7 +9,7 @@
     <meta name="description" content="SISTEM - ALTA interactive character status, tower dungeon, and RPG progression web application.">
     <meta property="og:title" content="SISTEM - ALTA">
     <meta property="og:description" content="SISTEM - ALTA interactive character status, tower dungeon, and RPG progression web application.">
-    <meta name="app-version" content="v12.7.2">
+    <meta name="app-version" content="v12.8">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@700;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
@@ -918,6 +918,72 @@
             border: 1.5px solid #040911;
             box-shadow: 0 0 8px rgba(251, 113, 133, 0.9);
         }
+        /* SISTEM JUAL TOKO ALTA v12.8 */
+        .sell-summary-banner {
+            background: linear-gradient(165deg, rgba(32, 23, 8, 0.92), rgba(14, 10, 4, 0.96));
+            border: 1px solid rgba(245, 197, 66, 0.42);
+            border-radius: 10px;
+            padding: 10px 12px;
+        }
+        .sell-badge-discount {
+            display: inline-flex;
+            align-items: center;
+            padding: 1px 6px;
+            border-radius: 5px;
+            font-size: 10px;
+            font-weight: 800;
+            background: rgba(245, 197, 66, 0.16);
+            border: 1px solid rgba(245, 197, 66, 0.48);
+            color: #fde68a;
+            white-space: nowrap;
+        }
+        .sell-card-disabled {
+            opacity: 0.78;
+            border-color: rgba(148, 163, 184, 0.22);
+        }
+        .sell-reason-box {
+            margin-top: 4px;
+            padding: 4px 7px;
+            border-radius: 6px;
+            font-size: 10px;
+            line-height: 1.35;
+            background: rgba(136, 19, 55, 0.24);
+            border: 1px solid rgba(244, 63, 94, 0.4);
+            color: #fda4af;
+        }
+        .sell-qty-bar {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+        .sell-qty-btn {
+            padding: 3px 8px;
+            border-radius: 5px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            font-weight: 700;
+            border: 1px solid rgba(245, 197, 66, 0.35);
+            background: rgba(15, 23, 42, 0.92);
+            color: #fde68a;
+            cursor: pointer;
+        }
+        .sell-qty-btn:hover:not(:disabled) {
+            background: rgba(245, 197, 66, 0.2);
+            border-color: #f5c542;
+        }
+        .sell-qty-input {
+            width: 52px;
+            text-align: center;
+            padding: 3px 4px;
+            border-radius: 5px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            font-weight: 700;
+            background: rgba(2, 6, 23, 0.95);
+            border: 1px solid rgba(245, 197, 66, 0.4);
+            color: #ffffff;
+        }
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
         }
@@ -1533,12 +1599,14 @@
 
             <div class="subtab-bar" role="tablist" aria-label="Sub-menu Pasar">
                 <button type="button" id="tk-sub-btn-shop" onclick="setMarketSubTab('shop')" class="subtab-btn active-subtab">Toko</button>
+                <button type="button" id="tk-sub-btn-sell" onclick="setMarketSubTab('sell')" class="subtab-btn">Jual</button>
                 <button type="button" id="tk-sub-btn-alchemy" onclick="setMarketSubTab('alchemy')" class="subtab-btn">Alkimia</button>
                 <button type="button" id="tk-sub-btn-fusion" onclick="setMarketSubTab('fusion')" class="subtab-btn">Fusi &amp; Appraisal</button>
             </div>
 
-            <p class="font-mono text-[11px] text-slate-300 leading-snug">Gold didapat dengan menyelesaikan Lantai Menara atau Hadiah Event. Belanja &amp; racik kebutuhanmu dengan bijak.</p>
+            <p class="font-mono text-[11px] text-slate-300 leading-snug">Gold didapat dengan menyelesaikan Lantai Menara atau Hadiah Event. Belanja, jual aset (-10%), &amp; racik kebutuhanmu dengan bijak.</p>
             <div id="tk-pane-shop" class="space-y-3 font-mono text-xs"></div>
+            <div id="tk-pane-sell" class="hidden space-y-3 font-mono text-xs"></div>
             <div id="tk-pane-alchemy" class="hidden space-y-3 font-mono text-xs"></div>
             <div id="tk-pane-fusion" class="hidden space-y-3 font-mono text-xs"></div>
         </div>
@@ -1673,7 +1741,7 @@
                 <div class="section-box gold-panel rounded-lg p-3.5 space-y-2.5 font-mono text-xs">
                     <div class="flex items-center justify-between pb-1.5 gold-divider">
                         <span class="text-amber-300 font-bold tracking-widest">💾 MEMORI SISTEM v13</span>
-                        <span id="sys-save-version-badge" class="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/60 font-bold">v12.7.2</span>
+                        <span id="sys-save-version-badge" class="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/60 font-bold">v12.8</span>
                     </div>
                     <div class="grid grid-cols-2 gap-2 text-[11px]">
                         <div class="rounded-lg bg-slate-950/85 border border-amber-400/25 p-2">
@@ -1977,6 +2045,38 @@
         </div>
     </div>
 
+    <!-- ======================================================================
+         MODAL: KONFIRMASI JUAL ASET TOKO (ARTIFACT / SKILL TIER IV-V / TAKTIK)
+         ====================================================================== -->
+    <div id="modal-sell-confirm" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-3">
+        <div class="status-frame rounded-xl w-full max-w-[440px] p-4 sm:p-5 space-y-3.5 font-mono text-xs">
+            <div class="flex items-center justify-between pb-2 border-b border-amber-500/40">
+                <span class="sys-title font-bold text-sm tracking-wider text-amber-300">🪙 KONFIRMASI PENJUALAN</span>
+                <button type="button" onclick="cancelSellConfirmation()" class="text-slate-400 hover:text-white font-mono text-base px-1">✕</button>
+            </div>
+            <div class="rounded-lg bg-slate-950/90 border border-amber-500/35 p-3 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                    <span id="sc-asset-name" class="font-bold text-sm text-white break-words">-</span>
+                    <span id="sc-asset-tier" class="text-[10px] px-2 py-0.5 rounded bg-amber-950 text-amber-200 border border-amber-400/50 font-bold shrink-0">-</span>
+                </div>
+                <div id="sc-asset-category" class="text-[10px] text-slate-400">-</div>
+                <div class="pt-1.5 border-t border-slate-800 space-y-1 text-[11px]">
+                    <div class="flex justify-between"><span class="text-slate-400">Harga Beli Resmi</span><span id="sc-buy-price" class="text-slate-300 font-bold">🪙 0</span></div>
+                    <div class="flex justify-between"><span class="text-slate-400">Harga Jual (-10%)</span><span id="sc-sell-unit" class="text-amber-300 font-bold">🪙 0</span></div>
+                    <div class="flex justify-between"><span class="text-slate-400">Jumlah Dijual</span><span id="sc-qty" class="text-white font-bold">×1</span></div>
+                    <div class="flex justify-between pt-1 border-t border-slate-800"><span class="text-amber-200 font-bold">TOTAL GOLD DITERIMA</span><span id="sc-total-gold" class="text-emerald-300 font-extrabold">🪙 0</span></div>
+                </div>
+            </div>
+            <div id="sc-warning-box" class="rounded bg-amber-950/40 border border-amber-400/50 p-2.5 text-[11px] text-amber-200 leading-relaxed">
+                Aset yang sudah dijual akan dilepas permanen dari inventori dan diganti menjadi Gold.
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+                <button type="button" id="sc-btn-cancel" onclick="cancelSellConfirmation()" class="py-2 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 font-bold transition">Batal</button>
+                <button type="button" id="sc-btn-confirm" onclick="confirmPendingSell()" class="py-2 rounded font-bold bg-amber-500/25 hover:bg-amber-500/40 text-amber-200 border border-amber-400 transition">✓ Jual Sekarang</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         /* ==========================================================================
            1. HUKUM KANON DUNIA ALTA (KONSTANTA, LEVEL MAX 120 & MENARA 35 GELOMBANG)
@@ -1990,7 +2090,7 @@
         const GOLDEN_COUPON_LOCK_KEY = 'SISTEM_ALTA_GOLDEN_COUPON_LOCK_V1';
         const IDB_NAME = 'SISTEM_ALTA_IDB_V1';
         const IDB_STORE = 'saves';
-        const BUILD_VERSION = 'v12.7.2';
+        const BUILD_VERSION = 'v12.8';
         const MEMORY_SYSTEM_VERSION = 13;
         const SAVE_SCHEMA = 20;
         const PRE_V19_BACKUP_KEY = 'ALTA_SAVE_BACKUP_PRE_V19';
@@ -3004,11 +3104,14 @@
         }
 
         function writePersistentRaw(serialized, opts = {}) {
-            if (!opts.forceOverwrite && serialized === lastWrittenRaw) return;
+            if (migrationAborted || higherSchemaBlocked) return false; // Jaga save utama tetap utuh jika migrasi dibatalkan / skema > 20
+            if (!opts.forceOverwrite && !opts.strict && serialized === lastWrittenRaw) return true;
+            const prevMemFallback = memoryFallbackStorage;
             memoryFallbackStorage = serialized;
-            if (migrationAborted || higherSchemaBlocked) return; // Jaga save utama tetap utuh jika migrasi dibatalkan / skema > 20
+            const hasLocalStorage = (typeof window !== 'undefined' && Boolean(window.localStorage));
+            let localOk = !hasLocalStorage;
             try {
-                if (typeof window !== 'undefined' && window.localStorage) {
+                if (hasLocalStorage) {
                     if (!opts.forceOverwrite) {
                         try {
                             const incomingObj = JSON.parse(serialized);
@@ -3016,26 +3119,38 @@
                             if (prevRaw && isUntouchedDefaultStarter(incomingObj)) {
                                 const prevObj = JSON.parse(prevRaw);
                                 if (!isUntouchedDefaultStarter(prevObj) && scoreSaveProgress(prevObj) > scoreSaveProgress(incomingObj)) {
-                                    return; // Jangan pernah timpa progres nyata dengan starter kosong!
+                                    memoryFallbackStorage = prevMemFallback;
+                                    return false; // Jangan pernah timpa progres nyata dengan starter kosong!
                                 }
                             }
                         } catch (guardErr) {}
                     }
 
                     const now = Date.now();
-                    if (now - lastBackupAt > BACKUP_INTERVAL_MS) {
+                    if (opts.forceBackup || (now - lastBackupAt > BACKUP_INTERVAL_MS)) {
                         const prev = window.localStorage.getItem(STORAGE_KEY);
                         if (prev && prev !== serialized) safeLocalStorageSet(STORAGE_BACKUP_KEY, prev);
                         lastBackupAt = now;
                     }
                     if (safeLocalStorageSet(STORAGE_KEY, serialized)) {
-                        lastWrittenRaw = serialized;
+                        const verifiedRaw = typeof window.localStorage.getItem === 'function'
+                            ? window.localStorage.getItem(STORAGE_KEY)
+                            : serialized;
+                        if (typeof verifiedRaw === 'string' && verifiedRaw.length > 0) {
+                            lastWrittenRaw = verifiedRaw;
+                            localOk = true;
+                        }
                     }
                 }
             } catch (e) {
-                // Tetap berjalan lewat memoryFallbackStorage
+                localOk = false;
+            }
+            if (!localOk) {
+                memoryFallbackStorage = prevMemFallback;
+                return false;
             }
             idbPutSave('primary', serialized);
+            return true;
         }
 
         function enforceSkillMpByTier(tier, rawMp) {
@@ -3969,6 +4084,7 @@
 
             return {
                 schemaVersion: SAVE_SCHEMA,
+                memoryVersion: MEMORY_SYSTEM_VERSION,
                 seasonNumber,
                 seasonKey,
                 prevLevel,
@@ -4185,20 +4301,48 @@
 
         let saveTimer = null;
         function flushSave(opts = {}) {
-            if (!worldState || migrationAborted || higherSchemaBlocked) return;
+            if (!worldState || migrationAborted || higherSchemaBlocked) return false;
             if (opts && opts.userAction) userTouchedState = true;
             if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
             if (!userTouchedState && isUntouchedDefaultStarter(worldState)) {
                 // Cegah overwrite saat unload jika starter belum pernah disentuh
-                return;
+                return false;
             }
             try { checkTitles(); } catch (e) {}
             try {
                 worldState.schemaVersion = SAVE_SCHEMA;
                 compactWorldStateForStorage(worldState);
-                writePersistentRaw(JSON.stringify(worldState), opts);
+                return writePersistentRaw(JSON.stringify(worldState), opts);
             } catch (e) {
-                // Abaikan jika penyimpanan gagal
+                // Abaikan jika penyimpanan normal gagal
+                return false;
+            }
+        }
+
+        function flushSaveStrict(opts = {}) {
+            if (!worldState) return { ok: false, reason: 'State dunia ALTA tidak ditemukan.' };
+            if (migrationAborted || higherSchemaBlocked) {
+                return { ok: false, reason: 'Penyimpanan diblokir demi keamanan skema save.' };
+            }
+            if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+            if (opts && opts.userAction) userTouchedState = true;
+            try { checkTitles(); } catch (e) {}
+            try {
+                worldState.schemaVersion = SAVE_SCHEMA;
+                compactWorldStateForStorage(worldState);
+                const serialized = JSON.stringify(worldState);
+                const ok = writePersistentRaw(serialized, {
+                    ...opts,
+                    strict: true,
+                    forceOverwrite: true,
+                    forceBackup: true
+                });
+                if (!ok) {
+                    return { ok: false, reason: 'Gagal menulis transaksi ke penyimpanan lokal (localStorage).' };
+                }
+                return { ok: true, serialized };
+            } catch (err) {
+                return { ok: false, reason: (err && err.message) ? err.message : 'Gagal menyimpan transaksi penjualan.' };
             }
         }
 
@@ -4246,7 +4390,7 @@
         }
 
         function setMarketSubTab(key) {
-            const valid = ['shop', 'alchemy', 'fusion'];
+            const valid = ['shop', 'sell', 'alchemy', 'fusion'];
             if (!valid.includes(key)) key = 'shop';
             marketSubTab = key;
             valid.forEach(k => {
@@ -6012,14 +6156,14 @@
         }
 
         /* ==========================================================================
-           LOG UPDATE (CATATAN PEMBARUAN RESMI DUNIA ALTA — HANYA VERSI TERBARU v12.7.2)
+           LOG UPDATE (CATATAN PEMBARUAN RESMI DUNIA ALTA — HANYA VERSI TERBARU v12.8)
            ========================================================================== */
         const UPDATE_LOG = [
             {
-                version: 'v12.7.2',
-                badge: '★ UPDATE • v12.7.2',
+                version: 'v12.8',
+                badge: '★ UPDATE • v12.8',
                 date: '7 Desember 2026',
-                title: 'Penyederhanaan Label Tab Bantuan & Penyesuaian Durasi Perisai Ilahi'
+                title: 'Sistem Jual Toko ALTA, Validasi Aset & Transaksi Atomik'
             }
         ];
 
@@ -6044,10 +6188,12 @@
                         <h3 class="update-portal-headline">${escapeHtml(current.title)}</h3>
 
                         <section class="feature-block">
-                            <div class="feature-header"><span>⚙️ Penyesuaian v12.7.2</span></div>
+                            <div class="feature-header"><span>🪙 Sistem Jual Toko (90% Nilai Resmi • -10%)</span></div>
                             <ul class="feature-list">
-                                <li><span class="highlight">Label Tab Menara:</span> Mengubah teks sub-tab bantuan menjadi satu kata: <span class="highlight">BANTUAN</span>.</li>
-                                <li><span class="highlight">Penyesuaian Buff (Perisai Ilahi):</span> Durasi perlindungan mutlak disesuaikan dari 1 jam menjadi <span class="highlight">10 menit</span> dengan masa pemulihan (CD) tetap <span class="highlight">5 jam</span>.</li>
+                                <li><span class="highlight">Tab Jual di Pasar ALTA:</span> Menjual Item, Artifact, dan Skill milik pemain berdasarkan harga beli resmi dengan potongan 10% (<span class="highlight">Math.floor(hargaBeli × 0.9)</span>).</li>
+                                <li><span class="highlight">Filter Kategori &amp; Tier:</span> Filter Semua, Item, Artifact, dan Skill beserta filter Tier I–V &amp; Klasik yang selaras dengan katalog ALTA.</li>
+                                <li><span class="highlight">Proteksi &amp; Anti-Exploit:</span> Menolak aset tanpa harga beli resmi, item yang sedang dipakai (equipped), skill permanen Job/Starter/Boss/Protected, serta mewajibkan konfirmasi untuk Artifact, Skill Tier IV/V, dan Skill aktif/taktik.</li>
+                                <li><span class="highlight">Transaksi Atomik Memori v13:</span> Penguncian anti double-click dan rollback otomatis penuh apabila proses simpan gagal, tanpa mereset progres pemain.</li>
                             </ul>
                         </section>
                     </article>
@@ -8637,10 +8783,510 @@
 
         let tokoSkillFilter = 'all';
         let tokoArtFilter = 'all';
+        let tokoSellCatFilter = 'all';
+        let tokoSellTierFilter = 'all';
+        let tokoSellQtyMap = {};
+        let sellTxInProgress = false;
+        let pendingSellRequest = null;
+
         function setTokoFilter(kind, tier) {
             if (kind === 'skill') tokoSkillFilter = tier;
             else if (kind === 'art') tokoArtFilter = tier;
             renderTokoView();
+        }
+
+        function setTokoSellFilter(kind, val) {
+            if (kind === 'cat') tokoSellCatFilter = val;
+            else if (kind === 'tier') tokoSellTierFilter = val;
+            renderTokoView();
+        }
+
+        const PROTECTED_JOB_SKILL_NAMES = Object.values(JOB_SKILLS).map(j => j.name);
+        const PROTECTED_BOSS_SKILL_NAMES = BOSS_AWAKENED_SKILLS.map(s => s.name);
+
+        function calcSellUnitPrice(officialBuyPrice) {
+            const p = Number(officialBuyPrice);
+            if (!Number.isFinite(p) || p <= 0) return null;
+            return Math.floor(p * 0.9);
+        }
+
+        function getCatalogSkillForOwned(sk) {
+            if (!sk || typeof sk !== 'object') return null;
+            const normName = String(sk.name || '').replace(/\bATLA\b/g, 'ALTA');
+            if (sk.catalogId) {
+                const byId = SKILL_CATALOG.find(k => k.id === sk.catalogId);
+                if (byId) return byId;
+            }
+            if (sk.tierCode || /^Tier [IV]+$/.test(String(sk.tier || ''))) {
+                const byTieredName = SKILL_CATALOG.find(k => k.code && (k.name === sk.name || k.name === normName) && (!sk.tier || k.tier === sk.tier));
+                if (byTieredName) return byTieredName;
+            }
+            return SKILL_CATALOG.find(k => !k.tierCode && (k.name === sk.name || k.name === normName) && k.tier === sk.tier) || null;
+        }
+
+        function isSkillProtected(sk) {
+            if (!sk || typeof sk !== 'object') return { protected: true, reason: 'Data skill tidak valid.' };
+            if (sk.protected || sk.isProtected || sk.locked || sk.permanent || sk.noSell) {
+                return { protected: true, reason: 'Skill berstatus protected / permanen.' };
+            }
+            if (['job', 'quest', 'achievement', 'event', 'boss', 'starter'].includes(sk.source)) {
+                return { protected: true, reason: `Skill ${sk.source} permanen tidak dapat dijual.` };
+            }
+            if (Number(sk.id) === 101 || Number(sk.id) === 102) {
+                return { protected: true, reason: 'Skill awal bawaan karakter dilindungi sistem.' };
+            }
+            const normName = String(sk.name || '').replace(/\bATLA\b/g, 'ALTA');
+            if (PROTECTED_JOB_SKILL_NAMES.includes(normName)) {
+                return { protected: true, reason: 'Skill permanen Job tidak dapat dijual.' };
+            }
+            if (PROTECTED_BOSS_SKILL_NAMES.includes(normName)) {
+                return { protected: true, reason: 'Skill Kebangkitan Boss (tanpa harga resmi) dilindungi.' };
+            }
+            return { protected: false, reason: '' };
+        }
+
+        function getSellAssetInspection(char, category, refId) {
+            if (!char || typeof char !== 'object') {
+                return { ok: false, category, refId, name: 'Aset Tidak Dikenal', tierLabel: '-', tierFilterKey: 'classic', ownedQty: 0, buyPrice: null, unitSellPrice: null, stackable: false, requiresConfirm: false, reason: 'Data karakter tidak ditemukan.' };
+            }
+
+            if (category === 'item') {
+                const pt = POTIONS.find(x => x.id === refId);
+                if (pt) {
+                    const ownedQty = Math.max(0, parseInt((char.potions && char.potions[pt.id]) || 0, 10) || 0);
+                    const buyPrice = Number(pt.price);
+                    const unitSellPrice = calcSellUnitPrice(buyPrice);
+                    const hasPrice = Number.isFinite(buyPrice) && buyPrice > 0 && Number.isFinite(unitSellPrice) && unitSellPrice > 0;
+                    let ok = ownedQty > 0 && hasPrice;
+                    let reason = '';
+                    if (ownedQty <= 0) { ok = false; reason = 'Item tidak dimiliki pemain.'; }
+                    else if (!hasPrice) { ok = false; reason = 'Item tidak memiliki harga beli resmi.'; }
+                    return {
+                        ok,
+                        category: 'item',
+                        refId: pt.id,
+                        name: pt.name,
+                        slotLabel: 'Potion',
+                        tierLabel: 'Umum',
+                        tierCode: '',
+                        tierFilterKey: 'classic',
+                        desc: pt.desc,
+                        ownedQty,
+                        stackable: true,
+                        buyPrice: hasPrice ? buyPrice : null,
+                        unitSellPrice: hasPrice ? unitSellPrice : null,
+                        requiresConfirm: false,
+                        reason
+                    };
+                }
+                if (refId === 'o2') {
+                    const ownedQty = Math.max(0, parseInt((char.potions && char.potions.o2) || 0, 10) || 0);
+                    return {
+                        ok: false, category: 'item', refId: 'o2', name: 'Potion Oksigen Prima',
+                        slotLabel: 'Alkimia', tierLabel: 'Racikan', tierCode: '', tierFilterKey: 'classic',
+                        desc: 'Pulihkan 80% MP & buff Oksigen.', ownedQty, stackable: true,
+                        buyPrice: null, unitSellPrice: null, requiresConfirm: false,
+                        reason: 'Item racikan Alkimia tidak memiliki harga beli resmi Toko.'
+                    };
+                }
+                if (refId === 'elixir') {
+                    const ownedQty = Math.max(0, parseInt((char.potions && char.potions.elixir) || 0, 10) || 0);
+                    return {
+                        ok: false, category: 'item', refId: 'elixir', name: 'Elixir Pemurni',
+                        slotLabel: 'Khusus / Alkimia', tierLabel: 'Khusus', tierCode: '', tierFilterKey: 'classic',
+                        desc: 'Pulihkan +25% HP/MP & hapus debuff.', ownedQty, stackable: true,
+                        buyPrice: null, unitSellPrice: null, requiresConfirm: false,
+                        reason: 'Item khusus / racikan tidak memiliki harga beli resmi Toko.'
+                    };
+                }
+                if (refId === 'sealed') {
+                    const ownedQty = Math.max(0, parseInt(char.sealed || 0, 10) || 0);
+                    return {
+                        ok: false, category: 'item', refId: 'sealed', name: 'Artefak Tersegel',
+                        slotLabel: 'Drop Menara', tierLabel: 'Khusus', tierCode: '', tierFilterKey: 'classic',
+                        desc: 'Gunakan di Fusi & Appraisal.', ownedQty, stackable: true,
+                        buyPrice: null, unitSellPrice: null, requiresConfirm: false,
+                        reason: 'Aset event/drop khusus tanpa harga beli resmi (gunakan Tukar 75 Gold di Appraisal).'
+                    };
+                }
+            }
+
+            if (category === 'item' || category === 'artifact') {
+                const it = ITEM_CATALOG.find(x => x.id === refId);
+                if (!it) {
+                    return {
+                        ok: false, category, refId, name: String(refId || 'Aset Khusus'),
+                        slotLabel: 'Tidak Terdaftar', tierLabel: 'Khusus', tierCode: '', tierFilterKey: 'classic',
+                        desc: '', ownedQty: 0, stackable: false, buyPrice: null, unitSellPrice: null,
+                        requiresConfirm: false, reason: 'Aset tidak memiliki harga beli resmi di database ALTA.'
+                    };
+                }
+                const actualCategory = it.slot === 'artifact' ? 'artifact' : 'item';
+                const ownedQty = (Array.isArray(char.items) && char.items.includes(it.id)) ? 1 : 0;
+                const equipped = Boolean(char.equip && char.equip[it.slot] === it.id);
+                const buyPrice = Number(it.price);
+                const unitSellPrice = calcSellUnitPrice(buyPrice);
+                const hasOfficialPrice = Number.isFinite(buyPrice) && buyPrice > 0 && Number.isFinite(unitSellPrice) && unitSellPrice > 0;
+                const isProtectedFlag = Boolean(it.protected || it.noSell || it.eventOnly || it.questOnly);
+                let ok = ownedQty === 1 && !equipped && hasOfficialPrice && !isProtectedFlag;
+                let reason = '';
+                if (ownedQty <= 0) { ok = false; reason = 'Aset tidak dimiliki pemain.'; }
+                else if (isProtectedFlag) { ok = false; reason = 'Aset event/quest/protected tidak dapat dijual.'; }
+                else if (!hasOfficialPrice) { ok = false; reason = 'Aset tidak memiliki harga beli resmi.'; }
+                else if (equipped) { ok = false; reason = 'Sedang dipakai (Equipped). Lepas terlebih dahulu sebelum dijual.'; }
+
+                return {
+                    ok,
+                    category: actualCategory,
+                    refId: it.id,
+                    name: it.name,
+                    slotLabel: it.slot === 'artifact' ? 'Artifact' : 'Senjata',
+                    tierLabel: it.tier || 'Klasik',
+                    tierCode: it.tierCode || '',
+                    tierFilterKey: it.tierCode || 'classic',
+                    desc: `${formatItemStatsSummary(it)}${formatItemStatsSummary(it) ? ' • ' : ''}${it.desc || ''}`,
+                    ownedQty,
+                    equipped,
+                    fused: Boolean(char.fused && char.fused[it.id]),
+                    stackable: false,
+                    buyPrice: hasOfficialPrice ? buyPrice : null,
+                    unitSellPrice: hasOfficialPrice ? unitSellPrice : null,
+                    requiresConfirm: it.slot === 'artifact' || Boolean(it.tierCode) || it.tier === 'Puncak',
+                    reason
+                };
+            }
+
+            if (category === 'skill') {
+                const sk = Array.isArray(char.skills) ? char.skills.find(s => String(s.id) === String(refId)) : null;
+                if (!sk) {
+                    return {
+                        ok: false, category: 'skill', refId, name: 'Skill Tidak Ditemukan',
+                        slotLabel: 'Skill', tierLabel: '-', tierCode: '', tierFilterKey: 'classic',
+                        desc: '', ownedQty: 0, stackable: false, buyPrice: null, unitSellPrice: null,
+                        requiresConfirm: false, reason: 'Skill tidak dimiliki pemain.'
+                    };
+                }
+                const prot = isSkillProtected(sk);
+                const catEntry = getCatalogSkillForOwned(sk);
+                const buyPrice = catEntry ? Number(catEntry.price) : null;
+                const unitSellPrice = buyPrice ? calcSellUnitPrice(buyPrice) : null;
+                const hasOfficialPrice = Number.isFinite(buyPrice) && buyPrice > 0 && Number.isFinite(unitSellPrice) && unitSellPrice > 0;
+                const isActiveSkill = sk.type === 'Aktif';
+                const inAutoTactic = isActiveSkill && sk.effectKind !== 'heal' && sk.effectKind !== 'buff' && sk.skillKind !== 'Buff' && Boolean(worldState && worldState.autoWaveTactics && worldState.autoWaveTactics.autoElemSkill);
+                const inBattleCd = Boolean(worldState && worldState.activeBattle && worldState.activeBattle.skillCds && worldState.activeBattle.skillCds[sk.id]);
+                const isHighTier = sk.tierCode === 't4' || sk.tierCode === 't5' || sk.tier === 'Tier IV' || sk.tier === 'Tier V' || sk.tier === 'Ultimate Skill';
+
+                let ok = !prot.protected && hasOfficialPrice;
+                let reason = '';
+                if (prot.protected) { ok = false; reason = prot.reason; }
+                else if (!hasOfficialPrice) { ok = false; reason = 'Skill awal / khusus tidak memiliki harga beli resmi Toko.'; }
+
+                return {
+                    ok,
+                    category: 'skill',
+                    refId: sk.id,
+                    skillObj: sk,
+                    name: String(sk.name).replace(/\bATLA\b/g, 'ALTA'),
+                    slotLabel: isActiveSkill ? (inAutoTactic ? 'Skill Aktif • Slot Taktik' : 'Skill Aktif') : 'Skill Pasif',
+                    tierLabel: sk.tier || 'Skill',
+                    tierCode: sk.tierCode || (catEntry && catEntry.tierCode) || '',
+                    tierFilterKey: sk.tierCode || (catEntry && catEntry.tierCode) || 'classic',
+                    desc: sk.desc || (catEntry && catEntry.desc) || `${sk.type}${isActiveSkill ? ` • ${sk.mp} MP` : ''}`,
+                    ownedQty: 1,
+                    stackable: false,
+                    isActiveSkill,
+                    inAutoTactic,
+                    inBattleCd,
+                    isHighTier,
+                    buyPrice: hasOfficialPrice ? buyPrice : null,
+                    unitSellPrice: hasOfficialPrice ? unitSellPrice : null,
+                    requiresConfirm: Boolean(isHighTier || isActiveSkill),
+                    reason
+                };
+            }
+
+            return {
+                ok: false, category, refId, name: String(refId || 'Aset'),
+                slotLabel: 'Lainnya', tierLabel: '-', tierCode: '', tierFilterKey: 'classic',
+                desc: '', ownedQty: 0, stackable: false, buyPrice: null, unitSellPrice: null,
+                requiresConfirm: false, reason: 'Kategori aset tidak valid.'
+            };
+        }
+
+        function listPlayerSellAssets(char) {
+            const list = [];
+            POTIONS.forEach(pt => {
+                if ((char.potions && char.potions[pt.id] || 0) > 0) {
+                    list.push(getSellAssetInspection(char, 'item', pt.id));
+                }
+            });
+            if (char.potions && (char.potions.o2 || 0) > 0) list.push(getSellAssetInspection(char, 'item', 'o2'));
+            if (char.potions && (char.potions.elixir || 0) > 0) list.push(getSellAssetInspection(char, 'item', 'elixir'));
+            if ((char.sealed || 0) > 0) list.push(getSellAssetInspection(char, 'item', 'sealed'));
+
+            (char.items || []).forEach(id => {
+                const it = ITEM_CATALOG.find(x => x.id === id);
+                const cat = it && it.slot === 'artifact' ? 'artifact' : 'item';
+                list.push(getSellAssetInspection(char, cat, id));
+            });
+
+            (char.skills || []).forEach(sk => {
+                list.push(getSellAssetInspection(char, 'skill', sk.id));
+            });
+
+            return list;
+        }
+
+        function getSellQtyValue(key, maxQty) {
+            const raw = tokoSellQtyMap[key];
+            const parsed = typeof raw === 'number' ? raw : parseInt(raw, 10);
+            if (!Number.isInteger(parsed) || parsed < 1) return 1;
+            return Math.min(Math.max(1, maxQty), parsed);
+        }
+
+        function updateSellQtyInput(key, rawVal, maxQty) {
+            const cleaned = Math.max(1, Math.min(Math.max(1, maxQty), parseInt(rawVal, 10) || 1));
+            tokoSellQtyMap[key] = cleaned;
+            renderTokoView();
+        }
+
+        function stepSellQty(key, delta, maxQty) {
+            const cur = getSellQtyValue(key, maxQty);
+            const next = Math.max(1, Math.min(Math.max(1, maxQty), cur + delta));
+            tokoSellQtyMap[key] = next;
+            renderTokoView();
+        }
+
+        function requestSellAsset(category, refId, rawQty = null) {
+            if (sellTxInProgress) {
+                showToast('Transaksi sedang diproses, tunggu sebentar.', true);
+                return { ok: false, code: 'TX_IN_PROGRESS' };
+            }
+            const char = worldState && worldState.player;
+            const info = getSellAssetInspection(char, category, refId);
+            if (!info.ok) {
+                showToast(info.reason || 'Aset tidak dapat dijual.', true);
+                return { ok: false, reason: info.reason };
+            }
+            const key = `${info.category}:${info.refId}`;
+            const qty = info.stackable
+                ? (rawQty !== null ? rawQty : getSellQtyValue(key, info.ownedQty))
+                : 1;
+
+            if (!Number.isInteger(qty) || qty < 1 || qty > info.ownedQty) {
+                showToast(`Jumlah jual harus bilangan bulat 1–${info.ownedQty}.`, true);
+                return { ok: false, reason: 'Jumlah tidak valid.' };
+            }
+
+            if (char.gold >= GOLD_CAP) {
+                showToast(`Gold sudah mencapai batas maksimal (${GOLD_CAP}).`, true);
+                return { ok: false, reason: 'Gold sudah maksimal.' };
+            }
+
+            if (info.requiresConfirm) {
+                openSellConfirmModal(info, qty);
+                return { ok: true, pendingConfirm: true };
+            }
+            return executeAtomicSell({ category: info.category, id: info.refId, qty, confirmed: true });
+        }
+
+        function openSellConfirmModal(info, qty) {
+            pendingSellRequest = { category: info.category, id: info.refId, qty };
+            const totalGold = info.unitSellPrice * qty;
+            setText('sc-asset-name', info.name);
+            setText('sc-asset-tier', info.tierLabel || 'Umum');
+            setText('sc-asset-category', info.slotLabel || info.category);
+            setText('sc-buy-price', `🪙 ${info.buyPrice}`);
+            setText('sc-sell-unit', `🪙 ${info.unitSellPrice} (-10%)`);
+            setText('sc-qty', `×${qty}`);
+            setText('sc-total-gold', `🪙 ${totalGold}`);
+
+            const warnNotes = [];
+            if (info.category === 'artifact' || (info.slotLabel === 'Senjata' && info.tierFilterKey !== 'classic')) {
+                warnNotes.push('Artifact/Equipment akan dihapus permanen dari inventori (termasuk efek Fusi jika ada).');
+            }
+            if (info.isHighTier) {
+                warnNotes.push(`Skill ${info.tierLabel} bernilai tinggi dan harus dibeli ulang jika ingin dipakai lagi.`);
+            }
+            if (info.isActiveSkill) {
+                warnNotes.push(info.inAutoTactic || info.inBattleCd
+                    ? 'Skill aktif ini terhubung dengan slot tempur/taktik — menjualnya akan otomatis melepas & menghapus cooldown skill dari pertarungan aktif.'
+                    : 'Skill aktif tempur akan dilepas otomatis dari daftar serangan saat dijual.');
+            }
+            setText('sc-warning-box', warnNotes.join(' ') || 'Pastikan aset yang akan dijual sudah sesuai.');
+            const modal = document.getElementById('modal-sell-confirm');
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function cancelSellConfirmation() {
+            pendingSellRequest = null;
+            const modal = document.getElementById('modal-sell-confirm');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function confirmPendingSell() {
+            if (sellTxInProgress || !pendingSellRequest) return;
+            const req = pendingSellRequest;
+            pendingSellRequest = null;
+            const modal = document.getElementById('modal-sell-confirm');
+            if (modal) modal.classList.add('hidden');
+            return executeAtomicSell({ ...req, confirmed: true });
+        }
+
+        function executeAtomicSell({ category, id, qty = 1, confirmed = false } = {}) {
+            // Anti double-click / concurrent transaction mutex
+            if (sellTxInProgress) {
+                return { ok: false, code: 'TX_IN_PROGRESS', reason: 'Transaksi penjualan sedang berjalan (double-click diblokir).' };
+            }
+            sellTxInProgress = true;
+            const btnConfirm = document.getElementById('sc-btn-confirm');
+            if (btnConfirm) btnConfirm.disabled = true;
+
+            let preSnapshotRaw = null;
+            let preUserTouched = userTouchedState;
+            let preLastWrittenRaw = lastWrittenRaw;
+            let preMemoryFallback = memoryFallbackStorage;
+
+            try {
+                if (!worldState || !worldState.player) {
+                    return { ok: false, code: 'NO_STATE', reason: 'State pemain tidak tersedia.' };
+                }
+
+                // Snapshot penuh sebelum transaksi (untuk rollback atomik)
+                preSnapshotRaw = JSON.stringify(worldState);
+                const char = worldState.player;
+
+                // LANGKAH 1: Validasi kepemilikan aset, jumlah bilangan bulat positif, equip & protected
+                const info = getSellAssetInspection(char, category, id);
+                if (!info.ok) {
+                    showToast(info.reason || 'Aset tidak valid untuk dijual.', true);
+                    return { ok: false, code: 'VALIDATION_FAILED', reason: info.reason };
+                }
+
+                if (typeof qty !== 'number' || !Number.isInteger(qty) || qty < 1 || qty > info.ownedQty) {
+                    const reason = `Jumlah jual tidak valid (harus bilangan bulat 1–${info.ownedQty}).`;
+                    showToast(reason, true);
+                    return { ok: false, code: 'INVALID_QTY', reason };
+                }
+
+                // Wajib konfirmasi untuk Artifact, Skill Tier IV/V, dan Skill aktif/taktik
+                if (info.requiresConfirm && !confirmed) {
+                    return { ok: false, code: 'CONFIRM_REQUIRED', needsConfirm: true, reason: `Konfirmasi wajib sebelum menjual ${info.name}.` };
+                }
+
+                // LANGKAH 2: Re-validasi harga resmi DB ALTA tepat sebelum eksekusi
+                if (!Number.isFinite(info.buyPrice) || info.buyPrice <= 0) {
+                    const reason = 'Harga beli resmi tidak tersedia atau tidak valid.';
+                    showToast(reason, true);
+                    return { ok: false, code: 'NO_OFFICIAL_PRICE', reason };
+                }
+
+                // LANGKAH 3: Hitung harga jual 90% & total Gold
+                const unitSellPrice = Math.floor(info.buyPrice * 0.9);
+                const totalGold = unitSellPrice * qty;
+                if (!Number.isSafeInteger(totalGold) || totalGold <= 0) {
+                    const reason = 'Perhitungan total Gold tidak valid.';
+                    showToast(reason, true);
+                    return { ok: false, code: 'INVALID_TOTAL', reason };
+                }
+
+                const curGold = Math.max(0, Number(char.gold) || 0);
+                if (curGold >= GOLD_CAP) {
+                    const reason = `Gold sudah mencapai batas maksimal (${GOLD_CAP}).`;
+                    showToast(reason, true);
+                    return { ok: false, code: 'GOLD_CAP_REACHED', reason };
+                }
+
+                // Re-validasi kepemilikan & slot equip tepat sebelum mutasi
+                if (info.category === 'item' && info.stackable) {
+                    if ((char.potions[info.refId] || 0) < qty) {
+                        return { ok: false, code: 'OWNERSHIP_CHANGED', reason: 'Jumlah item berubah sebelum eksekusi.' };
+                    }
+                } else if (info.category === 'artifact' || (info.category === 'item' && !info.stackable)) {
+                    const itCheck = ITEM_CATALOG.find(x => x.id === info.refId);
+                    if (!itCheck || !Array.isArray(char.items) || !char.items.includes(info.refId) || (char.equip && char.equip[itCheck.slot] === info.refId)) {
+                        return { ok: false, code: 'EQUIP_OR_OWNERSHIP_CHANGED', reason: 'Status equip atau kepemilikan berubah.' };
+                    }
+                } else if (info.category === 'skill') {
+                    const skIdx = Array.isArray(char.skills) ? char.skills.findIndex(s => String(s.id) === String(info.refId)) : -1;
+                    if (skIdx < 0) {
+                        return { ok: false, code: 'SKILL_NOT_FOUND', reason: 'Skill tidak lagi ditemukan di daftar pemain.' };
+                    }
+                }
+
+                // LANGKAH 4: Kurangi aset pemain & bersihkan referensi terkait (fused / skillCds)
+                if (info.category === 'item' && info.stackable) {
+                    char.potions[info.refId] = Math.max(0, (char.potions[info.refId] || 0) - qty);
+                    if (char.potions[info.refId] > 0) {
+                        tokoSellQtyMap[`${info.category}:${info.refId}`] = Math.min(getSellQtyValue(`${info.category}:${info.refId}`, char.potions[info.refId]), char.potions[info.refId]);
+                    } else {
+                        delete tokoSellQtyMap[`${info.category}:${info.refId}`];
+                    }
+                } else if (info.category === 'artifact' || (info.category === 'item' && !info.stackable)) {
+                    char.items = (char.items || []).filter(x => x !== info.refId);
+                    if (char.fused && char.fused[info.refId]) {
+                        delete char.fused[info.refId];
+                    }
+                } else if (info.category === 'skill') {
+                    const idx = (char.skills || []).findIndex(s => String(s.id) === String(info.refId));
+                    if (idx < 0) throw new Error('Skill hilang saat transaksi.');
+                    const [removedSk] = char.skills.splice(idx, 1);
+                    if (worldState.activeBattle && worldState.activeBattle.skillCds && removedSk) {
+                        delete worldState.activeBattle.skillCds[removedSk.id];
+                    }
+                    const postSt = computeStats(char);
+                    if (char.hp > postSt.maxHp) char.hp = postSt.maxHp;
+                    if (char.mp > postSt.maxMp) char.mp = postSt.maxMp;
+                }
+
+                // LANGKAH 5: Tambahkan Gold hasil penjualan
+                const nextGold = Math.min(GOLD_CAP, curGold + totalGold);
+                const actualGoldAdded = Math.max(0, nextGold - curGold);
+                char.gold = nextGold;
+
+                addLog(`[TOKO // JUAL] ${char.name} menjual ${info.name} ×${qty} (+${actualGoldAdded} Gold • -10% dari harga resmi ${info.buyPrice}).`, 'system');
+
+                // LANGKAH 6: Simpan data secara atomik via Memori Sistem v13
+                const saveRes = flushSaveStrict({ userAction: true, forceOverwrite: true });
+                if (!saveRes || !saveRes.ok) {
+                    throw new Error((saveRes && saveRes.reason) || 'Penyimpanan transaksi gagal.');
+                }
+
+                showToast(`✓ Terjual ${info.name} ×${qty} (+🪙 ${actualGoldAdded} Gold)`);
+                renderTokoView();
+                renderStatic();
+                if (activeTab === 'dungeon') renderDungeonView();
+                return {
+                    ok: true,
+                    soldId: info.refId,
+                    category: info.category,
+                    qty,
+                    buyPrice: info.buyPrice,
+                    unitSellPrice,
+                    goldAdded: actualGoldAdded,
+                    newGold: char.gold
+                };
+            } catch (err) {
+                // ROLLBACK ATOMIK KE KONDISI SEBELUM TRANSAKSI
+                if (preSnapshotRaw) {
+                    try {
+                        worldState = JSON.parse(preSnapshotRaw);
+                        userTouchedState = preUserTouched;
+                        lastWrittenRaw = preLastWrittenRaw;
+                        memoryFallbackStorage = preMemoryFallback;
+                    } catch (rbErr) {}
+                }
+                const reason = (err && err.message) ? err.message : 'Transaksi dibatalkan & dikembalikan ke kondisi awal.';
+                showToast(`✗ Gagal menyimpan! Transaksi dibatalkan: ${reason}`, true);
+                try {
+                    renderTokoView();
+                    renderStatic();
+                } catch (uiErr) {}
+                return { ok: false, code: 'SAVE_FAILED_ROLLEDBACK', rolledBack: true, reason };
+            } finally {
+                if (btnConfirm) btnConfirm.disabled = false;
+                sellTxInProgress = false;
+            }
         }
 
         function renderTokoView() {
@@ -8757,11 +9403,14 @@
             }).join('');
 
             const shopPane = document.getElementById('tk-pane-shop');
+            const sellPane = document.getElementById('tk-pane-sell');
             const alchemyPane = document.getElementById('tk-pane-alchemy');
             const fusionPane = document.getElementById('tk-pane-fusion');
 
             setHtmlIfChanged(shopPane,
                 `<div class="text-cyan-400 font-bold tracking-widest">POTION</div>${potionRows}<div class="text-amber-300 font-bold tracking-widest pt-1.5 flex items-center justify-between"><span>SKILL</span><span class="count-pill">${filteredSkills.length} Skill</span></div>${skillFilterBar}<div class="catalog-grid">${skillRows}</div><div class="text-amber-300 font-bold tracking-widest pt-1.5 flex items-center justify-between"><span>SENJATA &amp; ARTEFAK</span><span class="count-pill">${filteredItems.length} Item</span></div>${artFilterBar}<div class="catalog-grid">${itemRows}</div><div class="text-[10px] text-slate-500">Skill juga bisa didapat acak dari Monster Unik di Menara.</div>`);
+
+            renderTokoSellPane(char, sellPane);
 
             setHtmlIfChanged(alchemyPane,
                 `<div class="text-cyan-400 font-bold tracking-widest">ALKIMIA</div>`
@@ -8773,6 +9422,100 @@
                 `<div class="text-cyan-400 font-bold tracking-widest">APPRAISAL &amp; FUSI</div>`
                 + row(`📦 Artefak Tersegel ×${char.sealed}`, `Taksir 🪙 ${appCost}: acak Senjata/Artefak atau Kristal Skill — atau tukar langsung 🪙 75 Gold.`, `<div class="flex flex-col gap-1">${btn('Taksir', 'appraiseRelic()', char.sealed > 0 && char.gold >= appCost)}${btn('Tukar 🪙 75', 'exchangeSealedRelic()', char.sealed > 0 && char.gold < GOLD_CAP)}</div>`)
                 + (fuseRows || `<div class="rounded-lg border border-slate-800 bg-slate-950/70 p-2.5 text-[11px] text-slate-400">Belum ada Senjata atau Artefak untuk difusi. Beli perlengkapan di sub-tab Toko terlebih dahulu.</div>`));
+        }
+
+        function renderTokoSellPane(char, sellPane) {
+            if (!sellPane) return;
+            const allAssets = listPlayerSellAssets(char);
+            const catCount = (cat) => cat === 'all' ? allAssets.length : allAssets.filter(a => a.category === cat).length;
+
+            const catBtn = (val, label) => `<button type="button" onclick="setTokoSellFilter('cat','${val}')" class="filter-btn ${tokoSellCatFilter === val ? 'active' : ''}">${label}</button>`;
+            const tierBtn = (val, label) => `<button type="button" onclick="setTokoSellFilter('tier','${val}')" class="filter-btn ${tokoSellTierFilter === val ? 'active' : ''}">${label}</button>`;
+
+            const catFilterBar = `<div class="filter-bar">${catBtn('all', `Semua (${catCount('all')})`)}${catBtn('item', `Item (${catCount('item')})`)}${catBtn('artifact', `Artifact (${catCount('artifact')})`)}${catBtn('skill', `Skill (${catCount('skill')})`)}</div>`;
+            const tierFilterBar = `<div class="filter-bar">${tierBtn('all', 'Semua Tier')}${tierBtn('t1', 'Tier I')}${tierBtn('t2', 'Tier II')}${tierBtn('t3', 'Tier III')}${tierBtn('t4', 'Tier IV')}${tierBtn('t5', 'Tier V')}${tierBtn('classic', 'Klasik &amp; Umum')}</div>`;
+
+            const filteredAssets = allAssets.filter(a => {
+                if (tokoSellCatFilter !== 'all' && a.category !== tokoSellCatFilter) return false;
+                if (tokoSellTierFilter !== 'all' && a.tierFilterKey !== tokoSellTierFilter) return false;
+                return true;
+            });
+
+            const cardsHtml = filteredAssets.length === 0
+                ? `<div class="rounded-lg border border-slate-800 bg-slate-950/80 p-3 text-center text-[11px] text-slate-400">Tidak ada aset milik pemain yang cocok dengan filter ini.</div>`
+                : filteredAssets.map(a => {
+                    const key = `${a.category}:${a.refId}`;
+                    const qty = a.stackable ? getSellQtyValue(key, a.ownedQty) : 1;
+                    const totalGold = a.ok && a.unitSellPrice ? a.unitSellPrice * qty : 0;
+                    const tierCls = a.tierCode ? escapeHtml(a.tierCode) : '';
+                    const tierBadgeCls = a.tierCode ? `tier-badge ${escapeHtml(a.tierCode)}` : 'text-[10px] px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-amber-200 font-bold';
+                    const safeCategory = escapeHtml(a.category);
+                    const safeRefLiteral = typeof a.refId === 'number' ? String(a.refId) : `'${String(a.refId).replace(/'/g, "\\'")}'`;
+                    const safeKeyLiteral = `'${key.replace(/'/g, "\\'")}'`;
+
+                    const qtyControls = a.ok && a.stackable
+                        ? `<div class="sell-qty-bar">
+                                <button type="button" onclick="stepSellQty(${safeKeyLiteral}, -1, ${a.ownedQty})" class="sell-qty-btn" ${qty <= 1 ? 'disabled' : ''}>-</button>
+                                <input type="number" min="1" max="${a.ownedQty}" value="${qty}" onchange="updateSellQtyInput(${safeKeyLiteral}, this.value, ${a.ownedQty})" class="sell-qty-input" aria-label="Jumlah jual ${escapeHtml(a.name)}">
+                                <button type="button" onclick="stepSellQty(${safeKeyLiteral}, 1, ${a.ownedQty})" class="sell-qty-btn" ${qty >= a.ownedQty ? 'disabled' : ''}>+</button>
+                                <button type="button" onclick="updateSellQtyInput(${safeKeyLiteral}, ${a.ownedQty}, ${a.ownedQty})" class="sell-qty-btn">Max</button>
+                           </div>`
+                        : '';
+
+                    const priceBlock = a.unitSellPrice !== null
+                        ? `<div class="flex flex-wrap items-center gap-1.5 text-[10px]">
+                                <span class="text-slate-400">Beli: 🪙 ${a.buyPrice}</span>
+                                <span class="text-amber-300 font-bold">Jual: 🪙 ${a.unitSellPrice}/unit</span>
+                                <span class="sell-badge-discount">-10%</span>
+                           </div>`
+                        : `<div class="text-[10px] text-slate-400">Harga Jual: <span class="text-rose-300 font-bold">Tidak Tersedia</span></div>`;
+
+                    const actionFooter = a.ok
+                        ? `<div class="item-meta">
+                                <div class="space-y-1">
+                                    ${qtyControls}
+                                    <div class="text-[11px] font-bold text-emerald-300">Total: 🪙 ${totalGold} Gold</div>
+                                </div>
+                                <button type="button" onclick="requestSellAsset('${safeCategory}', ${safeRefLiteral})" ${sellTxInProgress ? 'disabled' : ''} class="sys-btn px-3 py-1.5 rounded text-[11px] font-bold text-amber-200 border-amber-400/70 shrink-0">${a.requiresConfirm ? 'Jual (Konfirmasi)' : 'Jual'}</button>
+                           </div>`
+                        : `<div class="sell-reason-box"><strong>Tidak Bisa Dijual:</strong> ${escapeHtml(a.reason)}</div>
+                           <div class="item-meta">
+                                <span class="text-[10px] text-slate-500">Terkunci / Terproteksi</span>
+                                <button type="button" disabled class="sys-btn px-3 py-1.5 rounded text-[11px] font-bold opacity-45 shrink-0">Jual</button>
+                           </div>`;
+
+                    return `
+                        <div class="item-card ${tierCls} ${a.ok ? '' : 'sell-card-disabled'}">
+                            <div class="item-top">
+                                <div class="min-w-0">
+                                    <div class="item-name">${escapeHtml(a.name)} <span class="text-amber-300 text-[10px] font-bold">×${a.ownedQty}</span></div>
+                                    <div class="text-[10px] text-slate-400">${escapeHtml(a.slotLabel)}</div>
+                                </div>
+                                <span class="${tierBadgeCls} shrink-0">${escapeHtml(a.tierLabel)}</span>
+                            </div>
+                            <div class="item-desc">${escapeHtml(a.desc)}</div>
+                            ${priceBlock}
+                            ${actionFooter}
+                        </div>
+                    `;
+                }).join('');
+
+            const headerBanner = `
+                <div class="sell-summary-banner space-y-1">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-amber-300 font-bold tracking-widest">🪙 JUAL ASET TOKO</span>
+                        <span class="sell-badge-discount">Nilai Jual 90% (-10%)</span>
+                    </div>
+                    <p class="text-[10px] text-slate-300 leading-snug">Hanya aset berharga resmi ALTA yang dapat dijual. Item terpasang (equipped), skill Job/Starter/Boss/Protected, dan aset khusus tanpa harga beli resmi otomatis dilindungi.</p>
+                </div>
+            `;
+
+            setHtmlIfChanged(sellPane,
+                headerBanner
+                + catFilterBar
+                + tierFilterBar
+                + `<div class="text-amber-300 font-bold tracking-widest flex items-center justify-between"><span>ASET TERSEDIA</span><span class="count-pill">${filteredAssets.length} Aset</span></div>`
+                + `<div class="catalog-grid">${cardsHtml}</div>`);
         }
 
         function buyItem(id) {
