@@ -9,7 +9,7 @@
     <meta name="description" content="SISTEM - ALTA interactive character status, tower dungeon, and RPG progression web application.">
     <meta property="og:title" content="SISTEM - ALTA">
     <meta property="og:description" content="SISTEM - ALTA interactive character status, tower dungeon, and RPG progression web application.">
-    <meta name="app-version" content="v12.3">
+    <meta name="app-version" content="v12.5">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@700;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
@@ -551,6 +551,156 @@
             font-size: 0.72rem;
             color: #a4acc4;
             opacity: 0.8;
+        }
+        .update-tag-cyan {
+            display: inline-block;
+            background: rgba(56, 189, 248, 0.15);
+            color: #7dd3fc;
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 1px 7px;
+            border-radius: 6px;
+        }
+        .update-info-box {
+            margin-top: 10px;
+            background: rgba(56, 189, 248, 0.1);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            color: #bae6fd;
+            border-radius: 8px;
+            padding: 9px 11px;
+            font-size: 0.78rem;
+            line-height: 1.45;
+        }
+        .update-filter-section {
+            margin-top: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .update-filter-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+        .update-filter-btn {
+            background: rgba(10, 11, 16, 0.78);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: #a4acc4;
+            font-size: 0.72rem;
+            font-weight: 600;
+            padding: 4px 9px;
+            border-radius: 7px;
+            cursor: pointer;
+            transition: all 0.16s ease;
+        }
+        .update-filter-btn:hover {
+            border-color: rgba(245, 197, 66, 0.45);
+            color: #ffffff;
+        }
+        .update-filter-btn.active {
+            background: rgba(245, 197, 66, 0.22);
+            border-color: #f5c542;
+            color: #ffe885;
+        }
+        .update-cat-group {
+            margin-top: 12px;
+        }
+        .update-cat-title {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #ffe885;
+            padding: 5px 9px;
+            background: rgba(245, 197, 66, 0.08);
+            border: 1px solid rgba(245, 197, 66, 0.35);
+            border-radius: 8px;
+            margin-bottom: 7px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .update-cat-count {
+            font-size: 0.7rem;
+            color: #a4acc4;
+            font-weight: 600;
+        }
+        .update-catalog-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 7px;
+        }
+        @media (min-width: 520px) {
+            .update-catalog-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        .update-buff-item {
+            background: rgba(10, 11, 16, 0.75);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 9px;
+            padding: 9px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .update-buff-item-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+        .update-buff-item-name {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #ffffff;
+        }
+        .tier-badge {
+            font-size: 0.65rem;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: 6px;
+            letter-spacing: 0.03em;
+            white-space: nowrap;
+        }
+        .tier-1 {
+            background: rgba(148, 163, 184, 0.16);
+            color: #cbd5e1;
+            border: 1px solid rgba(148, 163, 184, 0.35);
+        }
+        .tier-2 {
+            background: rgba(52, 211, 153, 0.15);
+            color: #6ee7b7;
+            border: 1px solid rgba(52, 211, 153, 0.35);
+        }
+        .tier-3 {
+            background: rgba(56, 189, 248, 0.15);
+            color: #7dd3fc;
+            border: 1px solid rgba(56, 189, 248, 0.35);
+        }
+        .tier-4 {
+            background: rgba(192, 132, 252, 0.16);
+            color: #d8b4fe;
+            border: 1px solid rgba(192, 132, 252, 0.4);
+        }
+        .tier-5 {
+            background: rgba(245, 197, 66, 0.22);
+            color: #ffe885;
+            border: 1px solid rgba(245, 197, 66, 0.55);
+        }
+        .update-buff-item-effect {
+            font-size: 0.77rem;
+            color: #ffe885;
+            font-weight: 600;
+        }
+        .update-buff-item-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.7rem;
+            color: #a4acc4;
+            margin-top: 2px;
+            padding-top: 4px;
+            border-top: 1px dashed rgba(255, 255, 255, 0.08);
         }
 
         ::-webkit-scrollbar { width: 4px; }
@@ -1157,7 +1307,7 @@
                     <div class="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-slate-800/80">
                         <span class="text-cyan-400 font-bold tracking-widest">OTORITAS BANTUAN HARIAN</span>
                         <div class="flex items-center gap-1.5">
-                            <span id="bn-quota-badge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-950 border border-cyan-500/50 text-cyan-300">KUOTA: 5/5</span>
+                            <span id="bn-quota-badge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-950 border border-cyan-500/50 text-cyan-300">KUOTA: 2/2</span>
                             <span id="bn-reset-countdown" class="text-[10px] text-slate-400">Reset: 00:00:00</span>
                         </div>
                     </div>
@@ -1167,7 +1317,7 @@
                     <div class="grid grid-cols-2 gap-2 text-[11px]">
                         <div class="bg-slate-950/90 border border-slate-800 rounded p-2">
                             <div class="text-slate-400 text-[10px]">SISA KUOTA HARI INI</div>
-                            <div id="bn-quota-remaining" class="text-emerald-300 font-bold text-sm mt-0.5">5 / 5 Bantuan</div>
+                            <div id="bn-quota-remaining" class="text-emerald-300 font-bold text-sm mt-0.5">2 / 2 Bantuan</div>
                         </div>
                         <div class="bg-slate-950/90 border border-slate-800 rounded p-2">
                             <div class="text-slate-400 text-[10px]">STATUS COOLDOWN (CD)</div>
@@ -1175,7 +1325,7 @@
                         </div>
                     </div>
                     <p class="text-[11px] text-slate-300 leading-relaxed">
-                        Hukum Bantuan ALTA: Berbagai buff berbeda dapat <span class="text-amber-300 font-bold">ditumpuk aktif bersamaan</span> sesuai kuota harian. Setiap buff yang telah dipakai akan <span class="text-rose-300 font-bold">terkunci hingga pergantian hari (00:00)</span> tanpa pengulangan.
+                        Hukum Bantuan ALTA: Tersedia <span class="text-amber-300 font-bold">56 Buff (5 Kategori • Tier I–V)</span>. Maksimal <span class="text-cyan-300 font-bold">2 buff unik per hari</span> (reset otomatis pukul 00:00). Durasi hanya berkurang saat bertarung di Menara atau Auto-Serang aktif; Cooldown berjalan real-time.
                     </p>
                 </div>
 
@@ -1197,6 +1347,15 @@
                         <span id="bn-cd-timer" class="font-extrabold text-amber-300">05:00:00</span>
                     </div>
                     <p class="text-[11px] text-rose-200/90">Durasi buff berjalan saat bertarung (Ingame) dan berhenti di Lobby (⏸), sedangkan Cooldown (CD) berjalan di Lobby maupun Ingame.</p>
+                </div>
+
+                <div class="section-box rounded-lg p-3 space-y-2 font-mono text-xs">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-amber-300 font-bold tracking-wider">📜 FILTER KATALOG BUFF</span>
+                        <span id="bn-visible-count" class="update-tag-cyan">Menampilkan 56 Buff</span>
+                    </div>
+                    <div id="bn-tier-filters" class="update-filter-row"></div>
+                    <div id="bn-cat-filters" class="update-filter-row"></div>
                 </div>
 
                 <div id="bn-buff-list" class="space-y-2.5 font-mono text-xs"></div>
@@ -1370,7 +1529,7 @@
                 <div class="section-box rounded-lg p-3.5 space-y-2 font-mono text-xs">
                     <div class="flex items-center justify-between pb-1 border-b border-slate-800/80">
                         <span class="text-cyan-400 font-bold tracking-widest">VERSI &amp; MEMORI SISTEM</span>
-                        <span id="sys-save-version-badge" class="text-[10px] px-2 py-0.5 rounded bg-amber-950 text-amber-200 border border-amber-400/50 font-bold">v12.3</span>
+                        <span id="sys-save-version-badge" class="text-[10px] px-2 py-0.5 rounded bg-amber-950 text-amber-200 border border-amber-400/50 font-bold">v12.5</span>
                     </div>
                     <div class="space-y-1 text-[11px] text-slate-300">
                         <div class="flex justify-between gap-2">
@@ -1686,7 +1845,7 @@
         const GOLDEN_COUPON_LOCK_KEY = 'SISTEM_ALTA_GOLDEN_COUPON_LOCK_V1';
         const IDB_NAME = 'SISTEM_ALTA_IDB_V1';
         const IDB_STORE = 'saves';
-        const BUILD_VERSION = 'v12.3';
+        const BUILD_VERSION = 'v12.5';
         const SAVE_SCHEMA = 20;
         const PRE_V19_BACKUP_KEY = 'ALTA_SAVE_BACKUP_PRE_V19';
         const PRE_V20_BACKUP_KEY = 'ALTA_SAVE_BACKUP_PRE_V20';
@@ -1874,75 +2033,162 @@
             { id: 'guardian', name: 'Penjaga Elemen', desc: 'Menguasai aliran mana elemen murni secara stabil.' }
         ];
 
-        // Katalog 6 Buff Bantuan (Maks. 5 Buff Unik / Hari, Tanpa Pengulangan dalam 1 Hari)
-        const DAILY_BUFF_LIMIT = 5;
+        // Katalog 56 Buff Bantuan (6 Klasik + 50 Buff Baru dalam 5 Kategori & Tier I-V; Maks. 2 Buff Unik / Hari)
+        const DAILY_BUFF_LIMIT = 2;
+        const BANTUAN_CATEGORIES = [
+            { id: 'agresi', name: 'Kategori Agresi', icon: '⚔️' },
+            { id: 'pertahanan', name: 'Kategori Pertahanan', icon: '🛡️' },
+            { id: 'regenerasi', name: 'Kategori Regenerasi', icon: '💚' },
+            { id: 'progresi', name: 'Kategori Progresi', icon: '💰' },
+            { id: 'taktis', name: 'Kategori Taktis', icon: '🎯' }
+        ];
         const BANTUAN_BUFFS = [
+            // --- 6 BUFF KLASIK ---
             {
                 id: 'divine_shield',
                 name: 'Perisai Ilahi',
-                tier: 'KASTA ILAHI',
-                durationSec: 3600,  // 1 Jam
-                cooldownSec: 18000, // 5 Jam
+                tier: 'Tier V • ILAHI',
+                tierNum: 5,
+                category: 'pertahanan',
+                isClassic: true,
+                durationSec: 3600,
+                cooldownSec: 18000,
                 durationLabel: '1 Jam',
                 cdLabel: '5 Jam',
+                effectSummary: 'Kebal 100% Serangan & Debuff Elemen',
                 shortDesc: 'Perlindungan Mutlak: Kebal 100% seluruh serangan monster (0 DMG) & kebal debuff elemen.',
                 isDivine: true
             },
             {
                 id: 'overdrive_all',
                 name: 'Overdrive Tempur',
-                tier: 'KASTA TINGGI',
-                durationSec: 120,   // 2 Menit
-                cooldownSec: 120,   // 2 Menit
+                tier: 'Tier IV',
+                tierNum: 4,
+                category: 'taktis',
+                isClassic: true,
+                durationSec: 120,
+                cooldownSec: 120,
                 durationLabel: '2 Menit',
                 cdLabel: '2 Menit',
+                effectSummary: '+50% Semua Stat Tempur',
                 shortDesc: 'Seluruh stat tempur (ATK, DEF, AGI, INT, VIT, LUK) meningkat ↑ 50% secara real-time.',
                 statMultAll: 0.50
             },
             {
                 id: 'wrath_offense',
                 name: 'Amukan Serangan',
-                tier: 'KASTA MENENGAH',
-                durationSec: 120,   // 2 Menit
-                cooldownSec: 120,   // 2 Menit
+                tier: 'Tier III',
+                tierNum: 3,
+                category: 'agresi',
+                isClassic: true,
+                durationSec: 120,
+                cooldownSec: 120,
                 durationLabel: '2 Menit',
                 cdLabel: '2 Menit',
+                effectSummary: '+75% ATK & INT',
                 shortDesc: 'Daya serang fisik & sihir (ATK & INT) melonjak ↑ 75% untuk menembus pertahanan lawan.',
                 statMultMap: { atk: 0.75, int: 0.75 }
             },
             {
                 id: 'iron_bastion',
                 name: 'Zirah Baja',
-                tier: 'KASTA MENENGAH',
-                durationSec: 180,   // 3 Menit
-                cooldownSec: 120,   // 2 Menit
+                tier: 'Tier III',
+                tierNum: 3,
+                category: 'pertahanan',
+                isClassic: true,
+                durationSec: 180,
+                cooldownSec: 120,
                 durationLabel: '3 Menit',
                 cdLabel: '2 Menit',
+                effectSummary: '+75% DEF & VIT',
                 shortDesc: 'Pertahanan & ketahanan tubuh (DEF & VIT) meningkat ↑ 75% menahan gempuran elite/boss.',
                 statMultMap: { def: 0.75, vit: 0.75 }
             },
             {
                 id: 'element_resonance',
                 name: 'Resonansi Elemen',
-                tier: 'KASTA TINGGI',
-                durationSec: 180,   // 3 Menit
-                cooldownSec: 120,   // 2 Menit
+                tier: 'Tier IV',
+                tierNum: 4,
+                category: 'taktis',
+                isClassic: true,
+                durationSec: 180,
+                cooldownSec: 120,
                 durationLabel: '3 Menit',
                 cdLabel: '2 Menit',
+                effectSummary: 'Keunggulan Elemen 1.5x → 2.0x',
                 shortDesc: 'Pengali keunggulan elemen murni naik dari 1.5x menjadi 2.0x terhadap elemen lemah.',
                 elementBoostMult: 2.0
             },
             {
                 id: 'pure_oxygen',
                 name: 'Aliran Oksigen Murni',
-                tier: 'KASTA TINGGI',
-                durationSec: 120,   // 2 Menit
-                cooldownSec: 180,   // 3 Menit
+                tier: 'Tier IV',
+                tierNum: 4,
+                category: 'regenerasi',
+                isClassic: true,
+                durationSec: 120,
+                cooldownSec: 180,
                 durationLabel: '2 Menit',
                 cdLabel: '3 Menit',
-                shortDesc: 'Regenerasi MP oksigen naik +0.5/s (total +0.6/s) dan tubuh kebal terhadap status Kelelahan.',
+                effectSummary: '+0.5 MP/s & Kebal Kelelahan',
+                shortDesc: 'Regenerasi MP oksigen naik +0.5/s dan tubuh kebal terhadap status Kelelahan.',
                 mpRegenBonus: 0.5
-            }
+            },
+            // --- 1. KATEGORI AGRESI (10 BUFF BARU) ---
+            { id: 'wolf_fang', name: 'Taring Serigala', tier: 'Tier I', tierNum: 1, category: 'agresi', durationSec: 1500, cooldownSec: 5400, durationLabel: '25 Menit', cdLabel: '1,5 Jam', effectSummary: '+15% ATK', shortDesc: 'Meningkatkan ATK tempur sebesar +15%.', statMultMap: { atk: 0.15 } },
+            { id: 'eagle_eye', name: 'Mata Elang', tier: 'Tier I', tierNum: 1, category: 'agresi', durationSec: 1500, cooldownSec: 7200, durationLabel: '25 Menit', cdLabel: '2 Jam', effectSummary: '+18% Crit Rate', shortDesc: 'Meningkatkan peluang serangan kritis sebesar +18%.', critRateBonus: 18 },
+            { id: 'flash_slash', name: 'Tebasan Kilat', tier: 'Tier II', tierNum: 2, category: 'agresi', durationSec: 1200, cooldownSec: 14400, durationLabel: '20 Menit', cdLabel: '4 Jam', effectSummary: '+15% Kecepatan Serang', shortDesc: 'Meningkatkan AGI +15% dan +15% peluang tebasan tambahan saat menyerang.', statMultMap: { agi: 0.15 }, doubleHitChance: 0.15 },
+            { id: 'ember_wrath', name: 'Bara Amarah', tier: 'Tier II', tierNum: 2, category: 'agresi', durationSec: 1200, cooldownSec: 18000, durationLabel: '20 Menit', cdLabel: '5 Jam', effectSummary: '+12% ATK & +10% Crit Rate', shortDesc: 'Meningkatkan ATK +12% dan Crit Rate +10%.', statMultMap: { atk: 0.12 }, critRateBonus: 10 },
+            { id: 'berserker_rage', name: 'Amukan Berserker', tier: 'Tier II', tierNum: 2, category: 'agresi', durationSec: 1200, cooldownSec: 21600, durationLabel: '20 Menit', cdLabel: '6 Jam', effectSummary: '+30% ATK, -10% DEF', shortDesc: 'Mengorbankan 10% DEF demi lonjakan +30% ATK.', statMultMap: { atk: 0.30, def: -0.10 } },
+            { id: 'fatal_exec', name: 'Eksekusi Fatal', tier: 'Tier III', tierNum: 3, category: 'agresi', durationSec: 900, cooldownSec: 28800, durationLabel: '15 Menit', cdLabel: '8 Jam', effectSummary: '+45% Crit Damage', shortDesc: 'Memperkuat pengali kerusakan serangan kritis sebesar +45%.', critDmgBonus: 0.45 },
+            { id: 'killer_instinct', name: 'Naluri Pembunuh', tier: 'Tier III', tierNum: 3, category: 'agresi', durationSec: 900, cooldownSec: 36000, durationLabel: '15 Menit', cdLabel: '10 Jam', effectSummary: '+35% DMG ke Musuh HP < 30%', shortDesc: 'Memberikan +35% damage ekstra kepada musuh dengan HP di bawah 30%.', executeDmgBonus: 0.35 },
+            { id: 'armor_breaker', name: 'Pemecah Zirah', tier: 'Tier III', tierNum: 3, category: 'agresi', durationSec: 900, cooldownSec: 43200, durationLabel: '15 Menit', cdLabel: '12 Jam', effectSummary: 'Menembus 20% DEF Musuh', shortDesc: 'Serangan mengabaikan 20% pertahanan (DEF) monster.', defPenPct: 0.20 },
+            { id: 'king_hunter', name: 'Pemburu Raja', tier: 'Tier IV', tierNum: 4, category: 'agresi', durationSec: 720, cooldownSec: 64800, durationLabel: '12 Menit', cdLabel: '18 Jam', effectSummary: '+30% DMG ke Penguasa Lantai (Boss)', shortDesc: 'Memberikan +30% damage tambahan saat melawan Penguasa Lantai (Boss).', bossDmgBonus: 0.30 },
+            { id: 'crit_overdrive', name: 'Overdrive Kritis', tier: 'Tier V', tierNum: 5, category: 'agresi', durationSec: 480, cooldownSec: 129600, durationLabel: '8 Menit', cdLabel: '36 Jam', effectSummary: '+25% Crit Rate & +55% Crit Damage', shortDesc: 'Kombinasi puncak: +25% Crit Rate dan +55% Crit Damage.', critRateBonus: 25, critDmgBonus: 0.55 },
+            // --- 2. KATEGORI PERTAHANAN (10 BUFF BARU) ---
+            { id: 'steel_skin', name: 'Kulit Baja', tier: 'Tier I', tierNum: 1, category: 'pertahanan', durationSec: 1500, cooldownSec: 5400, durationLabel: '25 Menit', cdLabel: '1,5 Jam', effectSummary: '+20% DEF', shortDesc: 'Meningkatkan pertahanan fisik & sihir (DEF) sebesar +20%.', statMultMap: { def: 0.20 } },
+            { id: 'giant_heart', name: 'Jantung Raksasa', tier: 'Tier I', tierNum: 1, category: 'pertahanan', durationSec: 1500, cooldownSec: 7200, durationLabel: '25 Menit', cdLabel: '2 Jam', effectSummary: '+25% Max HP', shortDesc: 'Meningkatkan kapasitas Max HP sebesar +25%.', maxHpMultBonus: 0.25 },
+            { id: 'shadow_reflex', name: 'Refleks Bayangan', tier: 'Tier II', tierNum: 2, category: 'pertahanan', durationSec: 1200, cooldownSec: 14400, durationLabel: '20 Menit', cdLabel: '4 Jam', effectSummary: '+12% Evasion (Menghindar)', shortDesc: 'Meningkatkan peluang menghindar (Dodge) sebesar +12%.', evasionBonus: 12 },
+            { id: 'thorn_armor', name: 'Zirah Duri', tier: 'Tier II', tierNum: 2, category: 'pertahanan', durationSec: 1200, cooldownSec: 18000, durationLabel: '20 Menit', cdLabel: '5 Jam', effectSummary: 'Memantulkan 15% Damage Masuk', shortDesc: 'Memantulkan kembali 15% damage yang diterima ke monster penyerang.', reflectPct: 0.15 },
+            { id: 'turtle_shell', name: 'Tempurung Kura-Kura', tier: 'Tier II', tierNum: 2, category: 'pertahanan', durationSec: 1200, cooldownSec: 21600, durationLabel: '20 Menit', cdLabel: '6 Jam', effectSummary: '+35% DEF, -10% Speed', shortDesc: 'Meningkatkan DEF +35% dengan pengurangan AGI -10%.', statMultMap: { def: 0.35, agi: -0.10 } },
+            { id: 'aether_shield', name: 'Perisai Aether', tier: 'Tier III', tierNum: 3, category: 'pertahanan', durationSec: 900, cooldownSec: 36000, durationLabel: '15 Menit', cdLabel: '10 Jam', effectSummary: 'Reduksi 18% Semua Damage', shortDesc: 'Mengurangi seluruh damage masuk dari monster sebesar 18%.', dmgReductionPct: 0.18 },
+            { id: 'eternal_bastion', name: 'Benteng Abadi', tier: 'Tier III', tierNum: 3, category: 'pertahanan', durationSec: 900, cooldownSec: 43200, durationLabel: '15 Menit', cdLabel: '12 Jam', effectSummary: '+25% DEF & +20% Max HP', shortDesc: 'Meningkatkan DEF +25% dan Max HP +20%.', statMultMap: { def: 0.25 }, maxHpMultBonus: 0.20 },
+            { id: 'boss_ward', name: 'Penangkal Boss', tier: 'Tier IV', tierNum: 4, category: 'pertahanan', durationSec: 720, cooldownSec: 64800, durationLabel: '12 Menit', cdLabel: '18 Jam', effectSummary: '-30% Damage dari Boss', shortDesc: 'Mengurangi damage yang diterima dari Penguasa Lantai (Boss) sebesar 30%.', bossDmgReductionPct: 0.30 },
+            { id: 'iron_will', name: 'Tekad Baja', tier: 'Tier IV', tierNum: 4, category: 'pertahanan', durationSec: 600, cooldownSec: 86400, durationLabel: '10 Menit', cdLabel: '24 Jam', effectSummary: 'Kebal 1x Serangan Mematikan', shortDesc: 'Menahan 1x serangan mematikan per pertempuran dan menyisakan 1 HP.', lethalSaveOnce: true },
+            { id: 'divine_aegis', name: 'Aegis Ilahi', tier: 'Tier V', tierNum: 5, category: 'pertahanan', durationSec: 480, cooldownSec: 129600, durationLabel: '8 Menit', cdLabel: '36 Jam', effectSummary: '-30% Damage Masuk & +25% DEF', shortDesc: 'Mengurangi seluruh damage masuk -30% dan menambah +25% DEF.', dmgReductionPct: 0.30, statMultMap: { def: 0.25 } },
+            // --- 3. KATEGORI REGENERASI (10 BUFF BARU) ---
+            { id: 'breath_of_life', name: 'Napas Kehidupan', tier: 'Tier I', tierNum: 1, category: 'regenerasi', durationSec: 1500, cooldownSec: 5400, durationLabel: '25 Menit', cdLabel: '1,5 Jam', effectSummary: '+35% HP Regen Tempur', shortDesc: 'Mempercepat pemulihan HP alami sebesar +35%.', hpRegenMultBonus: 0.35 },
+            { id: 'mana_spring', name: 'Mata Air Mana', tier: 'Tier I', tierNum: 1, category: 'regenerasi', durationSec: 1500, cooldownSec: 5400, durationLabel: '25 Menit', cdLabel: '1,5 Jam', effectSummary: '+40% MP Regen Tempur', shortDesc: 'Meningkatkan laju pemulihan MP oksigen sebesar +40%.', mpRegenMultBonus: 0.40 },
+            { id: 'astral_efficiency', name: 'Efisiensi Astral', tier: 'Tier II', tierNum: 2, category: 'regenerasi', durationSec: 1200, cooldownSec: 14400, durationLabel: '20 Menit', cdLabel: '4 Jam', effectSummary: '-20% Konsumsi MP Skill', shortDesc: 'Menghemat biaya MP seluruh Skill & Skill Job sebesar 20%.', skillMpDiscount: 0.20 },
+            { id: 'harmony_flow', name: 'Aliran Harmoni', tier: 'Tier II', tierNum: 2, category: 'regenerasi', durationSec: 1200, cooldownSec: 18000, durationLabel: '20 Menit', cdLabel: '5 Jam', effectSummary: '+25% HP & MP Regen', shortDesc: 'Meningkatkan pemulihan HP & MP secara bersamaan sebesar +25%.', hpRegenMultBonus: 0.25, mpRegenMultBonus: 0.25 },
+            { id: 'sacred_dew', name: 'Tetes Embun Suci', tier: 'Tier II', tierNum: 2, category: 'regenerasi', durationSec: 1200, cooldownSec: 21600, durationLabel: '20 Menit', cdLabel: '6 Jam', effectSummary: 'Pulih +3% Max HP per Kill', shortDesc: 'Memulihkan +3% Max HP setiap kali berhasil menumbangkan monster.', onKillHpPct: 0.03 },
+            { id: 'soul_siphon', name: 'Penyerap Jiwa', tier: 'Tier II', tierNum: 2, category: 'regenerasi', durationSec: 1200, cooldownSec: 21600, durationLabel: '20 Menit', cdLabel: '6 Jam', effectSummary: 'Pulih +5% Max MP per Kill', shortDesc: 'Memulihkan +5% Max MP setiap kali berhasil menumbangkan monster.', onKillMpPct: 0.05 },
+            { id: 'minor_vampirism', name: 'Vampirisme Minor', tier: 'Tier III', tierNum: 3, category: 'regenerasi', durationSec: 900, cooldownSec: 36000, durationLabel: '15 Menit', cdLabel: '10 Jam', effectSummary: 'Lifesteal 6% dari Serangan', shortDesc: 'Menyerap 6% damage serangan sebagai pemulihan HP.', lifestealPct: 0.06 },
+            { id: 'ocean_core', name: 'Inti Samudra', tier: 'Tier III', tierNum: 3, category: 'regenerasi', durationSec: 900, cooldownSec: 43200, durationLabel: '15 Menit', cdLabel: '12 Jam', effectSummary: '+60% MP Regen & -15% Biaya MP', shortDesc: 'Meningkatkan MP Regen +60% sekaligus memangkas biaya MP skill 15%.', mpRegenMultBonus: 0.60, skillMpDiscount: 0.15 },
+            { id: 'dragon_blood', name: 'Darah Naga', tier: 'Tier IV', tierNum: 4, category: 'regenerasi', durationSec: 720, cooldownSec: 86400, durationLabel: '12 Menit', cdLabel: '24 Jam', effectSummary: '+50% HP Regen & +8% Lifesteal', shortDesc: 'Meningkatkan HP Regen +50% dan menambah +8% Lifesteal serangan.', hpRegenMultBonus: 0.50, lifestealPct: 0.08 },
+            { id: 'rebirth_blessing', name: 'Kelahiran Kembali', tier: 'Tier V', tierNum: 5, category: 'regenerasi', durationSec: 480, cooldownSec: 129600, durationLabel: '8 Menit', cdLabel: '36 Jam', effectSummary: '+45% HP/MP Regen & +10% Lifesteal', shortDesc: 'Pemulihan tertinggi: +45% HP/MP Regen dan +10% Lifesteal.', hpRegenMultBonus: 0.45, mpRegenMultBonus: 0.45, lifestealPct: 0.10 },
+            // --- 4. KATEGORI PROGRESI (10 BUFF BARU) ---
+            { id: 'scholar_mind', name: 'Nalar Cendekia', tier: 'Tier I', tierNum: 1, category: 'progresi', durationSec: 1500, cooldownSec: 7200, durationLabel: '25 Menit', cdLabel: '2 Jam', effectSummary: '+25% EXP', shortDesc: 'Meningkatkan perolehan EXP monster sebesar +25%.', expMultBonus: 0.25 },
+            { id: 'gold_pouch', name: 'Kantung Emas', tier: 'Tier I', tierNum: 1, category: 'progresi', durationSec: 1500, cooldownSec: 7200, durationLabel: '25 Menit', cdLabel: '2 Jam', effectSummary: '+25% Gold', shortDesc: 'Meningkatkan perolehan Gold penyelesaian lantai sebesar +25%.', goldMultBonus: 0.25 },
+            { id: 'scavenger_eye', name: 'Mata Pemulung', tier: 'Tier II', tierNum: 2, category: 'progresi', durationSec: 1200, cooldownSec: 18000, durationLabel: '20 Menit', cdLabel: '5 Jam', effectSummary: '+15% Drop Item & Material', shortDesc: 'Meningkatkan peluang drop item Potion & Artefak dari monster sebesar +15%.', dropRateBonus: 0.15 },
+            { id: 'midas_touch', name: 'Sentuhan Midas', tier: 'Tier II', tierNum: 2, category: 'progresi', durationSec: 1200, cooldownSec: 21600, durationLabel: '20 Menit', cdLabel: '6 Jam', effectSummary: '+20% Gold & +15% EXP', shortDesc: 'Meningkatkan perolehan Gold +20% dan EXP +15%.', goldMultBonus: 0.20, expMultBonus: 0.15 },
+            { id: 'stone_seeker', name: 'Pencari Batuan', tier: 'Tier III', tierNum: 3, category: 'progresi', durationSec: 900, cooldownSec: 36000, durationLabel: '15 Menit', cdLabel: '10 Jam', effectSummary: '+25% Peluang Drop Fragmen', shortDesc: 'Meningkatkan peluang drop Artefak Tersegel / Fragmen dari Elite, Unik & Boss sebesar +25%.', fragmentDropBonus: 0.25 },
+            { id: 'merchant_instinct', name: 'Insting Saudagar', tier: 'Tier III', tierNum: 3, category: 'progresi', durationSec: 900, cooldownSec: 43200, durationLabel: '15 Menit', cdLabel: '12 Jam', effectSummary: '+40% Gold', shortDesc: 'Melipatgandakan perolehan Gold Menara sebesar +40%.', goldMultBonus: 0.40 },
+            { id: 'fortune_blessing', name: 'Berkah Keberuntungan', tier: 'Tier III', tierNum: 3, category: 'progresi', durationSec: 900, cooldownSec: 43200, durationLabel: '15 Menit', cdLabel: '12 Jam', effectSummary: '+20% Drop Rate & Gold', shortDesc: 'Meningkatkan Drop Rate +20% sekaligus bonus Gold +20%.', dropRateBonus: 0.20, goldMultBonus: 0.20 },
+            { id: 'rankup_catalyst', name: 'Katalis Naik Kelas', tier: 'Tier IV', tierNum: 4, category: 'progresi', durationSec: 720, cooldownSec: 64800, durationLabel: '12 Menit', cdLabel: '18 Jam', effectSummary: '+35% EXP & +15% Drop Rate', shortDesc: 'Mempercepat naik level dengan +35% EXP dan +15% Drop Rate.', expMultBonus: 0.35, dropRateBonus: 0.15 },
+            { id: 'season_accel', name: 'Akselerasi Season', tier: 'Tier IV', tierNum: 4, category: 'progresi', durationSec: 600, cooldownSec: 86400, durationLabel: '10 Menit', cdLabel: '24 Jam', effectSummary: '+50% EXP', shortDesc: 'Lonjakan +50% EXP dari setiap monster yang dikalahkan.', expMultBonus: 0.50 },
+            { id: 'tower_treasure', name: 'Harta Karun Menara', tier: 'Tier V', tierNum: 5, category: 'progresi', durationSec: 480, cooldownSec: 172800, durationLabel: '8 Menit', cdLabel: '48 Jam', effectSummary: '+50% Gold, +35% EXP & +20% Drop', shortDesc: 'Berkah progresi puncak: +50% Gold, +35% EXP, dan +20% Drop Rate.', goldMultBonus: 0.50, expMultBonus: 0.35, dropRateBonus: 0.20 },
+            // --- 5. KATEGORI TAKTIS (10 BUFF BARU) ---
+            { id: 'auto_focus', name: 'Fokus Otomatis', tier: 'Tier I', tierNum: 1, category: 'taktis', durationSec: 1800, cooldownSec: 7200, durationLabel: '30 Menit', cdLabel: '2 Jam', effectSummary: '+15% Damage Auto-Serang', shortDesc: 'Menambah +15% damage selama mode Auto-Serang Gelombang aktif.', autoWaveDmgBonus: 0.15 },
+            { id: 'machine_efficiency', name: 'Efisiensi Mesin', tier: 'Tier I', tierNum: 1, category: 'taktis', durationSec: 1800, cooldownSec: 7200, durationLabel: '30 Menit', cdLabel: '2 Jam', effectSummary: '+20% Regen & +10% DEF', shortDesc: 'Meningkatkan HP/MP Regen +20% dan DEF +10%.', hpRegenMultBonus: 0.20, mpRegenMultBonus: 0.20, statMultMap: { def: 0.10 } },
+            { id: 'survival_instinct', name: 'Insting Bertahan', tier: 'Tier II', tierNum: 2, category: 'taktis', durationSec: 1200, cooldownSec: 18000, durationLabel: '20 Menit', cdLabel: '5 Jam', effectSummary: '+30% DEF & Regen saat HP < 40%', shortDesc: 'Aktif otomatis saat HP < 40%: menambah +30% DEF dan +30% HP/MP Regen.', lowHpDefBonus: 0.30, lowHpRegenBonus: 0.30 },
+            { id: 'phantom_step', name: 'Langkah Hantu', tier: 'Tier II', tierNum: 2, category: 'taktis', durationSec: 1200, cooldownSec: 21600, durationLabel: '20 Menit', cdLabel: '6 Jam', effectSummary: '+15% SPD & +10% Evasion', shortDesc: 'Meningkatkan AGI (Speed) +15% dan Evasion +10%.', statMultMap: { agi: 0.15 }, evasionBonus: 10 },
+            { id: 'chain_combo', name: 'Kombo Berantai', tier: 'Tier III', tierNum: 3, category: 'taktis', durationSec: 900, cooldownSec: 28800, durationLabel: '15 Menit', cdLabel: '8 Jam', effectSummary: '+2% Damage per Hit Beruntun', shortDesc: 'Setiap serangan beruntun menambah +2% damage (maks. +50%).', comboPerHitBonus: 0.02 },
+            { id: 'climber_protocol', name: 'Protokol Pendaki', tier: 'Tier III', tierNum: 3, category: 'taktis', durationSec: 900, cooldownSec: 36000, durationLabel: '15 Menit', cdLabel: '10 Jam', effectSummary: '+25% Damage di Lantai Baru', shortDesc: 'Memberikan +25% damage saat menaklukkan lantai yang belum pernah diselesaikan.', newFloorDmgBonus: 0.25 },
+            { id: 'yinyang_balance', name: 'Keseimbangan Yin-Yang', tier: 'Tier III', tierNum: 3, category: 'taktis', durationSec: 900, cooldownSec: 43200, durationLabel: '15 Menit', cdLabel: '12 Jam', effectSummary: '+15% Semua Stat Dasar', shortDesc: 'Menyeimbangkan aliran energi untuk meningkatkan seluruh stat tempur +15%.', statMultAll: 0.15 },
+            { id: 'darkness_resonance', name: 'Resonansi Kegelapan', tier: 'Tier IV', tierNum: 4, category: 'taktis', durationSec: 720, cooldownSec: 86400, durationLabel: '12 Menit', cdLabel: '24 Jam', effectSummary: '+25% Efek Batuan Kegelapan', shortDesc: 'Memperkuat efek Buff Batuan Kegelapan sebesar +25% saat aktif.', stoneDarknessBoost: 0.25 },
+            { id: 'light_resonance', name: 'Resonansi Cahaya', tier: 'Tier IV', tierNum: 4, category: 'taktis', durationSec: 720, cooldownSec: 86400, durationLabel: '12 Menit', cdLabel: '24 Jam', effectSummary: '+25% Efek Batuan Cahaya Ilahi', shortDesc: 'Memperkuat efek Buff Batuan Cahaya Ilahi sebesar +25% saat aktif.', stoneDivineBoost: 0.25 },
+            { id: 'system_singularity', name: 'Singularity Sistem', tier: 'Tier V', tierNum: 5, category: 'taktis', durationSec: 360, cooldownSec: 172800, durationLabel: '6 Menit', cdLabel: '48 Jam', effectSummary: '+25% Semua Stat, EXP & Gold', shortDesc: 'Puncak taktis Sistem ATLA: +25% semua stat tempur, EXP, dan Gold.', statMultAll: 0.25, expMultBonus: 0.25, goldMultBonus: 0.25 }
         ];
 
         // Katalog Sistem Buff Batuan (Eksklusif: Tidak Bisa Ditumpuk, CD Real-Time Setelah Durasi Habis)
@@ -2088,12 +2334,18 @@
             if (c.job === 'Mage' && effectKind === 'dmg_mag') {
                 cost *= 0.85;
             }
+            const activeBuffs = getActiveBantuanBuffs();
+            const discount = Math.min(0.75, activeBuffs.reduce((sum, b) => sum + (b.skillMpDiscount || 0), 0));
+            if (discount > 0) cost *= (1 - discount);
             return Math.max(1, Math.floor(cost));
         }
-        function effEnemyDef(b, m, elMult) {
+        function effEnemyDef(b, m, elMult, opts = {}) {
             let d = m.def;
             if (b.enemyDebuffs && b.enemyDebuffs.retakTurns > 0) d *= 0.8;
             if (b && b.floor && getTerrain(b.floor) === 'distorsi' && elMult === 1) d *= 1.25;
+            const st = opts.stats;
+            const defPen = st ? (st.defPenPct || 0) : getActiveBantuanBuffs().reduce((sum, x) => sum + (x.defPenPct || 0), 0);
+            if (defPen > 0) d *= Math.max(0.1, 1 - defPen);
             return d;
         }
         function jobDmgMult(c, m, opts = {}) {
@@ -2102,6 +2354,26 @@
             if (c.job === 'Warrior' && opts.isPhysical) {
                 const st = opts.stats || computeStats(c);
                 if (c.hp > Math.floor(st.maxHp * 0.70)) mult *= 1.10;
+            }
+            return mult;
+        }
+        function getPlayerDamageMultipliers(char, b, m, st) {
+            let mult = 1.0;
+            if (st.executeDmgBonus > 0 && m && m.maxHp > 0 && (m.hp / m.maxHp) < 0.30) {
+                mult *= (1 + st.executeDmgBonus);
+            }
+            if (st.bossDmgBonus > 0 && m && m.isBoss) {
+                mult *= (1 + st.bossDmgBonus);
+            }
+            if (st.autoWaveDmgBonus > 0 && typeof isAutoWaveActive !== 'undefined' && isAutoWaveActive) {
+                mult *= (1 + st.autoWaveDmgBonus);
+            }
+            if (st.newFloorDmgBonus > 0 && b && (!Array.isArray(char.clearedFloors) || !char.clearedFloors.includes(b.floor))) {
+                mult *= (1 + st.newFloorDmgBonus);
+            }
+            if (st.comboPerHitBonus > 0 && b && (b.hitStreak || 0) > 0) {
+                const comboBonus = Math.min(0.50, (b.hitStreak || 0) * st.comboPerHitBonus);
+                mult *= (1 + comboBonus);
             }
             return mult;
         }
@@ -2114,11 +2386,14 @@
             const baseCap = 55;
             const rawBase = Math.min(baseCap, 5 + st.effective.luk * 0.45);
             const bonusPp = (char && char.job === 'Archer') ? 10 : 0;
-            return Math.min(75, rawBase + bonusPp);
+            const buffBonus = st ? (st.critRateBonus || 0) : 0;
+            return Math.min(100, rawBase + bonusPp + buffBonus);
         }
-        function getCritDamageMult(char) {
+        function getCritDamageMult(char, st = null) {
             const baseCritDmg = (char && char.job === 'Assassin') ? 1.85 : 1.50;
-            return Math.min(2.25, baseCritDmg);
+            const buffBonus = st ? (st.critDmgBonus || 0) : getActiveBantuanBuffs().reduce((sum, x) => sum + (x.critDmgBonus || 0), 0);
+            const maxCap = buffBonus > 0 ? 3.50 : 2.25;
+            return Math.min(maxCap, Number((baseCritDmg + buffBonus).toFixed(2)));
         }
         function getServiceGoldCost(char, baseCost) {
             const raw = Math.max(0, Math.round(Number(baseCost) || 0));
@@ -2148,11 +2423,16 @@
             return char.hp - prevHp;
         }
         function applyLifesteal(c, dmg, opts = {}) {
-            if (c.job !== 'Raja Iblis' || dmg <= 0) return;
+            if (dmg <= 0) return;
             const st = opts.stats || computeStats(c);
-            const lsHeal = Math.floor(dmg * 0.12);
-            if (lsHeal > 0) applyHpChange(c, lsHeal, { stats: st, battle: opts.battle, logFn: opts.logFn });
-            c.mp = Math.min(st.maxMp, Number((c.mp + Math.floor(dmg * 0.04)).toFixed(2)));
+            const lsPct = (c.job === 'Raja Iblis' ? 0.12 : 0) + (st.lifestealPct || 0);
+            if (lsPct > 0) {
+                const lsHeal = Math.max(1, Math.floor(dmg * lsPct));
+                applyHpChange(c, lsHeal, { stats: st, battle: opts.battle, logFn: opts.logFn });
+            }
+            if (c.job === 'Raja Iblis') {
+                c.mp = Math.min(st.maxMp, Number((c.mp + Math.floor(dmg * 0.04)).toFixed(2)));
+            }
         }
         // ELEMENTAL BREAK: sekali per serangan, hanya saat UNGGUL + Pelapis Elemen aktif (+0.3x di satu tempat)
         function applyElementalBreak(c, b, m, el, opts = {}) {
@@ -4044,6 +4324,18 @@
             return Math.max(1, Math.ceil((midnight.getTime() - nowMs) / 1000));
         }
 
+        let bantuanTierFilter = 'all';
+        let bantuanCatFilter = 'all';
+
+        function setBantuanTierFilter(tier) {
+            bantuanTierFilter = tier;
+            renderBantuanView();
+        }
+        function setBantuanCatFilter(cat) {
+            bantuanCatFilter = cat;
+            renderBantuanView();
+        }
+
         function renderBantuanView() {
             const now = Date.now();
             renderBatuanView(now);
@@ -4133,9 +4425,43 @@
             const cdCard = document.getElementById('bn-cooldown-card');
             if (cdCard) cdCard.classList.add('hidden');
 
-            // Daftar 6 Pilihan Buff (bisa ditumpuk bersamaan tanpa menunggu durasi/CD buff lain)
+            // Render tombol filter Tier I-V & Kategori
+            const tierFilterEl = document.getElementById('bn-tier-filters');
+            if (tierFilterEl) {
+                const tiers = [
+                    { k: 'all', l: 'Semua Tier' },
+                    { k: '1', l: 'Tier I' },
+                    { k: '2', l: 'Tier II' },
+                    { k: '3', l: 'Tier III' },
+                    { k: '4', l: 'Tier IV' },
+                    { k: '5', l: 'Tier V' }
+                ];
+                setHtmlIfChanged(tierFilterEl, tiers.map(t =>
+                    `<button type="button" onclick="setBantuanTierFilter('${t.k}')" class="update-filter-btn ${bantuanTierFilter === t.k ? 'active' : ''}">${t.l}</button>`
+                ).join(''));
+            }
+            const catFilterEl = document.getElementById('bn-cat-filters');
+            if (catFilterEl) {
+                const cats = [
+                    { k: 'all', l: 'Semua Kategori' },
+                    ...BANTUAN_CATEGORIES.map(c => ({ k: c.id, l: `${c.icon} ${c.name.replace('Kategori ', '')}` }))
+                ];
+                setHtmlIfChanged(catFilterEl, cats.map(c =>
+                    `<button type="button" onclick="setBantuanCatFilter('${c.k}')" class="update-filter-btn ${bantuanCatFilter === c.k ? 'active' : ''}">${c.l}</button>`
+                ).join(''));
+            }
+
+            const filteredBuffs = BANTUAN_BUFFS.filter(b => {
+                const matchTier = bantuanTierFilter === 'all' || String(b.tierNum) === bantuanTierFilter;
+                const matchCat = bantuanCatFilter === 'all' || b.category === bantuanCatFilter;
+                return matchTier && matchCat;
+            });
+            setText('bn-visible-count', `Menampilkan ${filteredBuffs.length} / ${BANTUAN_BUFFS.length} Buff`);
+
+            // Daftar Buff Terfilter (56 Buff: 6 Klasik + 50 Buff Tier I-V)
             const listBox = document.getElementById('bn-buff-list');
-            setHtmlIfChanged(listBox, BANTUAN_BUFFS.map(b => {
+            const catMap = Object.fromEntries(BANTUAN_CATEGORIES.map(c => [c.id, c]));
+            setHtmlIfChanged(listBox, filteredBuffs.map(b => {
                 const isUsedToday = bn.usedTodayIds.includes(b.id);
                 const activeEntry = activeBuffs.find(a => a.id === b.id);
                 const isThisActive = Boolean(activeEntry);
@@ -4163,9 +4489,9 @@
                     btnClass = 'px-2.5 py-1.5 rounded text-[10px] font-bold bg-rose-950/60 border border-rose-500/40 text-rose-300 cursor-not-allowed shrink-0';
                 }
 
-                const tierBadgeClass = b.isDivine
-                    ? 'text-amber-300 border-amber-400/60 bg-amber-950/80'
-                    : 'text-cyan-300 border-cyan-500/40 bg-cyan-950/60';
+                const tierClass = `tier-badge tier-${Math.min(5, Math.max(1, b.tierNum || 1))}`;
+                const catInfo = catMap[b.category];
+                const catBadge = catInfo ? `<span class="text-[9px] text-slate-400">${catInfo.icon} ${escapeHtml(catInfo.name.replace('Kategori ', ''))}</span>` : '';
 
                 return `
                     <div class="rounded-lg border ${cardBorder} p-3 space-y-2">
@@ -4173,7 +4499,8 @@
                             <div class="min-w-0">
                                 <div class="flex flex-wrap items-center gap-1.5">
                                     <span class="font-bold text-sm ${b.isDivine ? 'text-amber-300' : 'text-white'}">${escapeHtml(b.name)}</span>
-                                    <span class="text-[9px] px-1.5 py-0.5 rounded border ${tierBadgeClass}">${b.tier}</span>
+                                    <span class="${tierClass}">${escapeHtml(b.tier)}</span>
+                                    ${catBadge}
                                 </div>
                                 <div class="text-[10px] text-slate-400 mt-0.5">
                                     Durasi: <span class="text-emerald-300 font-bold">${b.durationLabel} (Ingame)</span> • CD: <span class="text-rose-300 font-bold">${b.cdLabel}</span>
@@ -4269,8 +4596,38 @@
                 basePlusSp[k] = jobVal + spVal + passiveBonus[k];
             });
 
-            // Hitung pengali seluruh buff Bantuan yang sedang ditumpuk + Buff Batuan aktif
+            // Hitung pengali seluruh buff Bantuan yang sedang ditumpuk + Buff Batuan aktif (+ Resonansi Kegelapan/Cahaya)
             const bantuanMult = { atk: 1, def: 1, agi: 1, int: 1, vit: 1, luk: 1 };
+            let maxHpMultBonus = 0;
+            let critRateBonus = 0;
+            let critDmgBonus = 0;
+            let evasionBonus = 0;
+            let dmgReductionPct = 0;
+            let bossDmgReductionPct = 0;
+            let reflectPct = 0;
+            let lifestealPct = 0;
+            let skillMpDiscount = 0;
+            let defPenPct = 0;
+            let executeDmgBonus = 0;
+            let bossDmgBonus = 0;
+            let autoWaveDmgBonus = 0;
+            let comboPerHitBonus = 0;
+            let newFloorDmgBonus = 0;
+            let expMultBonus = 0;
+            let goldMultBonus = 0;
+            let dropRateBonus = 0;
+            let fragmentDropBonus = 0;
+            let onKillHpPct = 0;
+            let onKillMpPct = 0;
+            let doubleHitChance = 0;
+            let hasLethalSave = false;
+            let hpRegenMultBonus = 0;
+            let mpRegenMultBonus = 0;
+            let lowHpDefBonus = 0;
+            let lowHpRegenBonus = 0;
+            let stoneDarknessBoost = 0;
+            let stoneDivineBoost = 0;
+
             activeBuffs.forEach(b => {
                 if (b.statMultAll) {
                     STAT_KEYS.forEach(k => { bantuanMult[k] += b.statMultAll; });
@@ -4280,19 +4637,68 @@
                         if (bantuanMult.hasOwnProperty(k)) bantuanMult[k] += b.statMultMap[k];
                     });
                 }
+                if (b.maxHpMultBonus) maxHpMultBonus += b.maxHpMultBonus;
+                if (b.critRateBonus) critRateBonus += b.critRateBonus;
+                if (b.critDmgBonus) critDmgBonus += b.critDmgBonus;
+                if (b.evasionBonus) evasionBonus += b.evasionBonus;
+                if (b.dmgReductionPct) dmgReductionPct += b.dmgReductionPct;
+                if (b.bossDmgReductionPct) bossDmgReductionPct += b.bossDmgReductionPct;
+                if (b.reflectPct) reflectPct += b.reflectPct;
+                if (b.lifestealPct) lifestealPct += b.lifestealPct;
+                if (b.skillMpDiscount) skillMpDiscount += b.skillMpDiscount;
+                if (b.defPenPct) defPenPct += b.defPenPct;
+                if (b.executeDmgBonus) executeDmgBonus += b.executeDmgBonus;
+                if (b.bossDmgBonus) bossDmgBonus += b.bossDmgBonus;
+                if (b.autoWaveDmgBonus) autoWaveDmgBonus += b.autoWaveDmgBonus;
+                if (b.comboPerHitBonus) comboPerHitBonus += b.comboPerHitBonus;
+                if (b.newFloorDmgBonus) newFloorDmgBonus += b.newFloorDmgBonus;
+                if (b.expMultBonus) expMultBonus += b.expMultBonus;
+                if (b.goldMultBonus) goldMultBonus += b.goldMultBonus;
+                if (b.dropRateBonus) dropRateBonus += b.dropRateBonus;
+                if (b.fragmentDropBonus) fragmentDropBonus += b.fragmentDropBonus;
+                if (b.onKillHpPct) onKillHpPct += b.onKillHpPct;
+                if (b.onKillMpPct) onKillMpPct += b.onKillMpPct;
+                if (b.doubleHitChance) doubleHitChance += b.doubleHitChance;
+                if (b.lethalSaveOnce) hasLethalSave = true;
+                if (b.hpRegenMultBonus) hpRegenMultBonus += b.hpRegenMultBonus;
+                if (b.mpRegenMultBonus) mpRegenMultBonus += b.mpRegenMultBonus;
+                if (b.lowHpDefBonus) lowHpDefBonus += b.lowHpDefBonus;
+                if (b.lowHpRegenBonus) lowHpRegenBonus += b.lowHpRegenBonus;
+                if (b.stoneDarknessBoost) stoneDarknessBoost += b.stoneDarknessBoost;
+                if (b.stoneDivineBoost) stoneDivineBoost += b.stoneDivineBoost;
             });
+
+            let effectiveActiveStone = activeStone;
             if (activeStone && activeStone.statMultAll) {
-                STAT_KEYS.forEach(k => { bantuanMult[k] += activeStone.statMultAll; });
+                const resonanceMult = activeStone.id === 'stone_darkness'
+                    ? (1 + stoneDarknessBoost)
+                    : (activeStone.id === 'stone_divine' ? (1 + stoneDivineBoost) : 1);
+                const boostedStoneMult = activeStone.statMultAll * resonanceMult;
+                STAT_KEYS.forEach(k => { bantuanMult[k] += boostedStoneMult; });
+                if (resonanceMult !== 1) {
+                    effectiveActiveStone = { ...activeStone, statMultAll: boostedStoneMult };
+                }
             }
+
+            STAT_KEYS.forEach(k => { bantuanMult[k] = Math.max(0.25, bantuanMult[k]); });
 
             const buffedVit = Math.round(basePlusSp.vit * bantuanMult.vit);
             const buffedInt = Math.round(basePlusSp.int * bantuanMult.int);
 
-            const maxHp = Math.max(50, Math.round(60 + buffedVit * 14 + char.level * 12));
+            const maxHp = Math.max(50, Math.round((60 + buffedVit * 14 + char.level * 12) * (1 + maxHpMultBonus)));
             const maxMp = Math.max(30, Math.round(40 + buffedInt * 12 + char.level * 8));
 
             const curHp = Math.min(maxHp, Math.max(0, Number(char.hp) ?? maxHp));
             const hpRatio = curHp / maxHp;
+
+            // Insting Bertahan: +DEF & +Regen saat HP < 40%
+            if (hpRatio < 0.40) {
+                if (lowHpDefBonus > 0) bantuanMult.def += lowHpDefBonus;
+                if (lowHpRegenBonus > 0) {
+                    hpRegenMultBonus += lowHpRegenBonus;
+                    mpRegenMultBonus += lowHpRegenBonus;
+                }
+            }
 
             const sealThresholdHp = Math.ceil(maxHp * DUNGEON_SEAL_HP_RATIO);
             const isDungeonSealed = curHp < sealThresholdHp;
@@ -4349,14 +4755,16 @@
 
             const baseMpRate = (char.exhausted && !isImmuneExhaust) ? MP_EXHAUST_RATE_PER_SEC : MP_BASE_RATE_PER_SEC;
             const bantuanMpBonus = activeBuffs.reduce((sum, b) => sum + (b.mpRegenBonus || 0), 0);
-            const mpPerSec = Number((Math.max(0.02, baseMpRate + bantuanMpBonus + (passiveBonus.mpRegen * 0.05) - debuffMpRegen) * hampaRegen * saintRegen).toFixed(2));
+            const mpPerSec = Number((Math.max(0.02, baseMpRate + bantuanMpBonus + (passiveBonus.mpRegen * 0.05) - debuffMpRegen) * hampaRegen * saintRegen * (1 + mpRegenMultBonus)).toFixed(2));
+            const hpRegenRateMult = 1 + hpRegenMultBonus;
             const hpPer35Sec = Math.max(1, 1 + passiveBonus.hpRegen);
 
             let secondsToUnseal = 0;
             if (hpNeededToUnseal > 0) {
                 const ticksNeeded = Math.ceil(hpNeededToUnseal / hpPer35Sec);
                 const remCurrentTickMs = Math.max(0, HP_REGEN_INTERVAL_MS - (char.hpAccumMs || 0));
-                const totalMs = remCurrentTickMs + Math.max(0, ticksNeeded - 1) * HP_REGEN_INTERVAL_MS;
+                const speedMult = hpRegenRateMult * (char.job === 'Saint' ? 1.45 : 1);
+                const totalMs = (remCurrentTickMs + Math.max(0, ticksNeeded - 1) * HP_REGEN_INTERVAL_MS) / speedMult;
                 secondsToUnseal = Math.max(1, Math.ceil(totalMs / 1000));
             }
 
@@ -4375,10 +4783,33 @@
                 secondsToUnseal,
                 mpPerSec,
                 hpPer35Sec,
+                hpRegenRateMult,
                 activeBuff,
                 activeBuffs,
-                activeStone,
-                hasDivineShield
+                activeStone: effectiveActiveStone,
+                hasDivineShield,
+                critRateBonus,
+                critDmgBonus,
+                evasionBonus,
+                dmgReductionPct: Math.min(0.75, dmgReductionPct),
+                bossDmgReductionPct: Math.min(0.75, bossDmgReductionPct),
+                reflectPct,
+                lifestealPct,
+                skillMpDiscount: Math.min(0.75, skillMpDiscount),
+                defPenPct: Math.min(0.85, defPenPct),
+                executeDmgBonus,
+                bossDmgBonus,
+                autoWaveDmgBonus,
+                comboPerHitBonus,
+                newFloorDmgBonus,
+                expMultBonus,
+                goldMultBonus,
+                dropRateBonus,
+                fragmentDropBonus,
+                onKillHpPct,
+                onKillMpPct,
+                doubleHitChance: Math.min(0.75, doubleHitChance),
+                hasLethalSave
             };
         }
 
@@ -4419,7 +4850,7 @@
             const stBefore = computeStats(char);
             let changed = false;
 
-            // 1. Akumulator MP Oksigen (+0.40/s)
+            // 1. Akumulator MP Oksigen (+0.40/s + pengali buff)
             if (char.mp < stBefore.maxMp) {
                 char.mpAccumMs = (char.mpAccumMs || 0) + deltaMs;
                 if (char.mpAccumMs >= 1000) {
@@ -4441,9 +4872,9 @@
                 changed = true;
             }
 
-            // 2. Akumulator HP Alami (+1/35s)
+            // 2. Akumulator HP Alami (+1/35s + pengali buff)
             if (char.hp < stBefore.maxHp) {
-                char.hpAccumMs = (char.hpAccumMs || 0) + deltaMs * (char.job === 'Saint' ? 1.45 : 1);
+                char.hpAccumMs = (char.hpAccumMs || 0) + deltaMs * (char.job === 'Saint' ? 1.45 : 1) * (stBefore.hpRegenRateMult || 1);
                 if (char.hpAccumMs >= HP_REGEN_INTERVAL_MS) {
                     const cycles = Math.floor(char.hpAccumMs / HP_REGEN_INTERVAL_MS);
                     char.hpAccumMs %= HP_REGEN_INTERVAL_MS;
@@ -5033,17 +5464,81 @@
            ========================================================================== */
         const UPDATE_LOG = [
             {
-                version: 'v12.3',
-                badge: '★ UPDATE SISTEM • v12.3',
+                version: 'v12.5',
+                badge: '⚡ UPDATE SISTEM • v12.5',
                 date: '7 Desember 2026',
-                title: 'Aturan Waktu Buff Bantuan & Batuan (Durasi Ingame, CD Lobby & Ingame)'
+                title: 'Ekspansi 50 Buff Bantuan Sistem (Tier I–V) & Mekanisme Waktu Aktif'
             }
         ];
+
+        let logCatalogTierFilter = 'all';
+        let logCatalogCatFilter = 'all';
+
+        function setLogCatalogTier(tier) {
+            logCatalogTierFilter = tier;
+            renderUpdateLog();
+        }
+        function setLogCatalogCat(cat) {
+            logCatalogCatFilter = cat;
+            renderUpdateLog();
+        }
 
         function renderUpdateLog() {
             const box = document.getElementById('ui-update-list');
             if (!box) return;
             const current = UPDATE_LOG[0];
+            const newBuffs = BANTUAN_BUFFS.filter(b => !b.isClassic);
+            const filteredNew = newBuffs.filter(b => {
+                const matchTier = logCatalogTierFilter === 'all' || String(b.tierNum) === logCatalogTierFilter;
+                const matchCat = logCatalogCatFilter === 'all' || b.category === logCatalogCatFilter;
+                return matchTier && matchCat;
+            });
+
+            const tiers = [
+                { k: 'all', l: 'Semua Tier' },
+                { k: '1', l: 'Tier I' },
+                { k: '2', l: 'Tier II' },
+                { k: '3', l: 'Tier III' },
+                { k: '4', l: 'Tier IV' },
+                { k: '5', l: 'Tier V' }
+            ];
+            const cats = [
+                { k: 'all', l: 'Semua Kategori' },
+                { k: 'agresi', l: '⚔️ Agresi' },
+                { k: 'pertahanan', l: '🛡️ Pertahanan' },
+                { k: 'regenerasi', l: '💚 Regenerasi' },
+                { k: 'progresi', l: '💰 Progresi' },
+                { k: 'taktis', l: '🎯 Taktis' }
+            ];
+
+            const groupsHtml = BANTUAN_CATEGORIES.map(cat => {
+                const items = filteredNew.filter(b => b.category === cat.id);
+                if (items.length === 0) return '';
+                return `
+                    <div class="update-cat-group">
+                        <div class="update-cat-title">
+                            <span>${cat.icon} ${escapeHtml(cat.name)}</span>
+                            <span class="update-cat-count">${items.length} Buff</span>
+                        </div>
+                        <div class="update-catalog-grid">
+                            ${items.map(b => `
+                                <div class="update-buff-item">
+                                    <div class="update-buff-item-top">
+                                        <span class="update-buff-item-name">${escapeHtml(b.name)}</span>
+                                        <span class="tier-badge tier-${b.tierNum}">${escapeHtml(b.tier)}</span>
+                                    </div>
+                                    <div class="update-buff-item-effect">${escapeHtml(b.effectSummary || b.shortDesc)}</div>
+                                    <div class="update-buff-item-meta">
+                                        <span>⏳ ${escapeHtml(b.durationLabel)}</span>
+                                        <span>🔄 CD ${escapeHtml(b.cdLabel)}</span>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
             setHtmlIfChanged(box, `
                 <div class="update-portal-shell">
                 <div class="update-portal-header">
@@ -5060,18 +5555,33 @@
                     <h3 class="update-portal-headline">${escapeHtml(current.title)}</h3>
 
                     <section class="update-feature-block">
-                        <div class="update-feature-header">⏱️ Bantuan — Durasi Buff (Khusus Ingame)</div>
+                        <div class="update-feature-header">⚙️ Mekanisme &amp; Aturan Bantuan Sistem</div>
                         <ul class="update-feature-list">
-                            <li><span class="update-hl">Berjalan di Ingame:</span> Durasi seluruh buff (Bantuan maupun Batuan) hanya berjalan saat berada di <span class="update-hl">Ingame</span> (sedang bertarung di Menara atau Auto-Serang).</li>
-                            <li><span class="update-hl">Berhenti di Lobby (⏸):</span> Ketika pemain berada di <span class="update-hl">Lobby</span>, durasi seluruh buff otomatis dihentikan sementara hingga kembali bertarung.</li>
+                            <li>Menambahkan <span class="update-hl">50 buff Bantuan Sistem baru</span> (melengkapi 6 buff lama menjadi total <span class="update-tag-cyan">56 Buff</span>) dalam <span class="update-hl">5 Kategori</span> dan <span class="update-hl">Tier I – Tier V</span>.</li>
+                            <li>Menambahkan <span class="update-hl">filter kategori Tier I – Tier V</span> pada halaman <span class="update-hl">Bantuan Sistem</span> untuk memudahkan navigasi build.</li>
+                            <li><span class="update-hl">Durasi &amp; Cooldown Proporsional:</span> Durasi aktif (6–30 menit) dan cooldown (1,5–48 jam) seimbang mengikuti kekuatan tiap Tier.</li>
+                            <li><span class="update-hl">Waktu Aktif Dinamis:</span> Durasi buff hanya berkurang saat bertarung di <span class="update-hl">Menara ATLA</span> atau mode <span class="update-hl">Auto-Serang</span> aktif (cooldown berjalan real-time).</li>
+                            <li><span class="update-hl">Batas Harian:</span> Maksimal <span class="update-hl">2 buff unik per hari</span> dengan reset otomatis pukul <span class="update-hl">00.00</span>.</li>
                         </ul>
+                        <div class="update-info-box">
+                            💡 <strong>Efisiensi Farming &amp; Push:</strong> Durasi buff tidak akan terbuang saat berada di luar pertempuran, sehingga jauh lebih optimal untuk push lantai Menara maupun farming otomatis.
+                        </div>
                     </section>
 
                     <section class="update-feature-block">
-                        <div class="update-feature-header">🔄 Cooldown (CD) — Lobby &amp; Ingame</div>
-                        <ul class="update-feature-list">
-                            <li><span class="update-hl">Berjalan di Kedua Tempat:</span> Waktu <span class="update-hl">Cooldown (CD)</span> seluruh buff tetap berjalan terus baik saat berada di <span class="update-hl">Lobby</span> maupun di <span class="update-hl">Ingame</span>.</li>
-                        </ul>
+                        <div class="update-feature-header" style="justify-content: space-between; flex-wrap: wrap;">
+                            <span>📜 Katalog Lengkap 50 Buff Bantuan Sistem</span>
+                            <span class="update-tag-cyan" id="log-visible-count">Menampilkan ${filteredNew.length} Buff</span>
+                        </div>
+                        <div class="update-filter-section">
+                            <div class="update-filter-row">
+                                ${tiers.map(t => `<button type="button" onclick="setLogCatalogTier('${t.k}')" class="update-filter-btn ${logCatalogTierFilter === t.k ? 'active' : ''}">${t.l}</button>`).join('')}
+                            </div>
+                            <div class="update-filter-row">
+                                ${cats.map(c => `<button type="button" onclick="setLogCatalogCat('${c.k}')" class="update-filter-btn ${logCatalogCatFilter === c.k ? 'active' : ''}">${c.l}</button>`).join('')}
+                            </div>
+                        </div>
+                        ${groupsHtml || '<p class="text-[11px] text-slate-400 mt-3">Tidak ada buff yang cocok dengan filter ini.</p>'}
                     </section>
                 </article>
 
@@ -6162,7 +6672,8 @@
                     const isPhys = sk.effectKind === 'dmg_phys';
                     const offStat = isPhys ? st.effective.atk : st.effective.int;
                     const ironMult = (m.affix === 'iron_skin' && isPhys) ? 0.80 : 1.0;
-                    const estDmg = Math.max(1, Math.round(Math.max(5, (offStat * 1.65 * tierCfg.mult) - (effEnemyDef(b, m, elMatch.mult) * 0.45)) * elMatch.mult * guardMult * jobDmgMult(char, m, { stats: st, isPhysical: isPhys }) * ironMult));
+                    const buffMult = getPlayerDamageMultipliers(char, b, m, st);
+                    const estDmg = Math.max(1, Math.round(Math.max(5, (offStat * 1.65 * tierCfg.mult) - (effEnemyDef(b, m, elMatch.mult, { stats: st }) * 0.45)) * elMatch.mult * guardMult * jobDmgMult(char, m, { stats: st, isPhysical: isPhys }) * ironMult * buffMult));
                     estInfo = `Est. ${estDmg} DMG (${atkEl} ${elMatch.short})`;
                 }
 
@@ -6374,14 +6885,22 @@
             const guardMult = ai.nextIntentType === 'guard_counter' ? 0.65 : 1.0;
             const ironMult = m.affix === 'iron_skin' ? 0.80 : 1.0;
             const isCrit = Math.random() * 100 < getCritChance(char, st);
-            const critMult = isCrit ? getCritDamageMult(char) : 1.0;
-            const rawDmg = Math.max(3, (st.effective.atk * 1.35) - (effEnemyDef(b, m, elMatch.mult) * 0.55));
-            const dmg = Math.max(1, Math.round(rawDmg * elMatch.mult * guardMult * jobDmgMult(char, m, { stats: st, isPhysical: true }) * ironMult * critMult));
+            const critMult = isCrit ? getCritDamageMult(char, st) : 1.0;
+            const buffDmgMult = getPlayerDamageMultipliers(char, b, m, st);
+            const rawDmg = Math.max(3, (st.effective.atk * 1.35) - (effEnemyDef(b, m, elMatch.mult, { stats: st }) * 0.55));
+            let dmg = Math.max(1, Math.round(rawDmg * elMatch.mult * guardMult * jobDmgMult(char, m, { stats: st, isPhysical: true }) * ironMult * critMult * buffDmgMult));
+            let extraHitNote = '';
+            if (st.doubleHitChance > 0 && Math.random() < st.doubleHitChance) {
+                const extraDmg = Math.max(1, Math.round(dmg * 0.50));
+                dmg += extraDmg;
+                extraHitNote = ` + Tebasan Kilat (${extraDmg})`;
+            }
+            b.hitStreak = (b.hitStreak || 0) + 1;
 
             m.hp = Math.max(0, m.hp - dmg);
-            applyLifesteal(char, dmg);
+            applyLifesteal(char, dmg, { stats: st });
             triggerArenaImpact(`-${dmg} HP (${elMatch.short})${isCrit ? ' • KRITIS!' : ''}`, 'bg-cyan-950/90 border-cyan-400 text-cyan-200', true);
-            appendBattleLog(`Ayunan senjata menebas ${m.name}: -${dmg} HP [${elMatch.label}]${guardMult < 1 ? ' (Sisik Mana)' : ''}${ironMult < 1 ? ' (Kulit Baja -20%)' : ''}${isCrit ? ` SERANGAN KRITIS (${critMult}x)!` : ''}`, 'text-cyan-200');
+            appendBattleLog(`Ayunan senjata menebas ${m.name}: -${dmg} HP [${elMatch.label}]${guardMult < 1 ? ' (Sisik Mana)' : ''}${ironMult < 1 ? ' (Kulit Baja -20%)' : ''}${isCrit ? ` SERANGAN KRITIS (${critMult}x)!` : ''}${extraHitNote}`, 'text-cyan-200');
 
             if (m.hp <= 0) {
                 handleMonsterDefeated();
@@ -6435,12 +6954,16 @@
                 const guardMult = ai.nextIntentType === 'guard_counter' ? 0.65 : 1.0;
                 const ironMult = (m.affix === 'iron_skin' && isPhys) ? 0.80 : 1.0;
                 const offStat = isPhys ? st.effective.atk : st.effective.int;
-                const rawDmg = Math.max(5, (offStat * 1.65 * tierCfg.mult) - (effEnemyDef(b, m, elMatch.mult) * 0.45));
-                const dmg = Math.max(1, Math.round(rawDmg * elMatch.mult * guardMult * jobDmgMult(char, m, { stats: st, isPhysical: isPhys }) * ironMult));
+                const isCrit = (st.critRateBonus > 0 || st.critDmgBonus > 0) && (Math.random() * 100 < getCritChance(char, st));
+                const critMult = isCrit ? getCritDamageMult(char, st) : 1.0;
+                const buffDmgMult = getPlayerDamageMultipliers(char, b, m, st);
+                const rawDmg = Math.max(5, (offStat * 1.65 * tierCfg.mult) - (effEnemyDef(b, m, elMatch.mult, { stats: st }) * 0.45));
+                const dmg = Math.max(1, Math.round(rawDmg * elMatch.mult * guardMult * jobDmgMult(char, m, { stats: st, isPhysical: isPhys }) * ironMult * critMult * buffDmgMult));
+                b.hitStreak = (b.hitStreak || 0) + 1;
                 m.hp = Math.max(0, m.hp - dmg);
-                applyLifesteal(char, dmg);
-                triggerArenaImpact(`[${sk.name}] -${dmg} HP (${elMatch.short})`, 'bg-amber-950/90 border-amber-400 text-amber-200', true);
-                appendBattleLog(`[${sk.tier}] ${sk.name} menghantam ${m.name}: -${dmg} HP [${elMatch.label}]${ironMult < 1 ? ' (Kulit Baja -20%)' : ''} (-${mpCost} MP).`, 'text-amber-300');
+                applyLifesteal(char, dmg, { stats: st });
+                triggerArenaImpact(`[${sk.name}] -${dmg} HP (${elMatch.short})${isCrit ? ' • KRITIS!' : ''}`, 'bg-amber-950/90 border-amber-400 text-amber-200', true);
+                appendBattleLog(`[${sk.tier}] ${sk.name} menghantam ${m.name}: -${dmg} HP [${elMatch.label}]${ironMult < 1 ? ' (Kulit Baja -20%)' : ''}${isCrit ? ` KRITIS (${critMult}x)!` : ''} (-${mpCost} MP).`, 'text-amber-300');
 
                 if (m.hp <= 0) {
                     handleMonsterDefeated();
@@ -6491,9 +7014,11 @@
             if (el.mult > 1) ai.hitByWeaknessCount += 1;
             const isHeroPhys = c.job === 'Hero';
             const ironMult = (m.affix === 'iron_skin' && isHeroPhys) ? 0.80 : 1.0;
-            const dmg = Math.max(1, Math.round(Math.max(5, raw - effEnemyDef(b, m, el.mult) * defMult * 0.45) * el.mult * guard * jobDmgMult(c, m, { stats: st, isPhysical: isHeroPhys }) * ironMult));
+            const buffDmgMult = getPlayerDamageMultipliers(c, b, m, st);
+            const dmg = Math.max(1, Math.round(Math.max(5, raw - effEnemyDef(b, m, el.mult, { stats: st }) * defMult * 0.45) * el.mult * guard * jobDmgMult(c, m, { stats: st, isPhysical: isHeroPhys }) * ironMult * buffDmgMult));
+            b.hitStreak = (b.hitStreak || 0) + 1;
             m.hp = Math.max(0, m.hp - dmg);
-            applyLifesteal(c, dmg);
+            applyLifesteal(c, dmg, { stats: st });
             if (c.job === 'Saint') { const h = calcEffectiveHeal(c, Math.floor(st.maxHp * 0.15)); applyHpChange(c, h, { stats: st }); tail = ` & pulih +${h} HP`; }
             triggerArenaImpact(`★ ${js.name} -${dmg} HP (${el.short})`, 'bg-amber-950/90 border-amber-400 text-amber-200', true);
             appendBattleLog(`★ ${js.name} menghantam ${m.name}: -${dmg} HP [${el.label}]${tail} (-${cost} MP).`, 'text-amber-300 font-bold');
@@ -6512,6 +7037,7 @@
             const st = computeStats(char);
 
             b.defending = true;
+            b.hitStreak = 0;
             b.autoPotionUsedThisTurn = false;
             b.aiState.consecutiveDefends += 1;
 
@@ -6615,7 +7141,7 @@
             }
 
             const agiDiff = beforeSt.effective.agi - m.agi;
-            const dodgeChance = Math.min(38, Math.max(3, agiDiff * 0.65 + beforeSt.effective.luk * 0.12));
+            const dodgeChance = Math.min(75, Math.min(38, Math.max(3, agiDiff * 0.65 + beforeSt.effective.luk * 0.12)) + (beforeSt.evasionBonus || 0));
             if (Math.random() * 100 < dodgeChance) {
                 triggerArenaImpact(`MENGHINDAR! (DODGE)`, 'bg-emerald-950/90 border-emerald-400 text-emerald-200', false);
                 appendBattleLog(`${m.name} ${attackLabel}${mpCostTag}, namun kelincahanmu (AGI ${beforeSt.effective.agi} vs ${m.agi}) berhasil menghindarinya!`, 'text-emerald-300');
@@ -6638,12 +7164,24 @@
                 };
             }
             const defendMit = b.defending ? Math.min(0.75, 0.55 + (char.job === 'Knight' ? 0.12 : 0)) : 0;
+            const buffDmgRed = Math.min(0.75, (beforeSt.dmgReductionPct || 0) + (m.isBoss ? (beforeSt.bossDmgReductionPct || 0) : 0));
             const effDef = beforeSt.effective.def * (1 + defendMit);
             const rawDmg = Math.max(2, (m.atk * 1.15 * actionMult) - (effDef * pierceDef));
-            const dmg = Math.max(1, Math.round(rawDmg * elMatch.mult * (1 - defendMit) * (char.job === 'Raja Iblis' ? 1.1 : 1)));
+            const dmg = Math.max(1, Math.round(rawDmg * elMatch.mult * (1 - defendMit) * (1 - buffDmgRed) * (char.job === 'Raja Iblis' ? 1.1 : 1)));
 
             applyHpChange(char, -dmg, { stats: beforeSt });
-            appendBattleLog(`${m.name} ${attackLabel}${mpCostTag}: -${dmg} HP [${elMatch.label}]${b.defending ? ` (Tertahan ${Math.round(defendMit * 100)}%)` : ''}.`, 'text-rose-300');
+            appendBattleLog(`${m.name} ${attackLabel}${mpCostTag}: -${dmg} HP [${elMatch.label}]${b.defending ? ` (Tertahan ${Math.round(defendMit * 100)}%)` : ''}${buffDmgRed > 0 ? ` (Reduksi -${Math.round(buffDmgRed * 100)}%)` : ''}.`, 'text-rose-300');
+
+            // Zirah Duri: memantulkan sebagian damage masuk ke monster
+            if (beforeSt.reflectPct > 0 && dmg > 0 && m.hp > 0) {
+                const reflDmg = Math.max(1, Math.round(dmg * beforeSt.reflectPct));
+                m.hp = Math.max(0, m.hp - reflDmg);
+                appendBattleLog(`🛡️ [Zirah Duri] Memantulkan ${reflDmg} DMG balik ke ${m.name}!`, 'text-amber-300');
+                if (m.hp <= 0 && char.hp > 0) {
+                    handleMonsterDefeated();
+                    return;
+                }
+            }
 
             if (m.affix === 'mana_drain' && dmg > 0) {
                 consumePlayerMp(char, 3);
@@ -6669,6 +7207,14 @@
             }
 
             triggerArenaImpact(`DISERANG: -${dmg} HP${debuffMsg}`, 'bg-rose-950/95 border-rose-500 text-rose-200', false);
+
+            // Tekad Baja: Kebal 1x Serangan Mematikan
+            if (char.hp <= 0 && beforeSt.hasLethalSave && !b.ironWillUsed) {
+                b.ironWillUsed = true;
+                char.hp = 1;
+                appendBattleLog('🛡️ [Tekad Baja] Menahan serangan mematikan dan bertahan dengan 1 HP!', 'text-amber-300 font-bold');
+                triggerArenaImpact('🛡️ TEKAD BAJA (1 HP)', 'bg-amber-950/95 border-amber-400 text-amber-200', false);
+            }
 
             // Jika HP jatuh ke 0 -> KO Darurat: evakuasi paksa, checkpoint gelombang saat ini tetap tersimpan
             if (char.hp <= 0) {
@@ -6764,10 +7310,38 @@
             const b = worldState.activeBattle;
             const char = worldState.player;
             const m = b.monster;
+            const stKill = computeStats(char);
 
-            // Berikan EXP per monster (Monster Lv. N = N EXP)
-            const expGain = char.level >= MAX_LEVEL ? 0 : m.expReward;
-            if (m.isUnique) { grantRandomSkill(char, m); onUniqueDefeated(char, m); }
+            // On-kill pemulihan HP (Tetes Embun Suci) & MP (Penyerap Jiwa)
+            if (stKill.onKillHpPct > 0) {
+                const recHp = Math.max(1, Math.round(stKill.maxHp * stKill.onKillHpPct));
+                applyHpChange(char, recHp, { stats: stKill });
+                appendBattleLog(`💧 [On-Kill] Memulihkan +${recHp} HP!`, 'text-emerald-300');
+            }
+            if (stKill.onKillMpPct > 0) {
+                const recMp = Math.max(1, Math.round(stKill.maxMp * stKill.onKillMpPct));
+                char.mp = Math.min(stKill.maxMp, Number((char.mp + recMp).toFixed(2)));
+                if (char.exhausted && char.mp >= Math.ceil(stKill.maxMp * 0.25)) char.exhausted = false;
+                appendBattleLog(`🔮 [On-Kill] Memulihkan +${recMp} MP!`, 'text-cyan-300');
+            }
+
+            // Bonus Drop Rate & Fragmen pada kill monster
+            if (stKill.dropRateBonus > 0 && Math.random() < stKill.dropRateBonus * 0.50) {
+                const potKind = Math.random() < 0.5 ? 'hp' : 'mp';
+                if ((char.potions[potKind] || 0) < POTION_CAP) {
+                    char.potions[potKind] = (char.potions[potKind] || 0) + 1;
+                    appendBattleLog(`🎒 [Drop Rate] Menemukan +1 Potion ${potKind.toUpperCase()}!`, 'text-emerald-300');
+                }
+            }
+            if (stKill.fragmentDropBonus > 0 && (m.rankKey === 'elite' || m.isBoss) && Math.random() < stKill.fragmentDropBonus) {
+                char.sealed = (char.sealed || 0) + 1;
+                appendBattleLog(`💎 [Pencari Batuan] Memperoleh +1 Artefak Tersegel!`, 'text-amber-300 font-bold');
+            }
+
+            // Berikan EXP per monster (Monster Lv. N = N EXP) + Bonus EXP Buff Bantuan
+            const rawExp = char.level >= MAX_LEVEL ? 0 : m.expReward;
+            const expGain = rawExp > 0 ? Math.max(1, Math.round(rawExp * (1 + (stKill.expMultBonus || 0)))) : 0;
+            if (m.isUnique) { grantRandomSkill(char, m); onUniqueDefeated(char, m, stKill); }
             if (expGain > 0) {
                 grantExp(char, expGain);
             }
@@ -6814,14 +7388,15 @@
             const firstTimeClear = !char.clearedFloors.includes(b.floor);
             const advMult = char.job === 'Adventurer' ? 1.15 : 1.0;
             if (char.job === 'Adventurer' && char.level < MAX_LEVEL && m.expReward > 0) {
-                const extraFloorExp = Math.max(1, Math.round(m.expReward * 0.15));
+                const extraFloorExp = Math.max(1, Math.round(m.expReward * 0.15 * (1 + (stKill.expMultBonus || 0))));
                 grantExp(char, extraFloorExp);
                 appendBattleLog(`🧭 [Naluri Penjelajah] Bonus EXP penyelesaian lantai +${extraFloorExp} EXP!`, 'text-emerald-300');
             }
-            const goldGain = Math.max(1, Math.round((50 + b.floor * 25) * (firstTimeClear ? 1 : 0.5) * advMult) - 2);
+            const goldMult = 1 + (stKill.goldMultBonus || 0);
+            const goldGain = Math.max(1, Math.round(((50 + b.floor * 25) * (firstTimeClear ? 1 : 0.5) * advMult - 2) * goldMult));
             char.gold = Math.min(GOLD_CAP, (char.gold || 0) + goldGain);
             char.sealed = (char.sealed || 0) + 1; // Penguasa Lantai menjatuhkan Artefak Tersegel
-            appendBattleLog(`🪙 +${goldGain} Gold diterima langsung${firstTimeClear ? '' : ' (ulang lantai: 50%)'}${char.job === 'Adventurer' ? ' (termasuk +15% Adventurer)' : ''}!`, 'text-amber-300 font-bold');
+            appendBattleLog(`🪙 +${goldGain} Gold diterima langsung${firstTimeClear ? '' : ' (ulang lantai: 50%)'}${char.job === 'Adventurer' ? ' (termasuk +15% Adventurer)' : ''}${goldMult > 1 ? ` (+${Math.round((goldMult - 1) * 100)}% Bantuan)` : ''}!`, 'text-amber-300 font-bold');
             if (firstTimeClear) {
                 char.clearedFloors.push(b.floor);
                 char.clearedFloors.sort((a, z) => a - z);
@@ -7440,19 +8015,21 @@
             });
         }
 
-        function onUniqueDefeated(char, m) {
+        function onUniqueDefeated(char, m, st = null) {
             char.stats.uniqueKills += 1;
+            const goldMult = 1 + ((st && st.goldMultBonus) || 0);
+            const dropBonus = ((st && st.dropRateBonus) || 0) + ((st && st.fragmentDropBonus) || 0);
             if (m.floor >= 20) {
                 if (!Array.isArray(char.uniqueGoldClaimedFloors)) char.uniqueGoldClaimedFloors = [];
                 if (!char.uniqueGoldClaimedFloors.includes(m.floor)) {
                     char.uniqueGoldClaimedFloors.push(m.floor);
                     char.uniqueGoldClaimedFloors.sort((a, b) => a - b);
-                    const bonusGold = Math.round((50 + m.floor * 25) * 0.25);
+                    const bonusGold = Math.round((50 + m.floor * 25) * 0.25 * goldMult);
                     char.gold = Math.min(GOLD_CAP, (char.gold || 0) + bonusGold);
                     appendBattleLog(`🪙 [Bonus Unik Lt.${m.floor}] +${bonusGold} Gold (+25% bonus 1x lantai)!`, 'text-amber-300 font-bold');
                 }
             }
-            if (Math.random() < (char.job === 'Raja Iblis' ? 0.62 : 0.5)) {
+            if (Math.random() < Math.min(1, (char.job === 'Raja Iblis' ? 0.62 : 0.5) + dropBonus)) {
                 char.sealed += 1;
                 appendBattleLog('📦 Menjarah Artefak Tersegel! Taksir atau tukar di Toko.', 'text-amber-300 font-bold');
             }
