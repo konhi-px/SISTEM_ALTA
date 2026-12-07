@@ -467,20 +467,6 @@
                     </div>
                 </div>
 
-                <div id="status-daily-login-card" class="daily-login-card rounded-lg p-3 font-mono text-xs space-y-2">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="font-extrabold text-amber-200 tracking-wider">📅 LOGIN HARIAN (1x / HARI)</span>
-                        <span id="daily-login-badge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/60 text-amber-200 shrink-0">SIAP KLAIM</span>
-                    </div>
-                    <div class="daily-reward-grid">
-                        <div class="daily-reward-pill">🪙 20 Gold</div>
-                        <div class="daily-reward-pill">⚡ 20 EXP</div>
-                        <div class="daily-reward-pill">❤️ 1 Potion HP</div>
-                        <div class="daily-reward-pill">💧 1 Potion MP</div>
-                    </div>
-                    <button type="button" id="btn-claim-daily-login" onclick="claimDailyLoginReward()" class="sys-btn w-full py-2 rounded text-[11px] font-bold text-amber-200 border-amber-400/70">🎁 KLAIM HADIAH LOGIN HARIAN</button>
-                </div>
-
                 <div id="status-active-buff-banner" class="hidden rounded-lg bg-amber-950/80 border border-amber-400/80 px-3 py-2 font-mono text-xs space-y-1 shadow-[0_0_18px_rgba(245,158,11,0.25)]">
                     <div class="flex items-center justify-between gap-2">
                         <span id="status-buff-title" class="font-extrabold text-amber-200 tracking-wider">✨ BANTUAN AKTIF: PERISAI ILAHI</span>
@@ -1066,6 +1052,20 @@
 
             <!-- SUB-TAB 1: GUILD & DUNIA ALTA -->
             <div id="sys-pane-guild" class="space-y-3.5">
+                <div id="status-daily-login-card" class="daily-login-card rounded-lg p-3 font-mono text-xs space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-extrabold text-amber-200 tracking-wider">📅 LOGIN HARIAN (1x / HARI)</span>
+                        <span id="daily-login-badge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/60 text-amber-200 shrink-0">SIAP KLAIM</span>
+                    </div>
+                    <div class="daily-reward-grid">
+                        <div class="daily-reward-pill">🪙 20 Gold</div>
+                        <div class="daily-reward-pill">⚡ 20 EXP</div>
+                        <div class="daily-reward-pill">❤️ 1 Potion HP</div>
+                        <div class="daily-reward-pill">💧 1 Potion MP</div>
+                    </div>
+                    <button type="button" id="btn-claim-daily-login" onclick="claimDailyLoginReward()" class="sys-btn w-full py-2 rounded text-[11px] font-bold text-amber-200 border-amber-400/70">🎁 KLAIM HADIAH LOGIN HARIAN</button>
+                </div>
+
                 <div class="section-box rounded-lg p-3.5 space-y-2 font-mono text-xs">
                     <div class="flex items-center justify-between pb-1 border-b border-slate-800/80">
                         <span class="text-cyan-400 font-bold tracking-widest">ARSIP JIWA USER</span>
@@ -4550,6 +4550,7 @@
            7. HALAMAN KARAKTER USER & PENGHUNI ALTA (HALAMAN 3)
            ========================================================================== */
         function renderCharsView() {
+            renderDailyLoginUI();
             renderCharsExtra();
             const p = worldState.player;
             const st = computeStats(p);
