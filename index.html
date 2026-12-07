@@ -333,7 +333,7 @@
             font-weight: 700;
             color: #ffe885;
         }
-        /* PORTAL LOG PEMBARUAN (ATLA UPDATE LOG v12) */
+        /* PORTAL LOG PEMBARUAN (ALTA UPDATE LOG) */
         .update-portal-shell {
             background: radial-gradient(circle at top, #1b1710 0%, #090a0f 55%);
             border: 1px solid rgba(245, 197, 66, 0.24);
@@ -703,7 +703,7 @@
             border-top: 1px dashed rgba(255, 255, 255, 0.08);
         }
 
-        /* KATALOG & BADGE TIER I-V (ATLA v12.7) */
+        /* KATALOG & BADGE TIER I-V (ALTA) */
         .count-pill {
             font-size: 0.7rem;
             font-weight: 700;
@@ -2334,7 +2334,7 @@
             { id: 'yinyang_balance', name: 'Keseimbangan Yin-Yang', tier: 'Tier III', tierNum: 3, category: 'taktis', durationSec: 900, cooldownSec: 43200, durationLabel: '15 Menit', cdLabel: '12 Jam', effectSummary: '+15% Semua Stat Dasar', shortDesc: 'Menyeimbangkan aliran energi untuk meningkatkan seluruh stat tempur +15%.', statMultAll: 0.15 },
             { id: 'darkness_resonance', name: 'Resonansi Kegelapan', tier: 'Tier IV', tierNum: 4, category: 'taktis', durationSec: 720, cooldownSec: 86400, durationLabel: '12 Menit', cdLabel: '24 Jam', effectSummary: '+25% Efek Batuan Kegelapan', shortDesc: 'Memperkuat efek Buff Batuan Kegelapan sebesar +25% saat aktif.', stoneDarknessBoost: 0.25 },
             { id: 'light_resonance', name: 'Resonansi Cahaya', tier: 'Tier IV', tierNum: 4, category: 'taktis', durationSec: 720, cooldownSec: 86400, durationLabel: '12 Menit', cdLabel: '24 Jam', effectSummary: '+25% Efek Batuan Cahaya Ilahi', shortDesc: 'Memperkuat efek Buff Batuan Cahaya Ilahi sebesar +25% saat aktif.', stoneDivineBoost: 0.25 },
-            { id: 'system_singularity', name: 'Singularity Sistem', tier: 'Tier V', tierNum: 5, category: 'taktis', durationSec: 360, cooldownSec: 172800, durationLabel: '6 Menit', cdLabel: '48 Jam', effectSummary: '+25% Semua Stat, EXP & Gold', shortDesc: 'Puncak taktis Sistem ATLA: +25% semua stat tempur, EXP, dan Gold.', statMultAll: 0.25, expMultBonus: 0.25, goldMultBonus: 0.25 }
+            { id: 'system_singularity', name: 'Singularity Sistem', tier: 'Tier V', tierNum: 5, category: 'taktis', durationSec: 360, cooldownSec: 172800, durationLabel: '6 Menit', cdLabel: '48 Jam', effectSummary: '+25% Semua Stat, EXP & Gold', shortDesc: 'Puncak taktis Sistem ALTA: +25% semua stat tempur, EXP, dan Gold.', statMultAll: 0.25, expMultBonus: 0.25, goldMultBonus: 0.25 }
         ];
 
         // Katalog Sistem Buff Batuan (Eksklusif: Tidak Bisa Ditumpuk, CD Real-Time Setelah Durasi Habis)
@@ -2435,19 +2435,19 @@
             { id: 'S43', code: 'S43', tierCode: 't5', tier: 'Tier V', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 68, cdSec: 11, price: 6500, name: 'Penghakiman Surya', meta: 'Aktif • 68 MP • CD 11s', desc: 'Ledakan cahaya 420% ATK yang menembus 50% DEF.', spec: { atkMult: 4.20, defPenPct: 0.50 } },
             { id: 'S44', code: 'S44', tierCode: 't5', tier: 'Tier V', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 65, cdSec: 10, price: 6600, name: 'Tebasan Dimensi Nol', meta: 'Aktif • 65 MP • CD 10s', desc: '5 tebasan kilat masing-masing 90% ATK.', spec: { atkMult: 0.90, hits: 5 } },
             { id: 'S45', code: 'S45', tierCode: 't5', tier: 'Tier V', skillKind: 'Buff', type: 'Aktif', effectKind: 'buff', mp: 70, cdSec: 20, price: 7000, name: 'Avatar Dewa Perang', meta: 'Buff • 70 MP • CD 20s', desc: '+45% ATK, +30% DEF, dan +20% Crit Rate selama 12 detik.', spec: { buffTurns: 4, statMultMap: { atk: 0.45, def: 0.30 }, critRateBonus: 20 } },
-            { id: 'S46', code: 'S46', tierCode: 't5', tier: 'Tier V', skillKind: 'Heal', type: 'Aktif', effectKind: 'heal', mp: 75, cdSec: 22, price: 6800, name: 'Keabadian Jiwa ATLA', meta: 'Heal • 75 MP • CD 22s', desc: 'Memulihkan 75% HP dan kebal damage selama 2.5 detik.', spec: { healPct: 0.75, invulnTurns: 1 } },
+            { id: 'S46', code: 'S46', tierCode: 't5', tier: 'Tier V', skillKind: 'Heal', type: 'Aktif', effectKind: 'heal', mp: 75, cdSec: 22, price: 6800, name: 'Keabadian Jiwa ALTA', meta: 'Heal • 75 MP • CD 22s', desc: 'Memulihkan 75% HP dan kebal damage selama 2.5 detik.', spec: { healPct: 0.75, invulnTurns: 1 } },
             { id: 'S47', code: 'S47', tierCode: 't5', tier: 'Tier V', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 72, cdSec: 12, price: 6750, name: 'Napas Naga Primordial', meta: 'Aktif • 72 MP • CD 12s', desc: '450% ATK elemen murni dengan efek bakar besar.', spec: { atkMult: 4.50, burnTurns: 3, burnPower: 0.45 } },
             { id: 'S48', code: 'S48', tierCode: 't5', tier: 'Tier V', skillKind: 'Buff', type: 'Aktif', effectKind: 'buff', mp: 60, cdSec: 18, price: 6900, name: 'Distorsi Ruang & Waktu', meta: 'Buff • 60 MP • CD 18s', desc: 'Mereset cooldown skill lain dan +35% AGI selama 10 detik.', spec: { buffTurns: 3, statMultMap: { agi: 0.35 }, resetOtherCds: true } },
             { id: 'S49', code: 'S49', tierCode: 't5', tier: 'Tier V', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 80, cdSec: 14, price: 7200, name: 'Hukuman Langit Terakhir', meta: 'Aktif • 80 MP • CD 14s', desc: 'Serangan pemungkas sebesar 500% ATK.', spec: { atkMult: 5.00 } },
             { id: 'S50', code: 'S50', tierCode: 't5', tier: 'Tier V', skillKind: 'Pasif', type: 'Pasif', mp: 0, cdSec: 0, price: 7400, name: 'Otoritas Kaisar Emas', meta: 'Pasif • Permanen', desc: '+22% ATK, +25% Gold Drop, dan +20% EXP permanen.', spec: { statMultMap: { atk: 0.22 }, goldMultBonus: 0.25, expMultBonus: 0.20 } },
             { id: 'S51', code: 'S51', tierCode: 't5', tier: 'Tier V', skillKind: 'Pasif', type: 'Pasif', mp: 0, cdSec: 0, price: 7100, name: 'Inti Keabadian', meta: 'Pasif • Permanen', desc: '+30% Max HP, +25% Max MP, dan +5% Lifesteal.', spec: { maxHpMultBonus: 0.30, maxMpMultBonus: 0.25, lifestealPct: 0.05 } },
-            { id: 'S52', code: 'S52', tierCode: 't5', tier: 'Tier V', skillKind: 'Pasif', type: 'Pasif', mp: 0, cdSec: 0, price: 7600, name: 'Warisan Pendiri ATLA', meta: 'Pasif • Permanen', desc: '+18% All Stats dan -15% Cooldown seluruh skill.', spec: { statMultAll: 0.18, cdrPct: 0.15 } }
+            { id: 'S52', code: 'S52', tierCode: 't5', tier: 'Tier V', skillKind: 'Pasif', type: 'Pasif', mp: 0, cdSec: 0, price: 7600, name: 'Warisan Pendiri ALTA', meta: 'Pasif • Permanen', desc: '+18% All Stats dan -15% Cooldown seluruh skill.', spec: { statMultAll: 0.18, cdrPct: 0.15 } }
         ];
         function hasCatalogSkill(char, k) {
             if (!char || !Array.isArray(char.skills) || !k) return false;
             return char.skills.some(x => {
                 if (x.catalogId && k.id) return x.catalogId === k.id;
-                if (k.tierCode) return x.tierCode === k.tierCode && x.name === k.name;
+                if (k.tierCode) return x.tierCode === k.tierCode && (x.name === k.name || String(x.name || '').replace(/\bATLA\b/g, 'ALTA') === k.name);
                 return !x.tierCode && x.name === k.name;
             });
         }
@@ -2513,14 +2513,14 @@
             // Tier V (A41 - A50)
             { id: 'A41', code: 'A41', slot: 'artifact', tierCode: 't5', tier: 'Tier V', name: 'Pedang Kaisar Matahari', statLabel: '+45 ATK, +35% Crit DMG', stats: { atk: 45 }, bonus: { critDmgBonus: 0.35 }, price: 6500, desc: 'Senjata legendaris dengan pancaran api surya.' },
             { id: 'A42', code: 'A42', slot: 'artifact', tierCode: 't5', tier: 'Tier V', name: 'Perisai Aegis Abadi', statLabel: '+35 DEF, +650 HP', stats: { def: 35 }, bonus: { maxHpFlat: 650 }, price: 5800, desc: 'Benteng absolut yang menahan gempuran terberat.' },
-            { id: 'A43', code: 'A43', slot: 'artifact', tierCode: 't5', tier: 'Tier V', name: 'Jantung Dunia ATLA', statLabel: '+28 All Stats, +400 HP', stats: { atk: 28, def: 28, agi: 28, int: 28, vit: 28, luk: 28 }, bonus: { maxHpFlat: 400 }, price: 6800, desc: 'Inti energi murni yang membangkitkan potensi penuh.' },
+            { id: 'A43', code: 'A43', slot: 'artifact', tierCode: 't5', tier: 'Tier V', name: 'Jantung Dunia ALTA', statLabel: '+28 All Stats, +400 HP', stats: { atk: 28, def: 28, agi: 28, int: 28, vit: 28, luk: 28 }, bonus: { maxHpFlat: 400 }, price: 6800, desc: 'Inti energi murni yang membangkitkan potensi penuh.' },
             { id: 'A44', code: 'A44', slot: 'artifact', tierCode: 't5', tier: 'Tier V', name: 'Mahkota Dewa Perang', statLabel: '+42 ATK, +18% Crit Rate', stats: { atk: 42 }, bonus: { critRateBonus: 18 }, price: 6400, desc: 'Dominasi penuh di medan pertempuran Menara.' },
             { id: 'A45', code: 'A45', slot: 'artifact', tierCode: 't5', tier: 'Tier V', name: 'Cincin Waktu Kronos', statLabel: '-25% Cooldown, +35 AGI', stats: { agi: 35 }, bonus: { cdrPct: 0.25 }, price: 6600, desc: 'Memanipulasi alur waktu demi rotasi skill tanpa jeda.' },
             { id: 'A46', code: 'A46', slot: 'artifact', tierCode: 't5', tier: 'Tier V', name: 'Jubah Astral Tanpa Batas', statLabel: '+32 DEF, +20% Evasion, +300 MP', stats: { def: 32 }, bonus: { evasionBonus: 20, maxMpFlat: 300 }, price: 6100, desc: 'Menyatukan pertahanan fisik dan kelincahan dimensi.' },
             { id: 'A47', code: 'A47', slot: 'artifact', tierCode: 't5', tier: 'Tier V', name: 'Singgasana Emas Abadi', statLabel: '+45% Gold Drop, +35% EXP', stats: {}, bonus: { goldMultBonus: 0.45, expMultBonus: 0.35 }, price: 7000, desc: 'Artefak puncak untuk efisiensi progres dan kekayaan.' },
             { id: 'A48', code: 'A48', slot: 'artifact', tierCode: 't5', tier: 'Tier V', name: 'Taring Naga Primordial', statLabel: '+40 ATK, +25% Armor Pierce', stats: { atk: 40 }, bonus: { defPenPct: 0.25 }, price: 6550, desc: 'Menembus pertahanan musuh berlapis baja sekalipun.' },
             { id: 'A49', code: 'A49', slot: 'artifact', tierCode: 't5', tier: 'Tier V', name: 'Cawan Keabadian Surga', statLabel: '+800 HP, +10% Lifesteal', stats: {}, bonus: { maxHpFlat: 800, lifestealPct: 0.10 }, price: 6300, desc: 'Menjaga karakter tetap hidup di tengah badai serangan.' },
-            { id: 'A50', code: 'A50', slot: 'artifact', tierCode: 't5', tier: 'Tier V', name: 'Relik Jiwa ALTA', statLabel: '+35 All Stats, +25% Boss DMG', stats: { atk: 35, def: 35, agi: 35, int: 35, vit: 35, luk: 35 }, bonus: { bossDmgBonus: 0.25 }, price: 7500, desc: 'Artefak tertinggi peninggalan pendiri dunia ATLA.' }
+            { id: 'A50', code: 'A50', slot: 'artifact', tierCode: 't5', tier: 'Tier V', name: 'Relik Jiwa ALTA', statLabel: '+35 All Stats, +25% Boss DMG', stats: { atk: 35, def: 35, agi: 35, int: 35, vit: 35, luk: 35 }, bonus: { bossDmgBonus: 0.25 }, price: 7500, desc: 'Artefak tertinggi peninggalan pendiri dunia ALTA.' }
         ];
         function formatItemStatsSummary(it) {
             if (!it) return '';
@@ -3661,15 +3661,16 @@
 
             const cleanSkills = Array.isArray(pRaw.skills)
                 ? pRaw.skills.filter(s => s && typeof s === 'object' && s.name).map((s, idx) => {
+                    const normalizedSkillName = String(s.name).replace(/\bATLA\b/g, 'ALTA');
                     const catalogMatch = (s.catalogId && SKILL_CATALOG.find(k => k.id === s.catalogId))
-                        || ((s.tierCode || /^Tier [IV]+$/.test(String(s.tier || ''))) ? SKILL_CATALOG.find(k => k.code && k.name === s.name) : null);
+                        || ((s.tierCode || /^Tier [IV]+$/.test(String(s.tier || ''))) ? SKILL_CATALOG.find(k => k.code && (k.name === s.name || k.name === normalizedSkillName)) : null);
                     const allValidTiers = ['Skill', 'Unique Skill', 'Ultimate Skill', 'Tier I', 'Tier II', 'Tier III', 'Tier IV', 'Tier V'];
                     const validTier = catalogMatch ? catalogMatch.tier : (allValidTiers.includes(s.tier) ? s.tier : 'Skill');
                     const validType = catalogMatch ? catalogMatch.type : (s.type === 'Pasif' ? 'Pasif' : 'Aktif');
                     const isNewTierSkill = Boolean(catalogMatch && catalogMatch.code) || Boolean(s.tierCode) || /^Tier [IV]+$/.test(validTier);
                     const baseOut = {
                         id: s.id || (Date.now() + idx),
-                        name: String(s.name),
+                        name: catalogMatch ? catalogMatch.name : normalizedSkillName,
                         tier: validTier,
                         type: validType,
                         effectKind: catalogMatch ? (catalogMatch.effectKind || 'dmg_phys') : (['dmg_phys', 'dmg_mag', 'heal', 'buff'].includes(s.effectKind) ? s.effectKind : 'dmg_phys'),
@@ -6011,66 +6012,28 @@
         }
 
         /* ==========================================================================
-           LOG UPDATE (CATATAN PEMBARUAN RESMI DUNIA ATLA — HANYA VERSI TERBARU v12.7.1)
+           LOG UPDATE (CATATAN PEMBARUAN RESMI DUNIA ALTA — HANYA VERSI TERBARU v12.7.1)
            ========================================================================== */
         const UPDATE_LOG = [
             {
                 version: 'v12.7.1',
                 badge: '★ UPDATE • v12.7.1',
                 date: '7 Desember 2026',
-                title: 'Perbaikan Tampilan Katalog Skill & Artefak, Memori Sistem v13, dan Pembaruan Guild'
+                title: 'Perbaikan Tampilan Katalog Skill & Artefak serta Penyeragaman Nama ALTA'
             }
         ];
-
-        let logArtFilter = 'all';
-        let logSkillFilter = 'all';
-
-        function filterLogItems(type, tier) {
-            if (type === 'artifact') logArtFilter = tier;
-            else if (type === 'skill') logSkillFilter = tier;
-            renderUpdateLog();
-        }
 
         function renderUpdateLog() {
             const box = document.getElementById('ui-update-list');
             if (!box) return;
             const current = UPDATE_LOG[0];
-            const artifacts = ITEM_CATALOG.filter(i => i.code);
-            const skills = SKILL_CATALOG.filter(s => s.code);
-
-            const filteredArts = logArtFilter === 'all' ? artifacts : artifacts.filter(a => a.tierCode === logArtFilter);
-            const filteredSkills = logSkillFilter === 'all' ? skills : skills.filter(s => s.tierCode === logSkillFilter);
-
-            const tiers = [
-                { k: 't1', l: 'Tier I' },
-                { k: 't2', l: 'Tier II' },
-                { k: 't3', l: 'Tier III' },
-                { k: 't4', l: 'Tier IV' },
-                { k: 't5', l: 'Tier V' }
-            ];
-
-            const renderLogCard = (item, isSkill) => `
-                <div class="item-card ${escapeHtml(item.tierCode)}">
-                    <div>
-                        <div class="item-top">
-                            <div class="item-name">${escapeHtml(item.name)}</div>
-                            <span class="tier-badge ${escapeHtml(item.tierCode)}">${escapeHtml(item.tier)}</span>
-                        </div>
-                        <div class="item-desc" style="margin-top:4px;">${escapeHtml(item.desc)}</div>
-                    </div>
-                    <div class="item-meta">
-                        <span>${escapeHtml(isSkill ? item.meta : item.statLabel)}</span>
-                        <span class="item-price">${Number(item.price).toLocaleString('id-ID')} Gold</span>
-                    </div>
-                </div>
-            `;
 
             setHtmlIfChanged(box, `
                 <div class="update-portal-shell">
                     <div class="update-portal-header">
                         <div class="update-portal-runes">✦ ❖ ✦</div>
-                        <div class="update-portal-title">ATLA UPDATE LOG</div>
-                        <div class="update-portal-subtitle">Catatan Pembaruan Resmi Dunia ATLA</div>
+                        <div class="update-portal-title">ALTA UPDATE LOG</div>
+                        <div class="update-portal-subtitle">Catatan Pembaruan Resmi Dunia ALTA</div>
                     </div>
 
                     <article class="update-portal-card">
@@ -6080,89 +6043,19 @@
                         </div>
                         <h3 class="update-portal-headline">${escapeHtml(current.title)}</h3>
 
-                        <!-- Seksi 1: Sistem -->
                         <section class="feature-block">
-                            <div class="feature-header"><span>⚙️ Sistem</span></div>
+                            <div class="feature-header"><span>⚙️ Perbaikan &amp; Penyesuaian v12.7.1</span></div>
                             <ul class="feature-list">
-                                <li><span class="highlight">Perbaikan UI Katalog (v12.7.1):</span> Menghapus kode ID internal di samping nama Skill dan Artefak pada Toko serta Log Pembaruan, dan menyelaraskan format waktu cooldown ke satuan detik (<span class="highlight">s</span>).</li>
-                                <li><span class="highlight">Perbaikan UI:</span> Penyempurnaan tata letak antarmuka utama dan konsistensi elemen visual di seluruh menu sistem.</li>
-                                <li><span class="highlight">Optimalisasi Game:</span> Peningkatan efisiensi pemrosesan agar permainan berjalan lebih ringan, mulus, dan stabil pada sesi bermain panjang maupun mode auto.</li>
-                                <li><span class="highlight">Perbaikan Bug:</span> Penanganan berbagai kendala teknis dan sinkronisasi state pada tombol interaksi sistem.</li>
+                                <li><span class="highlight">Perbaikan Tampilan Katalog:</span> Menghapus kode ID internal di samping nama Skill dan Artefak pada Toko agar kartu terlihat bersih dan rapi.</li>
+                                <li><span class="highlight">Penyeragaman Nama ALTA:</span> Memperbaiki kesalahan penulisan nama pada judul portal pembaruan, deskripsi sistem, skill, dan artefak menjadi <span class="highlight">ALTA</span>.</li>
+                                <li><span class="highlight">Konsistensi Satuan Cooldown:</span> Menyeragamkan satuan waktu cooldown skill ke detik (<span class="highlight">s</span>) di Toko, Daftar Skill, Pertarungan, dan Latih Tanding.</li>
+                                <li><span class="highlight">Pembersihan Log Pembaruan:</span> Menghapus catatan versi lama sehingga halaman ini hanya menampilkan pembaruan aktif terbaru.</li>
                             </ul>
-                        </section>
-
-                        <!-- Seksi 2: Memori Sistem v13 -->
-                        <section class="feature-block">
-                            <div class="feature-header"><span>💾 Memori Sistem v13</span></div>
-                            <ul class="feature-list">
-                                <li><span class="highlight">Penghapusan Bug Data:</span> Membersihkan bug penyimpanan dan pembacaan progres lokal agar sesi permainan bebas galat.</li>
-                                <li><span class="highlight">Optimalisasi Penyimpanan Lokal v13:</span> Pembaruan struktur penyimpanan lokal ke <span class="highlight">v13</span> agar proses simpan/muat jauh lebih cepat dan hemat memori tanpa menghapus progres pemain.</li>
-                                <li><span class="highlight">UI Lebih Seragam:</span> Penyelarasan kartu, tipografi, warna border, dan tombol pada menu Memori Sistem agar menyatu dengan tema emas ATLA.</li>
-                            </ul>
-                        </section>
-
-                        <!-- Seksi 3: Guild - Jiwa ALTA -->
-                        <section class="feature-block">
-                            <div class="feature-header"><span>🛡️ Guild — Jiwa ALTA</span></div>
-                            <ul class="feature-list">
-                                <li><span class="highlight">Perbaikan UI Guild:</span> Penataan ulang panel utama Jiwa ALTA agar status guild, kontribusi anggota, dan informasi level lebih mudah dibaca.</li>
-                                <li><span class="highlight">Perbaikan UI Kontrak Guild:</span> Pembaruan tampilan kartu Kontrak Guild supaya syarat misi, progres target, dan klaim hadiah terlihat lebih rapi dan responsif.</li>
-                            </ul>
-                        </section>
-
-                        <!-- Seksi 4: Toko - Artefak -->
-                        <section class="feature-block">
-                            <div class="feature-header">
-                                <span>🏺 Toko — Artefak</span>
-                                <span class="count-pill">+50 Artefak Baru</span>
-                            </div>
-                            <ul class="feature-list" style="margin-bottom: 10px;">
-                                <li><span class="highlight">Perbaikan UI Toko Artefak:</span> Katalog kartu artefak kini lebih seragam dengan indikator tier, status statistik, dan harga Gold yang jelas.</li>
-                            </ul>
-                            <div class="reward-pills">
-                                <div class="reward-pill">Tier I • 10 Item</div>
-                                <div class="reward-pill">Tier II • 10 Item</div>
-                                <div class="reward-pill">Tier III • 10 Item</div>
-                                <div class="reward-pill">Tier IV • 10 Item</div>
-                                <div class="reward-pill">Tier V • 10 Item</div>
-                            </div>
-                            <div class="filter-bar" id="artifact-filters">
-                                <button type="button" class="filter-btn ${logArtFilter === 'all' ? 'active' : ''}" onclick="filterLogItems('artifact', 'all')">Semua (${artifacts.length})</button>
-                                ${tiers.map(t => `<button type="button" class="filter-btn ${logArtFilter === t.k ? 'active' : ''}" onclick="filterLogItems('artifact', '${t.k}')">${t.l}</button>`).join('')}
-                            </div>
-                            <div class="catalog-grid" id="artifact-list">
-                                ${filteredArts.map(a => renderLogCard(a, false)).join('')}
-                            </div>
-                        </section>
-
-                        <!-- Seksi 5: Toko - Skill -->
-                        <section class="feature-block">
-                            <div class="feature-header">
-                                <span>📜 Toko — Skill</span>
-                                <span class="count-pill">52 Skill Baru</span>
-                            </div>
-                            <ul class="feature-list" style="margin-bottom: 10px;">
-                                <li><span class="highlight">Perbaikan UI Toko Skill:</span> Penyelarasan desain kartu skill, kategori tipe serangan/dukungan, biaya MP, dan informasi cooldown.</li>
-                            </ul>
-                            <div class="reward-pills">
-                                <div class="reward-pill">Tier I • 11 Skill</div>
-                                <div class="reward-pill">Tier II • 11 Skill</div>
-                                <div class="reward-pill">Tier III • 10 Skill</div>
-                                <div class="reward-pill">Tier IV • 10 Skill</div>
-                                <div class="reward-pill">Tier V • 10 Skill</div>
-                            </div>
-                            <div class="filter-bar" id="skill-filters">
-                                <button type="button" class="filter-btn ${logSkillFilter === 'all' ? 'active' : ''}" onclick="filterLogItems('skill', 'all')">Semua (${skills.length})</button>
-                                ${tiers.map(t => `<button type="button" class="filter-btn ${logSkillFilter === t.k ? 'active' : ''}" onclick="filterLogItems('skill', '${t.k}')">${t.l}</button>`).join('')}
-                            </div>
-                            <div class="catalog-grid" id="skill-list">
-                                ${filteredSkills.map(s => renderLogCard(s, true)).join('')}
-                            </div>
                         </section>
                     </article>
 
                     <div class="update-portal-footer">
-                        ATLA Dev Team • Pembaruan <span id="ui-build-version">${escapeHtml(BUILD_VERSION)}</span>
+                        ALTA Dev Team • Pembaruan <span id="ui-build-version">${escapeHtml(BUILD_VERSION)}</span>
                     </div>
                 </div>
             `);
@@ -7966,7 +7859,7 @@
 
             const mpCostTag = mpSpent > 0 ? ` (-${mpSpent} MP)` : '';
 
-            // PERISAI ILAHI atau Keabadian Jiwa ATLA (S46): Perlindungan Mutlak 100%
+            // PERISAI ILAHI atau Keabadian Jiwa ALTA (S46): Perlindungan Mutlak 100%
             if (beforeSt.hasDivineShield || b.invulnTurns > 0) {
                 const shieldTitle = b.invulnTurns > 0 ? 'KEABADIAN JIWA' : 'PERISAI ILAHI';
                 triggerArenaImpact(`🛡️ ${shieldTitle}: KEBAL (0 DMG)`, 'bg-amber-950/95 border-amber-400 text-amber-200', false);
