@@ -9,7 +9,7 @@
     <meta name="description" content="SISTEM - ALTA interactive character status, tower dungeon, and RPG progression web application.">
     <meta property="og:title" content="SISTEM - ALTA">
     <meta property="og:description" content="SISTEM - ALTA interactive character status, tower dungeon, and RPG progression web application.">
-    <meta name="app-version" content="v12.7.1">
+    <meta name="app-version" content="v12.7.2">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@700;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
@@ -1228,7 +1228,7 @@
 
             <div class="subtab-bar" role="tablist" aria-label="Sub-menu Menara">
                 <button type="button" id="dg-sub-btn-tower" onclick="setDungeonSubTab('tower')" class="subtab-btn active-subtab">Menara 100 Lantai</button>
-                <button type="button" id="dg-sub-btn-bantuan" onclick="setDungeonSubTab('bantuan')" class="subtab-btn">🔮 Batuan &amp; Bantuan</button>
+                <button type="button" id="dg-sub-btn-bantuan" onclick="setDungeonSubTab('bantuan')" class="subtab-btn">BANTUAN</button>
             </div>
 
             <!-- SUB-TAB 1: MENARA 100 LANTAI -->
@@ -1475,7 +1475,7 @@
                 <div id="bn-active-card" class="hidden rounded-lg bg-amber-950/85 border-2 border-amber-400 p-3.5 space-y-2.5 font-mono text-xs shadow-[0_0_24px_rgba(245,158,11,0.28)]">
                     <div class="flex items-center justify-between gap-2">
                         <span id="bn-active-name" class="text-sm font-extrabold text-amber-200">✨ PERISAI ILAHI</span>
-                        <span id="bn-active-timer" class="text-xs font-extrabold px-2 py-0.5 rounded bg-black/60 text-cyan-200 border border-amber-400/60">01:00:00</span>
+                        <span id="bn-active-timer" class="text-xs font-extrabold px-2 py-0.5 rounded bg-black/60 text-cyan-200 border border-amber-400/60">00:10:00</span>
                     </div>
                     <p id="bn-active-desc" class="text-[11px] text-amber-100 leading-snug">Perlindungan Mutlak aktif.</p>
                     <div class="w-full h-1.5 bg-black/60 rounded-full overflow-hidden">
@@ -1673,7 +1673,7 @@
                 <div class="section-box gold-panel rounded-lg p-3.5 space-y-2.5 font-mono text-xs">
                     <div class="flex items-center justify-between pb-1.5 gold-divider">
                         <span class="text-amber-300 font-bold tracking-widest">💾 MEMORI SISTEM v13</span>
-                        <span id="sys-save-version-badge" class="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/60 font-bold">v12.7.1</span>
+                        <span id="sys-save-version-badge" class="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/60 font-bold">v12.7.2</span>
                     </div>
                     <div class="grid grid-cols-2 gap-2 text-[11px]">
                         <div class="rounded-lg bg-slate-950/85 border border-amber-400/25 p-2">
@@ -1990,7 +1990,7 @@
         const GOLDEN_COUPON_LOCK_KEY = 'SISTEM_ALTA_GOLDEN_COUPON_LOCK_V1';
         const IDB_NAME = 'SISTEM_ALTA_IDB_V1';
         const IDB_STORE = 'saves';
-        const BUILD_VERSION = 'v12.7.1';
+        const BUILD_VERSION = 'v12.7.2';
         const MEMORY_SYSTEM_VERSION = 13;
         const SAVE_SCHEMA = 20;
         const PRE_V19_BACKUP_KEY = 'ALTA_SAVE_BACKUP_PRE_V19';
@@ -2197,9 +2197,9 @@
                 tierNum: 5,
                 category: 'pertahanan',
                 isClassic: true,
-                durationSec: 3600,
+                durationSec: 600,
                 cooldownSec: 18000,
-                durationLabel: '1 Jam',
+                durationLabel: '10 Menit',
                 cdLabel: '5 Jam',
                 effectSummary: 'Kebal 100% Serangan & Debuff Elemen',
                 shortDesc: 'Perlindungan Mutlak: Kebal 100% seluruh serangan monster (0 DMG) & kebal debuff elemen.',
@@ -6012,14 +6012,14 @@
         }
 
         /* ==========================================================================
-           LOG UPDATE (CATATAN PEMBARUAN RESMI DUNIA ALTA — HANYA VERSI TERBARU v12.7.1)
+           LOG UPDATE (CATATAN PEMBARUAN RESMI DUNIA ALTA — HANYA VERSI TERBARU v12.7.2)
            ========================================================================== */
         const UPDATE_LOG = [
             {
-                version: 'v12.7.1',
-                badge: '★ UPDATE • v12.7.1',
+                version: 'v12.7.2',
+                badge: '★ UPDATE • v12.7.2',
                 date: '7 Desember 2026',
-                title: 'Perbaikan Tampilan Katalog Skill & Artefak serta Penyeragaman Nama ALTA'
+                title: 'Penyederhanaan Label Tab Bantuan & Penyesuaian Durasi Perisai Ilahi'
             }
         ];
 
@@ -6044,12 +6044,10 @@
                         <h3 class="update-portal-headline">${escapeHtml(current.title)}</h3>
 
                         <section class="feature-block">
-                            <div class="feature-header"><span>⚙️ Perbaikan &amp; Penyesuaian v12.7.1</span></div>
+                            <div class="feature-header"><span>⚙️ Penyesuaian v12.7.2</span></div>
                             <ul class="feature-list">
-                                <li><span class="highlight">Perbaikan Tampilan Katalog:</span> Menghapus kode ID internal di samping nama Skill dan Artefak pada Toko agar kartu terlihat bersih dan rapi.</li>
-                                <li><span class="highlight">Penyeragaman Nama ALTA:</span> Memperbaiki kesalahan penulisan nama pada judul portal pembaruan, deskripsi sistem, skill, dan artefak menjadi <span class="highlight">ALTA</span>.</li>
-                                <li><span class="highlight">Konsistensi Satuan Cooldown:</span> Menyeragamkan satuan waktu cooldown skill ke detik (<span class="highlight">s</span>) di Toko, Daftar Skill, Pertarungan, dan Latih Tanding.</li>
-                                <li><span class="highlight">Pembersihan Log Pembaruan:</span> Menghapus catatan versi lama sehingga halaman ini hanya menampilkan pembaruan aktif terbaru.</li>
+                                <li><span class="highlight">Label Tab Menara:</span> Mengubah teks sub-tab bantuan menjadi satu kata: <span class="highlight">BANTUAN</span>.</li>
+                                <li><span class="highlight">Penyesuaian Buff (Perisai Ilahi):</span> Durasi perlindungan mutlak disesuaikan dari 1 jam menjadi <span class="highlight">10 menit</span> dengan masa pemulihan (CD) tetap <span class="highlight">5 jam</span>.</li>
                             </ul>
                         </section>
                     </article>
