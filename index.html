@@ -9,7 +9,7 @@
     <meta name="description" content="SISTEM - ALTA interactive character status, tower dungeon, and RPG progression web application.">
     <meta property="og:title" content="SISTEM - ALTA">
     <meta property="og:description" content="SISTEM - ALTA interactive character status, tower dungeon, and RPG progression web application.">
-    <meta name="app-version" content="v12.5">
+    <meta name="app-version" content="v12.7">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@700;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
@@ -701,6 +701,149 @@
             margin-top: 2px;
             padding-top: 4px;
             border-top: 1px dashed rgba(255, 255, 255, 0.08);
+        }
+
+        /* KATALOG & BADGE TIER I-V (ATLA v12.7) */
+        .count-pill {
+            font-size: 0.7rem;
+            font-weight: 700;
+            background: rgba(245, 197, 66, 0.14);
+            border: 1px solid rgba(245, 197, 66, 0.38);
+            color: #ffe885;
+            padding: 2px 8px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+        .reward-pills {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 6px;
+            margin: 8px 0 10px;
+        }
+        @media (min-width: 480px) {
+            .reward-pills {
+                grid-template-columns: repeat(5, 1fr);
+            }
+        }
+        .reward-pill {
+            background: rgba(245, 197, 66, 0.08);
+            border: 1px solid rgba(245, 197, 66, 0.35);
+            border-radius: 8px;
+            padding: 6px 5px;
+            text-align: center;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #ffe885;
+        }
+        .filter-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin: 8px 0 10px;
+        }
+        .filter-btn {
+            background: rgba(10, 11, 16, 0.78);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: #a4acc4;
+            font-size: 0.72rem;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .filter-btn:hover,
+        .filter-btn.active {
+            background: rgba(245, 197, 66, 0.22);
+            border-color: #f5c542;
+            color: #ffe885;
+        }
+        .catalog-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 8px;
+            max-height: 440px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+        @media (min-width: 520px) {
+            .catalog-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        .item-card {
+            background: rgba(10, 11, 16, 0.72);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 10px 11px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 6px;
+        }
+        .item-card.t1 { border-left: 2.5px solid #94a3b8; }
+        .item-card.t2 { border-left: 2.5px solid #4ade80; }
+        .item-card.t3 { border-left: 2.5px solid #38bdf8; }
+        .item-card.t4 { border-left: 2.5px solid #c084fc; }
+        .item-card.t5 { border-left: 2.5px solid #f5c542; }
+        .item-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 6px;
+        }
+        .item-name {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #f8fafc;
+            line-height: 1.3;
+        }
+        .item-code {
+            font-size: 0.68rem;
+            color: #a4acc4;
+            font-weight: 600;
+            margin-right: 4px;
+        }
+        .tier-badge.t1 { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.35); }
+        .tier-badge.t2 { background: rgba(74, 222, 128, 0.14); color: #86efac; border: 1px solid rgba(74, 222, 128, 0.35); }
+        .tier-badge.t3 { background: rgba(56, 189, 248, 0.14); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); }
+        .tier-badge.t4 { background: rgba(192, 132, 252, 0.16); color: #d8b4fe; border: 1px solid rgba(192, 132, 252, 0.4); }
+        .tier-badge.t5 { background: rgba(245, 197, 66, 0.2); color: #ffe885; border: 1px solid rgba(245, 197, 66, 0.5); }
+        .item-desc {
+            font-size: 0.76rem;
+            color: #a4acc4;
+            line-height: 1.4;
+        }
+        .item-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            font-size: 0.72rem;
+            padding-top: 5px;
+            border-top: 1px dashed rgba(255, 255, 255, 0.08);
+            color: #cbd5e1;
+        }
+        .item-price {
+            color: #f5c542;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        /* HARMONISASI GUILD & MEMORI SISTEM v13 */
+        .gold-panel {
+            background: linear-gradient(165deg, rgba(24, 19, 10, 0.94), rgba(11, 9, 6, 0.98));
+            border: 1px solid rgba(245, 197, 66, 0.36);
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.38);
+        }
+        .gold-divider {
+            border-bottom: 1px solid rgba(245, 197, 66, 0.24);
+        }
+        .bounty-card {
+            background: rgba(12, 10, 6, 0.88);
+            border: 1px solid rgba(245, 197, 66, 0.26);
+            border-left: 3px solid #f5c542;
+            border-radius: 10px;
+            padding: 10px 11px;
         }
 
         ::-webkit-scrollbar { width: 4px; }
@@ -1444,25 +1587,26 @@
                     <button type="button" id="btn-claim-daily-login" onclick="claimDailyLoginReward()" class="sys-btn w-full py-2 rounded text-[11px] font-bold text-amber-200 border-amber-400/70">🎁 KLAIM HADIAH LOGIN HARIAN</button>
                 </div>
 
-                <div class="section-box rounded-lg p-3.5 space-y-2 font-mono text-xs">
-                    <div class="flex items-center justify-between pb-1 border-b border-slate-800/80">
-                        <span class="text-cyan-400 font-bold tracking-widest">ARSIP JIWA USER</span>
-                        <span id="chars-user-lock-badge" class="text-[10px] px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-500/40">1x EDIT</span>
+                <div class="section-box gold-panel rounded-lg p-3.5 space-y-2.5 font-mono text-xs">
+                    <div class="flex items-center justify-between pb-1.5 gold-divider">
+                        <span class="text-amber-300 font-bold tracking-widest">🛡️ ARSIP JIWA GUILD ALTA</span>
+                        <span id="chars-user-lock-badge" class="text-[10px] px-2 py-0.5 rounded bg-amber-950 text-amber-200 border border-amber-400/50 font-bold">1x EDIT</span>
                     </div>
-                    <div id="ui-user-archive-card" class="space-y-1.5"></div>
+                    <div id="ui-user-archive-card" class="space-y-2"></div>
                 </div>
 
-                <div class="section-box rounded-lg p-3.5 space-y-2 font-mono text-xs">
-                    <div class="flex items-center justify-between pb-1 border-b border-slate-800/80">
-                        <span class="text-amber-300 font-bold tracking-widest">JOB TUNGGAL DUNIA ALTA (1 PEMEGANG)</span>
+                <div class="section-box gold-panel rounded-lg p-3.5 space-y-2 font-mono text-xs">
+                    <div class="flex items-center justify-between pb-1.5 gold-divider">
+                        <span class="text-amber-300 font-bold tracking-widest">⚜️ JOB TUNGGAL DUNIA ALTA</span>
+                        <span class="text-[10px] text-slate-400">1 Pemegang Aktif</span>
                     </div>
                     <div id="ui-exclusive-holders" class="grid grid-cols-3 gap-2 text-[11px]"></div>
                 </div>
 
-                <div class="section-box rounded-lg p-3.5 space-y-2 font-mono text-xs">
-                    <div class="flex flex-wrap items-center justify-between gap-1 pb-1 border-b border-slate-800/80">
-                        <span class="text-cyan-400 font-bold tracking-widest">JIWA TERDAFTAR DI ALTA</span>
-                        <span class="text-[10px] text-slate-400">Rank hanya administratif Guild</span>
+                <div class="section-box gold-panel rounded-lg p-3.5 space-y-2 font-mono text-xs">
+                    <div class="flex flex-wrap items-center justify-between gap-1 pb-1.5 gold-divider">
+                        <span class="text-amber-300 font-bold tracking-widest">👥 ANGGOTA JIWA ALTA</span>
+                        <span class="text-[10px] text-amber-200/75">Rank &amp; Kontribusi Guild</span>
                     </div>
                     <div id="ui-chars-list" class="space-y-2"></div>
                 </div>
@@ -1524,35 +1668,36 @@
                 </div>
             </div>
 
-            <!-- SUB-TAB 3: SAVE & PENGATURAN -->
+            <!-- SUB-TAB 3: SAVE & PENGATURAN (MEMORI SISTEM v13) -->
             <div id="sys-pane-save" class="hidden space-y-3.5">
-                <div class="section-box rounded-lg p-3.5 space-y-2 font-mono text-xs">
-                    <div class="flex items-center justify-between pb-1 border-b border-slate-800/80">
-                        <span class="text-cyan-400 font-bold tracking-widest">VERSI &amp; MEMORI SISTEM</span>
-                        <span id="sys-save-version-badge" class="text-[10px] px-2 py-0.5 rounded bg-amber-950 text-amber-200 border border-amber-400/50 font-bold">v12.5</span>
+                <div class="section-box gold-panel rounded-lg p-3.5 space-y-2.5 font-mono text-xs">
+                    <div class="flex items-center justify-between pb-1.5 gold-divider">
+                        <span class="text-amber-300 font-bold tracking-widest">💾 MEMORI SISTEM v13</span>
+                        <span id="sys-save-version-badge" class="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/60 font-bold">v12.7</span>
                     </div>
-                    <div class="space-y-1 text-[11px] text-slate-300">
-                        <div class="flex justify-between gap-2">
-                            <span class="text-slate-400">Penyimpanan Ganda:</span>
-                            <span id="sys-storage-status" class="text-emerald-300 font-bold">LocalStorage + IndexedDB</span>
+                    <div class="grid grid-cols-2 gap-2 text-[11px]">
+                        <div class="rounded-lg bg-slate-950/85 border border-amber-400/25 p-2">
+                            <div class="text-[10px] text-slate-400">Mesin Penyimpanan</div>
+                            <div id="sys-storage-status" class="text-emerald-300 font-bold mt-0.5">Memori v13 + IndexedDB</div>
                         </div>
-                        <div class="flex justify-between gap-2">
-                            <span class="text-slate-400">Kompatibilitas Save:</span>
-                            <span class="text-cyan-300 font-bold">Schema v20 (Aman)</span>
+                        <div class="rounded-lg bg-slate-950/85 border border-amber-400/25 p-2">
+                            <div class="text-[10px] text-slate-400">Skema Progres</div>
+                            <div id="sys-memory-footprint" class="text-amber-200 font-bold mt-0.5">Schema v20 • Ringan</div>
                         </div>
                     </div>
-                    <p class="text-[10px] text-slate-400 leading-snug">Progres diamankan berlapis di LocalStorage, slot cadangan, dan IndexedDB dengan pemulihan otomatis.</p>
+                    <p class="text-[10px] text-slate-300 leading-snug">Struktur Memori Sistem v13 memadatkan cache log lokal secara otomatis agar simpan/muat jauh lebih cepat, stabil, dan aman tanpa menghapus progres lama.</p>
+                    <button type="button" id="btn-optimize-memory" onclick="optimizeMemoryV13()" class="sys-btn w-full py-2 rounded text-[11px] font-bold text-amber-200 border-amber-400/60">⚡ BERSIHKAN CACHE &amp; OPTIMALKAN MEMORI v13</button>
                 </div>
 
-                <div class="section-box rounded-lg p-3.5 space-y-2">
-                    <div class="flex items-center justify-between pb-1 border-b border-slate-800/80">
-                        <span class="font-mono text-[11px] font-bold text-cyan-400 tracking-widest">CADANGAN PROGRES</span>
-                        <span class="font-mono text-[10px] text-slate-400">Simpan di luar browser</span>
+                <div class="section-box gold-panel rounded-lg p-3.5 space-y-2.5">
+                    <div class="flex items-center justify-between pb-1.5 gold-divider">
+                        <span class="font-mono text-[11px] font-bold text-amber-300 tracking-widest">🔐 CADANGAN PROGRES</span>
+                        <span class="font-mono text-[10px] text-amber-200/75">Simpan di luar browser</span>
                     </div>
-                    <textarea id="inp-backup" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" class="sys-input w-full rounded px-2.5 py-1.5 font-mono text-xs" placeholder="Kode cadangan muncul di sini. Untuk memulihkan, tempel kode lalu tekan Pulihkan."></textarea>
+                    <textarea id="inp-backup" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" class="sys-input w-full rounded px-2.5 py-1.5 font-mono text-xs border-amber-400/35" placeholder="Kode cadangan muncul di sini. Untuk memulihkan, tempel kode lalu tekan Pulihkan."></textarea>
                     <div class="grid grid-cols-2 gap-2 font-mono text-xs">
-                        <button type="button" onclick="exportBackup()" class="sys-btn py-2 rounded font-bold">Buat &amp; Salin Kode</button>
-                        <button type="button" id="btn-import-backup" onclick="importBackup()" class="sys-btn py-2 rounded font-bold">Pulihkan dari Kode</button>
+                        <button type="button" onclick="exportBackup()" class="sys-btn py-2 rounded font-bold text-amber-200 border-amber-400/60">Buat &amp; Salin Kode</button>
+                        <button type="button" id="btn-import-backup" onclick="importBackup()" class="sys-btn py-2 rounded font-bold text-amber-200 border-amber-400/60">Pulihkan dari Kode</button>
                     </div>
                 </div>
             </div>
@@ -1845,7 +1990,8 @@
         const GOLDEN_COUPON_LOCK_KEY = 'SISTEM_ALTA_GOLDEN_COUPON_LOCK_V1';
         const IDB_NAME = 'SISTEM_ALTA_IDB_V1';
         const IDB_STORE = 'saves';
-        const BUILD_VERSION = 'v12.5';
+        const BUILD_VERSION = 'v12.7';
+        const MEMORY_SYSTEM_VERSION = 13;
         const SAVE_SCHEMA = 20;
         const PRE_V19_BACKUP_KEY = 'ALTA_SAVE_BACKUP_PRE_V19';
         const PRE_V20_BACKUP_KEY = 'ALTA_SAVE_BACKUP_PRE_V20';
@@ -2238,8 +2384,73 @@
             { id: 'k5', name: 'Badai Mana', tier: 'Unique Skill', type: 'Aktif', effectKind: 'dmg_mag', mp: 60, price: 1200, desc: 'Ledakan sihir kasta langka (60 MP)' },
             { id: 'k6', name: 'Kulit Naga', tier: 'Unique Skill', type: 'Pasif', passiveStat: 'def', passiveVal: 10, price: 1300, desc: 'Pasif: +10 DEF' },
             { id: 'k7', name: 'Raja Tebasan', tier: 'Ultimate Skill', type: 'Aktif', effectKind: 'dmg_phys', mp: 110, price: 4000, desc: 'Tebasan puncak (110 MP)' },
-            { id: 'k8', name: 'Ledakan Semesta', tier: 'Ultimate Skill', type: 'Aktif', effectKind: 'dmg_mag', mp: 120, price: 4200, desc: 'Sihir puncak (120 MP)' }
+            { id: 'k8', name: 'Ledakan Semesta', tier: 'Ultimate Skill', type: 'Aktif', effectKind: 'dmg_mag', mp: 120, price: 4200, desc: 'Sihir puncak (120 MP)' },
+            // TIER I (S01 - S11)
+            { id: 'S01', code: 'S01', tierCode: 't1', tier: 'Tier I', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 8, cdSec: 3, price: 200, name: 'Tebasan Cepat', meta: 'Aktif • 8 MP • CD 3d', desc: 'Menebas musuh dengan 130% ATK fisik.', spec: { atkMult: 1.30 } },
+            { id: 'S02', code: 'S02', tierCode: 't1', tier: 'Tier I', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 10, cdSec: 4, price: 230, name: 'Tusukan Presisi', meta: 'Aktif • 10 MP • CD 4d', desc: 'Serangan 125% ATK dengan +15% Crit Rate.', spec: { atkMult: 1.25, critRateBonus: 15 } },
+            { id: 'S03', code: 'S03', tierCode: 't1', tier: 'Tier I', skillKind: 'Buff', type: 'Aktif', effectKind: 'buff', mp: 12, cdSec: 8, price: 220, name: 'Perisai Batu', meta: 'Buff • 12 MP • CD 8d', desc: 'Meningkatkan +20% DEF selama 6 detik.', spec: { buffTurns: 2, statMultMap: { def: 0.20 } } },
+            { id: 'S04', code: 'S04', tierCode: 't1', tier: 'Tier I', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 12, cdSec: 4, price: 240, name: 'Bola Api Kecil', meta: 'Aktif • 12 MP • CD 4d', desc: 'Melontarkan api sebesar 140% ATK.', spec: { atkMult: 1.40, applyBurn: true } },
+            { id: 'S05', code: 'S05', tierCode: 't1', tier: 'Tier I', skillKind: 'Heal', type: 'Aktif', effectKind: 'heal', mp: 15, cdSec: 10, price: 260, name: 'Pemulihan Ringan', meta: 'Heal • 15 MP • CD 10d', desc: 'Memulihkan 15% HP maksimal secara instan.', spec: { healPct: 0.15 } },
+            { id: 'S06', code: 'S06', tierCode: 't1', tier: 'Tier I', skillKind: 'Buff', type: 'Aktif', effectKind: 'buff', mp: 10, cdSec: 9, price: 240, name: 'Langkah Angin', meta: 'Buff • 10 MP • CD 9d', desc: 'Menambah +18% AGI selama 8 detik.', spec: { buffTurns: 3, statMultMap: { agi: 0.18 } } },
+            { id: 'S07', code: 'S07', tierCode: 't1', tier: 'Tier I', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 14, cdSec: 5, price: 280, name: 'Hantaman Gada', meta: 'Aktif • 14 MP • CD 5d', desc: 'Serangan 145% ATK dan menurunkan 10% DEF musuh.', spec: { atkMult: 1.45, defBreakPct: 0.10, defBreakTurns: 3 } },
+            { id: 'S08', code: 'S08', tierCode: 't1', tier: 'Tier I', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 11, cdSec: 3.5, price: 250, name: 'Panah Cahaya', meta: 'Aktif • 11 MP • CD 3.5d', desc: 'Tembakan cepat 135% ATK yang tidak bisa dihindari.', spec: { atkMult: 1.35, unavoidable: true } },
+            { id: 'S09', code: 'S09', tierCode: 't1', tier: 'Tier I', skillKind: 'Pasif', type: 'Pasif', mp: 0, cdSec: 0, price: 320, name: 'Fokus Tempur', meta: 'Pasif • Permanen', desc: 'Meningkatkan +6% ATK dasar secara permanen.', spec: { statMultMap: { atk: 0.06 } } },
+            { id: 'S10', code: 'S10', tierCode: 't1', tier: 'Tier I', skillKind: 'Pasif', type: 'Pasif', mp: 0, cdSec: 0, price: 320, name: 'Kulit Baja', meta: 'Pasif • Permanen', desc: 'Meningkatkan +6% DEF dasar secara permanen.', spec: { statMultMap: { def: 0.06 } } },
+            { id: 'S11', code: 'S11', tierCode: 't1', tier: 'Tier I', skillKind: 'Pasif', type: 'Pasif', mp: 0, cdSec: 0, price: 340, name: 'Meditasi Dasar', meta: 'Pasif • Permanen', desc: 'Menambah regenerasi +0.15 MP/detik.', spec: { mpRegenPerSec: 0.15 } },
+            // TIER II (S12 - S22)
+            { id: 'S12', code: 'S12', tierCode: 't2', tier: 'Tier II', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 18, cdSec: 5, price: 680, name: 'Tebasan Ganda', meta: 'Aktif • 18 MP • CD 5d', desc: 'Menyerang 2 kali beruntun masing-masing 95% ATK.', spec: { atkMult: 0.95, hits: 2 } },
+            { id: 'S13', code: 'S13', tierCode: 't2', tier: 'Tier II', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 20, cdSec: 6, price: 740, name: 'Sengatan Petir', meta: 'Aktif • 20 MP • CD 6d', desc: 'Memberi 175% ATK dan efek stun 1 detik.', spec: { atkMult: 1.75, stunTurns: 1 } },
+            { id: 'S14', code: 'S14', tierCode: 't2', tier: 'Tier II', skillKind: 'Buff', type: 'Aktif', effectKind: 'buff', mp: 22, cdSec: 12, price: 780, name: 'Aura Pemburu', meta: 'Buff • 22 MP • CD 12d', desc: 'Menambah +15% ATK dan +10% Crit Rate selama 10d.', spec: { buffTurns: 3, statMultMap: { atk: 0.15 }, critRateBonus: 10 } },
+            { id: 'S15', code: 'S15', tierCode: 't2', tier: 'Tier II', skillKind: 'Buff', type: 'Aktif', effectKind: 'buff', mp: 20, cdSec: 11, price: 750, name: 'Dinding Duri', meta: 'Buff • 20 MP • CD 11d', desc: 'Memantulkan 20% damage diterima selama 8 detik.', spec: { buffTurns: 3, reflectPct: 0.20 } },
+            { id: 'S16', code: 'S16', tierCode: 't2', tier: 'Tier II', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 18, cdSec: 6, price: 760, name: 'Taring Racun', meta: 'Aktif • 18 MP • CD 6d', desc: '130% ATK + racun 25% ATK/detik selama 4 detik.', spec: { atkMult: 1.30, poisonTurns: 2, poisonPower: 0.25 } },
+            { id: 'S17', code: 'S17', tierCode: 't2', tier: 'Tier II', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 22, cdSec: 7, price: 790, name: 'Gelombang Es', meta: 'Aktif • 22 MP • CD 7d', desc: '165% ATK dan memperlambat kecepatan serang musuh.', spec: { atkMult: 1.65, slowTurns: 2 } },
+            { id: 'S18', code: 'S18', tierCode: 't2', tier: 'Tier II', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 16, cdSec: 7, price: 820, name: 'Siphon Energi', meta: 'Aktif • 16 MP • CD 7d', desc: '140% ATK dan memulihkan 12% MP maksimal.', spec: { atkMult: 1.40, restoreMpPct: 0.12 } },
+            { id: 'S19', code: 'S19', tierCode: 't2', tier: 'Tier II', skillKind: 'Heal', type: 'Aktif', effectKind: 'heal', mp: 26, cdSec: 12, price: 840, name: 'Doa Kesembuhan', meta: 'Heal • 26 MP • CD 12d', desc: 'Memulihkan 25% HP maksimal.', spec: { healPct: 0.25 } },
+            { id: 'S20', code: 'S20', tierCode: 't2', tier: 'Tier II', skillKind: 'Pasif', type: 'Pasif', mp: 0, cdSec: 0, price: 900, name: 'Naluri Kritis', meta: 'Pasif • Permanen', desc: 'Menambah +8% Crit Rate secara permanen.', spec: { critRateBonus: 8 } },
+            { id: 'S21', code: 'S21', tierCode: 't2', tier: 'Tier II', skillKind: 'Pasif', type: 'Pasif', mp: 0, cdSec: 0, price: 880, name: 'Vitalitas Pejuang', meta: 'Pasif • Permanen', desc: 'Meningkatkan +12% Max HP secara permanen.', spec: { maxHpMultBonus: 0.12 } },
+            { id: 'S22', code: 'S22', tierCode: 't2', tier: 'Tier II', skillKind: 'Pasif', type: 'Pasif', mp: 0, cdSec: 0, price: 950, name: 'Pemburu Emas', meta: 'Pasif • Permanen', desc: 'Menambah perolehan Gold sebesar +10%.', spec: { goldMultBonus: 0.10 } },
+            // TIER III (S23 - S32)
+            { id: 'S23', code: 'S23', tierCode: 't3', tier: 'Tier III', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 32, cdSec: 7, price: 1750, name: 'Amukan Badai Pedang', meta: 'Aktif • 32 MP • CD 7d', desc: '3 tebasan cepat masing-masing 85% ATK.', spec: { atkMult: 0.85, hits: 3 } },
+            { id: 'S24', code: 'S24', tierCode: 't3', tier: 'Tier III', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 30, cdSec: 7, price: 1850, name: 'Tombak Penghancur Zirah', meta: 'Aktif • 30 MP • CD 7d', desc: '210% ATK dan mengabaikan 35% DEF target.', spec: { atkMult: 2.10, defPenPct: 0.35 } },
+            { id: 'S25', code: 'S25', tierCode: 't3', tier: 'Tier III', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 35, cdSec: 8, price: 1900, name: 'Ledakan Magma', meta: 'Aktif • 35 MP • CD 8d', desc: '235% ATK disertai luka bakar selama 3 detik.', spec: { atkMult: 2.35, burnTurns: 2, burnPower: 0.30 } },
+            { id: 'S26', code: 'S26', tierCode: 't3', tier: 'Tier III', skillKind: 'Buff', type: 'Aktif', effectKind: 'buff', mp: 30, cdSec: 14, price: 1800, name: 'Benteng Besi Mutlak', meta: 'Buff • 30 MP • CD 14d', desc: 'Mengurangi 35% damage masuk selama 8 detik.', spec: { buffTurns: 3, dmgReductionPct: 0.35 } },
+            { id: 'S27', code: 'S27', tierCode: 't3', tier: 'Tier III', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 28, cdSec: 8, price: 1950, name: 'Hisapan Darah Malam', meta: 'Aktif • 28 MP • CD 8d', desc: '185% ATK dan menyembuhkan 40% dari damage.', spec: { atkMult: 1.85, skillLifesteal: 0.40 } },
+            { id: 'S28', code: 'S28', tierCode: 't3', tier: 'Tier III', skillKind: 'Buff', type: 'Aktif', effectKind: 'buff', mp: 28, cdSec: 13, price: 1880, name: 'Langkah Bayangan', meta: 'Buff • 28 MP • CD 13d', desc: '+30% AGI dan +20% Evasion selama 9 detik.', spec: { buffTurns: 3, statMultMap: { agi: 0.30 }, evasionBonus: 20 } },
+            { id: 'S29', code: 'S29', tierCode: 't3', tier: 'Tier III', skillKind: 'Heal', type: 'Aktif', effectKind: 'heal', mp: 38, cdSec: 14, price: 2000, name: 'Cahaya Pemurni', meta: 'Heal • 38 MP • CD 14d', desc: 'Pulihkan 35% HP dan hapus debuff aktif.', spec: { healPct: 0.35, cleanseAll: true } },
+            { id: 'S30', code: 'S30', tierCode: 't3', tier: 'Tier III', skillKind: 'Pasif', type: 'Pasif', mp: 0, cdSec: 0, price: 2200, name: 'Penguasaan Senjata', meta: 'Pasif • Permanen', desc: 'Meningkatkan +14% ATK dan +10% Crit DMG.', spec: { statMultMap: { atk: 0.14 }, critDmgBonus: 0.10 } },
+            { id: 'S31', code: 'S31', tierCode: 't3', tier: 'Tier III', skillKind: 'Pasif', type: 'Pasif', mp: 0, cdSec: 0, price: 2150, name: 'Aliran Mana Deras', meta: 'Pasif • Permanen', desc: 'Menambah +18% Max MP dan +0.3 MP/detik.', spec: { maxMpMultBonus: 0.18, mpRegenPerSec: 0.30 } },
+            { id: 'S32', code: 'S32', tierCode: 't3', tier: 'Tier III', skillKind: 'Pasif', type: 'Pasif', mp: 0, cdSec: 0, price: 2300, name: 'Penakluk Menara', meta: 'Pasif • Permanen', desc: 'Bonus +12% total damage saat bertarung di Menara.', spec: { towerDmgBonus: 0.12 } },
+            // TIER IV (S33 - S42)
+            { id: 'S33', code: 'S33', tierCode: 't4', tier: 'Tier IV', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 46, cdSec: 8, price: 3700, name: 'Tebasan Bulan Sabit', meta: 'Aktif • 46 MP • CD 8d', desc: '290% ATK dengan jaminan serangan kritis.', spec: { atkMult: 2.90, guaranteedCrit: true } },
+            { id: 'S34', code: 'S34', tierCode: 't4', tier: 'Tier IV', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 52, cdSec: 10, price: 3950, name: 'Meteor Jatuh', meta: 'Aktif • 52 MP • CD 10d', desc: '330% ATK dahsyat dan stun musuh 1.5 detik.', spec: { atkMult: 3.30, stunTurns: 1 } },
+            { id: 'S35', code: 'S35', tierCode: 't4', tier: 'Tier IV', skillKind: 'Buff', type: 'Aktif', effectKind: 'buff', mp: 45, cdSec: 16, price: 4100, name: 'Amukan Raja Iblis', meta: 'Buff • 45 MP • CD 16d', desc: '+35% ATK dan +25% Atk Speed selama 10 detik.', spec: { buffTurns: 3, statMultMap: { atk: 0.35 }, doubleHitChance: 0.25 } },
+            { id: 'S36', code: 'S36', tierCode: 't4', tier: 'Tier IV', skillKind: 'Buff', type: 'Aktif', effectKind: 'buff', mp: 48, cdSec: 18, price: 4000, name: 'Perisai Suci Malaikat', meta: 'Buff • 48 MP • CD 18d', desc: 'Menyerap damage setara 45% Max HP selama 10 detik.', spec: { buffTurns: 3, shieldMaxHpPct: 0.45 } },
+            { id: 'S37', code: 'S37', tierCode: 't4', tier: 'Tier IV', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 44, cdSec: 9, price: 4200, name: 'Eksekusi Bayangan', meta: 'Aktif • 44 MP • CD 9d', desc: '260% ATK, menjadi 390% ATK jika HP musuh < 35%.', spec: { atkMult: 2.60, executeThreshold: 0.35, executeAtkMult: 3.90 } },
+            { id: 'S38', code: 'S38', tierCode: 't4', tier: 'Tier IV', skillKind: 'Heal', type: 'Aktif', effectKind: 'heal', mp: 55, cdSec: 18, price: 4150, name: 'Regenerasi Phoenix', meta: 'Heal • 55 MP • CD 18d', desc: 'Pulihkan 50% HP instan + 5% HP/detik selama 4d.', spec: { healPct: 0.50, hotTurns: 4, hotPct: 0.05 } },
+            { id: 'S39', code: 'S39', tierCode: 't4', tier: 'Tier IV', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 48, cdSec: 9, price: 3900, name: 'Rantai Petir Langit', meta: 'Aktif • 48 MP • CD 9d', desc: '4 sambaran beruntun masing-masing 80% ATK.', spec: { atkMult: 0.80, hits: 4 } },
+            { id: 'S40', code: 'S40', tierCode: 't4', tier: 'Tier IV', skillKind: 'Pasif', type: 'Pasif', mp: 0, cdSec: 0, price: 4300, name: 'Jiwa Tak Tergoyahkan', meta: 'Pasif • Permanen', desc: 'Menambah +20% DEF dan +20% Max HP permanen.', spec: { statMultMap: { def: 0.20 }, maxHpMultBonus: 0.20 } },
+            { id: 'S41', code: 'S41', tierCode: 't4', tier: 'Tier IV', skillKind: 'Pasif', type: 'Pasif', mp: 0, cdSec: 0, price: 4400, name: 'Keahlian Kronos', meta: 'Pasif • Permanen', desc: 'Mengurangi cooldown semua skill sebesar 12%.', spec: { cdrPct: 0.12 } },
+            { id: 'S42', code: 'S42', tierCode: 't4', tier: 'Tier IV', skillKind: 'Pasif', type: 'Pasif', mp: 0, cdSec: 0, price: 4350, name: 'Insting Pembunuh Boss', meta: 'Pasif • Permanen', desc: 'Meningkatkan +20% damage terhadap Boss.', spec: { bossDmgBonus: 0.20 } },
+            // TIER V (S43 - S52)
+            { id: 'S43', code: 'S43', tierCode: 't5', tier: 'Tier V', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 68, cdSec: 11, price: 6500, name: 'Penghakiman Surya', meta: 'Aktif • 68 MP • CD 11d', desc: 'Ledakan cahaya 420% ATK yang menembus 50% DEF.', spec: { atkMult: 4.20, defPenPct: 0.50 } },
+            { id: 'S44', code: 'S44', tierCode: 't5', tier: 'Tier V', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 65, cdSec: 10, price: 6600, name: 'Tebasan Dimensi Nol', meta: 'Aktif • 65 MP • CD 10d', desc: '5 tebasan kilat masing-masing 90% ATK.', spec: { atkMult: 0.90, hits: 5 } },
+            { id: 'S45', code: 'S45', tierCode: 't5', tier: 'Tier V', skillKind: 'Buff', type: 'Aktif', effectKind: 'buff', mp: 70, cdSec: 20, price: 7000, name: 'Avatar Dewa Perang', meta: 'Buff • 70 MP • CD 20d', desc: '+45% ATK, +30% DEF, dan +20% Crit Rate selama 12d.', spec: { buffTurns: 4, statMultMap: { atk: 0.45, def: 0.30 }, critRateBonus: 20 } },
+            { id: 'S46', code: 'S46', tierCode: 't5', tier: 'Tier V', skillKind: 'Heal', type: 'Aktif', effectKind: 'heal', mp: 75, cdSec: 22, price: 6800, name: 'Keabadian Jiwa ATLA', meta: 'Heal • 75 MP • CD 22d', desc: 'Memulihkan 75% HP dan kebal damage selama 2.5 detik.', spec: { healPct: 0.75, invulnTurns: 1 } },
+            { id: 'S47', code: 'S47', tierCode: 't5', tier: 'Tier V', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 72, cdSec: 12, price: 6750, name: 'Napas Naga Primordial', meta: 'Aktif • 72 MP • CD 12d', desc: '450% ATK elemen murni dengan efek bakar besar.', spec: { atkMult: 4.50, burnTurns: 3, burnPower: 0.45 } },
+            { id: 'S48', code: 'S48', tierCode: 't5', tier: 'Tier V', skillKind: 'Buff', type: 'Aktif', effectKind: 'buff', mp: 60, cdSec: 18, price: 6900, name: 'Distorsi Ruang & Waktu', meta: 'Buff • 60 MP • CD 18d', desc: 'Mereset cooldown skill lain dan +35% AGI selama 10d.', spec: { buffTurns: 3, statMultMap: { agi: 0.35 }, resetOtherCds: true } },
+            { id: 'S49', code: 'S49', tierCode: 't5', tier: 'Tier V', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 80, cdSec: 14, price: 7200, name: 'Hukuman Langit Terakhir', meta: 'Aktif • 80 MP • CD 14d', desc: 'Serangan pemungkas sebesar 500% ATK.', spec: { atkMult: 5.00 } },
+            { id: 'S50', code: 'S50', tierCode: 't5', tier: 'Tier V', skillKind: 'Pasif', type: 'Pasif', mp: 0, cdSec: 0, price: 7400, name: 'Otoritas Kaisar Emas', meta: 'Pasif • Permanen', desc: '+22% ATK, +25% Gold Drop, dan +20% EXP permanen.', spec: { statMultMap: { atk: 0.22 }, goldMultBonus: 0.25, expMultBonus: 0.20 } },
+            { id: 'S51', code: 'S51', tierCode: 't5', tier: 'Tier V', skillKind: 'Pasif', type: 'Pasif', mp: 0, cdSec: 0, price: 7100, name: 'Inti Keabadian', meta: 'Pasif • Permanen', desc: '+30% Max HP, +25% Max MP, dan +5% Lifesteal.', spec: { maxHpMultBonus: 0.30, maxMpMultBonus: 0.25, lifestealPct: 0.05 } },
+            { id: 'S52', code: 'S52', tierCode: 't5', tier: 'Tier V', skillKind: 'Pasif', type: 'Pasif', mp: 0, cdSec: 0, price: 7600, name: 'Warisan Pendiri ATLA', meta: 'Pasif • Permanen', desc: '+18% All Stats dan -15% Cooldown seluruh skill.', spec: { statMultAll: 0.18, cdrPct: 0.15 } }
         ];
+        function hasCatalogSkill(char, k) {
+            if (!char || !Array.isArray(char.skills) || !k) return false;
+            return char.skills.some(x => {
+                if (x.catalogId && k.id) return x.catalogId === k.id;
+                if (k.tierCode) return x.tierCode === k.tierCode && x.name === k.name;
+                return !x.tierCode && x.name === k.name;
+            });
+        }
         // SENJATA & ARTEFAK: 1 slot Senjata + 1 slot Artefak, bonus stat aktif selama dipasang
         const ITEM_CATALOG = [
             { id: 'w1', slot: 'weapon', name: 'Pedang Besi Alta', stats: { atk: 8 }, price: 600, desc: 'Pedang tempaan standar prajurit' },
@@ -2253,8 +2464,70 @@
             { id: 'a3', slot: 'artifact', name: 'Anting Angin Cepat', stats: { agi: 12 }, price: 900, desc: 'Meringankan langkah pemakainya' },
             { id: 'a4', slot: 'artifact', name: 'Liontin Keberuntungan', stats: { luk: 15 }, price: 900, desc: 'Menarik keberuntungan di medan tempur' },
             { id: 'a5', slot: 'artifact', tier: 'Puncak', name: 'Perisai Aegis Abadi', stats: { def: 35, vit: 20 }, price: 7200, desc: 'Artefak Tier Puncak pertahanan absolut' },
-            { id: 'a6', slot: 'artifact', tier: 'Puncak', name: 'Mahkota Roh Oksigen', stats: { int: 25, luk: 20 }, price: 7400, desc: 'Artefak Tier Puncak pemurni napas & takdir' }
+            { id: 'a6', slot: 'artifact', tier: 'Puncak', name: 'Mahkota Roh Oksigen', stats: { int: 25, luk: 20 }, price: 7400, desc: 'Artefak Tier Puncak pemurni napas & takdir' },
+            // 50 ARTEFAK BARU v12.7 (#A01 - #A50, Tier I - Tier V)
+            // Tier I (A01 - A10)
+            { id: 'A01', code: 'A01', slot: 'artifact', tierCode: 't1', tier: 'Tier I', name: 'Cincin Besi Pemula', statLabel: '+6 ATK', stats: { atk: 6 }, price: 180, desc: 'Menambah daya serang dasar karakter.' },
+            { id: 'A02', code: 'A02', slot: 'artifact', tierCode: 't1', tier: 'Tier I', name: 'Jimat Kulit Serigala', statLabel: '+5 DEF, +30 HP', stats: { def: 5 }, bonus: { maxHpFlat: 30 }, price: 200, desc: 'Memberi perlindungan fisik awal saat menjelajah.' },
+            { id: 'A03', code: 'A03', slot: 'artifact', tierCode: 't1', tier: 'Tier I', name: 'Liontin Embun Pagi', statLabel: '+25 MP, +0.1/s MP Reg', stats: {}, bonus: { maxMpFlat: 25, mpRegenPerSec: 0.1 }, price: 220, desc: 'Mempercepat pemulihan mana ringan.' },
+            { id: 'A04', code: 'A04', slot: 'artifact', tierCode: 't1', tier: 'Tier I', name: 'Batu Asah Kuno', statLabel: '+4% Crit Rate', stats: {}, bonus: { critRateBonus: 4 }, price: 250, desc: 'Meningkatkan ketajaman serangan kritis.' },
+            { id: 'A05', code: 'A05', slot: 'artifact', tierCode: 't1', tier: 'Tier I', name: 'Gelang Akar Tua', statLabel: '+60 HP', stats: {}, bonus: { maxHpFlat: 60 }, price: 210, desc: 'Menambah kapasitas darah maksimal.' },
+            { id: 'A06', code: 'A06', slot: 'artifact', tierCode: 't1', tier: 'Tier I', name: 'Sepatu Kulit Ringan', statLabel: '+5 AGI', stats: { agi: 5 }, price: 240, desc: 'Meningkatkan kelincahan dan kecepatan gerak.' },
+            { id: 'A07', code: 'A07', slot: 'artifact', tierCode: 't1', tier: 'Tier I', name: 'Koin Keberuntungan', statLabel: '+5% Gold Drop', stats: {}, bonus: { goldMultBonus: 0.05 }, price: 300, desc: 'Menambah perolehan Gold dari monster.' },
+            { id: 'A08', code: 'A08', slot: 'artifact', tierCode: 't1', tier: 'Tier I', name: 'Lentera Redup', statLabel: '+5% EXP', stats: {}, bonus: { expMultBonus: 0.05 }, price: 320, desc: 'Membantu penyerapan pengalaman tempur.' },
+            { id: 'A09', code: 'A09', slot: 'artifact', tierCode: 't1', tier: 'Tier I', name: 'Perisai Kayu Ek', statLabel: '+8 DEF', stats: { def: 8 }, price: 230, desc: 'Mengurangi kerusakan serangan jarak dekat.' },
+            { id: 'A10', code: 'A10', slot: 'artifact', tierCode: 't1', tier: 'Tier I', name: 'Buku Catatan Petualang', statLabel: '+3 All Stats', stats: { atk: 3, def: 3, agi: 3, int: 3, vit: 3, luk: 3 }, price: 350, desc: 'Memberi peningkatan seimbang pada semua atribut.' },
+            // Tier II (A11 - A20)
+            { id: 'A11', code: 'A11', slot: 'artifact', tierCode: 't2', tier: 'Tier II', name: 'Taring Ganas Rimba', statLabel: '+14 ATK, +3% Crit', stats: { atk: 14 }, bonus: { critRateBonus: 3 }, price: 650, desc: 'Serangan lebih agresif terhadap monster elite.' },
+            { id: 'A12', code: 'A12', slot: 'artifact', tierCode: 't2', tier: 'Tier II', name: 'Zirah Rantai Baja', statLabel: '+15 DEF, +90 HP', stats: { def: 15 }, bonus: { maxHpFlat: 90 }, price: 680, desc: 'Pertahanan kokoh untuk lantai Menara menengah.' },
+            { id: 'A13', code: 'A13', slot: 'artifact', tierCode: 't2', tier: 'Tier II', name: 'Kristal Mana Biru', statLabel: '+70 MP, +0.25/s MP Reg', stats: {}, bonus: { maxMpFlat: 70, mpRegenPerSec: 0.25 }, price: 720, desc: 'Menjaga ketersediaan MP untuk rotasi skill.' },
+            { id: 'A14', code: 'A14', slot: 'artifact', tierCode: 't2', tier: 'Tier II', name: 'Sarung Tangan Bayangan', statLabel: '+12 AGI, +6% Crit Rate', stats: { agi: 12 }, bonus: { critRateBonus: 6 }, price: 780, desc: 'Mempercepat tempo serangan berturut-turut.' },
+            { id: 'A15', code: 'A15', slot: 'artifact', tierCode: 't2', tier: 'Tier II', name: 'Kalung Darah Rubah', statLabel: '+160 HP, +2% Lifesteal', stats: {}, bonus: { maxHpFlat: 160, lifestealPct: 0.02 }, price: 850, desc: 'Memulihkan sedikit HP setiap kali menyerang.' },
+            { id: 'A16', code: 'A16', slot: 'artifact', tierCode: 't2', tier: 'Tier II', name: 'Cincin Api Bara', statLabel: '+18 ATK', stats: { atk: 18 }, price: 750, desc: 'Membakar target dengan tambahan daya pukul.' },
+            { id: 'A17', code: 'A17', slot: 'artifact', tierCode: 't2', tier: 'Tier II', name: 'Jubah Angin Lembah', statLabel: '+14 AGI, +8% Evasion', stats: { agi: 14 }, bonus: { evasionBonus: 8 }, price: 800, desc: 'Meningkatkan peluang menghindar dari serangan.' },
+            { id: 'A18', code: 'A18', slot: 'artifact', tierCode: 't2', tier: 'Tier II', name: 'Kompas Pemburu Harta', statLabel: '+12% Gold Drop', stats: {}, bonus: { goldMultBonus: 0.12 }, price: 900, desc: 'Memperbesar hasil jarahan emas setiap pertarungan.' },
+            { id: 'A19', code: 'A19', slot: 'artifact', tierCode: 't2', tier: 'Tier II', name: 'Gulungan Latihan Tempur', statLabel: '+10% EXP', stats: {}, bonus: { expMultBonus: 0.10 }, price: 920, desc: 'Mempercepat kenaikan level karakter.' },
+            { id: 'A20', code: 'A20', slot: 'artifact', tierCode: 't2', tier: 'Tier II', name: 'Medali Penjaga Gerbang', statLabel: '+12 DEF, +12 ATK', stats: { def: 12, atk: 12 }, price: 880, desc: 'Keseimbangan serangan dan pertahanan garis depan.' },
+            // Tier III (A21 - A30)
+            { id: 'A21', code: 'A21', slot: 'artifact', tierCode: 't3', tier: 'Tier III', name: 'Belati Racun Viper', statLabel: '+26 ATK, +15% Crit DMG', stats: { atk: 26 }, bonus: { critDmgBonus: 0.15 }, price: 1650, desc: 'Memperparah kerusakan serangan kritis.' },
+            { id: 'A22', code: 'A22', slot: 'artifact', tierCode: 't3', tier: 'Tier III', name: 'Perisai Kristal Es', statLabel: '+26 DEF, +180 HP', stats: { def: 26 }, bonus: { maxHpFlat: 180 }, price: 1700, desc: 'Membekukan momentum serangan musuh.' },
+            { id: 'A23', code: 'A23', slot: 'artifact', tierCode: 't3', tier: 'Tier III', name: 'Mahkota Sihir Bulan', statLabel: '+140 MP, +12% Skill DMG', stats: {}, bonus: { maxMpFlat: 140, skillDmgBonus: 0.12 }, price: 1850, desc: 'Memperkuat seluruh damage berbasis skill.' },
+            { id: 'A24', code: 'A24', slot: 'artifact', tierCode: 't3', tier: 'Tier III', name: 'Sepatu Kilat Badai', statLabel: '+24 AGI, +10% Atk Speed', stats: { agi: 24 }, bonus: { doubleHitChance: 0.10 }, price: 1900, desc: 'Menambah kecepatan serang secara signifikan.' },
+            { id: 'A25', code: 'A25', slot: 'artifact', tierCode: 't3', tier: 'Tier III', name: 'Jantung Golem Batu', statLabel: '+350 HP, +18 DEF', stats: { def: 18 }, bonus: { maxHpFlat: 350 }, price: 1950, desc: 'Daya tahan ekstra tinggi menghadapi boss.' },
+            { id: 'A26', code: 'A26', slot: 'artifact', tierCode: 't3', tier: 'Tier III', name: 'Cincin Vampir Kuno', statLabel: '+20 ATK, +5% Lifesteal', stats: { atk: 20 }, bonus: { lifestealPct: 0.05 }, price: 2100, desc: 'Menyerap energi kehidupan dari setiap tebasan.' },
+            { id: 'A27', code: 'A27', slot: 'artifact', tierCode: 't3', tier: 'Tier III', name: 'Mata Elang Astral', statLabel: '+12% Crit Rate, +20% Crit DMG', stats: {}, bonus: { critRateBonus: 12, critDmgBonus: 0.20 }, price: 2200, desc: 'Fokus penuh pada ledakan serangan kritis.' },
+            { id: 'A28', code: 'A28', slot: 'artifact', tierCode: 't3', tier: 'Tier III', name: 'Piala Kemakmuran', statLabel: '+20% Gold Drop, +8 All Stats', stats: { atk: 8, def: 8, agi: 8, int: 8, vit: 8, luk: 8 }, bonus: { goldMultBonus: 0.20 }, price: 2300, desc: 'Artefak ekonomi favorit untuk farming panjang.' },
+            { id: 'A29', code: 'A29', slot: 'artifact', tierCode: 't3', tier: 'Tier III', name: 'Kitab Kebijaksanaan', statLabel: '+18% EXP, +100 MP', stats: {}, bonus: { expMultBonus: 0.18, maxMpFlat: 100 }, price: 2250, desc: 'Mempercepat progres level dan kapasitas energi.' },
+            { id: 'A30', code: 'A30', slot: 'artifact', tierCode: 't3', tier: 'Tier III', name: 'Segel Ksatria Menara', statLabel: '+15% DMG vs Boss', stats: {}, bonus: { bossDmgBonus: 0.15 }, price: 2400, desc: 'Memberi bonus kerusakan khusus melawan Boss.' },
+            // Tier IV (A31 - A40)
+            { id: 'A31', code: 'A31', slot: 'artifact', tierCode: 't4', tier: 'Tier IV', name: 'Pedang Jiwa Terkutuk', statLabel: '+36 ATK, +25% Crit DMG', stats: { atk: 36 }, bonus: { critDmgBonus: 0.25, defPctPenalty: 0.05 }, price: 3600, desc: 'Mengorbankan 5% DEF demi kekuatan serangan tinggi.' },
+            { id: 'A32', code: 'A32', slot: 'artifact', tierCode: 't4', tier: 'Tier IV', name: 'Baju Zirah Naga Hitam', statLabel: '+34 DEF, +420 HP', stats: { def: 34 }, bonus: { maxHpFlat: 420 }, price: 3750, desc: 'Sisik naga yang meredam serangan mematikan.' },
+            { id: 'A33', code: 'A33', slot: 'artifact', tierCode: 't4', tier: 'Tier IV', name: 'Orb Samudra Tak Terbatas', statLabel: '+240 MP, -15% Cooldown', stats: {}, bonus: { maxMpFlat: 240, cdrPct: 0.15 }, price: 3900, desc: 'Mempercepat waktu pemulihan semua skill aktif.' },
+            { id: 'A34', code: 'A34', slot: 'artifact', tierCode: 't4', tier: 'Tier IV', name: 'Sayap Phoenix Merah', statLabel: '+32 AGI, +1x Revive (20% HP)', stats: { agi: 32 }, bonus: { reviveOncePct: 0.20 }, price: 4200, desc: 'Bangkit kembali sekali saat tumbang di pertarungan.' },
+            { id: 'A35', code: 'A35', slot: 'artifact', tierCode: 't4', tier: 'Tier IV', name: 'Cincin Penguasa Bayangan', statLabel: '+30 ATK, +15% Double Strike', stats: { atk: 30 }, bonus: { doubleHitChance: 0.15 }, price: 4000, desc: 'Peluang melancarkan serangan ganda otomatis.' },
+            { id: 'A36', code: 'A36', slot: 'artifact', tierCode: 't4', tier: 'Tier IV', name: 'Totem Keabadian', statLabel: '+550 HP, +1.5% HP Regen/s', stats: {}, bonus: { maxHpFlat: 550, hpRegenPctPerSec: 0.015 }, price: 3850, desc: 'Regenerasi darah terus-menerus selama bertarung.' },
+            { id: 'A37', code: 'A37', slot: 'artifact', tierCode: 't4', tier: 'Tier IV', name: 'Mahkota Raja Emas', statLabel: '+30% Gold Drop, +15 All Stats', stats: { atk: 15, def: 15, agi: 15, int: 15, vit: 15, luk: 15 }, bonus: { goldMultBonus: 0.30 }, price: 4300, desc: 'Meningkatkan kekayaan dan seluruh atribut dasar.' },
+            { id: 'A38', code: 'A38', slot: 'artifact', tierCode: 't4', tier: 'Tier IV', name: 'Lentera Jiwa Kuno', statLabel: '+28% EXP, +18% Skill DMG', stats: {}, bonus: { expMultBonus: 0.28, skillDmgBonus: 0.18 }, price: 4100, desc: 'Menyerap esensi musuh untuk pertumbuhan cepat.' },
+            { id: 'A39', code: 'A39', slot: 'artifact', tierCode: 't4', tier: 'Tier IV', name: 'Perisai Pantulan Cahaya', statLabel: '+30 DEF, +15% Thorns DMG', stats: { def: 30 }, bonus: { reflectPct: 0.15 }, price: 3800, desc: 'Memantulkan sebagian kerusakan kembali ke penyerang.' },
+            { id: 'A40', code: 'A40', slot: 'artifact', tierCode: 't4', tier: 'Tier IV', name: 'Cawan Darah Abyss', statLabel: '+28 ATK, +8% Lifesteal', stats: { atk: 28 }, bonus: { lifestealPct: 0.08 }, price: 4150, desc: 'Pemulihan HP agresif untuk pertarungan bertahan.' },
+            // Tier V (A41 - A50)
+            { id: 'A41', code: 'A41', slot: 'artifact', tierCode: 't5', tier: 'Tier V', name: 'Pedang Kaisar Matahari', statLabel: '+45 ATK, +35% Crit DMG', stats: { atk: 45 }, bonus: { critDmgBonus: 0.35 }, price: 6500, desc: 'Senjata legendaris dengan pancaran api surya.' },
+            { id: 'A42', code: 'A42', slot: 'artifact', tierCode: 't5', tier: 'Tier V', name: 'Perisai Aegis Abadi', statLabel: '+35 DEF, +650 HP', stats: { def: 35 }, bonus: { maxHpFlat: 650 }, price: 5800, desc: 'Benteng absolut yang menahan gempuran terberat.' },
+            { id: 'A43', code: 'A43', slot: 'artifact', tierCode: 't5', tier: 'Tier V', name: 'Jantung Dunia ATLA', statLabel: '+28 All Stats, +400 HP', stats: { atk: 28, def: 28, agi: 28, int: 28, vit: 28, luk: 28 }, bonus: { maxHpFlat: 400 }, price: 6800, desc: 'Inti energi murni yang membangkitkan potensi penuh.' },
+            { id: 'A44', code: 'A44', slot: 'artifact', tierCode: 't5', tier: 'Tier V', name: 'Mahkota Dewa Perang', statLabel: '+42 ATK, +18% Crit Rate', stats: { atk: 42 }, bonus: { critRateBonus: 18 }, price: 6400, desc: 'Dominasi penuh di medan pertempuran Menara.' },
+            { id: 'A45', code: 'A45', slot: 'artifact', tierCode: 't5', tier: 'Tier V', name: 'Cincin Waktu Kronos', statLabel: '-25% Cooldown, +35 AGI', stats: { agi: 35 }, bonus: { cdrPct: 0.25 }, price: 6600, desc: 'Memanipulasi alur waktu demi rotasi skill tanpa jeda.' },
+            { id: 'A46', code: 'A46', slot: 'artifact', tierCode: 't5', tier: 'Tier V', name: 'Jubah Astral Tanpa Batas', statLabel: '+32 DEF, +20% Evasion, +300 MP', stats: { def: 32 }, bonus: { evasionBonus: 20, maxMpFlat: 300 }, price: 6100, desc: 'Menyatukan pertahanan fisik dan kelincahan dimensi.' },
+            { id: 'A47', code: 'A47', slot: 'artifact', tierCode: 't5', tier: 'Tier V', name: 'Singgasana Emas Abadi', statLabel: '+45% Gold Drop, +35% EXP', stats: {}, bonus: { goldMultBonus: 0.45, expMultBonus: 0.35 }, price: 7000, desc: 'Artefak puncak untuk efisiensi progres dan kekayaan.' },
+            { id: 'A48', code: 'A48', slot: 'artifact', tierCode: 't5', tier: 'Tier V', name: 'Taring Naga Primordial', statLabel: '+40 ATK, +25% Armor Pierce', stats: { atk: 40 }, bonus: { defPenPct: 0.25 }, price: 6550, desc: 'Menembus pertahanan musuh berlapis baja sekalipun.' },
+            { id: 'A49', code: 'A49', slot: 'artifact', tierCode: 't5', tier: 'Tier V', name: 'Cawan Keabadian Surga', statLabel: '+800 HP, +10% Lifesteal', stats: {}, bonus: { maxHpFlat: 800, lifestealPct: 0.10 }, price: 6300, desc: 'Menjaga karakter tetap hidup di tengah badai serangan.' },
+            { id: 'A50', code: 'A50', slot: 'artifact', tierCode: 't5', tier: 'Tier V', name: 'Relik Jiwa ALTA', statLabel: '+35 All Stats, +25% Boss DMG', stats: { atk: 35, def: 35, agi: 35, int: 35, vit: 35, luk: 35 }, bonus: { bossDmgBonus: 0.25 }, price: 7500, desc: 'Artefak tertinggi peninggalan pendiri dunia ATLA.' }
         ];
+        function formatItemStatsSummary(it) {
+            if (!it) return '';
+            if (it.statLabel) return it.statLabel;
+            const keys = Object.keys(it.stats || {});
+            return keys.length ? keys.map(k => `+${it.stats[k]} ${k.toUpperCase()}`).join(', ') : '';
+        }
         const UNIQUE_AFFIXES = [
             { id: 'iron_skin', name: 'Kulit Baja', desc: 'Damage fisik masuk -20% (serangan sihir tetap 100%)' },
             { id: 'mana_drain', name: 'Penyerap Mana', desc: 'Setiap serangan yang mengenai target menguras -3 MP' },
@@ -2341,11 +2614,15 @@
         }
         function effEnemyDef(b, m, elMult, opts = {}) {
             let d = m.def;
-            if (b.enemyDebuffs && b.enemyDebuffs.retakTurns > 0) d *= 0.8;
+            if (b && b.enemyDebuffs && b.enemyDebuffs.retakTurns > 0) d *= 0.8;
+            if (b && b.enemyDebuffs && b.enemyDebuffs.defBreakTurns > 0 && b.enemyDebuffs.defBreakPct > 0) {
+                d *= Math.max(0.1, 1 - b.enemyDebuffs.defBreakPct);
+            }
             if (b && b.floor && getTerrain(b.floor) === 'distorsi' && elMult === 1) d *= 1.25;
             const st = opts.stats;
-            const defPen = st ? (st.defPenPct || 0) : getActiveBantuanBuffs().reduce((sum, x) => sum + (x.defPenPct || 0), 0);
-            if (defPen > 0) d *= Math.max(0.1, 1 - defPen);
+            const baseDefPen = st ? (st.defPenPct || 0) : getActiveBantuanBuffs().reduce((sum, x) => sum + (x.defPenPct || 0), 0);
+            const totalDefPen = Math.min(0.90, baseDefPen + (opts.extraDefPenPct || 0));
+            if (totalDefPen > 0) d *= Math.max(0.1, 1 - totalDefPen);
             return d;
         }
         function jobDmgMult(c, m, opts = {}) {
@@ -2357,13 +2634,19 @@
             }
             return mult;
         }
-        function getPlayerDamageMultipliers(char, b, m, st) {
+        function getPlayerDamageMultipliers(char, b, m, st, opts = {}) {
             let mult = 1.0;
             if (st.executeDmgBonus > 0 && m && m.maxHp > 0 && (m.hp / m.maxHp) < 0.30) {
                 mult *= (1 + st.executeDmgBonus);
             }
             if (st.bossDmgBonus > 0 && m && m.isBoss) {
                 mult *= (1 + st.bossDmgBonus);
+            }
+            if (st.towerDmgBonus > 0 && b && b.floor) {
+                mult *= (1 + st.towerDmgBonus);
+            }
+            if (opts.isSkill && st.skillDmgBonus > 0) {
+                mult *= (1 + st.skillDmgBonus);
             }
             if (st.autoWaveDmgBonus > 0 && typeof isAutoWaveActive !== 'undefined' && isAutoWaveActive) {
                 mult *= (1 + st.autoWaveDmgBonus);
@@ -2626,7 +2909,102 @@
             }
         }
 
+        let lastWrittenRaw = '';
+        function compactWorldStateForStorage(state, nowMs = Date.now()) {
+            if (!state || typeof state !== 'object') return;
+            state.memoryVersion = MEMORY_SYSTEM_VERSION;
+            if (Array.isArray(state.logs) && state.logs.length > 150) {
+                state.logs = state.logs.slice(0, 150);
+            }
+            if (state.bantuan && state.bantuan.cooldowns && typeof state.bantuan.cooldowns === 'object') {
+                Object.keys(state.bantuan.cooldowns).forEach(k => {
+                    if (!(Number(state.bantuan.cooldowns[k]) > 0)) delete state.bantuan.cooldowns[k];
+                });
+            }
+            if (state.batuan && state.batuan.cooldowns && typeof state.batuan.cooldowns === 'object') {
+                Object.keys(state.batuan.cooldowns).forEach(k => {
+                    if (!(Number(state.batuan.cooldowns[k]) > nowMs)) delete state.batuan.cooldowns[k];
+                });
+            }
+            if (state.activeBattle && typeof state.activeBattle === 'object') {
+                if (Array.isArray(state.activeBattle.battleLogs) && state.activeBattle.battleLogs.length > 50) {
+                    state.activeBattle.battleLogs = state.activeBattle.battleLogs.slice(-50);
+                }
+                if (state.activeBattle.skillCds && typeof state.activeBattle.skillCds === 'object') {
+                    Object.keys(state.activeBattle.skillCds).forEach(k => {
+                        const c = state.activeBattle.skillCds[k];
+                        const rem = c && typeof c === 'object' ? (Number(c.remMs) || 0) : 0;
+                        if (rem <= 0) delete state.activeBattle.skillCds[k];
+                    });
+                }
+            }
+        }
+
+        function cleanupLocalStorageBugV13() {
+            try {
+                if (typeof window === 'undefined' || !window.localStorage) return;
+                const ls = window.localStorage;
+                const rec = ls.getItem(STORAGE_RECOVERY_KEY);
+                if (rec) {
+                    try {
+                        const parsedRec = JSON.parse(rec);
+                        const primRaw = ls.getItem(STORAGE_KEY);
+                        if (primRaw) {
+                            const parsedPrim = JSON.parse(primRaw);
+                            if (parsedPrim && parsedPrim.player && (!parsedRec || !parsedRec.player || scoreSaveProgress(parsedPrim) >= scoreSaveProgress(parsedRec))) {
+                                ls.removeItem(STORAGE_RECOVERY_KEY);
+                            }
+                        }
+                    } catch (e) {
+                        ls.removeItem(STORAGE_RECOVERY_KEY);
+                    }
+                }
+                const bak = ls.getItem(STORAGE_BACKUP_KEY);
+                if (bak) {
+                    try {
+                        const parsedBak = JSON.parse(bak);
+                        if (!parsedBak || typeof parsedBak !== 'object' || !parsedBak.player) {
+                            ls.removeItem(STORAGE_BACKUP_KEY);
+                        }
+                    } catch (e) {
+                        ls.removeItem(STORAGE_BACKUP_KEY);
+                    }
+                }
+                ls.setItem('SISTEM_ALTA_MEMORY_VER', String(MEMORY_SYSTEM_VERSION));
+            } catch (e) {}
+        }
+
+        function getMemoryFootprintText() {
+            if (!worldState) return 'Schema v20 • Memori v13';
+            try {
+                const bytes = JSON.stringify(worldState).length;
+                const kb = (bytes / 1024).toFixed(1);
+                return `Schema v${worldState.schemaVersion || SAVE_SCHEMA} • v${MEMORY_SYSTEM_VERSION} (${kb} KB)`;
+            } catch (e) {
+                return `Schema v${SAVE_SCHEMA} • Memori v13`;
+            }
+        }
+
+        function optimizeMemoryV13() {
+            if (!worldState) return;
+            const now = Date.now();
+            cleanupLocalStorageBugV13();
+            compactWorldStateForStorage(worldState, now);
+            lastWrittenRaw = '';
+            const btnImp = document.getElementById('btn-import-backup');
+            if (btnImp && !btnImp.dataset.armed) {
+                btnImp.textContent = 'Pulihkan dari Kode';
+            }
+            addLog(`[MEMORI v13] Optimalisasi penyimpanan lokal & pembersihan cache selesai (${getMemoryFootprintText()}).`, 'system');
+            flushSave({ userAction: true, forceOverwrite: true });
+            setText('sys-memory-footprint', getMemoryFootprintText());
+            setText('sys-storage-status', idbReady ? 'Memori v13 + IndexedDB (Optimal)' : 'Memori v13 + Backup Lokal');
+            if (activeTab === 'chars' && systemSubTab === 'log') renderLogListOnly();
+            showToast('⚡ Memori Sistem v13 dioptimalkan & bebas bug cache!');
+        }
+
         function writePersistentRaw(serialized, opts = {}) {
+            if (!opts.forceOverwrite && serialized === lastWrittenRaw) return;
             memoryFallbackStorage = serialized;
             if (migrationAborted || higherSchemaBlocked) return; // Jaga save utama tetap utuh jika migrasi dibatalkan / skema > 20
             try {
@@ -2647,10 +3025,12 @@
                     const now = Date.now();
                     if (now - lastBackupAt > BACKUP_INTERVAL_MS) {
                         const prev = window.localStorage.getItem(STORAGE_KEY);
-                        if (prev) safeLocalStorageSet(STORAGE_BACKUP_KEY, prev);
+                        if (prev && prev !== serialized) safeLocalStorageSet(STORAGE_BACKUP_KEY, prev);
                         lastBackupAt = now;
                     }
-                    safeLocalStorageSet(STORAGE_KEY, serialized);
+                    if (safeLocalStorageSet(STORAGE_KEY, serialized)) {
+                        lastWrittenRaw = serialized;
+                    }
                 }
             } catch (e) {
                 // Tetap berjalan lewat memoryFallbackStorage
@@ -3281,18 +3661,42 @@
 
             const cleanSkills = Array.isArray(pRaw.skills)
                 ? pRaw.skills.filter(s => s && typeof s === 'object' && s.name).map((s, idx) => {
-                    const validTier = ['Skill', 'Unique Skill', 'Ultimate Skill'].includes(s.tier) ? s.tier : 'Skill';
-                    const validType = s.type === 'Pasif' ? 'Pasif' : 'Aktif';
-                    return {
+                    const catalogMatch = (s.catalogId && SKILL_CATALOG.find(k => k.id === s.catalogId))
+                        || ((s.tierCode || /^Tier [IV]+$/.test(String(s.tier || ''))) ? SKILL_CATALOG.find(k => k.code && k.name === s.name) : null);
+                    const allValidTiers = ['Skill', 'Unique Skill', 'Ultimate Skill', 'Tier I', 'Tier II', 'Tier III', 'Tier IV', 'Tier V'];
+                    const validTier = catalogMatch ? catalogMatch.tier : (allValidTiers.includes(s.tier) ? s.tier : 'Skill');
+                    const validType = catalogMatch ? catalogMatch.type : (s.type === 'Pasif' ? 'Pasif' : 'Aktif');
+                    const isNewTierSkill = Boolean(catalogMatch && catalogMatch.code) || Boolean(s.tierCode) || /^Tier [IV]+$/.test(validTier);
+                    const baseOut = {
                         id: s.id || (Date.now() + idx),
                         name: String(s.name),
                         tier: validTier,
                         type: validType,
-                        effectKind: ['dmg_phys', 'dmg_mag', 'heal'].includes(s.effectKind) ? s.effectKind : 'dmg_phys',
-                        mp: validType === 'Aktif' ? enforceSkillMpByTier(validTier, s.mp) : 0,
-                        passiveStat: s.passiveStat || 'mpRegen',
-                        passiveVal: Math.max(1, parseInt(s.passiveVal, 10) || 1)
+                        effectKind: catalogMatch ? (catalogMatch.effectKind || 'dmg_phys') : (['dmg_phys', 'dmg_mag', 'heal', 'buff'].includes(s.effectKind) ? s.effectKind : 'dmg_phys'),
+                        mp: validType === 'Pasif'
+                            ? 0
+                            : (isNewTierSkill
+                                ? Math.max(1, parseInt(s.mp, 10) || (catalogMatch ? catalogMatch.mp : 10))
+                                : enforceSkillMpByTier(validTier, s.mp)),
+                        passiveStat: (catalogMatch && catalogMatch.passiveStat) || s.passiveStat || 'mpRegen',
+                        passiveVal: Math.max(1, parseInt(s.passiveVal || (catalogMatch && catalogMatch.passiveVal), 10) || 1)
                     };
+                    if (catalogMatch && catalogMatch.code) {
+                        baseOut.catalogId = catalogMatch.id;
+                        baseOut.tierCode = catalogMatch.tierCode;
+                        baseOut.skillKind = catalogMatch.skillKind;
+                        baseOut.cdSec = catalogMatch.cdSec || 0;
+                        baseOut.spec = JSON.parse(JSON.stringify(catalogMatch.spec || {}));
+                        baseOut.desc = catalogMatch.desc || '';
+                    } else if (s.catalogId || s.tierCode || s.spec) {
+                        if (s.catalogId) baseOut.catalogId = String(s.catalogId);
+                        if (s.tierCode) baseOut.tierCode = String(s.tierCode);
+                        if (s.skillKind) baseOut.skillKind = String(s.skillKind);
+                        if (Number.isFinite(Number(s.cdSec))) baseOut.cdSec = Math.max(0, Number(s.cdSec));
+                        if (s.spec && typeof s.spec === 'object') baseOut.spec = JSON.parse(JSON.stringify(s.spec));
+                        if (s.desc) baseOut.desc = String(s.desc);
+                    }
+                    return baseOut;
                 })
                 : def.player.skills;
 
@@ -3483,9 +3887,36 @@
                     nextIntentType: typeof aiRaw.nextIntentType === 'string' ? aiRaw.nextIntentType : 'normal',
                     nextIntentText: typeof aiRaw.nextIntentText === 'string' ? aiRaw.nextIntentText : 'Mengamati celah pertahananmu...'
                 };
-                const retakTurns = (ab.enemyDebuffs && typeof ab.enemyDebuffs === 'object') ? Math.max(0, parseInt(ab.enemyDebuffs.retakTurns, 10) || 0) : 0;
-                const burnTurns = (ab.enemyDebuffs && typeof ab.enemyDebuffs === 'object') ? Math.max(0, parseInt(ab.enemyDebuffs.burnTurns, 10) || 0) : 0;
-                const enemyDebuffs = (retakTurns > 0 || burnTurns > 0) ? { retakTurns, burnTurns } : null;
+                const edRaw = (ab.enemyDebuffs && typeof ab.enemyDebuffs === 'object') ? ab.enemyDebuffs : {};
+                const retakTurns = Math.max(0, parseInt(edRaw.retakTurns, 10) || 0);
+                const burnTurns = Math.max(0, parseInt(edRaw.burnTurns, 10) || 0);
+                const burnPower = Math.max(0, Number(edRaw.burnPower) || 0);
+                const poisonTurns = Math.max(0, parseInt(edRaw.poisonTurns, 10) || 0);
+                const poisonPower = Math.max(0, Number(edRaw.poisonPower) || 0);
+                const slowTurns = Math.max(0, parseInt(edRaw.slowTurns, 10) || 0);
+                const stunTurns = Math.max(0, parseInt(edRaw.stunTurns, 10) || 0);
+                const defBreakTurns = Math.max(0, parseInt(edRaw.defBreakTurns, 10) || 0);
+                const defBreakPct = Math.max(0, Math.min(0.8, Number(edRaw.defBreakPct) || 0));
+                const enemyDebuffs = (retakTurns || burnTurns || poisonTurns || slowTurns || stunTurns || defBreakTurns)
+                    ? { retakTurns, burnTurns, burnPower, poisonTurns, poisonPower, slowTurns, stunTurns, defBreakTurns, defBreakPct }
+                    : null;
+                const cleanSkillCds = {};
+                if (ab.skillCds && typeof ab.skillCds === 'object') {
+                    Object.keys(ab.skillCds).forEach(k => {
+                        const v = ab.skillCds[k];
+                        if (v && typeof v === 'object' && Number(v.remMs) > 0) {
+                            cleanSkillCds[k] = { remMs: Math.max(0, Number(v.remMs)), lastAt: Number(v.lastAt) || Date.now() };
+                        }
+                    });
+                }
+                const cleanCombatBuffs = Array.isArray(ab.combatBuffs)
+                    ? ab.combatBuffs.filter(x => x && typeof x === 'object' && Number(x.turns) > 0 && x.spec).map(x => ({
+                        key: String(x.key || x.name || 'buff'),
+                        name: String(x.name || 'Buff Skill'),
+                        turns: Math.max(1, parseInt(x.turns, 10) || 1),
+                        spec: JSON.parse(JSON.stringify(x.spec))
+                    }))
+                    : [];
                 validBattle = {
                     floor: bFloor,
                     wave: bWave,
@@ -3493,12 +3924,20 @@
                     defending: Boolean(ab.defending),
                     finished: false,
                     rescueUsed: Boolean(ab.rescueUsed),
+                    ironWillUsed: Boolean(ab.ironWillUsed),
+                    artifactReviveUsed: Boolean(ab.artifactReviveUsed),
+                    hitStreak: Math.max(0, parseInt(ab.hitStreak, 10) || 0),
+                    shieldHp: Math.max(0, Math.round(Number(ab.shieldHp) || 0)),
+                    shieldTurns: Math.max(0, parseInt(ab.shieldTurns, 10) || 0),
+                    invulnTurns: Math.max(0, parseInt(ab.invulnTurns, 10) || 0),
+                    skillCds: cleanSkillCds,
+                    combatBuffs: cleanCombatBuffs,
                     autoPotionUsedThisTurn: Boolean(ab.autoPotionUsedThisTurn),
                     jobCd: Math.max(0, parseInt(ab.jobCd, 10) || 0),
                     enemyDebuffs,
                     aiState: cleanAiState,
                     battleLogs: Array.isArray(ab.battleLogs)
-                        ? ab.battleLogs.filter(x => x && typeof x === 'object').map(x => ({ text: String(x.text || ''), tone: String(x.tone || 'text-slate-200') })).slice(-70)
+                        ? ab.battleLogs.filter(x => x && typeof x === 'object').map(x => ({ text: String(x.text || ''), tone: String(x.tone || 'text-slate-200') })).slice(-50)
                         : []
                 };
             }
@@ -3590,12 +4029,14 @@
         }
 
         function loadState() {
+            cleanupLocalStorageBugV13();
             let loaded = null;
             let bestCandidate = null;
             let bestScore = -1;
             migrationAborted = false;
             higherSchemaBlocked = false;
             userTouchedState = false;
+            lastWrittenRaw = '';
             let blockedSchemaVer = null;
             const cands = readPersistentCandidates();
 
@@ -3753,6 +4194,7 @@
             try { checkTitles(); } catch (e) {}
             try {
                 worldState.schemaVersion = SAVE_SCHEMA;
+                compactWorldStateForStorage(worldState);
                 writePersistentRaw(JSON.stringify(worldState), opts);
             } catch (e) {
                 // Abaikan jika penyimpanan gagal
@@ -3831,7 +4273,14 @@
                 renderLogView();
             } else if (key === 'save') {
                 setText('sys-save-version-badge', BUILD_VERSION);
-                setText('sys-storage-status', idbReady ? 'LocalStorage + IndexedDB (Aktif)' : 'LocalStorage + Backup');
+                setText('sys-storage-status', idbReady ? 'Memori v13 + IndexedDB (Aktif)' : 'Memori v13 + Backup Lokal');
+                setText('sys-memory-footprint', getMemoryFootprintText());
+                const btnImp = document.getElementById('btn-import-backup');
+                if (btnImp) {
+                    clearTimeout(importArmTimer);
+                    delete btnImp.dataset.armed;
+                    btnImp.textContent = 'Pulihkan dari Kode';
+                }
             }
         }
 
@@ -4596,9 +5045,14 @@
                 basePlusSp[k] = jobVal + spVal + passiveBonus[k];
             });
 
-            // Hitung pengali seluruh buff Bantuan yang sedang ditumpuk + Buff Batuan aktif (+ Resonansi Kegelapan/Cahaya)
+            // Hitung pengali seluruh buff Bantuan + Buff Batuan + Artefak v12.7 + Skill Pasif v12.7 + Buff Tempur Aktif
             const bantuanMult = { atk: 1, def: 1, agi: 1, int: 1, vit: 1, luk: 1 };
+            let maxHpFlat = 0;
+            let maxMpFlat = 0;
             let maxHpMultBonus = 0;
+            let maxMpMultBonus = 0;
+            let mpRegenFlatPerSec = 0;
+            let hpRegenPctPerSec = 0;
             let critRateBonus = 0;
             let critDmgBonus = 0;
             let evasionBonus = 0;
@@ -4608,8 +5062,11 @@
             let lifestealPct = 0;
             let skillMpDiscount = 0;
             let defPenPct = 0;
+            let defPctPenalty = 0;
             let executeDmgBonus = 0;
             let bossDmgBonus = 0;
+            let towerDmgBonus = 0;
+            let skillDmgBonus = 0;
             let autoWaveDmgBonus = 0;
             let comboPerHitBonus = 0;
             let newFloorDmgBonus = 0;
@@ -4620,6 +5077,8 @@
             let onKillHpPct = 0;
             let onKillMpPct = 0;
             let doubleHitChance = 0;
+            let cdrPct = 0;
+            let reviveOncePct = 0;
             let hasLethalSave = false;
             let hpRegenMultBonus = 0;
             let mpRegenMultBonus = 0;
@@ -4628,45 +5087,89 @@
             let stoneDarknessBoost = 0;
             let stoneDivineBoost = 0;
 
-            activeBuffs.forEach(b => {
-                if (b.statMultAll) {
-                    STAT_KEYS.forEach(k => { bantuanMult[k] += b.statMultAll; });
+            const applySpecBonuses = (src, mult = 1) => {
+                if (!src || typeof src !== 'object') return;
+                if (src.statMultAll) {
+                    STAT_KEYS.forEach(k => { bantuanMult[k] += src.statMultAll * mult; });
                 }
-                if (b.statMultMap) {
-                    Object.keys(b.statMultMap).forEach(k => {
-                        if (bantuanMult.hasOwnProperty(k)) bantuanMult[k] += b.statMultMap[k];
+                if (src.statMultMap) {
+                    Object.keys(src.statMultMap).forEach(k => {
+                        if (bantuanMult.hasOwnProperty(k)) {
+                            const v = src.statMultMap[k];
+                            bantuanMult[k] += (v > 0 ? v * mult : v);
+                        }
                     });
                 }
-                if (b.maxHpMultBonus) maxHpMultBonus += b.maxHpMultBonus;
-                if (b.critRateBonus) critRateBonus += b.critRateBonus;
-                if (b.critDmgBonus) critDmgBonus += b.critDmgBonus;
-                if (b.evasionBonus) evasionBonus += b.evasionBonus;
-                if (b.dmgReductionPct) dmgReductionPct += b.dmgReductionPct;
-                if (b.bossDmgReductionPct) bossDmgReductionPct += b.bossDmgReductionPct;
-                if (b.reflectPct) reflectPct += b.reflectPct;
-                if (b.lifestealPct) lifestealPct += b.lifestealPct;
-                if (b.skillMpDiscount) skillMpDiscount += b.skillMpDiscount;
-                if (b.defPenPct) defPenPct += b.defPenPct;
-                if (b.executeDmgBonus) executeDmgBonus += b.executeDmgBonus;
-                if (b.bossDmgBonus) bossDmgBonus += b.bossDmgBonus;
-                if (b.autoWaveDmgBonus) autoWaveDmgBonus += b.autoWaveDmgBonus;
-                if (b.comboPerHitBonus) comboPerHitBonus += b.comboPerHitBonus;
-                if (b.newFloorDmgBonus) newFloorDmgBonus += b.newFloorDmgBonus;
-                if (b.expMultBonus) expMultBonus += b.expMultBonus;
-                if (b.goldMultBonus) goldMultBonus += b.goldMultBonus;
-                if (b.dropRateBonus) dropRateBonus += b.dropRateBonus;
-                if (b.fragmentDropBonus) fragmentDropBonus += b.fragmentDropBonus;
-                if (b.onKillHpPct) onKillHpPct += b.onKillHpPct;
-                if (b.onKillMpPct) onKillMpPct += b.onKillMpPct;
-                if (b.doubleHitChance) doubleHitChance += b.doubleHitChance;
-                if (b.lethalSaveOnce) hasLethalSave = true;
-                if (b.hpRegenMultBonus) hpRegenMultBonus += b.hpRegenMultBonus;
-                if (b.mpRegenMultBonus) mpRegenMultBonus += b.mpRegenMultBonus;
-                if (b.lowHpDefBonus) lowHpDefBonus += b.lowHpDefBonus;
-                if (b.lowHpRegenBonus) lowHpRegenBonus += b.lowHpRegenBonus;
-                if (b.stoneDarknessBoost) stoneDarknessBoost += b.stoneDarknessBoost;
-                if (b.stoneDivineBoost) stoneDivineBoost += b.stoneDivineBoost;
+                if (src.maxHpFlat) maxHpFlat += src.maxHpFlat * mult;
+                if (src.maxMpFlat) maxMpFlat += src.maxMpFlat * mult;
+                if (src.maxHpMultBonus) maxHpMultBonus += src.maxHpMultBonus * mult;
+                if (src.maxMpMultBonus) maxMpMultBonus += src.maxMpMultBonus * mult;
+                if (src.mpRegenPerSec) mpRegenFlatPerSec += src.mpRegenPerSec * mult;
+                if (src.hpRegenPctPerSec) hpRegenPctPerSec += src.hpRegenPctPerSec * mult;
+                if (src.critRateBonus) critRateBonus += src.critRateBonus * mult;
+                if (src.critDmgBonus) critDmgBonus += src.critDmgBonus * mult;
+                if (src.evasionBonus) evasionBonus += src.evasionBonus * mult;
+                if (src.dmgReductionPct) dmgReductionPct += src.dmgReductionPct * mult;
+                if (src.bossDmgReductionPct) bossDmgReductionPct += src.bossDmgReductionPct * mult;
+                if (src.reflectPct) reflectPct += src.reflectPct * mult;
+                if (src.lifestealPct) lifestealPct += src.lifestealPct * mult;
+                if (src.skillMpDiscount) skillMpDiscount += src.skillMpDiscount * mult;
+                if (src.defPenPct) defPenPct += src.defPenPct * mult;
+                if (src.defPctPenalty) defPctPenalty += src.defPctPenalty;
+                if (src.executeDmgBonus) executeDmgBonus += src.executeDmgBonus * mult;
+                if (src.bossDmgBonus) bossDmgBonus += src.bossDmgBonus * mult;
+                if (src.towerDmgBonus) towerDmgBonus += src.towerDmgBonus * mult;
+                if (src.skillDmgBonus) skillDmgBonus += src.skillDmgBonus * mult;
+                if (src.autoWaveDmgBonus) autoWaveDmgBonus += src.autoWaveDmgBonus * mult;
+                if (src.comboPerHitBonus) comboPerHitBonus += src.comboPerHitBonus * mult;
+                if (src.newFloorDmgBonus) newFloorDmgBonus += src.newFloorDmgBonus * mult;
+                if (src.expMultBonus) expMultBonus += src.expMultBonus * mult;
+                if (src.goldMultBonus) goldMultBonus += src.goldMultBonus * mult;
+                if (src.dropRateBonus) dropRateBonus += src.dropRateBonus * mult;
+                if (src.fragmentDropBonus) fragmentDropBonus += src.fragmentDropBonus * mult;
+                if (src.onKillHpPct) onKillHpPct += src.onKillHpPct * mult;
+                if (src.onKillMpPct) onKillMpPct += src.onKillMpPct * mult;
+                if (src.doubleHitChance) doubleHitChance += src.doubleHitChance * mult;
+                if (src.cdrPct) cdrPct += src.cdrPct * mult;
+                if (src.reviveOncePct) reviveOncePct = Math.max(reviveOncePct, src.reviveOncePct);
+                if (src.lethalSaveOnce) hasLethalSave = true;
+                if (src.hpRegenMultBonus) hpRegenMultBonus += src.hpRegenMultBonus * mult;
+                if (src.mpRegenMultBonus) mpRegenMultBonus += src.mpRegenMultBonus * mult;
+                if (src.lowHpDefBonus) lowHpDefBonus += src.lowHpDefBonus * mult;
+                if (src.lowHpRegenBonus) lowHpRegenBonus += src.lowHpRegenBonus * mult;
+                if (src.stoneDarknessBoost) stoneDarknessBoost += src.stoneDarknessBoost * mult;
+                if (src.stoneDivineBoost) stoneDivineBoost += src.stoneDivineBoost * mult;
+                if (src.mpRegenBonus) mpRegenFlatPerSec += src.mpRegenBonus * mult;
+            };
+
+            [eq.weapon, eq.artifact].forEach(id => {
+                const it = ITEM_CATALOG.find(x => x.id === id);
+                if (it && it.bonus && (char.items || []).includes(id)) {
+                    const fz = (char.fused || {})[id];
+                    applySpecBonuses(it.bonus, fz ? 1.5 : 1.0);
+                }
             });
+
+            (char.skills || []).forEach(sk => {
+                if (sk.type === 'Pasif' && sk.spec) {
+                    applySpecBonuses(sk.spec, 1.0);
+                }
+            });
+
+            activeBuffs.forEach(b => applySpecBonuses(b, 1.0));
+
+            const battleCtx = opts.ignoreBattleBuffs
+                ? null
+                : (opts.battle !== undefined
+                    ? opts.battle
+                    : ((typeof worldState !== 'undefined' && worldState && worldState.activeBattle && !worldState.activeBattle.finished)
+                        ? worldState.activeBattle
+                        : null));
+            if (battleCtx && Array.isArray(battleCtx.combatBuffs)) {
+                battleCtx.combatBuffs.forEach(cb => {
+                    if (cb && cb.turns > 0 && cb.spec) applySpecBonuses(cb.spec, 1.0);
+                });
+            }
 
             let effectiveActiveStone = activeStone;
             if (activeStone && activeStone.statMultAll) {
@@ -4680,13 +5183,14 @@
                 }
             }
 
+            if (defPctPenalty > 0) bantuanMult.def -= defPctPenalty;
             STAT_KEYS.forEach(k => { bantuanMult[k] = Math.max(0.25, bantuanMult[k]); });
 
             const buffedVit = Math.round(basePlusSp.vit * bantuanMult.vit);
             const buffedInt = Math.round(basePlusSp.int * bantuanMult.int);
 
-            const maxHp = Math.max(50, Math.round((60 + buffedVit * 14 + char.level * 12) * (1 + maxHpMultBonus)));
-            const maxMp = Math.max(30, Math.round(40 + buffedInt * 12 + char.level * 8));
+            const maxHp = Math.max(50, Math.round((60 + buffedVit * 14 + char.level * 12) * (1 + maxHpMultBonus)) + Math.round(maxHpFlat));
+            const maxMp = Math.max(30, Math.round((40 + buffedInt * 12 + char.level * 8) * (1 + maxMpMultBonus)) + Math.round(maxMpFlat));
 
             const curHp = Math.min(maxHp, Math.max(0, Number(char.hp) ?? maxHp));
             const hpRatio = curHp / maxHp;
@@ -4754,8 +5258,7 @@
             });
 
             const baseMpRate = (char.exhausted && !isImmuneExhaust) ? MP_EXHAUST_RATE_PER_SEC : MP_BASE_RATE_PER_SEC;
-            const bantuanMpBonus = activeBuffs.reduce((sum, b) => sum + (b.mpRegenBonus || 0), 0);
-            const mpPerSec = Number((Math.max(0.02, baseMpRate + bantuanMpBonus + (passiveBonus.mpRegen * 0.05) - debuffMpRegen) * hampaRegen * saintRegen * (1 + mpRegenMultBonus)).toFixed(2));
+            const mpPerSec = Number((Math.max(0.02, baseMpRate + mpRegenFlatPerSec + (passiveBonus.mpRegen * 0.05) - debuffMpRegen) * hampaRegen * saintRegen * (1 + mpRegenMultBonus)).toFixed(2));
             const hpRegenRateMult = 1 + hpRegenMultBonus;
             const hpPer35Sec = Math.max(1, 1 + passiveBonus.hpRegen);
 
@@ -4774,6 +5277,8 @@
                 deltas,
                 maxHp,
                 maxMp,
+                maxHpFlat: Math.round(maxHpFlat),
+                maxMpFlat: Math.round(maxMpFlat),
                 hpRatio,
                 vitalZone,
                 woundLabel,
@@ -4784,6 +5289,7 @@
                 mpPerSec,
                 hpPer35Sec,
                 hpRegenRateMult,
+                hpRegenPctPerSec,
                 activeBuff,
                 activeBuffs,
                 activeStone: effectiveActiveStone,
@@ -4797,8 +5303,11 @@
                 lifestealPct,
                 skillMpDiscount: Math.min(0.75, skillMpDiscount),
                 defPenPct: Math.min(0.85, defPenPct),
+                defPctPenalty,
                 executeDmgBonus,
                 bossDmgBonus,
+                towerDmgBonus,
+                skillDmgBonus,
                 autoWaveDmgBonus,
                 comboPerHitBonus,
                 newFloorDmgBonus,
@@ -4809,6 +5318,8 @@
                 onKillHpPct,
                 onKillMpPct,
                 doubleHitChance: Math.min(0.75, doubleHitChance),
+                cdrPct: Math.min(0.65, cdrPct),
+                reviveOncePct,
                 hasLethalSave
             };
         }
@@ -4872,7 +5383,7 @@
                 changed = true;
             }
 
-            // 2. Akumulator HP Alami (+1/35s + pengali buff)
+            // 2. Akumulator HP Alami (+1/35s + pengali buff + regen %/detik dari Artefak)
             if (char.hp < stBefore.maxHp) {
                 char.hpAccumMs = (char.hpAccumMs || 0) + deltaMs * (char.job === 'Saint' ? 1.45 : 1) * (stBefore.hpRegenRateMult || 1);
                 if (char.hpAccumMs >= HP_REGEN_INTERVAL_MS) {
@@ -4883,8 +5394,21 @@
                         changed = true;
                     }
                 }
+                if (stBefore.hpRegenPctPerSec > 0) {
+                    char.pctHpAccumMs = (char.pctHpAccumMs || 0) + deltaMs;
+                    if (char.pctHpAccumMs >= 1000) {
+                        const pSecs = Math.floor(char.pctHpAccumMs / 1000);
+                        char.pctHpAccumMs %= 1000;
+                        const pctHeal = Math.max(1, Math.round(stBefore.maxHp * stBefore.hpRegenPctPerSec * pSecs));
+                        const deltaPctHp = applyHpChange(char, pctHeal, { stats: stBefore });
+                        if (deltaPctHp !== 0) changed = true;
+                    }
+                } else {
+                    char.pctHpAccumMs = 0;
+                }
             } else {
                 char.hpAccumMs = 0;
+                char.pctHpAccumMs = 0;
             }
 
             const stAfter = changed ? computeStats(char) : stBefore;
@@ -5052,20 +5576,31 @@
             } else {
                 skList.innerHTML = char.skills.map(sk => {
                     const isPassive = sk.type === 'Pasif';
-                    const tierColor = sk.tier === 'Ultimate Skill' ? 'text-amber-300' : sk.tier === 'Unique Skill' ? 'text-purple-300' : 'text-cyan-300';
+                    const tierColor = (sk.tier === 'Ultimate Skill' || sk.tierCode === 't5') ? 'text-amber-300'
+                        : (sk.tier === 'Unique Skill' || sk.tierCode === 't4') ? 'text-purple-300'
+                        : sk.tierCode === 't3' ? 'text-cyan-300'
+                        : sk.tierCode === 't2' ? 'text-emerald-300'
+                        : sk.tierCode === 't1' ? 'text-slate-300'
+                        : 'text-cyan-300';
+                    const kindLabel = sk.skillKind || sk.type;
                     let detail = '';
                     let rightAction = '';
 
                     if (isPassive) {
-                        const pValDisplay = sk.passiveStat === 'mpRegen'
-                            ? `+${(sk.passiveVal * 0.05).toFixed(2)} Regen MP/s`
-                            : sk.passiveStat === 'hpRegen'
-                                ? `+${sk.passiveVal} HP/35s`
-                                : `+${sk.passiveVal || 0} ${(sk.passiveStat || '').toUpperCase()}`;
-                        detail = ` — <span class="text-emerald-300">${pValDisplay}</span>`;
+                        if (sk.spec && sk.desc) {
+                            detail = ` — <span class="text-emerald-300">${escapeHtml(sk.desc)}</span>`;
+                        } else {
+                            const pValDisplay = sk.passiveStat === 'mpRegen'
+                                ? `+${(sk.passiveVal * 0.05).toFixed(2)} Regen MP/s`
+                                : sk.passiveStat === 'hpRegen'
+                                    ? `+${sk.passiveVal} HP/35s`
+                                    : `+${sk.passiveVal || 0} ${(sk.passiveStat || '').toUpperCase()}`;
+                            detail = ` — <span class="text-emerald-300">${pValDisplay}</span>`;
+                        }
                     } else {
                         const mpShow = skillMpCost(char, sk.mp, sk.effectKind);
-                        detail = ` — <span class="text-cyan-300">${mpShow} MP</span>`;
+                        const cdTxt = sk.cdSec ? ` • CD ${sk.cdSec}s` : '';
+                        detail = ` — <span class="text-cyan-300">${mpShow} MP${cdTxt}</span>`;
                         if (sk.effectKind === 'heal') {
                             const canCastField = !char.exhausted && char.mp >= mpShow && (char.hp < st.maxHp || (char.debuffs && char.debuffs.length > 0));
                             rightAction = `<button type="button" onclick="castFieldHealSkill(${sk.id})" ${canCastField ? '' : 'disabled'} class="sys-btn px-2 py-0.5 rounded text-[11px] text-emerald-300 border-emerald-500/40 shrink-0">Gunakan</button>`;
@@ -5079,8 +5614,8 @@
                     return `
                         <div class="flex items-start sm:items-center justify-between gap-2 bg-slate-950/85 border border-slate-800/90 rounded px-2.5 py-2">
                             <div class="min-w-0 flex-1 break-words leading-snug">
-                                <span class="${tierColor} font-bold">[${sk.tier}]</span>
-                                <span class="text-slate-400">[${sk.type}]</span>
+                                <span class="${tierColor} font-bold">[${escapeHtml(sk.tier)}]</span>
+                                <span class="text-slate-400">[${escapeHtml(kindLabel)}]</span>
                                 <span class="text-white font-bold">${escapeHtml(sk.name)}</span>${detail}
                             </div>
                             <div class="flex items-center gap-1 shrink-0">${rightAction}</div>
@@ -5349,34 +5884,42 @@
             const p = worldState.player;
             const st = computeStats(p);
             const clearedCount = (p.clearedFloors || []).length;
+            const myGuildRank = computeGuildRank(p.level);
+            const uniqueKills = (p.stats && p.stats.uniqueKills) || 0;
+            const goldSpent = (p.stats && p.stats.goldSpent) || 0;
 
             setText('chars-seal-status', worldState.locked ? '🔒 TERKUNCI' : '🔓 1x EDIT');
             const lockBadge = document.getElementById('chars-user-lock-badge');
             lockBadge.textContent = worldState.locked ? '🔒 PERMANEN DI LOKAL' : '🔓 BELUM DIKUNCI';
 
             document.getElementById('ui-user-archive-card').innerHTML = `
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                        <div class="text-base font-bold text-white">${escapeHtml(p.name)} <span class="text-xs text-amber-300 font-normal">(${escapeHtml(p.title)})</span></div>
-                        <div class="text-slate-300 text-[11px]">${escapeHtml(p.age)} • Job: <span class="text-cyan-300 font-bold">${escapeHtml(p.job)}</span> • Elemen: <span class="text-emerald-300 font-bold">${escapeHtml(p.element)}</span></div>
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="text-base font-bold text-white">${escapeHtml(p.name)}</span>
+                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/50">RANK ${escapeHtml(myGuildRank)}</span>
+                            <span class="text-xs text-amber-300 font-normal">(${escapeHtml(p.title)})</span>
+                        </div>
+                        <div class="text-slate-300 text-[11px] mt-0.5">${escapeHtml(p.age)} • Job: <span class="text-cyan-300 font-bold">${escapeHtml(p.job)}</span> • Elemen: <span class="text-emerald-300 font-bold">${escapeHtml(p.element)}</span></div>
                         ${JOBS[p.job] && JOBS[p.job].passiveDesc ? `<div class="text-[10px] text-emerald-300 mt-0.5">Pasif: ${escapeHtml(JOBS[p.job].passiveDesc)}</div>` : ''}
                     </div>
-                    <div class="text-right">
-                        <div class="text-white font-bold">${p.level >= MAX_LEVEL ? `Lv. ${MAX_LEVEL} (MAX)` : `Lv. ${p.level} / ${MAX_LEVEL}`}</div>
+                    <div class="text-right shrink-0">
+                        <div class="px-2 py-0.5 rounded bg-slate-950 border border-amber-400/40 text-amber-200 font-bold text-xs">${p.level >= MAX_LEVEL ? `Lv. ${MAX_LEVEL} (MAX)` : `Lv. ${p.level} / ${MAX_LEVEL}`}</div>
+                        <div class="text-[10px] text-slate-400 mt-0.5">Unik: ${uniqueKills} • Belanja: 🪙 ${goldSpent}</div>
                     </div>
                 </div>
-                <div class="grid grid-cols-3 gap-2 pt-1.5 border-t border-slate-800/80 text-[11px]">
-                    <div class="bg-slate-950/90 border border-slate-800 rounded p-1.5 text-center">
+                <div class="grid grid-cols-3 gap-2 pt-2 gold-divider text-[11px]">
+                    <div class="bg-slate-950/90 border border-amber-400/25 rounded p-1.5 text-center">
                         <div class="text-slate-400 text-[10px]">VITAL HP</div>
                         <div class="text-emerald-300 font-bold">${p.hp} / ${st.maxHp}</div>
                     </div>
-                    <div class="bg-slate-950/90 border border-slate-800 rounded p-1.5 text-center">
+                    <div class="bg-slate-950/90 border border-amber-400/25 rounded p-1.5 text-center">
                         <div class="text-slate-400 text-[10px]">MANA OKSIGEN</div>
                         <div class="text-cyan-300 font-bold">${formatMpVal(p.mp)} / ${st.maxMp}</div>
                     </div>
-                    <div class="bg-slate-950/90 border border-slate-800 rounded p-1.5 text-center">
-                        <div class="text-slate-400 text-[10px]">MENARA DITAKLUKKAN</div>
-                        <div class="text-amber-300 font-bold">${clearedCount} / 100 Lantai</div>
+                    <div class="bg-slate-950/90 border border-amber-400/25 rounded p-1.5 text-center">
+                        <div class="text-slate-400 text-[10px]">MENARA &amp; GUILD</div>
+                        <div class="text-amber-300 font-bold">${clearedCount}/100 Lt</div>
                     </div>
                 </div>
             `;
@@ -5385,7 +5928,7 @@
             holdersBox.innerHTML = EXCLUSIVE_JOBS.map(j => {
                 const h = getExclusiveHolder(j);
                 return `
-                    <div class="bg-slate-950 border border-slate-800 rounded p-2 text-center">
+                    <div class="bg-slate-950 border border-amber-400/25 rounded p-2 text-center">
                         <div class="text-amber-300 font-bold">${j}</div>
                         <div class="text-slate-300 truncate mt-0.5">${h ? escapeHtml(h) : 'Kosong'}</div>
                     </div>
@@ -5400,20 +5943,28 @@
                     level: p.level,
                     element: p.element,
                     title: p.title,
-                    guildRank: computeGuildRank(p.level),
+                    guildRank: myGuildRank,
+                    contribution: `${clearedCount} Lt • ${uniqueKills} Monster Unik`,
                     isUser: true
                 },
-                ...worldState.inhabitants
+                ...worldState.inhabitants.map(n => ({
+                    ...n,
+                    contribution: n.job === 'Hero' ? 'Garda Depan Menara' : n.job === 'Saint' ? 'Pemulih Katedral' : 'Pengawas Abyss'
+                }))
             ];
 
             listBox.innerHTML = allEntries.map(c => `
-                <div class="rounded-lg border p-2.5 flex items-center justify-between gap-2 ${c.isUser ? 'border-cyan-400 bg-cyan-950/25' : 'border-slate-800 bg-slate-950/80'}">
-                    <div class="min-w-0">
-                        <div class="font-bold text-sm text-white break-words">${escapeHtml(c.name)} <span class="text-xs text-amber-300 font-normal">(${escapeHtml(c.title)})</span></div>
-                        <div class="font-mono text-xs text-slate-400">${c.job} • Lv. ${c.level} • Elemen ${c.element}</div>
-                        <div class="font-mono text-[10px] text-slate-400 mt-0.5">Guild Rank: <span class="text-cyan-300 font-bold">${escapeHtml(c.guildRank || computeGuildRank(c.level))}</span></div>
+                <div class="rounded-lg border p-2.5 flex items-center justify-between gap-2 ${c.isUser ? 'border-amber-400/75 bg-amber-950/20' : 'border-slate-800 bg-slate-950/80'}">
+                    <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="font-bold text-sm text-white break-words">${escapeHtml(c.name)}</span>
+                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-900 border border-amber-400/40 text-amber-200">Rank ${escapeHtml(c.guildRank || computeGuildRank(c.level))}</span>
+                            <span class="text-xs text-amber-300/90 font-normal">(${escapeHtml(c.title)})</span>
+                        </div>
+                        <div class="font-mono text-[11px] text-slate-300 mt-0.5">${escapeHtml(c.job)} • Lv. ${c.level} • Elemen ${escapeHtml(c.element)}</div>
+                        <div class="font-mono text-[10px] text-slate-400 mt-0.5">Kontribusi: <span class="text-cyan-300">${escapeHtml(c.contribution)}</span></div>
                     </div>
-                    ${c.isUser ? `<span class="font-mono text-[10px] text-cyan-300 border border-cyan-500/40 px-1.5 py-0.5 rounded shrink-0">JIWA USER</span>` : ''}
+                    ${c.isUser ? `<span class="font-mono text-[10px] text-amber-200 bg-amber-500/20 border border-amber-400/50 px-2 py-0.5 rounded shrink-0 font-bold">JIWA USER</span>` : ''}
                 </div>
             `).join('');
         }
@@ -5460,26 +6011,23 @@
         }
 
         /* ==========================================================================
-           LOG UPDATE (CATATAN PEMBARUAN RESMI DUNIA ATLA — HANYA VERSI TERBARU)
+           LOG UPDATE (CATATAN PEMBARUAN RESMI DUNIA ATLA — HANYA VERSI TERBARU v12.7)
            ========================================================================== */
         const UPDATE_LOG = [
             {
-                version: 'v12.5',
-                badge: '⚡ UPDATE SISTEM • v12.5',
+                version: 'v12.7',
+                badge: '★ UPDATE • v12.7',
                 date: '7 Desember 2026',
-                title: 'Ekspansi 50 Buff Bantuan Sistem (Tier I–V) & Mekanisme Waktu Aktif'
+                title: 'Memori Sistem v13, Pembaruan Guild, dan Ekspansi +50 Artefak & 52 Skill Baru'
             }
         ];
 
-        let logCatalogTierFilter = 'all';
-        let logCatalogCatFilter = 'all';
+        let logArtFilter = 'all';
+        let logSkillFilter = 'all';
 
-        function setLogCatalogTier(tier) {
-            logCatalogTierFilter = tier;
-            renderUpdateLog();
-        }
-        function setLogCatalogCat(cat) {
-            logCatalogCatFilter = cat;
+        function filterLogItems(type, tier) {
+            if (type === 'artifact') logArtFilter = tier;
+            else if (type === 'skill') logSkillFilter = tier;
             renderUpdateLog();
         }
 
@@ -5487,107 +6035,134 @@
             const box = document.getElementById('ui-update-list');
             if (!box) return;
             const current = UPDATE_LOG[0];
-            const newBuffs = BANTUAN_BUFFS.filter(b => !b.isClassic);
-            const filteredNew = newBuffs.filter(b => {
-                const matchTier = logCatalogTierFilter === 'all' || String(b.tierNum) === logCatalogTierFilter;
-                const matchCat = logCatalogCatFilter === 'all' || b.category === logCatalogCatFilter;
-                return matchTier && matchCat;
-            });
+            const artifacts = ITEM_CATALOG.filter(i => i.code);
+            const skills = SKILL_CATALOG.filter(s => s.code);
+
+            const filteredArts = logArtFilter === 'all' ? artifacts : artifacts.filter(a => a.tierCode === logArtFilter);
+            const filteredSkills = logSkillFilter === 'all' ? skills : skills.filter(s => s.tierCode === logSkillFilter);
 
             const tiers = [
-                { k: 'all', l: 'Semua Tier' },
-                { k: '1', l: 'Tier I' },
-                { k: '2', l: 'Tier II' },
-                { k: '3', l: 'Tier III' },
-                { k: '4', l: 'Tier IV' },
-                { k: '5', l: 'Tier V' }
-            ];
-            const cats = [
-                { k: 'all', l: 'Semua Kategori' },
-                { k: 'agresi', l: '⚔️ Agresi' },
-                { k: 'pertahanan', l: '🛡️ Pertahanan' },
-                { k: 'regenerasi', l: '💚 Regenerasi' },
-                { k: 'progresi', l: '💰 Progresi' },
-                { k: 'taktis', l: '🎯 Taktis' }
+                { k: 't1', l: 'Tier I' },
+                { k: 't2', l: 'Tier II' },
+                { k: 't3', l: 'Tier III' },
+                { k: 't4', l: 'Tier IV' },
+                { k: 't5', l: 'Tier V' }
             ];
 
-            const groupsHtml = BANTUAN_CATEGORIES.map(cat => {
-                const items = filteredNew.filter(b => b.category === cat.id);
-                if (items.length === 0) return '';
-                return `
-                    <div class="update-cat-group">
-                        <div class="update-cat-title">
-                            <span>${cat.icon} ${escapeHtml(cat.name)}</span>
-                            <span class="update-cat-count">${items.length} Buff</span>
+            const renderLogCard = (item, isSkill) => `
+                <div class="item-card ${escapeHtml(item.tierCode)}">
+                    <div>
+                        <div class="item-top">
+                            <div class="item-name"><span class="item-code">#${escapeHtml(item.code)}</span>${escapeHtml(item.name)}</div>
+                            <span class="tier-badge ${escapeHtml(item.tierCode)}">${escapeHtml(item.tier)}</span>
                         </div>
-                        <div class="update-catalog-grid">
-                            ${items.map(b => `
-                                <div class="update-buff-item">
-                                    <div class="update-buff-item-top">
-                                        <span class="update-buff-item-name">${escapeHtml(b.name)}</span>
-                                        <span class="tier-badge tier-${b.tierNum}">${escapeHtml(b.tier)}</span>
-                                    </div>
-                                    <div class="update-buff-item-effect">${escapeHtml(b.effectSummary || b.shortDesc)}</div>
-                                    <div class="update-buff-item-meta">
-                                        <span>⏳ ${escapeHtml(b.durationLabel)}</span>
-                                        <span>🔄 CD ${escapeHtml(b.cdLabel)}</span>
-                                    </div>
-                                </div>
-                            `).join('')}
-                        </div>
+                        <div class="item-desc" style="margin-top:4px;">${escapeHtml(item.desc)}</div>
                     </div>
-                `;
-            }).join('');
+                    <div class="item-meta">
+                        <span>${escapeHtml(isSkill ? item.meta : item.statLabel)}</span>
+                        <span class="item-price">${Number(item.price).toLocaleString('id-ID')} Gold</span>
+                    </div>
+                </div>
+            `;
 
             setHtmlIfChanged(box, `
                 <div class="update-portal-shell">
-                <div class="update-portal-header">
-                    <div class="update-portal-runes">✦ ❖ ✦</div>
-                    <div class="update-portal-title">ATLA UPDATE LOG</div>
-                    <div class="update-portal-subtitle">Catatan Pembaruan Resmi Dunia ATLA</div>
-                </div>
-
-                <article class="update-portal-card">
-                    <div class="update-portal-meta">
-                        <span class="update-portal-ver">${escapeHtml(current.badge)}</span>
-                        <span class="update-portal-date">${escapeHtml(current.date)}</span>
+                    <div class="update-portal-header">
+                        <div class="update-portal-runes">✦ ❖ ✦</div>
+                        <div class="update-portal-title">ATLA UPDATE LOG</div>
+                        <div class="update-portal-subtitle">Catatan Pembaruan Resmi Dunia ATLA</div>
                     </div>
-                    <h3 class="update-portal-headline">${escapeHtml(current.title)}</h3>
 
-                    <section class="update-feature-block">
-                        <div class="update-feature-header">⚙️ Mekanisme &amp; Aturan Bantuan Sistem</div>
-                        <ul class="update-feature-list">
-                            <li>Menambahkan <span class="update-hl">50 buff Bantuan Sistem baru</span> (melengkapi 6 buff lama menjadi total <span class="update-tag-cyan">56 Buff</span>) dalam <span class="update-hl">5 Kategori</span> dan <span class="update-hl">Tier I – Tier V</span>.</li>
-                            <li>Menambahkan <span class="update-hl">filter kategori Tier I – Tier V</span> pada halaman <span class="update-hl">Bantuan Sistem</span> untuk memudahkan navigasi build.</li>
-                            <li><span class="update-hl">Durasi &amp; Cooldown Proporsional:</span> Durasi aktif (6–30 menit) dan cooldown (1,5–48 jam) seimbang mengikuti kekuatan tiap Tier.</li>
-                            <li><span class="update-hl">Waktu Aktif Dinamis:</span> Durasi buff hanya berkurang saat bertarung di <span class="update-hl">Menara ATLA</span> atau mode <span class="update-hl">Auto-Serang</span> aktif (cooldown berjalan real-time).</li>
-                            <li><span class="update-hl">Batas Harian:</span> Maksimal <span class="update-hl">2 buff unik per hari</span> dengan reset otomatis pukul <span class="update-hl">00.00</span>.</li>
-                        </ul>
-                        <div class="update-info-box">
-                            💡 <strong>Efisiensi Farming &amp; Push:</strong> Durasi buff tidak akan terbuang saat berada di luar pertempuran, sehingga jauh lebih optimal untuk push lantai Menara maupun farming otomatis.
+                    <article class="update-portal-card">
+                        <div class="update-portal-meta">
+                            <span class="update-portal-ver">${escapeHtml(current.badge)}</span>
+                            <span class="update-portal-date">${escapeHtml(current.date)}</span>
                         </div>
-                    </section>
+                        <h3 class="update-portal-headline">${escapeHtml(current.title)}</h3>
 
-                    <section class="update-feature-block">
-                        <div class="update-feature-header" style="justify-content: space-between; flex-wrap: wrap;">
-                            <span>📜 Katalog Lengkap 50 Buff Bantuan Sistem</span>
-                            <span class="update-tag-cyan" id="log-visible-count">Menampilkan ${filteredNew.length} Buff</span>
-                        </div>
-                        <div class="update-filter-section">
-                            <div class="update-filter-row">
-                                ${tiers.map(t => `<button type="button" onclick="setLogCatalogTier('${t.k}')" class="update-filter-btn ${logCatalogTierFilter === t.k ? 'active' : ''}">${t.l}</button>`).join('')}
+                        <!-- Seksi 1: Sistem -->
+                        <section class="feature-block">
+                            <div class="feature-header"><span>⚙️ Sistem</span></div>
+                            <ul class="feature-list">
+                                <li><span class="highlight">Perbaikan UI:</span> Penyempurnaan tata letak antarmuka utama dan konsistensi elemen visual di seluruh menu sistem.</li>
+                                <li><span class="highlight">Optimalisasi Game:</span> Peningkatan efisiensi pemrosesan agar permainan berjalan lebih ringan, mulus, dan stabil pada sesi bermain panjang maupun mode auto.</li>
+                                <li><span class="highlight">Perbaikan Bug:</span> Penanganan berbagai kendala teknis dan sinkronisasi state pada tombol interaksi sistem.</li>
+                            </ul>
+                        </section>
+
+                        <!-- Seksi 2: Memori Sistem v13 -->
+                        <section class="feature-block">
+                            <div class="feature-header"><span>💾 Memori Sistem v13</span></div>
+                            <ul class="feature-list">
+                                <li><span class="highlight">Penghapusan Bug Data:</span> Membersihkan bug penyimpanan dan pembacaan progres lokal agar sesi permainan bebas galat.</li>
+                                <li><span class="highlight">Optimalisasi Penyimpanan Lokal v13:</span> Pembaruan struktur penyimpanan lokal ke <span class="highlight">v13</span> agar proses simpan/muat jauh lebih cepat dan hemat memori tanpa menghapus progres pemain.</li>
+                                <li><span class="highlight">UI Lebih Seragam:</span> Penyelarasan kartu, tipografi, warna border, dan tombol pada menu Memori Sistem agar menyatu dengan tema emas ATLA.</li>
+                            </ul>
+                        </section>
+
+                        <!-- Seksi 3: Guild - Jiwa ALTA -->
+                        <section class="feature-block">
+                            <div class="feature-header"><span>🛡️ Guild — Jiwa ALTA</span></div>
+                            <ul class="feature-list">
+                                <li><span class="highlight">Perbaikan UI Guild:</span> Penataan ulang panel utama Jiwa ALTA agar status guild, kontribusi anggota, dan informasi level lebih mudah dibaca.</li>
+                                <li><span class="highlight">Perbaikan UI Kontrak Guild:</span> Pembaruan tampilan kartu Kontrak Guild supaya syarat misi, progres target, dan klaim hadiah terlihat lebih rapi dan responsif.</li>
+                            </ul>
+                        </section>
+
+                        <!-- Seksi 4: Toko - Artefak -->
+                        <section class="feature-block">
+                            <div class="feature-header">
+                                <span>🏺 Toko — Artefak</span>
+                                <span class="count-pill">+50 Artefak Baru</span>
                             </div>
-                            <div class="update-filter-row">
-                                ${cats.map(c => `<button type="button" onclick="setLogCatalogCat('${c.k}')" class="update-filter-btn ${logCatalogCatFilter === c.k ? 'active' : ''}">${c.l}</button>`).join('')}
+                            <ul class="feature-list" style="margin-bottom: 10px;">
+                                <li><span class="highlight">Perbaikan UI Toko Artefak:</span> Katalog kartu artefak kini lebih seragam dengan indikator tier, status statistik, dan harga Gold yang jelas.</li>
+                            </ul>
+                            <div class="reward-pills">
+                                <div class="reward-pill">Tier I • 10 Item</div>
+                                <div class="reward-pill">Tier II • 10 Item</div>
+                                <div class="reward-pill">Tier III • 10 Item</div>
+                                <div class="reward-pill">Tier IV • 10 Item</div>
+                                <div class="reward-pill">Tier V • 10 Item</div>
                             </div>
-                        </div>
-                        ${groupsHtml || '<p class="text-[11px] text-slate-400 mt-3">Tidak ada buff yang cocok dengan filter ini.</p>'}
-                    </section>
-                </article>
+                            <div class="filter-bar" id="artifact-filters">
+                                <button type="button" class="filter-btn ${logArtFilter === 'all' ? 'active' : ''}" onclick="filterLogItems('artifact', 'all')">Semua (${artifacts.length})</button>
+                                ${tiers.map(t => `<button type="button" class="filter-btn ${logArtFilter === t.k ? 'active' : ''}" onclick="filterLogItems('artifact', '${t.k}')">${t.l}</button>`).join('')}
+                            </div>
+                            <div class="catalog-grid" id="artifact-list">
+                                ${filteredArts.map(a => renderLogCard(a, false)).join('')}
+                            </div>
+                        </section>
 
-                <div class="update-portal-footer">
-                    ATLA Dev Team • Pembaruan <span id="ui-build-version">${escapeHtml(BUILD_VERSION)}</span>
-                </div>
+                        <!-- Seksi 5: Toko - Skill -->
+                        <section class="feature-block">
+                            <div class="feature-header">
+                                <span>📜 Toko — Skill</span>
+                                <span class="count-pill">52 Skill Baru</span>
+                            </div>
+                            <ul class="feature-list" style="margin-bottom: 10px;">
+                                <li><span class="highlight">Perbaikan UI Toko Skill:</span> Penyelarasan desain kartu skill, kategori tipe serangan/dukungan, biaya MP, dan informasi cooldown.</li>
+                            </ul>
+                            <div class="reward-pills">
+                                <div class="reward-pill">Tier I • 11 Skill</div>
+                                <div class="reward-pill">Tier II • 11 Skill</div>
+                                <div class="reward-pill">Tier III • 10 Skill</div>
+                                <div class="reward-pill">Tier IV • 10 Skill</div>
+                                <div class="reward-pill">Tier V • 10 Skill</div>
+                            </div>
+                            <div class="filter-bar" id="skill-filters">
+                                <button type="button" class="filter-btn ${logSkillFilter === 'all' ? 'active' : ''}" onclick="filterLogItems('skill', 'all')">Semua (${skills.length})</button>
+                                ${tiers.map(t => `<button type="button" class="filter-btn ${logSkillFilter === t.k ? 'active' : ''}" onclick="filterLogItems('skill', '${t.k}')">${t.l}</button>`).join('')}
+                            </div>
+                            <div class="catalog-grid" id="skill-list">
+                                ${filteredSkills.map(s => renderLogCard(s, true)).join('')}
+                            </div>
+                        </section>
+                    </article>
+
+                    <div class="update-portal-footer">
+                        ATLA Dev Team • Pembaruan <span id="ui-build-version">${escapeHtml(BUILD_VERSION)}</span>
+                    </div>
                 </div>
             `);
             setText('ui-build-version', BUILD_VERSION);
@@ -5828,13 +6403,23 @@
 
             consumePlayerMp(char, mpCost);
             const tierCfg = TIER_MP_RANGES[sk.tier] || TIER_MP_RANGES['Skill'];
-            const healAmt = calcEffectiveHeal(char, Math.max(15, Math.round((stBefore.effective.int * 2.2 + stBefore.effective.vit) * tierCfg.mult)));
+            const rawHeal = (sk.spec && sk.spec.healPct)
+                ? Math.max(15, Math.round(stBefore.maxHp * sk.spec.healPct))
+                : Math.max(15, Math.round((stBefore.effective.int * 2.2 + stBefore.effective.vit) * tierCfg.mult));
+            const healAmt = calcEffectiveHeal(char, rawHeal);
             applyHpChange(char, healAmt, { stats: stBefore });
 
             if (char.debuffs && char.debuffs.length > 0) {
-                const cured = char.debuffs.shift();
-                addLog(`${char.name} menggunakan [${sk.tier}] ${sk.name} (+${healAmt} HP, menghapus [${cured.name}]).`, 'system');
-                showToast(`+${healAmt} HP & [${cured.name}] hilang!`);
+                if (sk.spec && sk.spec.cleanseAll) {
+                    const cnt = char.debuffs.length;
+                    char.debuffs = [];
+                    addLog(`${char.name} menggunakan [${sk.tier}] ${sk.name} (+${healAmt} HP, menghapus ${cnt} debuff).`, 'system');
+                    showToast(`+${healAmt} HP & ${cnt} debuff hilang!`);
+                } else {
+                    const cured = char.debuffs.shift();
+                    addLog(`${char.name} menggunakan [${sk.tier}] ${sk.name} (+${healAmt} HP, menghapus [${cured.name}]).`, 'system');
+                    showToast(`+${healAmt} HP & [${cured.name}] hilang!`);
+                }
             } else {
                 addLog(`${char.name} menggunakan [${sk.tier}] ${sk.name} (+${healAmt} HP).`, 'system');
                 showToast(`+${healAmt} HP dipulihkan!`);
@@ -6473,6 +7058,60 @@
             logBox.scrollTop = logBox.scrollHeight;
         }
 
+        function getSkillCdRemainingMs(b, skillId, nowMs = Date.now()) {
+            if (!b || !b.skillCds) return 0;
+            const entry = b.skillCds[skillId];
+            if (!entry) return 0;
+            if (typeof entry === 'number') return Math.max(0, entry);
+            const elapsed = Math.max(0, nowMs - (entry.lastAt || nowMs));
+            return Math.max(0, Math.round((entry.remMs || 0) - elapsed));
+        }
+
+        function setSkillCd(b, sk, st, nowMs = Date.now()) {
+            if (!b || !sk || !sk.cdSec || sk.cdSec <= 0) return;
+            if (!b.skillCds) b.skillCds = {};
+            const cdr = Math.min(0.65, (st && st.cdrPct) || 0);
+            const durMs = Math.max(500, Math.round(sk.cdSec * (1 - cdr) * 1000));
+            b.skillCds[sk.id] = { remMs: durMs, lastAt: nowMs };
+        }
+
+        function tickBattleSkillCdsOnTurn(b, stepMs = 1000, nowMs = Date.now()) {
+            if (!b || !b.skillCds) return;
+            Object.keys(b.skillCds).forEach(k => {
+                const entry = b.skillCds[k];
+                if (!entry) { delete b.skillCds[k]; return; }
+                const elapsed = Math.max(stepMs, nowMs - (entry.lastAt || nowMs));
+                const nextRem = Math.round((entry.remMs || 0) - elapsed);
+                if (nextRem <= 0) {
+                    delete b.skillCds[k];
+                } else {
+                    b.skillCds[k] = { remMs: nextRem, lastAt: nowMs };
+                }
+            });
+        }
+
+        function finishBattleTurnCounters(b) {
+            if (!b) return;
+            if (b.enemyDebuffs) {
+                if (b.enemyDebuffs.retakTurns > 0) b.enemyDebuffs.retakTurns -= 1;
+                if (b.enemyDebuffs.burnTurns > 0) b.enemyDebuffs.burnTurns -= 1;
+                if (b.enemyDebuffs.poisonTurns > 0) b.enemyDebuffs.poisonTurns -= 1;
+                if (b.enemyDebuffs.slowTurns > 0) b.enemyDebuffs.slowTurns -= 1;
+                if (b.enemyDebuffs.defBreakTurns > 0) b.enemyDebuffs.defBreakTurns -= 1;
+            }
+            if (b.jobCd > 0) b.jobCd -= 1;
+            if (b.shieldTurns > 0) {
+                b.shieldTurns -= 1;
+                if (b.shieldTurns <= 0) b.shieldHp = 0;
+            }
+            if (b.invulnTurns > 0) b.invulnTurns -= 1;
+            if (Array.isArray(b.combatBuffs) && b.combatBuffs.length > 0) {
+                b.combatBuffs.forEach(cb => { if (cb.turns > 0) cb.turns -= 1; });
+                b.combatBuffs = b.combatBuffs.filter(cb => cb.turns > 0);
+            }
+            tickBattleSkillCdsOnTurn(b, 1000);
+        }
+
         function startDungeonBattle(restartFromWaveOne = false) {
             const char = worldState.player;
             const st = computeStats(char);
@@ -6502,6 +7141,14 @@
                 defending: false,
                 finished: false,
                 rescueUsed: false,
+                ironWillUsed: false,
+                artifactReviveUsed: false,
+                hitStreak: 0,
+                shieldHp: 0,
+                shieldTurns: 0,
+                invulnTurns: 0,
+                skillCds: {},
+                combatBuffs: [],
                 autoPotionUsedThisTurn: false,
                 jobCd: 0,
                 enemyDebuffs: null,
@@ -6611,27 +7258,40 @@
             const btBuffBox = document.getElementById('bt-live-buff-box');
             const btBuffs = Array.isArray(st.activeBuffs) ? st.activeBuffs : (st.activeBuff ? [st.activeBuff] : []);
             const btStone = st.activeStone;
-            if (btStone || btBuffs.length > 0) {
+            const combatBuffTags = [];
+            if (b.invulnTurns > 0) combatBuffTags.push(`🛡️ KEBAL MUTLAK (${b.invulnTurns}g)`);
+            if (b.shieldHp > 0 && b.shieldTurns > 0) combatBuffTags.push(`🔰 Perisai ${b.shieldHp} HP (${b.shieldTurns}g)`);
+            if (Array.isArray(b.combatBuffs)) {
+                b.combatBuffs.forEach(cb => {
+                    if (cb.turns > 0) combatBuffTags.push(`${cb.name} (${cb.turns}g)`);
+                });
+            }
+            if (btStone || btBuffs.length > 0 || combatBuffTags.length > 0) {
                 btBuffBox.classList.remove('hidden');
+                const skillBannerTxt = combatBuffTags.length ? `⚡ SKILL AKTIF: ${combatBuffTags.join(' • ')}` : '';
                 if (btStone && btBuffs.length > 0) {
                     const stoneSec = Math.ceil(btStone.remainingMs / 1000);
                     const stonePct = Math.round((btStone.statMultAll || 0) * 100);
-                    document.getElementById('bt-live-buff-name').textContent = `${btStone.icon} ${btStone.name.toUpperCase()} (+${stonePct}%) + ${btBuffs.map(x => x.name).join(' + ')}`;
+                    document.getElementById('bt-live-buff-name').textContent = `${btStone.icon} ${btStone.name.toUpperCase()} (+${stonePct}%) + ${btBuffs.map(x => x.name).join(' + ')}${skillBannerTxt ? ' • ' + skillBannerTxt : ''}`;
                     setText('bt-live-buff-timer', formatHms(stoneSec));
                 } else if (btStone) {
                     const stoneSec = Math.ceil(btStone.remainingMs / 1000);
                     const stonePct = Math.round((btStone.statMultAll || 0) * 100);
-                    document.getElementById('bt-live-buff-name').textContent = `${btStone.icon} ${btStone.name.toUpperCase()} (+${stonePct}% • Lemah ${btStone.weaknessLabel})`;
+                    document.getElementById('bt-live-buff-name').textContent = `${btStone.icon} ${btStone.name.toUpperCase()} (+${stonePct}% • Lemah ${btStone.weaknessLabel})${skillBannerTxt ? ' • ' + skillBannerTxt : ''}`;
                     setText('bt-live-buff-timer', formatHms(stoneSec));
-                } else {
+                } else if (btBuffs.length > 0) {
                     const primary = st.activeBuff || btBuffs[0];
                     const remSec = Math.ceil(primary.remainingMs / 1000);
-                    document.getElementById('bt-live-buff-name').textContent = btBuffs.length > 1
+                    const baseLabel = btBuffs.length > 1
                         ? `✨ ${btBuffs.length} BANTUAN DITUMPUK: ${btBuffs.map(x => x.name).join(' + ')}`
                         : (primary.id === 'divine_shield'
                             ? '🛡️ PERISAI ILAHI — PERLINDUNGAN MUTLAK (0 DMG)'
                             : `✨ BANTUAN AKTIF: ${primary.name.toUpperCase()}`);
+                    document.getElementById('bt-live-buff-name').textContent = skillBannerTxt ? `${baseLabel} • ${skillBannerTxt}` : baseLabel;
                     setText('bt-live-buff-timer', formatHms(remSec));
+                } else {
+                    document.getElementById('bt-live-buff-name').textContent = skillBannerTxt;
+                    setText('bt-live-buff-timer', `${combatBuffTags.length} Efek`);
                 }
             } else {
                 btBuffBox.classList.add('hidden');
@@ -6650,8 +7310,13 @@
             } else jb.classList.add('hidden');
             const terr = getTerrain(b.floor);
             const tNote = { normal: 'tanpa penalti', hampa: 'MP regen -50%, biaya MP skill +20%', distorsi: 'musuh +25% DEF vs serangan netral', abyss: 'ATK/INT/DEF -15%' }[terr];
-            const burnTag = b.enemyDebuffs && b.enemyDebuffs.burnTurns > 0 ? ' • 🔥 Terbakar' : '';
-            setText('bt-terrain-row', `Medan: ${TERRAIN_NAMES[terr]} (${tNote})${char.o2Turns > 0 ? ` • 🫧 Oksigen ${char.o2Turns}` : ''}${char.coat ? ` • Pelapis ${char.coat.el} ${char.coat.turns}` : ''}${b.enemyDebuffs && b.enemyDebuffs.retakTurns > 0 ? ' • Retak Elemen' : ''}${burnTag}`);
+            const ed = b.enemyDebuffs || {};
+            const burnTag = ed.burnTurns > 0 ? ' • 🔥 Terbakar' : '';
+            const poisonTag = ed.poisonTurns > 0 ? ' • ☠️ Racun' : '';
+            const slowTag = ed.slowTurns > 0 ? ' • ❄️ Melambat' : '';
+            const stunTag = ed.stunTurns > 0 ? ' • ⚡ Pingsan' : '';
+            const defBreakTag = (ed.defBreakTurns > 0 && ed.defBreakPct > 0) ? ` • 🛡️ DEF -${Math.round(ed.defBreakPct * 100)}%` : '';
+            setText('bt-terrain-row', `Medan: ${TERRAIN_NAMES[terr]} (${tNote})${char.o2Turns > 0 ? ` • 🫧 Oksigen ${char.o2Turns}` : ''}${char.coat ? ` • Pelapis ${char.coat.el} ${char.coat.turns}` : ''}${ed.retakTurns > 0 ? ' • Retak Elemen' : ''}${burnTag}${poisonTag}${slowTag}${stunTag}${defBreakTag}`);
             const skContainer = document.getElementById('bt-skill-buttons');
             const activeSkills = (char.skills || []).filter(s => s.type === 'Aktif');
             const atkEl = getAtkEl(char);
@@ -6660,35 +7325,55 @@
 
             setHtmlIfChanged(skContainer, activeSkills.map(sk => {
                 const mpCost = skillMpCost(char, sk.mp, sk.effectKind);
-                const disabled = b.finished || char.exhausted || char.mp < mpCost;
-                const tierTag = sk.tier === 'Ultimate Skill' ? 'ULTIMATE' : sk.tier === 'Unique Skill' ? 'UNIQUE' : 'SKILL';
+                const cdRemMs = getSkillCdRemainingMs(b, sk.id);
+                const onCd = cdRemMs > 0;
+                const disabled = b.finished || onCd || char.exhausted || char.mp < mpCost;
+                const tierTag = sk.tier === 'Ultimate Skill' ? 'ULTIMATE' : sk.tier === 'Unique Skill' ? 'UNIQUE' : (sk.tier || 'SKILL').toUpperCase();
                 const tierCfg = TIER_MP_RANGES[sk.tier] || TIER_MP_RANGES['Skill'];
+                const spec = sk.spec || null;
 
                 let estInfo = '';
-                if (sk.effectKind === 'heal') {
-                    const estHeal = calcEffectiveHeal(char, Math.max(15, Math.round((st.effective.int * 2.2 + st.effective.vit) * tierCfg.mult)));
-                    estInfo = `Pulih ~${estHeal} HP`;
+                if (sk.skillKind === 'Buff' || sk.effectKind === 'buff') {
+                    estInfo = escapeHtml(sk.desc || 'Buff Pertempuran');
+                } else if (sk.effectKind === 'heal') {
+                    const estHeal = spec && spec.healPct
+                        ? calcEffectiveHeal(char, Math.max(10, Math.round(st.maxHp * spec.healPct)))
+                        : calcEffectiveHeal(char, Math.max(15, Math.round((st.effective.int * 2.2 + st.effective.vit) * tierCfg.mult)));
+                    estInfo = `Pulih ~${estHeal} HP${spec && spec.invulnTurns ? ' + Kebal' : ''}${spec && spec.hotPct ? ' + Regen' : ''}`;
+                } else if (spec) {
+                    const offStat = Math.max(st.effective.atk, st.effective.int);
+                    const hits = Math.max(1, spec.hits || 1);
+                    const isPhysPrimary = st.effective.atk >= st.effective.int;
+                    const ironMult = (m.affix === 'iron_skin' && isPhysPrimary) ? 0.80 : 1.0;
+                    const activeAtkMult = (spec.executeThreshold && m.maxHp > 0 && (m.hp / m.maxHp) < spec.executeThreshold)
+                        ? (spec.executeAtkMult || spec.atkMult || 1.3)
+                        : (spec.atkMult || 1.3);
+                    const effGuard = spec.unavoidable ? 1.0 : guardMult;
+                    const buffMult = getPlayerDamageMultipliers(char, b, m, st, { isSkill: true });
+                    const perHit = Math.max(1, Math.round(Math.max(5, (offStat * activeAtkMult) - (effEnemyDef(b, m, elMatch.mult, { stats: st, extraDefPenPct: spec.defPenPct || 0 }) * 0.45)) * elMatch.mult * effGuard * jobDmgMult(char, m, { stats: st, isPhysical: isPhysPrimary }) * ironMult * buffMult));
+                    estInfo = `Est. ${perHit * hits} DMG${hits > 1 ? ` (${hits}x)` : ''} (${atkEl} ${elMatch.short})`;
                 } else {
                     const isPhys = sk.effectKind === 'dmg_phys';
                     const offStat = isPhys ? st.effective.atk : st.effective.int;
                     const ironMult = (m.affix === 'iron_skin' && isPhys) ? 0.80 : 1.0;
-                    const buffMult = getPlayerDamageMultipliers(char, b, m, st);
+                    const buffMult = getPlayerDamageMultipliers(char, b, m, st, { isSkill: true });
                     const estDmg = Math.max(1, Math.round(Math.max(5, (offStat * 1.65 * tierCfg.mult) - (effEnemyDef(b, m, elMatch.mult, { stats: st }) * 0.45)) * elMatch.mult * guardMult * jobDmgMult(char, m, { stats: st, isPhysical: isPhys }) * ironMult * buffMult));
                     estInfo = `Est. ${estDmg} DMG (${atkEl} ${elMatch.short})`;
                 }
+                const cdTxt = onCd ? ` • CD ${Math.ceil(cdRemMs / 1000)}d` : (sk.cdSec > 0 ? ` • CD ${sk.cdSec}d` : '');
 
-                const highlightClass = (sk.effectKind !== 'heal' && elMatch.mult > 1)
+                const highlightClass = (sk.effectKind !== 'heal' && sk.effectKind !== 'buff' && elMatch.mult > 1)
                     ? 'border-emerald-400/70 bg-emerald-950/30'
                     : '';
 
                 return `
                     <button type="button" onclick="battleUseSkill(${sk.id})" ${disabled ? 'disabled' : ''} class="sys-btn py-2 px-2.5 rounded text-left flex items-center justify-between gap-2 ${highlightClass}">
                         <div class="min-w-0 flex-1 break-words leading-tight">
-                            <span class="text-amber-300 font-bold">[${tierTag}]</span>
+                            <span class="text-amber-300 font-bold">[${escapeHtml(tierTag)}]</span>
                             <span class="text-white font-bold">${escapeHtml(sk.name)}</span>
-                            <span class="text-[10px] text-slate-300 block sm:inline sm:ml-1.5">• ${estInfo}</span>
+                            <span class="text-[10px] text-slate-300 block sm:inline sm:ml-1.5">• ${estInfo}${cdTxt}</span>
                         </div>
-                        <span class="text-cyan-300 font-bold shrink-0">${mpCost} MP</span>
+                        <span class="${onCd ? 'text-amber-300' : 'text-cyan-300'} font-bold shrink-0">${onCd ? `${Math.ceil(cdRemMs / 1000)}d` : `${mpCost} MP`}</span>
                     </button>
                 `;
             }).join(''));
@@ -6840,10 +7525,13 @@
             if (tactics.autoElemSkill && char.mp > Math.floor(st.maxMp * 0.40)) {
                 const elMatch = getElementMultiplier(getAtkEl(char), b.monster.element, true);
                 if (elMatch.mult > 1) {
-                    const tierPriority = { 'Ultimate Skill': 3, 'Unique Skill': 2, 'Skill': 1 };
+                    const tierPriority = { 'Tier V': 5, 'Tier IV': 4, 'Tier III': 3, 'Tier II': 2, 'Tier I': 1, 'Ultimate Skill': 3, 'Unique Skill': 2, 'Skill': 1 };
                     const candidates = (char.skills || []).filter(sk =>
                         sk.type === 'Aktif' &&
                         sk.effectKind !== 'heal' &&
+                        sk.effectKind !== 'buff' &&
+                        sk.skillKind !== 'Buff' &&
+                        getSkillCdRemainingMs(b, sk.id) <= 0 &&
                         char.mp >= skillMpCost(char, sk.mp, sk.effectKind)
                     ).sort((x, y) => ((tierPriority[y.tier] || 0) - (tierPriority[x.tier] || 0)) || ((y.mp || 0) - (x.mp || 0)));
                     if (candidates.length > 0) {
@@ -6916,6 +7604,12 @@
             const sk = (char.skills || []).find(s => s.id === skillId);
             if (!sk || sk.type !== 'Aktif') return;
 
+            const cdRemMs = getSkillCdRemainingMs(b, sk.id);
+            if (cdRemMs > 0) {
+                appendBattleLog(`${sk.name} masih Cooldown (${Math.ceil(cdRemMs / 1000)}d)!`, 'text-amber-300');
+                return;
+            }
+
             const mpCost = skillMpCost(char, sk.mp, sk.effectKind);
             if (char.exhausted || char.mp < mpCost) {
                 appendBattleLog('MP tidak cukup atau tubuh sedang Kelelahan!', 'text-rose-400');
@@ -6932,19 +7626,122 @@
             const st = computeStats(char);
             const m = b.monster;
             const ai = b.aiState;
-
+            const spec = sk.spec || null;
             const tierCfg = TIER_MP_RANGES[sk.tier] || TIER_MP_RANGES['Skill'];
 
-            if (sk.effectKind === 'heal') {
-                const healAmt = calcEffectiveHeal(char, Math.max(15, Math.round((st.effective.int * 2.2 + st.effective.vit) * tierCfg.mult)));
+            if (sk.skillKind === 'Buff' || sk.effectKind === 'buff') {
+                if (spec && spec.resetOtherCds) {
+                    b.skillCds = {};
+                }
+                if (spec && spec.shieldMaxHpPct > 0) {
+                    const shieldVal = Math.max(10, Math.round(st.maxHp * spec.shieldMaxHpPct));
+                    b.shieldHp = Math.max(b.shieldHp || 0, shieldVal);
+                    b.shieldTurns = Math.max(b.shieldTurns || 0, spec.buffTurns || 3);
+                }
+                if (!Array.isArray(b.combatBuffs)) b.combatBuffs = [];
+                const key = sk.catalogId || String(sk.id);
+                b.combatBuffs = b.combatBuffs.filter(x => x.key !== key);
+                b.combatBuffs.push({ key, name: sk.name, turns: (spec && spec.buffTurns) || 3, spec: spec || {} });
+                setSkillCd(b, sk, st);
+                triggerArenaImpact(`⚡ [${sk.name}] AKTIF!`, 'bg-amber-950/90 border-amber-400 text-amber-200', false);
+                appendBattleLog(`[${sk.tier}] ${sk.name} diaktifkan! (${sk.desc || 'Efek buff aktif'}) (-${mpCost} MP).`, 'text-amber-300 font-bold');
+            } else if (sk.effectKind === 'heal') {
+                const rawHeal = (spec && spec.healPct)
+                    ? Math.max(10, Math.round(st.maxHp * spec.healPct))
+                    : Math.max(15, Math.round((st.effective.int * 2.2 + st.effective.vit) * tierCfg.mult));
+                const healAmt = calcEffectiveHeal(char, rawHeal);
                 applyHpChange(char, healAmt, { stats: st });
-                if (char.debuffs.length > 0) {
+                let extraParts = [];
+                if (spec && spec.cleanseAll && char.debuffs.length > 0) {
+                    const cnt = char.debuffs.length;
+                    char.debuffs = [];
+                    extraParts.push(`${cnt} debuff terhapus`);
+                } else if (!spec && char.debuffs.length > 0) {
                     const cured = char.debuffs.shift();
-                    triggerArenaImpact(`+${healAmt} HP • [${cured.name}] HILANG`, 'bg-emerald-950/90 border-emerald-400 text-emerald-200', false);
-                    appendBattleLog(`[${sk.tier}] ${sk.name} memulihkan +${healAmt} HP & menghilangkan efek [${cured.name}] (-${mpCost} MP)!`, 'text-emerald-300');
-                } else {
-                    triggerArenaImpact(`+${healAmt} HP DIPULIHKAN`, 'bg-emerald-950/90 border-emerald-400 text-emerald-200', false);
-                    appendBattleLog(`[${sk.tier}] ${sk.name} memulihkan +${healAmt} HP (-${mpCost} MP).`, 'text-emerald-300');
+                    extraParts.push(`[${cured.name}] HILANG`);
+                }
+                if (spec && spec.hotTurns > 0 && spec.hotPct > 0) {
+                    if (!Array.isArray(b.combatBuffs)) b.combatBuffs = [];
+                    const key = (sk.catalogId || String(sk.id)) + '_hot';
+                    b.combatBuffs = b.combatBuffs.filter(x => x.key !== key);
+                    b.combatBuffs.push({ key, name: `${sk.name} Regen`, turns: spec.hotTurns, spec: { hotPct: spec.hotPct } });
+                    extraParts.push(`Regen ${Math.round(spec.hotPct * 100)}% HP/${spec.hotTurns}g`);
+                }
+                if (spec && spec.invulnTurns > 0) {
+                    b.invulnTurns = Math.max(b.invulnTurns || 0, spec.invulnTurns);
+                    extraParts.push(`Kebal ${spec.invulnTurns}g`);
+                }
+                setSkillCd(b, sk, st);
+                const extraTxt = extraParts.length ? ` • ${extraParts.join(' & ')}` : '';
+                triggerArenaImpact(`+${healAmt} HP${extraTxt}`, 'bg-emerald-950/90 border-emerald-400 text-emerald-200', false);
+                appendBattleLog(`[${sk.tier}] ${sk.name} memulihkan +${healAmt} HP${extraTxt} (-${mpCost} MP).`, 'text-emerald-300');
+            } else if (spec) {
+                const elMatch = applyElementalBreak(char, b, m, getElementMultiplier(getAtkEl(char), m.element, true));
+                if (elMatch.mult > 1) ai.hitByWeaknessCount += 1;
+
+                const isPhys = st.effective.atk >= st.effective.int;
+                const offStat = Math.max(st.effective.atk, st.effective.int);
+                const guardMult = (spec.unavoidable || ai.nextIntentType !== 'guard_counter') ? 1.0 : 0.65;
+                const ironMult = (m.affix === 'iron_skin' && isPhys) ? 0.80 : 1.0;
+                const hits = Math.max(1, spec.hits || 1);
+                const activeAtkMult = (spec.executeThreshold && m.maxHp > 0 && (m.hp / m.maxHp) < spec.executeThreshold)
+                    ? (spec.executeAtkMult || spec.atkMult || 1.3)
+                    : (spec.atkMult || 1.3);
+                const critChance = spec.guaranteedCrit ? 100 : Math.min(100, getCritChance(char, st) + (spec.critRateBonus || 0));
+                const isCrit = Math.random() * 100 < critChance;
+                const critMult = isCrit ? (getCritDamageMult(char, st) + (spec.critDmgBonus || 0)) : 1.0;
+                const buffDmgMult = getPlayerDamageMultipliers(char, b, m, st, { isSkill: true });
+                const effDef = effEnemyDef(b, m, elMatch.mult, { stats: st, extraDefPenPct: spec.defPenPct || 0 });
+                const rawPerHit = Math.max(5, (offStat * activeAtkMult) - (effDef * 0.45));
+                const perHitDmg = Math.max(1, Math.round(rawPerHit * elMatch.mult * guardMult * jobDmgMult(char, m, { stats: st, isPhysical: isPhys }) * ironMult * critMult * buffDmgMult));
+                const totalDmg = perHitDmg * hits;
+                b.hitStreak = (b.hitStreak || 0) + 1;
+                m.hp = Math.max(0, m.hp - totalDmg);
+                applyLifesteal(char, totalDmg, { stats: st });
+                if (spec.skillLifesteal > 0) {
+                    const skHeal = calcEffectiveHeal(char, Math.max(1, Math.round(totalDmg * spec.skillLifesteal)));
+                    applyHpChange(char, skHeal, { stats: st });
+                }
+                if (spec.restoreMpPct > 0) {
+                    const mpGain = Math.max(1, Math.round(st.maxMp * spec.restoreMpPct));
+                    char.mp = Math.min(st.maxMp, Number((char.mp + mpGain).toFixed(2)));
+                    if (char.exhausted && char.mp >= Math.ceil(st.maxMp * 0.25)) char.exhausted = false;
+                }
+                b.enemyDebuffs = b.enemyDebuffs || {};
+                const notes = [];
+                if (spec.applyBurn || spec.burnTurns > 0) {
+                    const bTurns = spec.burnTurns || 2;
+                    const bPow = spec.burnPower || 0.18;
+                    b.enemyDebuffs.burnTurns = Math.max(b.enemyDebuffs.burnTurns || 0, bTurns);
+                    b.enemyDebuffs.burnDmg = Math.max(b.enemyDebuffs.burnDmg || 0, Math.max(1, Math.round(offStat * bPow)));
+                    notes.push('🔥 Bakar');
+                }
+                if (spec.poisonTurns > 0) {
+                    b.enemyDebuffs.poisonTurns = Math.max(b.enemyDebuffs.poisonTurns || 0, spec.poisonTurns);
+                    b.enemyDebuffs.poisonDmg = Math.max(b.enemyDebuffs.poisonDmg || 0, Math.max(1, Math.round(offStat * (spec.poisonPower || 0.25))));
+                    notes.push('☠️ Racun');
+                }
+                if (spec.slowTurns > 0) {
+                    b.enemyDebuffs.slowTurns = Math.max(b.enemyDebuffs.slowTurns || 0, spec.slowTurns);
+                    notes.push('❄️ Melambat');
+                }
+                if (spec.stunTurns > 0) {
+                    b.enemyDebuffs.stunTurns = Math.max(b.enemyDebuffs.stunTurns || 0, spec.stunTurns);
+                    notes.push('⚡ Pingsan');
+                }
+                if (spec.defBreakPct > 0 && spec.defBreakTurns > 0) {
+                    b.enemyDebuffs.defBreakPct = Math.max(b.enemyDebuffs.defBreakPct || 0, spec.defBreakPct);
+                    b.enemyDebuffs.defBreakTurns = Math.max(b.enemyDebuffs.defBreakTurns || 0, spec.defBreakTurns);
+                    notes.push(`🛡️ DEF -${Math.round(spec.defBreakPct * 100)}%`);
+                }
+                setSkillCd(b, sk, st);
+                const noteTxt = notes.length ? ` [${notes.join(', ')}]` : '';
+                triggerArenaImpact(`[${sk.name}] -${totalDmg} HP${hits > 1 ? ` (${hits}x)` : ''}${isCrit ? ' • KRITIS!' : ''}`, 'bg-amber-950/90 border-amber-400 text-amber-200', true);
+                appendBattleLog(`[${sk.tier}] ${sk.name} menghantam ${m.name}: -${totalDmg} HP${hits > 1 ? ` (${hits} tebasan)` : ''} [${elMatch.label}]${noteTxt}${isCrit ? ` KRITIS (${critMult.toFixed(1)}x)!` : ''} (-${mpCost} MP).`, 'text-amber-300');
+
+                if (m.hp <= 0) {
+                    handleMonsterDefeated();
+                    return;
                 }
             } else {
                 const elMatch = applyElementalBreak(char, b, m, getElementMultiplier(getAtkEl(char), m.element, true));
@@ -6956,7 +7753,7 @@
                 const offStat = isPhys ? st.effective.atk : st.effective.int;
                 const isCrit = (st.critRateBonus > 0 || st.critDmgBonus > 0) && (Math.random() * 100 < getCritChance(char, st));
                 const critMult = isCrit ? getCritDamageMult(char, st) : 1.0;
-                const buffDmgMult = getPlayerDamageMultipliers(char, b, m, st);
+                const buffDmgMult = getPlayerDamageMultipliers(char, b, m, st, { isSkill: true });
                 const rawDmg = Math.max(5, (offStat * 1.65 * tierCfg.mult) - (effEnemyDef(b, m, elMatch.mult, { stats: st }) * 0.45));
                 const dmg = Math.max(1, Math.round(rawDmg * elMatch.mult * guardMult * jobDmgMult(char, m, { stats: st, isPhysical: isPhys }) * ironMult * critMult * buffDmgMult));
                 b.hitStreak = (b.hitStreak || 0) + 1;
@@ -7061,9 +7858,36 @@
             const ai = b.aiState;
 
             tickTurnDebuffs(char);
-            if (b.enemyDebuffs && b.enemyDebuffs.retakTurns > 0) b.enemyDebuffs.retakTurns -= 1;
-            if (b.enemyDebuffs && b.enemyDebuffs.burnTurns > 0) b.enemyDebuffs.burnTurns -= 1;
-            if (b.jobCd > 0) b.jobCd -= 1;
+            const beforeSt = computeStats(char);
+
+            // HoT dari skill (mis. Regenerasi Phoenix)
+            if (Array.isArray(b.combatBuffs)) {
+                b.combatBuffs.forEach(cb => {
+                    if (cb.turns > 0 && cb.spec && cb.spec.hotPct > 0 && char.hp > 0 && char.hp < beforeSt.maxHp) {
+                        const hotAmt = calcEffectiveHeal(char, Math.max(1, Math.round(beforeSt.maxHp * cb.spec.hotPct)));
+                        applyHpChange(char, hotAmt, { stats: beforeSt, skipRescue: true });
+                        appendBattleLog(`🔥 [${cb.name}] Memulihkan +${hotAmt} HP.`, 'text-emerald-300');
+                    }
+                });
+            }
+
+            // DoT Terbakar & Racun pada monster
+            if (b.enemyDebuffs) {
+                if (b.enemyDebuffs.burnTurns > 0 && (b.enemyDebuffs.burnDmg || 0) > 0 && m.hp > 0) {
+                    const bDmg = Math.max(1, b.enemyDebuffs.burnDmg);
+                    m.hp = Math.max(0, m.hp - bDmg);
+                    appendBattleLog(`🔥 [Terbakar] ${m.name} menerima -${bDmg} DMG bakar!`, 'text-amber-300');
+                }
+                if (b.enemyDebuffs.poisonTurns > 0 && (b.enemyDebuffs.poisonDmg || 0) > 0 && m.hp > 0) {
+                    const pDmg = Math.max(1, b.enemyDebuffs.poisonDmg);
+                    m.hp = Math.max(0, m.hp - pDmg);
+                    appendBattleLog(`☠️ [Racun] ${m.name} menerima -${pDmg} DMG racun!`, 'text-emerald-300');
+                }
+                if (m.hp <= 0) {
+                    handleMonsterDefeated();
+                    return;
+                }
+            }
 
             if (m.affix === 'wild_regen' && m.hp > 0 && m.hp < m.maxHp) {
                 const hasBurn = b.enemyDebuffs && b.enemyDebuffs.burnTurns > 0;
@@ -7077,16 +7901,27 @@
                 }
             }
 
-            const beforeSt = computeStats(char);
+            // Cek Stun pada monster (mis. Sengatan Petir, Meteor Jatuh)
+            if (b.enemyDebuffs && b.enemyDebuffs.stunTurns > 0) {
+                b.enemyDebuffs.stunTurns -= 1;
+                triggerArenaImpact(`⚡ ${m.name.toUpperCase()} PINGSAN!`, 'bg-amber-950/90 border-amber-400 text-amber-200', false);
+                appendBattleLog(`⚡ [Stun] ${m.name} pingsan dan gagal menyerang pada giliran ini!`, 'text-amber-300 font-bold');
+                finishBattleTurnCounters(b);
+                evaluateMonsterBrain(b);
+                saveState();
+                updateRealtimeVitals();
+                return;
+            }
 
             if (ai.nextIntentType === 'charge') {
-                if (beforeSt.hasDivineShield) {
+                if (beforeSt.hasDivineShield || b.invulnTurns > 0) {
                     ai.chargingHeavy = false;
-                    triggerArenaImpact(`🛡️ PERISAI ILAHI: PERLINDUNGAN MUTLAK (0 DMG)`, 'bg-amber-950/95 border-amber-400 text-amber-200', false);
-                    appendBattleLog(`PERISAI ILAHI menggagalkan penghimpunan mana ${m.name}!`, 'text-amber-300 font-bold');
+                    triggerArenaImpact(`🛡️ PERLINDUNGAN MUTLAK (0 DMG)`, 'bg-amber-950/95 border-amber-400 text-amber-200', false);
+                    appendBattleLog(`${b.invulnTurns > 0 ? 'Keabadian Jiwa' : 'PERISAI ILAHI'} menggagalkan penghimpunan mana ${m.name}!`, 'text-amber-300 font-bold');
                 } else {
                     appendBattleLog(`${m.name} berdiri kokoh menghimpun pusaran mana ${m.element} di sekeliling tubuhnya!`, 'text-amber-300 font-bold');
                 }
+                finishBattleTurnCounters(b);
                 evaluateMonsterBrain(b);
                 saveState();
                 updateRealtimeVitals();
@@ -7130,27 +7965,33 @@
 
             const mpCostTag = mpSpent > 0 ? ` (-${mpSpent} MP)` : '';
 
-            // PERISAI ILAHI: Perlindungan Mutlak 100% dari seluruh serangan & debuff monster
-            if (beforeSt.hasDivineShield) {
-                triggerArenaImpact(`🛡️ PERISAI ILAHI: PERLINDUNGAN MUTLAK (0 DMG)`, 'bg-amber-950/95 border-amber-400 text-amber-200', false);
-                appendBattleLog(`${m.name} ${attackLabel}${mpCostTag}, namun PERISAI ILAHI memantulkan seluruh kerusakan (0 DMG)!`, 'text-amber-300 font-bold');
+            // PERISAI ILAHI atau Keabadian Jiwa ATLA (S46): Perlindungan Mutlak 100%
+            if (beforeSt.hasDivineShield || b.invulnTurns > 0) {
+                const shieldTitle = b.invulnTurns > 0 ? 'KEABADIAN JIWA' : 'PERISAI ILAHI';
+                triggerArenaImpact(`🛡️ ${shieldTitle}: KEBAL (0 DMG)`, 'bg-amber-950/95 border-amber-400 text-amber-200', false);
+                appendBattleLog(`${m.name} ${attackLabel}${mpCostTag}, namun ${shieldTitle} memantulkan seluruh kerusakan (0 DMG)!`, 'text-amber-300 font-bold');
+                finishBattleTurnCounters(b);
                 evaluateMonsterBrain(b);
                 saveState();
                 updateRealtimeVitals();
                 return;
             }
 
-            const agiDiff = beforeSt.effective.agi - m.agi;
+            const isSlowed = b.enemyDebuffs && b.enemyDebuffs.slowTurns > 0;
+            const effEnemyAgi = isSlowed ? Math.round(m.agi * 0.70) : m.agi;
+            const agiDiff = beforeSt.effective.agi - effEnemyAgi;
             const dodgeChance = Math.min(75, Math.min(38, Math.max(3, agiDiff * 0.65 + beforeSt.effective.luk * 0.12)) + (beforeSt.evasionBonus || 0));
             if (Math.random() * 100 < dodgeChance) {
                 triggerArenaImpact(`MENGHINDAR! (DODGE)`, 'bg-emerald-950/90 border-emerald-400 text-emerald-200', false);
-                appendBattleLog(`${m.name} ${attackLabel}${mpCostTag}, namun kelincahanmu (AGI ${beforeSt.effective.agi} vs ${m.agi}) berhasil menghindarinya!`, 'text-emerald-300');
+                appendBattleLog(`${m.name} ${attackLabel}${mpCostTag}, namun kelincahanmu (AGI ${beforeSt.effective.agi} vs ${effEnemyAgi}) berhasil menghindarinya!`, 'text-emerald-300');
+                finishBattleTurnCounters(b);
                 evaluateMonsterBrain(b);
                 saveState();
                 updateRealtimeVitals();
                 return;
             }
 
+            if (isSlowed) actionMult *= 0.85;
             if (ai.enraged) actionMult *= 1.25;
 
             let elMatch = getElementMultiplier(m.element, char.element);
@@ -7169,21 +8010,31 @@
             const rawDmg = Math.max(2, (m.atk * 1.15 * actionMult) - (effDef * pierceDef));
             const dmg = Math.max(1, Math.round(rawDmg * elMatch.mult * (1 - defendMit) * (1 - buffDmgRed) * (char.job === 'Raja Iblis' ? 1.1 : 1)));
 
-            applyHpChange(char, -dmg, { stats: beforeSt });
-            appendBattleLog(`${m.name} ${attackLabel}${mpCostTag}: -${dmg} HP [${elMatch.label}]${b.defending ? ` (Tertahan ${Math.round(defendMit * 100)}%)` : ''}${buffDmgRed > 0 ? ` (Reduksi -${Math.round(buffDmgRed * 100)}%)` : ''}.`, 'text-rose-300');
+            let dmgAfterShield = dmg;
+            let absorbed = 0;
+            if (b.shieldHp > 0 && b.shieldTurns > 0 && dmgAfterShield > 0) {
+                absorbed = Math.min(b.shieldHp, dmgAfterShield);
+                b.shieldHp -= absorbed;
+                dmgAfterShield -= absorbed;
+                if (b.shieldHp <= 0) { b.shieldHp = 0; b.shieldTurns = 0; }
+            }
+            if (dmgAfterShield > 0) {
+                applyHpChange(char, -dmgAfterShield, { stats: beforeSt });
+            }
+            appendBattleLog(`${m.name} ${attackLabel}${mpCostTag}: -${dmgAfterShield} HP [${elMatch.label}]${absorbed > 0 ? ` (Perisai menyerap ${absorbed})` : ''}${b.defending ? ` (Tertahan ${Math.round(defendMit * 100)}%)` : ''}${buffDmgRed > 0 ? ` (Reduksi -${Math.round(buffDmgRed * 100)}%)` : ''}.`, 'text-rose-300');
 
-            // Zirah Duri: memantulkan sebagian damage masuk ke monster
+            // Zirah Duri / Dinding Duri / Perisai Pantulan Cahaya: memantulkan damage ke monster
             if (beforeSt.reflectPct > 0 && dmg > 0 && m.hp > 0) {
                 const reflDmg = Math.max(1, Math.round(dmg * beforeSt.reflectPct));
                 m.hp = Math.max(0, m.hp - reflDmg);
-                appendBattleLog(`🛡️ [Zirah Duri] Memantulkan ${reflDmg} DMG balik ke ${m.name}!`, 'text-amber-300');
+                appendBattleLog(`🛡️ [Pantulan Duri] Memantulkan ${reflDmg} DMG balik ke ${m.name}!`, 'text-amber-300');
                 if (m.hp <= 0 && char.hp > 0) {
                     handleMonsterDefeated();
                     return;
                 }
             }
 
-            if (m.affix === 'mana_drain' && dmg > 0) {
+            if (m.affix === 'mana_drain' && dmgAfterShield > 0) {
                 consumePlayerMp(char, 3);
                 appendBattleLog('🩸 [Penyerap Mana] Aura gelap menguras -3 MP!', 'text-purple-300');
             }
@@ -7191,7 +8042,7 @@
             const debuffTemplate = ELEMENT_DEBUFFS[m.element];
             let debuffMsg = '';
             const debuffChance = forceDebuff ? 0.80 : (m.isBoss ? 0.60 : (m.rankKey === 'elite' ? 0.45 : 0.25));
-            if (debuffTemplate && Math.random() < debuffChance) {
+            if (dmgAfterShield > 0 && debuffTemplate && Math.random() < debuffChance) {
                 char.debuffs = (char.debuffs || []).filter(d => d.name !== debuffTemplate.name);
                 char.debuffs.push({ ...debuffTemplate });
                 debuffMsg = ` + [${debuffTemplate.name}]`;
@@ -7206,7 +8057,7 @@
                 appendBattleLog(`Stat menurun secara real-time: ${dropText}.`, 'text-rose-400');
             }
 
-            triggerArenaImpact(`DISERANG: -${dmg} HP${debuffMsg}`, 'bg-rose-950/95 border-rose-500 text-rose-200', false);
+            triggerArenaImpact(`DISERANG: -${dmgAfterShield} HP${debuffMsg}`, 'bg-rose-950/95 border-rose-500 text-rose-200', false);
 
             // Tekad Baja: Kebal 1x Serangan Mematikan
             if (char.hp <= 0 && beforeSt.hasLethalSave && !b.ironWillUsed) {
@@ -7214,6 +8065,15 @@
                 char.hp = 1;
                 appendBattleLog('🛡️ [Tekad Baja] Menahan serangan mematikan dan bertahan dengan 1 HP!', 'text-amber-300 font-bold');
                 triggerArenaImpact('🛡️ TEKAD BAJA (1 HP)', 'bg-amber-950/95 border-amber-400 text-amber-200', false);
+            }
+
+            // Sayap Phoenix Merah (A34): Revive 1x per pertarungan
+            if (char.hp <= 0 && beforeSt.reviveOncePct > 0 && !b.artifactReviveUsed) {
+                b.artifactReviveUsed = true;
+                const revHp = Math.max(1, Math.round(beforeSt.maxHp * beforeSt.reviveOncePct));
+                char.hp = revHp;
+                appendBattleLog(`🔥 [Sayap Phoenix Merah] Bangkit kembali dari abu dengan +${revHp} HP (${Math.round(beforeSt.reviveOncePct * 100)}%)!`, 'text-amber-300 font-bold');
+                triggerArenaImpact(`🔥 PHOENIX REVIVE (+${revHp} HP)`, 'bg-amber-950/95 border-amber-400 text-amber-200', false);
             }
 
             // Jika HP jatuh ke 0 -> KO Darurat: evakuasi paksa, checkpoint gelombang saat ini tetap tersimpan
@@ -7236,6 +8096,7 @@
                 return;
             }
 
+            finishBattleTurnCounters(b);
             evaluateMonsterBrain(b);
             saveState();
             updateRealtimeVitals(droppedKeys);
@@ -7357,6 +8218,7 @@
                 b.defending = false;
                 b.autoPotionUsedThisTurn = false;
                 b.enemyDebuffs = null;
+                b.hitStreak = 0;
                 b.aiState = {
                     consecutiveDefends: 0,
                     hitByWeaknessCount: 0,
@@ -7411,17 +8273,8 @@
             // Kebangkitan Skill Khusus tiap kelipatan Lantai 10
             if (firstTimeClear && b.floor % 10 === 0) {
                 const rewardSk = BOSS_AWAKENED_SKILLS.find(s => s.floor === b.floor);
-                if (rewardSk && !char.skills.some(existing => existing.name === rewardSk.name)) {
-                    char.skills.push({
-                        id: Date.now() + 99,
-                        name: rewardSk.name,
-                        tier: rewardSk.tier,
-                        type: rewardSk.type,
-                        effectKind: rewardSk.effectKind || 'dmg_phys',
-                        mp: rewardSk.type === 'Aktif' ? enforceSkillMpByTier(rewardSk.tier, rewardSk.mp) : 0,
-                        passiveStat: rewardSk.passiveStat || 'atk',
-                        passiveVal: rewardSk.passiveVal || 5
-                    });
+                if (rewardSk && !hasCatalogSkill(char, rewardSk)) {
+                    addCatalogSkill(char, rewardSk);
                     appendBattleLog(`KEBANGKITAN PENGUASA LANTAI ${b.floor}: Memperoleh [${rewardSk.tier}] ${rewardSk.name}!`, 'text-purple-300 font-bold');
                     addLog(`[OTAK AI] ${char.name} membangkitkan [${rewardSk.tier}] ${rewardSk.name} setelah menaklukkan Lantai ${b.floor}!`, 'ai');
                 }
@@ -7731,30 +8584,42 @@
 
         /* ---------- SKILL, POTION & TOKO ---------- */
         function addCatalogSkill(char, k) {
-            char.skills.push({
+            const isTiered = Boolean(k.tierCode);
+            const item = {
                 id: Date.now() + Math.floor(Math.random() * 100000),
-                name: k.name, tier: k.tier, type: k.type,
+                name: k.name,
+                tier: k.tier,
+                type: k.type,
                 effectKind: k.effectKind || 'dmg_phys',
-                mp: k.type === 'Aktif' ? enforceSkillMpByTier(k.tier, k.mp) : 0,
+                mp: k.type === 'Aktif' ? (isTiered ? Math.max(0, Number(k.mp) || 0) : enforceSkillMpByTier(k.tier, k.mp)) : 0,
                 passiveStat: k.passiveStat || 'atk',
                 passiveVal: k.passiveVal || 5
-            });
+            };
+            if (k.id) item.catalogId = k.id;
+            if (k.tierCode) item.tierCode = k.tierCode;
+            if (k.skillKind) item.skillKind = k.skillKind;
+            if (k.cdSec > 0) item.cdSec = k.cdSec;
+            if (k.spec) item.spec = k.spec;
+            if (k.desc) item.desc = k.desc;
+            char.skills.push(item);
         }
 
         function grantRandomSkill(char, m) {
-            const owned = new Set(char.skills.map(x => x.name));
-            const pool = SKILL_CATALOG.filter(k => !owned.has(k.name));
+            const pool = SKILL_CATALOG.filter(k => !hasCatalogSkill(char, k));
             if (pool.length === 0) {
                 const g = 150 + m.level * 10;
                 char.gold = Math.min(GOLD_CAP, (char.gold || 0) + g);
                 appendBattleLog(`✦ ${m.name} tumbang! Semua skill sudah dimiliki, diganti 🪙 +${g} Gold.`, 'text-purple-300 font-bold');
                 return;
             }
-            const bst = char.bounty ? 2 : 1; // Kontrak Guild aktif: peluang Unique/Ultimate x2
-            const wt = { 'Skill': 6, 'Unique Skill': 3 * bst, 'Ultimate Skill': 1 * bst };
-            let r = Math.random() * pool.reduce((a, k) => a + wt[k.tier], 0);
+            const bst = char.bounty ? 2 : 1; // Kontrak Guild aktif: peluang Tier III-V / Unique / Ultimate x2
+            const wt = {
+                'Tier I': 6, 'Tier II': 5, 'Tier III': 3 * bst, 'Tier IV': 2 * bst, 'Tier V': 1 * bst,
+                'Skill': 6, 'Unique Skill': 3 * bst, 'Ultimate Skill': 1 * bst
+            };
+            let r = Math.random() * pool.reduce((a, k) => a + (wt[k.tier] || 1), 0);
             let pick = pool[pool.length - 1];
-            for (const k of pool) { r -= wt[k.tier]; if (r <= 0) { pick = k; break; } }
+            for (const k of pool) { r -= (wt[k.tier] || 1); if (r <= 0) { pick = k; break; } }
             addCatalogSkill(char, pick);
             appendBattleLog(`✦ MONSTER UNIK tumbang! Memperoleh skill acak [${pick.tier}] ${pick.name}!`, 'text-purple-300 font-bold');
             addLog(`[OTAK AI] ${char.name} memperoleh [${pick.tier}] ${pick.name} dari Monster Unik.`, 'ai');
@@ -7863,7 +8728,7 @@
             const char = worldState.player;
             const k = SKILL_CATALOG.find(x => x.id === id);
             if (!k) return;
-            if (char.skills.some(x => x.name === k.name)) { showToast('Skill ini sudah dimiliki.', true); return; }
+            if (hasCatalogSkill(char, k)) { showToast('Skill ini sudah dimiliki.', true); return; }
             const couponOn = hasActiveGoldenCoupon();
             const finalPrice = getShopPrice(k.price);
             if (char.gold < finalPrice) { showToast(`Gold kurang! Butuh ${finalPrice}.`, true); return; }
@@ -7876,6 +8741,14 @@
             else saveState();
             renderTokoView();
             renderStatic();
+        }
+
+        let tokoSkillFilter = 'all';
+        let tokoArtFilter = 'all';
+        function setTokoFilter(kind, tier) {
+            if (kind === 'skill') tokoSkillFilter = tier;
+            else if (kind === 'art') tokoArtFilter = tier;
+            renderTokoView();
         }
 
         function renderTokoView() {
@@ -7900,7 +8773,11 @@
                 return `<div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px]"><span class="line-through text-slate-400">🪙 ${basePrice}</span><span class="text-amber-300 font-bold">🪙 0</span><span class="px-1 py-0.2 rounded bg-amber-950 text-amber-200 border border-amber-400/60 font-bold">🎁 KUPON EMAS GRATIS</span></div>`;
             };
 
-            const tierColor = { 'Skill': 'text-cyan-300', 'Unique Skill': 'text-purple-300', 'Ultimate Skill': 'text-amber-300' };
+            const tierColor = {
+                'Skill': 'text-cyan-300', 'Unique Skill': 'text-purple-300', 'Ultimate Skill': 'text-amber-300',
+                'Tier I': 'text-slate-300', 'Tier II': 'text-emerald-300', 'Tier III': 'text-sky-300',
+                'Tier IV': 'text-purple-300', 'Tier V': 'text-amber-300'
+            };
             const potionRows = POTIONS.map(pt => {
                 const finalPrice = getShopPrice(pt.price);
                 return row(
@@ -7910,27 +8787,71 @@
                 );
             }).join('');
 
-            const skillRows = SKILL_CATALOG.map(k => {
-                const owned = char.skills.some(x => x.name === k.name);
+            const filterPill = (kind, val, activeVal, label) => `<button type="button" onclick="setTokoFilter('${kind}','${val}')" class="filter-btn ${activeVal === val ? 'active' : ''}">${label}</button>`;
+            const skillFilterBar = `<div class="filter-bar">${filterPill('skill', 'all', tokoSkillFilter, `Semua (${SKILL_CATALOG.length})`)}${filterPill('skill', 't1', tokoSkillFilter, 'Tier I')}${filterPill('skill', 't2', tokoSkillFilter, 'Tier II')}${filterPill('skill', 't3', tokoSkillFilter, 'Tier III')}${filterPill('skill', 't4', tokoSkillFilter, 'Tier IV')}${filterPill('skill', 't5', tokoSkillFilter, 'Tier V')}${filterPill('skill', 'classic', tokoSkillFilter, 'Klasik')}</div>`;
+            const filteredSkills = SKILL_CATALOG.filter(k => {
+                if (tokoSkillFilter === 'all') return true;
+                if (tokoSkillFilter === 'classic') return !k.tierCode;
+                return k.tierCode === tokoSkillFilter;
+            });
+            const skillRows = filteredSkills.map(k => {
+                const owned = hasCatalogSkill(char, k);
                 const finalPrice = getShopPrice(k.price);
+                const actionHtml = owned ? '<span class="text-[10px] text-emerald-300 font-bold shrink-0">DIMILIKI ✓</span>' : btn(couponOn ? '🎁 0 🪙' : `🪙 ${finalPrice}`, `buyShopSkill('${k.id}')`, char.gold >= finalPrice);
+                if (k.tierCode) {
+                    return `
+                        <div class="item-card ${escapeHtml(k.tierCode)}">
+                            <div class="item-top">
+                                <div class="item-name"><span class="item-code">[${escapeHtml(k.code || k.id)}]</span>${escapeHtml(k.name)}</div>
+                                <span class="tier-badge ${escapeHtml(k.tierCode)}">${escapeHtml(k.tier)}</span>
+                            </div>
+                            <div class="item-desc">${escapeHtml(k.desc)}${owned ? '' : priceTagHtml(k.price)}</div>
+                            <div class="item-meta">
+                                <span class="text-[10px] text-slate-300">${escapeHtml(k.meta || k.type)}</span>
+                                ${actionHtml}
+                            </div>
+                        </div>
+                    `;
+                }
                 return row(
-                    `<span class="${tierColor[k.tier]}">[${k.tier}]</span> ${escapeHtml(k.name)}`,
+                    `<span class="${tierColor[k.tier] || 'text-cyan-300'}">[${escapeHtml(k.tier)}]</span> ${escapeHtml(k.name)}`,
                     `${escapeHtml(k.desc)}${owned ? '' : priceTagHtml(k.price)}`,
-                    owned ? '<span class="text-[10px] text-emerald-300 font-bold shrink-0">DIMILIKI ✓</span>' : btn(couponOn ? '🎁 0 🪙' : `🪙 ${finalPrice}`, `buyShopSkill('${k.id}')`, char.gold >= finalPrice)
+                    actionHtml
                 );
             }).join('');
 
             const slotName = { weapon: 'Senjata', artifact: 'Artefak' };
-            const statTxt = it => Object.keys(it.stats).map(k => `+${it.stats[k]} ${k.toUpperCase()}`).join(', ');
-            const itemRows = ITEM_CATALOG.map(it => {
+            const artFilterBar = `<div class="filter-bar">${filterPill('art', 'all', tokoArtFilter, `Semua (${ITEM_CATALOG.length})`)}${filterPill('art', 't1', tokoArtFilter, 'Tier I')}${filterPill('art', 't2', tokoArtFilter, 'Tier II')}${filterPill('art', 't3', tokoArtFilter, 'Tier III')}${filterPill('art', 't4', tokoArtFilter, 'Tier IV')}${filterPill('art', 't5', tokoArtFilter, 'Tier V')}${filterPill('art', 'classic', tokoArtFilter, 'Klasik & Senjata')}</div>`;
+            const filteredItems = ITEM_CATALOG.filter(it => {
+                if (tokoArtFilter === 'all') return true;
+                if (tokoArtFilter === 'classic') return !it.tierCode;
+                return it.tierCode === tokoArtFilter;
+            });
+            const itemRows = filteredItems.map(it => {
                 const owned = char.items.includes(it.id);
                 const worn = char.equip[it.slot] === it.id;
                 const finalPrice = getShopPrice(it.price);
-                const tierTag = it.tier === 'Puncak' ? ' <span class="text-[9px] px-1 py-0.5 rounded bg-purple-950 text-purple-200 border border-purple-400">PUNCAK</span>' : '';
+                const statSummary = formatItemStatsSummary(it);
                 const right = !owned ? btn(couponOn ? '🎁 0 🪙' : `🪙 ${finalPrice}`, `buyItem('${it.id}')`, char.gold >= finalPrice)
                     : worn ? btn('Lepas', `unequipItem('${it.slot}')`, true) : btn('Pakai', `equipItem('${it.id}')`, true);
+                if (it.tierCode) {
+                    return `
+                        <div class="item-card ${escapeHtml(it.tierCode)}">
+                            <div class="item-top">
+                                <div class="item-name"><span class="item-code">[${escapeHtml(it.code || it.id)}]</span>${escapeHtml(it.name)}${worn ? ' <span class="text-emerald-300 text-[10px]">TERPASANG</span>' : ''}</div>
+                                <span class="tier-badge ${escapeHtml(it.tierCode)}">${escapeHtml(it.tier)}</span>
+                            </div>
+                            <div class="item-desc">${escapeHtml(it.desc)}${owned ? '' : priceTagHtml(it.price)}</div>
+                            <div class="item-meta">
+                                <span class="text-amber-200 font-bold text-[10px]">${escapeHtml(statSummary)}</span>
+                                ${right}
+                            </div>
+                        </div>
+                    `;
+                }
+                const tierTag = it.tier === 'Puncak' ? ' <span class="text-[9px] px-1 py-0.5 rounded bg-purple-950 text-purple-200 border border-purple-400">PUNCAK</span>' : '';
                 return row(`<span class="text-amber-300">[${slotName[it.slot]}]</span>${tierTag} ${escapeHtml(it.name)}${worn ? ' <span class="text-emerald-300 text-[10px]">TERPASANG</span>' : ''}`,
-                    `${statTxt(it)} • ${escapeHtml(it.desc)}${owned ? '' : priceTagHtml(it.price)}`, right);
+                    `${escapeHtml(statSummary)} • ${escapeHtml(it.desc)}${owned ? '' : priceTagHtml(it.price)}`, right);
             }).join('');
 
             const elOpts = ELEMENT_ORDER.map(e => `<option>${e}</option>`).join('');
@@ -7939,7 +8860,7 @@
             const fuseRows = ITEM_CATALOG.filter(i => char.items.includes(i.id)).map(it => {
                 const f = char.fused[it.id];
                 const fuseCost = getServiceGoldCost(char, it.price);
-                return row(escapeHtml(it.name), f ? `Terfusi: stat +50% & ${f === 'hpRegen' ? '+1 Regen HP' : '+1 Regen MP'}` : (char.job === 'Blacksmith' ? `Fusi: stat +50% & 1 pasif baru (Diskon Blacksmith -20%: 🪙 ${fuseCost})` : 'Fusi: stat +50% & 1 pasif baru (biaya 1:1 harga item)'),
+                return row(`${it.tier ? `<span class="text-amber-300">[${escapeHtml(it.tier)}]</span> ` : ''}${escapeHtml(it.name)}`, f ? `Terfusi: stat +50% & ${f === 'hpRegen' ? '+1 Regen HP' : '+1 Regen MP'}` : (char.job === 'Blacksmith' ? `Fusi: stat +50% & 1 pasif baru (Diskon Blacksmith -20%: 🪙 ${fuseCost})` : 'Fusi: stat +50% & 1 pasif baru (biaya 1:1 harga item)'),
                     f ? '<span class="text-[10px] text-emerald-300 font-bold shrink-0">TERFUSI ✓</span>' : btn(`Fusi 🪙 ${fuseCost}`, `fuseItem('${it.id}')`, char.gold >= fuseCost));
             }).join('');
 
@@ -7948,7 +8869,7 @@
             const fusionPane = document.getElementById('tk-pane-fusion');
 
             setHtmlIfChanged(shopPane,
-                `<div class="text-cyan-400 font-bold tracking-widest">POTION</div>${potionRows}<div class="text-cyan-400 font-bold tracking-widest pt-1">SKILL</div>${skillRows}<div class="text-cyan-400 font-bold tracking-widest pt-1">SENJATA &amp; ARTEFAK</div>${itemRows}<div class="text-[10px] text-slate-500">Skill juga bisa didapat acak dari Monster Unik di Menara.</div>`);
+                `<div class="text-cyan-400 font-bold tracking-widest">POTION</div>${potionRows}<div class="text-amber-300 font-bold tracking-widest pt-1.5 flex items-center justify-between"><span>SKILL</span><span class="count-pill">${filteredSkills.length} Skill</span></div>${skillFilterBar}<div class="catalog-grid">${skillRows}</div><div class="text-amber-300 font-bold tracking-widest pt-1.5 flex items-center justify-between"><span>SENJATA &amp; ARTEFAK</span><span class="count-pill">${filteredItems.length} Item</span></div>${artFilterBar}<div class="catalog-grid">${itemRows}</div><div class="text-[10px] text-slate-500">Skill juga bisa didapat acak dari Monster Unik di Menara.</div>`);
 
             setHtmlIfChanged(alchemyPane,
                 `<div class="text-cyan-400 font-bold tracking-widest">ALKIMIA</div>`
@@ -8084,7 +9005,7 @@
             if (c.gold < cost) { showToast(`Gold kurang! Butuh ${cost}.`, true); return; }
             spendGold(c, cost); c.sealed -= 1;
             const fi = ITEM_CATALOG.filter(i => !c.items.includes(i.id));
-            const fs = SKILL_CATALOG.filter(k => !c.skills.some(x => x.name === k.name));
+            const fs = SKILL_CATALOG.filter(k => !hasCatalogSkill(c, k));
             let msg;
             if ((Math.random() < 0.6 && fi.length) || (!fs.length && fi.length)) {
                 const it = rnd(fi); c.items.push(it.id); if (!c.equip[it.slot]) c.equip[it.slot] = it.id; msg = `${it.name}!`;
@@ -8327,6 +9248,13 @@
                 finished: false,
                 winner: null,
                 rescueUsed: false,
+                artifactReviveUsed: false,
+                hitStreak: 0,
+                shieldHp: 0,
+                shieldTurns: 0,
+                invulnTurns: 0,
+                skillCds: {},
+                combatBuffs: [],
                 jobCd: 0,
                 enemyDebuffs: null,
                 logs: []
@@ -8361,7 +9289,7 @@
             const s = sparringSession;
             const c = s.playerClone;
             const e = s.enemy;
-            const st = computeStats(c, { ignoreTerrain: true, ignoreBantuan: true });
+            const st = computeStats(c, { ignoreTerrain: true, ignoreBantuan: true, battle: s });
 
             setText('sp-enemy-name', e.name);
             setText('sp-enemy-el', e.element);
@@ -8378,7 +9306,7 @@
             }
 
             setText('sp-player-name', `${c.name} (${c.job} • Lv. ${c.level})`);
-            setText('sp-player-status', c.exhausted ? 'KELELAHAN' : 'SANDBOX');
+            setText('sp-player-status', c.exhausted ? 'KELELAHAN' : (s.invulnTurns > 0 ? 'KEBAL' : s.shieldHp > 0 ? `PERISAI ${s.shieldHp}` : 'SANDBOX'));
             setText('sp-player-hp-text', `${c.hp}/${st.maxHp}`);
             setText('sp-player-mp-text', `${formatMpVal(c.mp)}/${st.maxMp}`);
             const pHpBar = document.getElementById('sp-player-hp-bar');
@@ -8408,8 +9336,11 @@
                 const activeSkills = (c.skills || []).filter(sk => sk.type === 'Aktif');
                 setHtmlIfChanged(skBox, activeSkills.map(sk => {
                     const mpCost = skillMpCost(c, sk.mp, sk.effectKind, { ignoreTerrain: true });
-                    const disabled = s.finished || c.exhausted || c.mp < mpCost;
-                    return `<button type="button" onclick="sparringUseSkill(${sk.id})" ${disabled ? 'disabled' : ''} class="sys-btn py-1.5 px-2.5 rounded text-left flex items-center justify-between gap-2"><span class="truncate"><span class="text-amber-300 font-bold">[${escapeHtml(sk.tier)}]</span> <span class="text-white font-bold">${escapeHtml(sk.name)}</span></span><span class="text-cyan-300 font-bold shrink-0">${mpCost} MP</span></button>`;
+                    const cdRemMs = getSkillCdRemainingMs(s, sk.id);
+                    const onCd = cdRemMs > 0;
+                    const disabled = s.finished || onCd || c.exhausted || c.mp < mpCost;
+                    const rightTxt = onCd ? `CD ${Math.ceil(cdRemMs / 1000)}d` : `${mpCost} MP`;
+                    return `<button type="button" onclick="sparringUseSkill(${sk.id})" ${disabled ? 'disabled' : ''} class="sys-btn py-1.5 px-2.5 rounded text-left flex items-center justify-between gap-2"><span class="truncate"><span class="text-amber-300 font-bold">[${escapeHtml(sk.tier)}]</span> <span class="text-white font-bold">${escapeHtml(sk.name)}</span></span><span class="${onCd ? 'text-amber-300' : 'text-cyan-300'} font-bold shrink-0">${rightTxt}</span></button>`;
                 }).join(''));
             }
         }
@@ -8426,19 +9357,27 @@
             const s = sparringSession;
             if (!s || s.finished) return;
             const c = s.playerClone, e = s.enemy;
-            const st = computeStats(c, { ignoreTerrain: true, ignoreBantuan: true });
+            const st = computeStats(c, { ignoreTerrain: true, ignoreBantuan: true, battle: s });
             if (c.mp < 4) { appendSparringLog('MP kurang untuk menyerang (< 4 MP)! Gunakan Bertahan.', 'text-amber-300'); return; }
 
             s.defending = false;
             consumeSparringMp(c, 4);
             const elMatch = applyElementalBreak(c, s, e, getElementMultiplier(getAtkEl(c), e.element, false), { logFn: appendSparringLog });
             const isCrit = Math.random() * 100 < getCritChance(c, st);
-            const critMult = isCrit ? getCritDamageMult(c) : 1.0;
-            const rawDmg = Math.max(3, (st.effective.atk * 1.35) - (effEnemyDef(s, e, elMatch.mult) * 0.55));
-            const dmg = Math.max(1, Math.round(rawDmg * elMatch.mult * jobDmgMult(c, e, { stats: st, isPhysical: true }) * critMult));
+            const critMult = isCrit ? getCritDamageMult(c, st) : 1.0;
+            const buffMult = getPlayerDamageMultipliers(c, s, e, st);
+            const rawDmg = Math.max(3, (st.effective.atk * 1.35) - (effEnemyDef(s, e, elMatch.mult, { stats: st }) * 0.55));
+            let dmg = Math.max(1, Math.round(rawDmg * elMatch.mult * jobDmgMult(c, e, { stats: st, isPhysical: true }) * critMult * buffMult));
+            let extraTxt = '';
+            if (st.doubleHitChance > 0 && Math.random() < st.doubleHitChance) {
+                const extra = Math.max(1, Math.round(dmg * 0.50));
+                dmg += extra;
+                extraTxt = ` + Tebasan Kilat (${extra})`;
+            }
+            s.hitStreak = (s.hitStreak || 0) + 1;
             e.hp = Math.max(0, e.hp - dmg);
             applyLifesteal(c, dmg, { stats: st, battle: s, logFn: appendSparringLog });
-            appendSparringLog(`Seranganmu mengenai ${e.name}: -${dmg} HP [${elMatch.label}]${isCrit ? ` KRITIS (${critMult}x)!` : ''}`, 'text-cyan-200');
+            appendSparringLog(`Seranganmu mengenai ${e.name}: -${dmg} HP [${elMatch.label}]${isCrit ? ` KRITIS (${critMult}x)!` : ''}${extraTxt}`, 'text-cyan-200');
             if (e.hp <= 0) { handleSparringVictory(); return; }
             sparringEnemyTurn();
         }
@@ -8449,24 +9388,96 @@
             const c = s.playerClone, e = s.enemy;
             const sk = (c.skills || []).find(x => x.id === skillId);
             if (!sk || sk.type !== 'Aktif') return;
+            const cdRemMs = getSkillCdRemainingMs(s, sk.id);
+            if (cdRemMs > 0) { appendSparringLog(`${sk.name} masih Cooldown (${Math.ceil(cdRemMs / 1000)}d)!`, 'text-amber-300'); return; }
             const mpCost = skillMpCost(c, sk.mp, sk.effectKind, { ignoreTerrain: true });
             if (c.exhausted || c.mp < mpCost) { appendSparringLog('MP tidak cukup atau tubuh Kelelahan!', 'text-rose-400'); return; }
 
             s.defending = false;
             consumeSparringMp(c, mpCost);
-            const st = computeStats(c, { ignoreTerrain: true, ignoreBantuan: true });
+            const st = computeStats(c, { ignoreTerrain: true, ignoreBantuan: true, battle: s });
+            const spec = sk.spec || null;
             const tierCfg = TIER_MP_RANGES[sk.tier] || TIER_MP_RANGES['Skill'];
-            if (sk.effectKind === 'heal') {
-                const healAmt = calcEffectiveHeal(c, Math.max(15, Math.round((st.effective.int * 2.2 + st.effective.vit) * tierCfg.mult)));
+
+            if (sk.skillKind === 'Buff' || sk.effectKind === 'buff') {
+                if (spec && spec.resetOtherCds) s.skillCds = {};
+                if (spec && spec.shieldMaxHpPct > 0) {
+                    const shieldVal = Math.max(10, Math.round(st.maxHp * spec.shieldMaxHpPct));
+                    s.shieldHp = Math.max(s.shieldHp || 0, shieldVal);
+                    s.shieldTurns = Math.max(s.shieldTurns || 0, spec.buffTurns || 3);
+                }
+                if (!Array.isArray(s.combatBuffs)) s.combatBuffs = [];
+                const key = sk.catalogId || String(sk.id);
+                s.combatBuffs = s.combatBuffs.filter(x => x.key !== key);
+                s.combatBuffs.push({ key, name: sk.name, turns: (spec && spec.buffTurns) || 3, spec: spec || {} });
+                setSkillCd(s, sk, st);
+                appendSparringLog(`[${sk.tier}] ${sk.name} aktif! (${sk.desc || ''}) (-${mpCost} MP).`, 'text-amber-300');
+            } else if (sk.effectKind === 'heal') {
+                const rawHeal = (spec && spec.healPct)
+                    ? Math.max(10, Math.round(st.maxHp * spec.healPct))
+                    : Math.max(15, Math.round((st.effective.int * 2.2 + st.effective.vit) * tierCfg.mult));
+                const healAmt = calcEffectiveHeal(c, rawHeal);
                 applyHpChange(c, healAmt, { stats: st, battle: s, logFn: appendSparringLog });
-                if (c.debuffs.length > 0) c.debuffs.shift();
+                if (spec && spec.cleanseAll) c.debuffs = [];
+                else if (c.debuffs.length > 0) c.debuffs.shift();
+                if (spec && spec.hotTurns > 0 && spec.hotPct > 0) {
+                    if (!Array.isArray(s.combatBuffs)) s.combatBuffs = [];
+                    const key = (sk.catalogId || String(sk.id)) + '_hot';
+                    s.combatBuffs = s.combatBuffs.filter(x => x.key !== key);
+                    s.combatBuffs.push({ key, name: `${sk.name} Regen`, turns: spec.hotTurns, spec: { hotPct: spec.hotPct } });
+                }
+                if (spec && spec.invulnTurns > 0) s.invulnTurns = Math.max(s.invulnTurns || 0, spec.invulnTurns);
+                setSkillCd(s, sk, st);
                 appendSparringLog(`[${sk.tier}] ${sk.name} memulihkan +${healAmt} HP (-${mpCost} MP).`, 'text-emerald-300');
+            } else if (spec) {
+                const elMatch = applyElementalBreak(c, s, e, getElementMultiplier(getAtkEl(c), e.element, false), { logFn: appendSparringLog });
+                const isPhys = st.effective.atk >= st.effective.int;
+                const offStat = Math.max(st.effective.atk, st.effective.int);
+                const hits = Math.max(1, spec.hits || 1);
+                const activeAtkMult = (spec.executeThreshold && e.maxHp > 0 && (e.hp / e.maxHp) < spec.executeThreshold)
+                    ? (spec.executeAtkMult || spec.atkMult || 1.3)
+                    : (spec.atkMult || 1.3);
+                const critChance = spec.guaranteedCrit ? 100 : Math.min(100, getCritChance(c, st) + (spec.critRateBonus || 0));
+                const isCrit = Math.random() * 100 < critChance;
+                const critMult = isCrit ? (getCritDamageMult(c, st) + (spec.critDmgBonus || 0)) : 1.0;
+                const buffMult = getPlayerDamageMultipliers(c, s, e, st, { isSkill: true });
+                const rawPerHit = Math.max(5, (offStat * activeAtkMult) - (effEnemyDef(s, e, elMatch.mult, { stats: st, extraDefPenPct: spec.defPenPct || 0 }) * 0.45));
+                const totalDmg = Math.max(1, Math.round(rawPerHit * elMatch.mult * jobDmgMult(c, e, { stats: st, isPhysical: isPhys }) * critMult * buffMult)) * hits;
+                s.hitStreak = (s.hitStreak || 0) + 1;
+                e.hp = Math.max(0, e.hp - totalDmg);
+                applyLifesteal(c, totalDmg, { stats: st, battle: s, logFn: appendSparringLog });
+                if (spec.skillLifesteal > 0) {
+                    applyHpChange(c, calcEffectiveHeal(c, Math.max(1, Math.round(totalDmg * spec.skillLifesteal))), { stats: st, battle: s, logFn: appendSparringLog });
+                }
+                if (spec.restoreMpPct > 0) {
+                    c.mp = Math.min(st.maxMp, Number((c.mp + Math.max(1, Math.round(st.maxMp * spec.restoreMpPct))).toFixed(2)));
+                    if (c.exhausted && c.mp >= Math.ceil(st.maxMp * 0.25)) c.exhausted = false;
+                }
+                s.enemyDebuffs = s.enemyDebuffs || {};
+                if (spec.applyBurn || spec.burnTurns > 0) {
+                    s.enemyDebuffs.burnTurns = Math.max(s.enemyDebuffs.burnTurns || 0, spec.burnTurns || 2);
+                    s.enemyDebuffs.burnDmg = Math.max(s.enemyDebuffs.burnDmg || 0, Math.max(1, Math.round(offStat * (spec.burnPower || 0.18))));
+                }
+                if (spec.poisonTurns > 0) {
+                    s.enemyDebuffs.poisonTurns = Math.max(s.enemyDebuffs.poisonTurns || 0, spec.poisonTurns);
+                    s.enemyDebuffs.poisonDmg = Math.max(s.enemyDebuffs.poisonDmg || 0, Math.max(1, Math.round(offStat * (spec.poisonPower || 0.25))));
+                }
+                if (spec.slowTurns > 0) s.enemyDebuffs.slowTurns = Math.max(s.enemyDebuffs.slowTurns || 0, spec.slowTurns);
+                if (spec.stunTurns > 0) s.enemyDebuffs.stunTurns = Math.max(s.enemyDebuffs.stunTurns || 0, spec.stunTurns);
+                if (spec.defBreakPct > 0 && spec.defBreakTurns > 0) {
+                    s.enemyDebuffs.defBreakPct = Math.max(s.enemyDebuffs.defBreakPct || 0, spec.defBreakPct);
+                    s.enemyDebuffs.defBreakTurns = Math.max(s.enemyDebuffs.defBreakTurns || 0, spec.defBreakTurns);
+                }
+                setSkillCd(s, sk, st);
+                appendSparringLog(`[${sk.tier}] ${sk.name} menghantam ${e.name}: -${totalDmg} HP${hits > 1 ? ` (${hits}x)` : ''} [${elMatch.label}] (-${mpCost} MP).`, 'text-amber-300');
+                if (e.hp <= 0) { handleSparringVictory(); return; }
             } else {
                 const elMatch = applyElementalBreak(c, s, e, getElementMultiplier(getAtkEl(c), e.element, false), { logFn: appendSparringLog });
                 const isPhys = sk.effectKind === 'dmg_phys';
                 const offStat = isPhys ? st.effective.atk : st.effective.int;
-                const rawDmg = Math.max(5, (offStat * 1.65 * tierCfg.mult) - (effEnemyDef(s, e, elMatch.mult) * 0.45));
-                const dmg = Math.max(1, Math.round(rawDmg * elMatch.mult * jobDmgMult(c, e, { stats: st, isPhysical: isPhys })));
+                const rawDmg = Math.max(5, (offStat * 1.65 * tierCfg.mult) - (effEnemyDef(s, e, elMatch.mult, { stats: st }) * 0.45));
+                const dmg = Math.max(1, Math.round(rawDmg * elMatch.mult * jobDmgMult(c, e, { stats: st, isPhysical: isPhys }) * getPlayerDamageMultipliers(c, s, e, st, { isSkill: true })));
+                s.hitStreak = (s.hitStreak || 0) + 1;
                 e.hp = Math.max(0, e.hp - dmg);
                 applyLifesteal(c, dmg, { stats: st, battle: s, logFn: appendSparringLog });
                 appendSparringLog(`[${sk.tier}] ${sk.name} menghantam ${e.name}: -${dmg} HP [${elMatch.label}] (-${mpCost} MP).`, 'text-amber-300');
@@ -8486,7 +9497,7 @@
 
             s.defending = false;
             consumeSparringMp(c, cost);
-            const st = computeStats(c, { ignoreTerrain: true, ignoreBantuan: true });
+            const st = computeStats(c, { ignoreTerrain: true, ignoreBantuan: true, battle: s });
             const off = Math.max(st.effective.atk, st.effective.int);
             let chosenEl = getAtkEl(c);
             let el = getElementMultiplier(chosenEl, e.element, false), raw, defMult = 1, tail = '';
@@ -8505,7 +9516,8 @@
             } else if (chosenEl === 'Api') {
                 el = applyElementalBreak(c, s, e, el, { keepCoat: true, atkEl: chosenEl, logFn: appendSparringLog });
             }
-            const dmg = Math.max(1, Math.round(Math.max(5, raw - effEnemyDef(s, e, el.mult) * defMult * 0.45) * el.mult * jobDmgMult(c, e, { stats: st, isPhysical: c.job === 'Hero' })));
+            const dmg = Math.max(1, Math.round(Math.max(5, raw - effEnemyDef(s, e, el.mult, { stats: st }) * defMult * 0.45) * el.mult * jobDmgMult(c, e, { stats: st, isPhysical: c.job === 'Hero' }) * getPlayerDamageMultipliers(c, s, e, st, { isSkill: true })));
+            s.hitStreak = (s.hitStreak || 0) + 1;
             e.hp = Math.max(0, e.hp - dmg);
             applyLifesteal(c, dmg, { stats: st, battle: s, logFn: appendSparringLog });
             if (c.job === 'Saint') {
@@ -8523,8 +9535,9 @@
             const s = sparringSession;
             if (!s || s.finished) return;
             const c = s.playerClone;
-            const st = computeStats(c, { ignoreTerrain: true, ignoreBantuan: true });
+            const st = computeStats(c, { ignoreTerrain: true, ignoreBantuan: true, battle: s });
             s.defending = true;
+            s.hitStreak = 0;
             const mitPct = Math.round(Math.min(0.75, 0.55 + (c.job === 'Knight' ? 0.12 : 0)) * 100);
             const oxygenBoost = Math.max(4, Math.round(st.maxMp * 0.12));
             c.mp = Math.min(st.maxMp, Number((c.mp + oxygenBoost).toFixed(2)));
@@ -8538,7 +9551,7 @@
             if (!s || s.finished) return;
             const c = s.playerClone;
             if ((c.potions[kind] || 0) <= 0) { appendSparringLog('Stok simulasi habis!', 'text-amber-300'); return; }
-            const st = computeStats(c, { ignoreTerrain: true, ignoreBantuan: true });
+            const st = computeStats(c, { ignoreTerrain: true, ignoreBantuan: true, battle: s });
             if (kind === 'hp') {
                 if (c.hp >= st.maxHp) { appendSparringLog('HP simulasi sudah penuh.', 'text-amber-300'); return; }
                 const amt = calcEffectiveHeal(c, Math.round(st.maxHp * 0.4));
@@ -8572,27 +9585,89 @@
             if (!s || s.finished) return;
             const c = s.playerClone, e = s.enemy;
             tickTurnDebuffs(c);
-            if (s.enemyDebuffs && s.enemyDebuffs.retakTurns > 0) s.enemyDebuffs.retakTurns -= 1;
-            if (s.enemyDebuffs && s.enemyDebuffs.burnTurns > 0) s.enemyDebuffs.burnTurns -= 1;
-            if (s.jobCd > 0) s.jobCd -= 1;
+            const st = computeStats(c, { ignoreTerrain: true, ignoreBantuan: true, battle: s });
 
-            const st = computeStats(c, { ignoreTerrain: true, ignoreBantuan: true });
-            const agiDiff = st.effective.agi - e.agi;
-            const dodgeChance = Math.min(38, Math.max(3, agiDiff * 0.65 + st.effective.luk * 0.12));
+            if (Array.isArray(s.combatBuffs)) {
+                s.combatBuffs.forEach(cb => {
+                    if (cb.turns > 0 && cb.spec && cb.spec.hotPct > 0 && c.hp > 0 && c.hp < st.maxHp) {
+                        const hotAmt = calcEffectiveHeal(c, Math.max(1, Math.round(st.maxHp * cb.spec.hotPct)));
+                        applyHpChange(c, hotAmt, { stats: st, battle: s, logFn: appendSparringLog, skipRescue: true });
+                        appendSparringLog(`🔥 [${cb.name}] Memulihkan +${hotAmt} HP simulasi.`, 'text-emerald-300');
+                    }
+                });
+            }
+
+            if (s.enemyDebuffs) {
+                if (s.enemyDebuffs.burnTurns > 0 && (s.enemyDebuffs.burnDmg || 0) > 0 && e.hp > 0) {
+                    e.hp = Math.max(0, e.hp - s.enemyDebuffs.burnDmg);
+                    appendSparringLog(`🔥 [Terbakar] ${e.name} menerima -${s.enemyDebuffs.burnDmg} DMG!`, 'text-amber-300');
+                }
+                if (s.enemyDebuffs.poisonTurns > 0 && (s.enemyDebuffs.poisonDmg || 0) > 0 && e.hp > 0) {
+                    e.hp = Math.max(0, e.hp - s.enemyDebuffs.poisonDmg);
+                    appendSparringLog(`☠️ [Racun] ${e.name} menerima -${s.enemyDebuffs.poisonDmg} DMG!`, 'text-emerald-300');
+                }
+                if (e.hp <= 0) { handleSparringVictory(); return; }
+                if (s.enemyDebuffs.stunTurns > 0) {
+                    s.enemyDebuffs.stunTurns -= 1;
+                    appendSparringLog(`⚡ [Stun] ${e.name} pingsan & gagal menyerang!`, 'text-amber-300 font-bold');
+                    finishBattleTurnCounters(s);
+                    syncSparringUI();
+                    return;
+                }
+            }
+
+            if (s.invulnTurns > 0) {
+                appendSparringLog(`🛡️ [Keabadian Jiwa] Menahan penuh serangan ${e.name} (0 DMG)!`, 'text-amber-300 font-bold');
+                finishBattleTurnCounters(s);
+                syncSparringUI();
+                return;
+            }
+
+            const isSlowed = s.enemyDebuffs && s.enemyDebuffs.slowTurns > 0;
+            const effEAgi = isSlowed ? Math.round(e.agi * 0.70) : e.agi;
+            const agiDiff = st.effective.agi - effEAgi;
+            const dodgeChance = Math.min(75, Math.min(38, Math.max(3, agiDiff * 0.65 + st.effective.luk * 0.12)) + (st.evasionBonus || 0));
             if (Math.random() * 100 < dodgeChance) {
                 appendSparringLog(`${e.name} menerjang, namun kamu berhasil menghindar!`, 'text-emerald-300');
+                finishBattleTurnCounters(s);
                 syncSparringUI();
                 return;
             }
 
             const elMatch = getElementMultiplier(e.element, c.element, false);
             const defendMit = s.defending ? Math.min(0.75, 0.55 + (c.job === 'Knight' ? 0.12 : 0)) : 0;
+            const buffDmgRed = Math.min(0.75, st.dmgReductionPct || 0);
             const effDef = st.effective.def * (1 + defendMit);
             const offPower = e.job === 'Mage' || e.job === 'Saint' ? Math.max(e.atk, e.int) : e.atk;
-            const rawDmg = Math.max(2, (offPower * 1.15) - (effDef * 0.60));
-            const dmg = Math.max(1, Math.round(rawDmg * elMatch.mult * (1 - defendMit)));
-            applyHpChange(c, -dmg, { stats: st, battle: s, logFn: appendSparringLog });
-            appendSparringLog(`${e.name} membalas: -${dmg} HP [${elMatch.label}]${s.defending ? ` (Tertahan ${Math.round(defendMit * 100)}%)` : ''}.`, 'text-rose-300');
+            const rawDmg = Math.max(2, (offPower * 1.15 * (isSlowed ? 0.85 : 1)) - (effDef * 0.60));
+            const dmg = Math.max(1, Math.round(rawDmg * elMatch.mult * (1 - defendMit) * (1 - buffDmgRed)));
+
+            let dmgRem = dmg;
+            let absorbed = 0;
+            if (s.shieldHp > 0 && s.shieldTurns > 0 && dmgRem > 0) {
+                absorbed = Math.min(s.shieldHp, dmgRem);
+                s.shieldHp -= absorbed;
+                dmgRem -= absorbed;
+                if (s.shieldHp <= 0) { s.shieldHp = 0; s.shieldTurns = 0; }
+            }
+            if (dmgRem > 0) {
+                applyHpChange(c, -dmgRem, { stats: st, battle: s, logFn: appendSparringLog });
+            }
+            appendSparringLog(`${e.name} membalas: -${dmgRem} HP [${elMatch.label}]${absorbed > 0 ? ` (Perisai ${absorbed})` : ''}${s.defending ? ` (Tertahan ${Math.round(defendMit * 100)}%)` : ''}.`, 'text-rose-300');
+
+            if (st.reflectPct > 0 && dmg > 0 && e.hp > 0) {
+                const reflDmg = Math.max(1, Math.round(dmg * st.reflectPct));
+                e.hp = Math.max(0, e.hp - reflDmg);
+                appendSparringLog(`🛡️ [Pantulan Duri] Memantulkan ${reflDmg} DMG balik ke ${e.name}!`, 'text-amber-300');
+                if (e.hp <= 0 && c.hp > 0) { handleSparringVictory(); return; }
+            }
+
+            if (c.hp <= 0 && st.reviveOncePct > 0 && !s.artifactReviveUsed) {
+                s.artifactReviveUsed = true;
+                const revHp = Math.max(1, Math.round(st.maxHp * st.reviveOncePct));
+                c.hp = revHp;
+                appendSparringLog(`🔥 [Sayap Phoenix Merah] Bangkit kembali dengan +${revHp} HP!`, 'text-amber-300 font-bold');
+            }
 
             if (c.hp <= 0) {
                 s.finished = true;
@@ -8603,6 +9678,8 @@
                 if (actEl) actEl.classList.add('hidden');
                 if (postEl) postEl.classList.remove('hidden');
                 setText('sp-result-banner', `Tumbang dalam Simulasi vs ${e.name} — Kondisi Asli Aman 100%`);
+            } else {
+                finishBattleTurnCounters(s);
             }
             syncSparringUI();
         }
