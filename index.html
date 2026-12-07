@@ -9,7 +9,7 @@
     <meta name="description" content="SISTEM - ALTA interactive character status, tower dungeon, and RPG progression web application.">
     <meta property="og:title" content="SISTEM - ALTA">
     <meta property="og:description" content="SISTEM - ALTA interactive character status, tower dungeon, and RPG progression web application.">
-    <meta name="app-version" content="v12.7">
+    <meta name="app-version" content="v12.7.1">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@700;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
@@ -1673,7 +1673,7 @@
                 <div class="section-box gold-panel rounded-lg p-3.5 space-y-2.5 font-mono text-xs">
                     <div class="flex items-center justify-between pb-1.5 gold-divider">
                         <span class="text-amber-300 font-bold tracking-widest">💾 MEMORI SISTEM v13</span>
-                        <span id="sys-save-version-badge" class="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/60 font-bold">v12.7</span>
+                        <span id="sys-save-version-badge" class="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/60 font-bold">v12.7.1</span>
                     </div>
                     <div class="grid grid-cols-2 gap-2 text-[11px]">
                         <div class="rounded-lg bg-slate-950/85 border border-amber-400/25 p-2">
@@ -1990,7 +1990,7 @@
         const GOLDEN_COUPON_LOCK_KEY = 'SISTEM_ALTA_GOLDEN_COUPON_LOCK_V1';
         const IDB_NAME = 'SISTEM_ALTA_IDB_V1';
         const IDB_STORE = 'saves';
-        const BUILD_VERSION = 'v12.7';
+        const BUILD_VERSION = 'v12.7.1';
         const MEMORY_SYSTEM_VERSION = 13;
         const SAVE_SCHEMA = 20;
         const PRE_V19_BACKUP_KEY = 'ALTA_SAVE_BACKUP_PRE_V19';
@@ -2386,59 +2386,59 @@
             { id: 'k7', name: 'Raja Tebasan', tier: 'Ultimate Skill', type: 'Aktif', effectKind: 'dmg_phys', mp: 110, price: 4000, desc: 'Tebasan puncak (110 MP)' },
             { id: 'k8', name: 'Ledakan Semesta', tier: 'Ultimate Skill', type: 'Aktif', effectKind: 'dmg_mag', mp: 120, price: 4200, desc: 'Sihir puncak (120 MP)' },
             // TIER I (S01 - S11)
-            { id: 'S01', code: 'S01', tierCode: 't1', tier: 'Tier I', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 8, cdSec: 3, price: 200, name: 'Tebasan Cepat', meta: 'Aktif • 8 MP • CD 3d', desc: 'Menebas musuh dengan 130% ATK fisik.', spec: { atkMult: 1.30 } },
-            { id: 'S02', code: 'S02', tierCode: 't1', tier: 'Tier I', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 10, cdSec: 4, price: 230, name: 'Tusukan Presisi', meta: 'Aktif • 10 MP • CD 4d', desc: 'Serangan 125% ATK dengan +15% Crit Rate.', spec: { atkMult: 1.25, critRateBonus: 15 } },
-            { id: 'S03', code: 'S03', tierCode: 't1', tier: 'Tier I', skillKind: 'Buff', type: 'Aktif', effectKind: 'buff', mp: 12, cdSec: 8, price: 220, name: 'Perisai Batu', meta: 'Buff • 12 MP • CD 8d', desc: 'Meningkatkan +20% DEF selama 6 detik.', spec: { buffTurns: 2, statMultMap: { def: 0.20 } } },
-            { id: 'S04', code: 'S04', tierCode: 't1', tier: 'Tier I', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 12, cdSec: 4, price: 240, name: 'Bola Api Kecil', meta: 'Aktif • 12 MP • CD 4d', desc: 'Melontarkan api sebesar 140% ATK.', spec: { atkMult: 1.40, applyBurn: true } },
-            { id: 'S05', code: 'S05', tierCode: 't1', tier: 'Tier I', skillKind: 'Heal', type: 'Aktif', effectKind: 'heal', mp: 15, cdSec: 10, price: 260, name: 'Pemulihan Ringan', meta: 'Heal • 15 MP • CD 10d', desc: 'Memulihkan 15% HP maksimal secara instan.', spec: { healPct: 0.15 } },
-            { id: 'S06', code: 'S06', tierCode: 't1', tier: 'Tier I', skillKind: 'Buff', type: 'Aktif', effectKind: 'buff', mp: 10, cdSec: 9, price: 240, name: 'Langkah Angin', meta: 'Buff • 10 MP • CD 9d', desc: 'Menambah +18% AGI selama 8 detik.', spec: { buffTurns: 3, statMultMap: { agi: 0.18 } } },
-            { id: 'S07', code: 'S07', tierCode: 't1', tier: 'Tier I', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 14, cdSec: 5, price: 280, name: 'Hantaman Gada', meta: 'Aktif • 14 MP • CD 5d', desc: 'Serangan 145% ATK dan menurunkan 10% DEF musuh.', spec: { atkMult: 1.45, defBreakPct: 0.10, defBreakTurns: 3 } },
-            { id: 'S08', code: 'S08', tierCode: 't1', tier: 'Tier I', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 11, cdSec: 3.5, price: 250, name: 'Panah Cahaya', meta: 'Aktif • 11 MP • CD 3.5d', desc: 'Tembakan cepat 135% ATK yang tidak bisa dihindari.', spec: { atkMult: 1.35, unavoidable: true } },
+            { id: 'S01', code: 'S01', tierCode: 't1', tier: 'Tier I', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 8, cdSec: 3, price: 200, name: 'Tebasan Cepat', meta: 'Aktif • 8 MP • CD 3s', desc: 'Menebas musuh dengan 130% ATK fisik.', spec: { atkMult: 1.30 } },
+            { id: 'S02', code: 'S02', tierCode: 't1', tier: 'Tier I', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 10, cdSec: 4, price: 230, name: 'Tusukan Presisi', meta: 'Aktif • 10 MP • CD 4s', desc: 'Serangan 125% ATK dengan +15% Crit Rate.', spec: { atkMult: 1.25, critRateBonus: 15 } },
+            { id: 'S03', code: 'S03', tierCode: 't1', tier: 'Tier I', skillKind: 'Buff', type: 'Aktif', effectKind: 'buff', mp: 12, cdSec: 8, price: 220, name: 'Perisai Batu', meta: 'Buff • 12 MP • CD 8s', desc: 'Meningkatkan +20% DEF selama 6 detik.', spec: { buffTurns: 2, statMultMap: { def: 0.20 } } },
+            { id: 'S04', code: 'S04', tierCode: 't1', tier: 'Tier I', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 12, cdSec: 4, price: 240, name: 'Bola Api Kecil', meta: 'Aktif • 12 MP • CD 4s', desc: 'Melontarkan api sebesar 140% ATK.', spec: { atkMult: 1.40, applyBurn: true } },
+            { id: 'S05', code: 'S05', tierCode: 't1', tier: 'Tier I', skillKind: 'Heal', type: 'Aktif', effectKind: 'heal', mp: 15, cdSec: 10, price: 260, name: 'Pemulihan Ringan', meta: 'Heal • 15 MP • CD 10s', desc: 'Memulihkan 15% HP maksimal secara instan.', spec: { healPct: 0.15 } },
+            { id: 'S06', code: 'S06', tierCode: 't1', tier: 'Tier I', skillKind: 'Buff', type: 'Aktif', effectKind: 'buff', mp: 10, cdSec: 9, price: 240, name: 'Langkah Angin', meta: 'Buff • 10 MP • CD 9s', desc: 'Menambah +18% AGI selama 8 detik.', spec: { buffTurns: 3, statMultMap: { agi: 0.18 } } },
+            { id: 'S07', code: 'S07', tierCode: 't1', tier: 'Tier I', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 14, cdSec: 5, price: 280, name: 'Hantaman Gada', meta: 'Aktif • 14 MP • CD 5s', desc: 'Serangan 145% ATK dan menurunkan 10% DEF musuh.', spec: { atkMult: 1.45, defBreakPct: 0.10, defBreakTurns: 3 } },
+            { id: 'S08', code: 'S08', tierCode: 't1', tier: 'Tier I', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 11, cdSec: 3.5, price: 250, name: 'Panah Cahaya', meta: 'Aktif • 11 MP • CD 3.5s', desc: 'Tembakan cepat 135% ATK yang tidak bisa dihindari.', spec: { atkMult: 1.35, unavoidable: true } },
             { id: 'S09', code: 'S09', tierCode: 't1', tier: 'Tier I', skillKind: 'Pasif', type: 'Pasif', mp: 0, cdSec: 0, price: 320, name: 'Fokus Tempur', meta: 'Pasif • Permanen', desc: 'Meningkatkan +6% ATK dasar secara permanen.', spec: { statMultMap: { atk: 0.06 } } },
             { id: 'S10', code: 'S10', tierCode: 't1', tier: 'Tier I', skillKind: 'Pasif', type: 'Pasif', mp: 0, cdSec: 0, price: 320, name: 'Kulit Baja', meta: 'Pasif • Permanen', desc: 'Meningkatkan +6% DEF dasar secara permanen.', spec: { statMultMap: { def: 0.06 } } },
             { id: 'S11', code: 'S11', tierCode: 't1', tier: 'Tier I', skillKind: 'Pasif', type: 'Pasif', mp: 0, cdSec: 0, price: 340, name: 'Meditasi Dasar', meta: 'Pasif • Permanen', desc: 'Menambah regenerasi +0.15 MP/detik.', spec: { mpRegenPerSec: 0.15 } },
             // TIER II (S12 - S22)
-            { id: 'S12', code: 'S12', tierCode: 't2', tier: 'Tier II', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 18, cdSec: 5, price: 680, name: 'Tebasan Ganda', meta: 'Aktif • 18 MP • CD 5d', desc: 'Menyerang 2 kali beruntun masing-masing 95% ATK.', spec: { atkMult: 0.95, hits: 2 } },
-            { id: 'S13', code: 'S13', tierCode: 't2', tier: 'Tier II', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 20, cdSec: 6, price: 740, name: 'Sengatan Petir', meta: 'Aktif • 20 MP • CD 6d', desc: 'Memberi 175% ATK dan efek stun 1 detik.', spec: { atkMult: 1.75, stunTurns: 1 } },
-            { id: 'S14', code: 'S14', tierCode: 't2', tier: 'Tier II', skillKind: 'Buff', type: 'Aktif', effectKind: 'buff', mp: 22, cdSec: 12, price: 780, name: 'Aura Pemburu', meta: 'Buff • 22 MP • CD 12d', desc: 'Menambah +15% ATK dan +10% Crit Rate selama 10d.', spec: { buffTurns: 3, statMultMap: { atk: 0.15 }, critRateBonus: 10 } },
-            { id: 'S15', code: 'S15', tierCode: 't2', tier: 'Tier II', skillKind: 'Buff', type: 'Aktif', effectKind: 'buff', mp: 20, cdSec: 11, price: 750, name: 'Dinding Duri', meta: 'Buff • 20 MP • CD 11d', desc: 'Memantulkan 20% damage diterima selama 8 detik.', spec: { buffTurns: 3, reflectPct: 0.20 } },
-            { id: 'S16', code: 'S16', tierCode: 't2', tier: 'Tier II', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 18, cdSec: 6, price: 760, name: 'Taring Racun', meta: 'Aktif • 18 MP • CD 6d', desc: '130% ATK + racun 25% ATK/detik selama 4 detik.', spec: { atkMult: 1.30, poisonTurns: 2, poisonPower: 0.25 } },
-            { id: 'S17', code: 'S17', tierCode: 't2', tier: 'Tier II', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 22, cdSec: 7, price: 790, name: 'Gelombang Es', meta: 'Aktif • 22 MP • CD 7d', desc: '165% ATK dan memperlambat kecepatan serang musuh.', spec: { atkMult: 1.65, slowTurns: 2 } },
-            { id: 'S18', code: 'S18', tierCode: 't2', tier: 'Tier II', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 16, cdSec: 7, price: 820, name: 'Siphon Energi', meta: 'Aktif • 16 MP • CD 7d', desc: '140% ATK dan memulihkan 12% MP maksimal.', spec: { atkMult: 1.40, restoreMpPct: 0.12 } },
-            { id: 'S19', code: 'S19', tierCode: 't2', tier: 'Tier II', skillKind: 'Heal', type: 'Aktif', effectKind: 'heal', mp: 26, cdSec: 12, price: 840, name: 'Doa Kesembuhan', meta: 'Heal • 26 MP • CD 12d', desc: 'Memulihkan 25% HP maksimal.', spec: { healPct: 0.25 } },
+            { id: 'S12', code: 'S12', tierCode: 't2', tier: 'Tier II', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 18, cdSec: 5, price: 680, name: 'Tebasan Ganda', meta: 'Aktif • 18 MP • CD 5s', desc: 'Menyerang 2 kali beruntun masing-masing 95% ATK.', spec: { atkMult: 0.95, hits: 2 } },
+            { id: 'S13', code: 'S13', tierCode: 't2', tier: 'Tier II', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 20, cdSec: 6, price: 740, name: 'Sengatan Petir', meta: 'Aktif • 20 MP • CD 6s', desc: 'Memberi 175% ATK dan efek stun 1 detik.', spec: { atkMult: 1.75, stunTurns: 1 } },
+            { id: 'S14', code: 'S14', tierCode: 't2', tier: 'Tier II', skillKind: 'Buff', type: 'Aktif', effectKind: 'buff', mp: 22, cdSec: 12, price: 780, name: 'Aura Pemburu', meta: 'Buff • 22 MP • CD 12s', desc: 'Menambah +15% ATK dan +10% Crit Rate selama 10 detik.', spec: { buffTurns: 3, statMultMap: { atk: 0.15 }, critRateBonus: 10 } },
+            { id: 'S15', code: 'S15', tierCode: 't2', tier: 'Tier II', skillKind: 'Buff', type: 'Aktif', effectKind: 'buff', mp: 20, cdSec: 11, price: 750, name: 'Dinding Duri', meta: 'Buff • 20 MP • CD 11s', desc: 'Memantulkan 20% damage diterima selama 8 detik.', spec: { buffTurns: 3, reflectPct: 0.20 } },
+            { id: 'S16', code: 'S16', tierCode: 't2', tier: 'Tier II', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 18, cdSec: 6, price: 760, name: 'Taring Racun', meta: 'Aktif • 18 MP • CD 6s', desc: '130% ATK + racun 25% ATK/detik selama 4 detik.', spec: { atkMult: 1.30, poisonTurns: 2, poisonPower: 0.25 } },
+            { id: 'S17', code: 'S17', tierCode: 't2', tier: 'Tier II', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 22, cdSec: 7, price: 790, name: 'Gelombang Es', meta: 'Aktif • 22 MP • CD 7s', desc: '165% ATK dan memperlambat kecepatan serang musuh.', spec: { atkMult: 1.65, slowTurns: 2 } },
+            { id: 'S18', code: 'S18', tierCode: 't2', tier: 'Tier II', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 16, cdSec: 7, price: 820, name: 'Siphon Energi', meta: 'Aktif • 16 MP • CD 7s', desc: '140% ATK dan memulihkan 12% MP maksimal.', spec: { atkMult: 1.40, restoreMpPct: 0.12 } },
+            { id: 'S19', code: 'S19', tierCode: 't2', tier: 'Tier II', skillKind: 'Heal', type: 'Aktif', effectKind: 'heal', mp: 26, cdSec: 12, price: 840, name: 'Doa Kesembuhan', meta: 'Heal • 26 MP • CD 12s', desc: 'Memulihkan 25% HP maksimal.', spec: { healPct: 0.25 } },
             { id: 'S20', code: 'S20', tierCode: 't2', tier: 'Tier II', skillKind: 'Pasif', type: 'Pasif', mp: 0, cdSec: 0, price: 900, name: 'Naluri Kritis', meta: 'Pasif • Permanen', desc: 'Menambah +8% Crit Rate secara permanen.', spec: { critRateBonus: 8 } },
             { id: 'S21', code: 'S21', tierCode: 't2', tier: 'Tier II', skillKind: 'Pasif', type: 'Pasif', mp: 0, cdSec: 0, price: 880, name: 'Vitalitas Pejuang', meta: 'Pasif • Permanen', desc: 'Meningkatkan +12% Max HP secara permanen.', spec: { maxHpMultBonus: 0.12 } },
             { id: 'S22', code: 'S22', tierCode: 't2', tier: 'Tier II', skillKind: 'Pasif', type: 'Pasif', mp: 0, cdSec: 0, price: 950, name: 'Pemburu Emas', meta: 'Pasif • Permanen', desc: 'Menambah perolehan Gold sebesar +10%.', spec: { goldMultBonus: 0.10 } },
             // TIER III (S23 - S32)
-            { id: 'S23', code: 'S23', tierCode: 't3', tier: 'Tier III', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 32, cdSec: 7, price: 1750, name: 'Amukan Badai Pedang', meta: 'Aktif • 32 MP • CD 7d', desc: '3 tebasan cepat masing-masing 85% ATK.', spec: { atkMult: 0.85, hits: 3 } },
-            { id: 'S24', code: 'S24', tierCode: 't3', tier: 'Tier III', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 30, cdSec: 7, price: 1850, name: 'Tombak Penghancur Zirah', meta: 'Aktif • 30 MP • CD 7d', desc: '210% ATK dan mengabaikan 35% DEF target.', spec: { atkMult: 2.10, defPenPct: 0.35 } },
-            { id: 'S25', code: 'S25', tierCode: 't3', tier: 'Tier III', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 35, cdSec: 8, price: 1900, name: 'Ledakan Magma', meta: 'Aktif • 35 MP • CD 8d', desc: '235% ATK disertai luka bakar selama 3 detik.', spec: { atkMult: 2.35, burnTurns: 2, burnPower: 0.30 } },
-            { id: 'S26', code: 'S26', tierCode: 't3', tier: 'Tier III', skillKind: 'Buff', type: 'Aktif', effectKind: 'buff', mp: 30, cdSec: 14, price: 1800, name: 'Benteng Besi Mutlak', meta: 'Buff • 30 MP • CD 14d', desc: 'Mengurangi 35% damage masuk selama 8 detik.', spec: { buffTurns: 3, dmgReductionPct: 0.35 } },
-            { id: 'S27', code: 'S27', tierCode: 't3', tier: 'Tier III', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 28, cdSec: 8, price: 1950, name: 'Hisapan Darah Malam', meta: 'Aktif • 28 MP • CD 8d', desc: '185% ATK dan menyembuhkan 40% dari damage.', spec: { atkMult: 1.85, skillLifesteal: 0.40 } },
-            { id: 'S28', code: 'S28', tierCode: 't3', tier: 'Tier III', skillKind: 'Buff', type: 'Aktif', effectKind: 'buff', mp: 28, cdSec: 13, price: 1880, name: 'Langkah Bayangan', meta: 'Buff • 28 MP • CD 13d', desc: '+30% AGI dan +20% Evasion selama 9 detik.', spec: { buffTurns: 3, statMultMap: { agi: 0.30 }, evasionBonus: 20 } },
-            { id: 'S29', code: 'S29', tierCode: 't3', tier: 'Tier III', skillKind: 'Heal', type: 'Aktif', effectKind: 'heal', mp: 38, cdSec: 14, price: 2000, name: 'Cahaya Pemurni', meta: 'Heal • 38 MP • CD 14d', desc: 'Pulihkan 35% HP dan hapus debuff aktif.', spec: { healPct: 0.35, cleanseAll: true } },
+            { id: 'S23', code: 'S23', tierCode: 't3', tier: 'Tier III', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 32, cdSec: 7, price: 1750, name: 'Amukan Badai Pedang', meta: 'Aktif • 32 MP • CD 7s', desc: '3 tebasan cepat masing-masing 85% ATK.', spec: { atkMult: 0.85, hits: 3 } },
+            { id: 'S24', code: 'S24', tierCode: 't3', tier: 'Tier III', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 30, cdSec: 7, price: 1850, name: 'Tombak Penghancur Zirah', meta: 'Aktif • 30 MP • CD 7s', desc: '210% ATK dan mengabaikan 35% DEF target.', spec: { atkMult: 2.10, defPenPct: 0.35 } },
+            { id: 'S25', code: 'S25', tierCode: 't3', tier: 'Tier III', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 35, cdSec: 8, price: 1900, name: 'Ledakan Magma', meta: 'Aktif • 35 MP • CD 8s', desc: '235% ATK disertai luka bakar selama 3 detik.', spec: { atkMult: 2.35, burnTurns: 2, burnPower: 0.30 } },
+            { id: 'S26', code: 'S26', tierCode: 't3', tier: 'Tier III', skillKind: 'Buff', type: 'Aktif', effectKind: 'buff', mp: 30, cdSec: 14, price: 1800, name: 'Benteng Besi Mutlak', meta: 'Buff • 30 MP • CD 14s', desc: 'Mengurangi 35% damage masuk selama 8 detik.', spec: { buffTurns: 3, dmgReductionPct: 0.35 } },
+            { id: 'S27', code: 'S27', tierCode: 't3', tier: 'Tier III', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 28, cdSec: 8, price: 1950, name: 'Hisapan Darah Malam', meta: 'Aktif • 28 MP • CD 8s', desc: '185% ATK dan menyembuhkan 40% dari damage.', spec: { atkMult: 1.85, skillLifesteal: 0.40 } },
+            { id: 'S28', code: 'S28', tierCode: 't3', tier: 'Tier III', skillKind: 'Buff', type: 'Aktif', effectKind: 'buff', mp: 28, cdSec: 13, price: 1880, name: 'Langkah Bayangan', meta: 'Buff • 28 MP • CD 13s', desc: '+30% AGI dan +20% Evasion selama 9 detik.', spec: { buffTurns: 3, statMultMap: { agi: 0.30 }, evasionBonus: 20 } },
+            { id: 'S29', code: 'S29', tierCode: 't3', tier: 'Tier III', skillKind: 'Heal', type: 'Aktif', effectKind: 'heal', mp: 38, cdSec: 14, price: 2000, name: 'Cahaya Pemurni', meta: 'Heal • 38 MP • CD 14s', desc: 'Pulihkan 35% HP dan hapus debuff aktif.', spec: { healPct: 0.35, cleanseAll: true } },
             { id: 'S30', code: 'S30', tierCode: 't3', tier: 'Tier III', skillKind: 'Pasif', type: 'Pasif', mp: 0, cdSec: 0, price: 2200, name: 'Penguasaan Senjata', meta: 'Pasif • Permanen', desc: 'Meningkatkan +14% ATK dan +10% Crit DMG.', spec: { statMultMap: { atk: 0.14 }, critDmgBonus: 0.10 } },
             { id: 'S31', code: 'S31', tierCode: 't3', tier: 'Tier III', skillKind: 'Pasif', type: 'Pasif', mp: 0, cdSec: 0, price: 2150, name: 'Aliran Mana Deras', meta: 'Pasif • Permanen', desc: 'Menambah +18% Max MP dan +0.3 MP/detik.', spec: { maxMpMultBonus: 0.18, mpRegenPerSec: 0.30 } },
             { id: 'S32', code: 'S32', tierCode: 't3', tier: 'Tier III', skillKind: 'Pasif', type: 'Pasif', mp: 0, cdSec: 0, price: 2300, name: 'Penakluk Menara', meta: 'Pasif • Permanen', desc: 'Bonus +12% total damage saat bertarung di Menara.', spec: { towerDmgBonus: 0.12 } },
             // TIER IV (S33 - S42)
-            { id: 'S33', code: 'S33', tierCode: 't4', tier: 'Tier IV', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 46, cdSec: 8, price: 3700, name: 'Tebasan Bulan Sabit', meta: 'Aktif • 46 MP • CD 8d', desc: '290% ATK dengan jaminan serangan kritis.', spec: { atkMult: 2.90, guaranteedCrit: true } },
-            { id: 'S34', code: 'S34', tierCode: 't4', tier: 'Tier IV', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 52, cdSec: 10, price: 3950, name: 'Meteor Jatuh', meta: 'Aktif • 52 MP • CD 10d', desc: '330% ATK dahsyat dan stun musuh 1.5 detik.', spec: { atkMult: 3.30, stunTurns: 1 } },
-            { id: 'S35', code: 'S35', tierCode: 't4', tier: 'Tier IV', skillKind: 'Buff', type: 'Aktif', effectKind: 'buff', mp: 45, cdSec: 16, price: 4100, name: 'Amukan Raja Iblis', meta: 'Buff • 45 MP • CD 16d', desc: '+35% ATK dan +25% Atk Speed selama 10 detik.', spec: { buffTurns: 3, statMultMap: { atk: 0.35 }, doubleHitChance: 0.25 } },
-            { id: 'S36', code: 'S36', tierCode: 't4', tier: 'Tier IV', skillKind: 'Buff', type: 'Aktif', effectKind: 'buff', mp: 48, cdSec: 18, price: 4000, name: 'Perisai Suci Malaikat', meta: 'Buff • 48 MP • CD 18d', desc: 'Menyerap damage setara 45% Max HP selama 10 detik.', spec: { buffTurns: 3, shieldMaxHpPct: 0.45 } },
-            { id: 'S37', code: 'S37', tierCode: 't4', tier: 'Tier IV', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 44, cdSec: 9, price: 4200, name: 'Eksekusi Bayangan', meta: 'Aktif • 44 MP • CD 9d', desc: '260% ATK, menjadi 390% ATK jika HP musuh < 35%.', spec: { atkMult: 2.60, executeThreshold: 0.35, executeAtkMult: 3.90 } },
-            { id: 'S38', code: 'S38', tierCode: 't4', tier: 'Tier IV', skillKind: 'Heal', type: 'Aktif', effectKind: 'heal', mp: 55, cdSec: 18, price: 4150, name: 'Regenerasi Phoenix', meta: 'Heal • 55 MP • CD 18d', desc: 'Pulihkan 50% HP instan + 5% HP/detik selama 4d.', spec: { healPct: 0.50, hotTurns: 4, hotPct: 0.05 } },
-            { id: 'S39', code: 'S39', tierCode: 't4', tier: 'Tier IV', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 48, cdSec: 9, price: 3900, name: 'Rantai Petir Langit', meta: 'Aktif • 48 MP • CD 9d', desc: '4 sambaran beruntun masing-masing 80% ATK.', spec: { atkMult: 0.80, hits: 4 } },
+            { id: 'S33', code: 'S33', tierCode: 't4', tier: 'Tier IV', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 46, cdSec: 8, price: 3700, name: 'Tebasan Bulan Sabit', meta: 'Aktif • 46 MP • CD 8s', desc: '290% ATK dengan jaminan serangan kritis.', spec: { atkMult: 2.90, guaranteedCrit: true } },
+            { id: 'S34', code: 'S34', tierCode: 't4', tier: 'Tier IV', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 52, cdSec: 10, price: 3950, name: 'Meteor Jatuh', meta: 'Aktif • 52 MP • CD 10s', desc: '330% ATK dahsyat dan stun musuh 1.5 detik.', spec: { atkMult: 3.30, stunTurns: 1 } },
+            { id: 'S35', code: 'S35', tierCode: 't4', tier: 'Tier IV', skillKind: 'Buff', type: 'Aktif', effectKind: 'buff', mp: 45, cdSec: 16, price: 4100, name: 'Amukan Raja Iblis', meta: 'Buff • 45 MP • CD 16s', desc: '+35% ATK dan +25% Atk Speed selama 10 detik.', spec: { buffTurns: 3, statMultMap: { atk: 0.35 }, doubleHitChance: 0.25 } },
+            { id: 'S36', code: 'S36', tierCode: 't4', tier: 'Tier IV', skillKind: 'Buff', type: 'Aktif', effectKind: 'buff', mp: 48, cdSec: 18, price: 4000, name: 'Perisai Suci Malaikat', meta: 'Buff • 48 MP • CD 18s', desc: 'Menyerap damage setara 45% Max HP selama 10 detik.', spec: { buffTurns: 3, shieldMaxHpPct: 0.45 } },
+            { id: 'S37', code: 'S37', tierCode: 't4', tier: 'Tier IV', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 44, cdSec: 9, price: 4200, name: 'Eksekusi Bayangan', meta: 'Aktif • 44 MP • CD 9s', desc: '260% ATK, menjadi 390% ATK jika HP musuh < 35%.', spec: { atkMult: 2.60, executeThreshold: 0.35, executeAtkMult: 3.90 } },
+            { id: 'S38', code: 'S38', tierCode: 't4', tier: 'Tier IV', skillKind: 'Heal', type: 'Aktif', effectKind: 'heal', mp: 55, cdSec: 18, price: 4150, name: 'Regenerasi Phoenix', meta: 'Heal • 55 MP • CD 18s', desc: 'Pulihkan 50% HP instan + 5% HP/detik selama 4 detik.', spec: { healPct: 0.50, hotTurns: 4, hotPct: 0.05 } },
+            { id: 'S39', code: 'S39', tierCode: 't4', tier: 'Tier IV', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 48, cdSec: 9, price: 3900, name: 'Rantai Petir Langit', meta: 'Aktif • 48 MP • CD 9s', desc: '4 sambaran beruntun masing-masing 80% ATK.', spec: { atkMult: 0.80, hits: 4 } },
             { id: 'S40', code: 'S40', tierCode: 't4', tier: 'Tier IV', skillKind: 'Pasif', type: 'Pasif', mp: 0, cdSec: 0, price: 4300, name: 'Jiwa Tak Tergoyahkan', meta: 'Pasif • Permanen', desc: 'Menambah +20% DEF dan +20% Max HP permanen.', spec: { statMultMap: { def: 0.20 }, maxHpMultBonus: 0.20 } },
             { id: 'S41', code: 'S41', tierCode: 't4', tier: 'Tier IV', skillKind: 'Pasif', type: 'Pasif', mp: 0, cdSec: 0, price: 4400, name: 'Keahlian Kronos', meta: 'Pasif • Permanen', desc: 'Mengurangi cooldown semua skill sebesar 12%.', spec: { cdrPct: 0.12 } },
             { id: 'S42', code: 'S42', tierCode: 't4', tier: 'Tier IV', skillKind: 'Pasif', type: 'Pasif', mp: 0, cdSec: 0, price: 4350, name: 'Insting Pembunuh Boss', meta: 'Pasif • Permanen', desc: 'Meningkatkan +20% damage terhadap Boss.', spec: { bossDmgBonus: 0.20 } },
             // TIER V (S43 - S52)
-            { id: 'S43', code: 'S43', tierCode: 't5', tier: 'Tier V', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 68, cdSec: 11, price: 6500, name: 'Penghakiman Surya', meta: 'Aktif • 68 MP • CD 11d', desc: 'Ledakan cahaya 420% ATK yang menembus 50% DEF.', spec: { atkMult: 4.20, defPenPct: 0.50 } },
-            { id: 'S44', code: 'S44', tierCode: 't5', tier: 'Tier V', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 65, cdSec: 10, price: 6600, name: 'Tebasan Dimensi Nol', meta: 'Aktif • 65 MP • CD 10d', desc: '5 tebasan kilat masing-masing 90% ATK.', spec: { atkMult: 0.90, hits: 5 } },
-            { id: 'S45', code: 'S45', tierCode: 't5', tier: 'Tier V', skillKind: 'Buff', type: 'Aktif', effectKind: 'buff', mp: 70, cdSec: 20, price: 7000, name: 'Avatar Dewa Perang', meta: 'Buff • 70 MP • CD 20d', desc: '+45% ATK, +30% DEF, dan +20% Crit Rate selama 12d.', spec: { buffTurns: 4, statMultMap: { atk: 0.45, def: 0.30 }, critRateBonus: 20 } },
-            { id: 'S46', code: 'S46', tierCode: 't5', tier: 'Tier V', skillKind: 'Heal', type: 'Aktif', effectKind: 'heal', mp: 75, cdSec: 22, price: 6800, name: 'Keabadian Jiwa ATLA', meta: 'Heal • 75 MP • CD 22d', desc: 'Memulihkan 75% HP dan kebal damage selama 2.5 detik.', spec: { healPct: 0.75, invulnTurns: 1 } },
-            { id: 'S47', code: 'S47', tierCode: 't5', tier: 'Tier V', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 72, cdSec: 12, price: 6750, name: 'Napas Naga Primordial', meta: 'Aktif • 72 MP • CD 12d', desc: '450% ATK elemen murni dengan efek bakar besar.', spec: { atkMult: 4.50, burnTurns: 3, burnPower: 0.45 } },
-            { id: 'S48', code: 'S48', tierCode: 't5', tier: 'Tier V', skillKind: 'Buff', type: 'Aktif', effectKind: 'buff', mp: 60, cdSec: 18, price: 6900, name: 'Distorsi Ruang & Waktu', meta: 'Buff • 60 MP • CD 18d', desc: 'Mereset cooldown skill lain dan +35% AGI selama 10d.', spec: { buffTurns: 3, statMultMap: { agi: 0.35 }, resetOtherCds: true } },
-            { id: 'S49', code: 'S49', tierCode: 't5', tier: 'Tier V', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 80, cdSec: 14, price: 7200, name: 'Hukuman Langit Terakhir', meta: 'Aktif • 80 MP • CD 14d', desc: 'Serangan pemungkas sebesar 500% ATK.', spec: { atkMult: 5.00 } },
+            { id: 'S43', code: 'S43', tierCode: 't5', tier: 'Tier V', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 68, cdSec: 11, price: 6500, name: 'Penghakiman Surya', meta: 'Aktif • 68 MP • CD 11s', desc: 'Ledakan cahaya 420% ATK yang menembus 50% DEF.', spec: { atkMult: 4.20, defPenPct: 0.50 } },
+            { id: 'S44', code: 'S44', tierCode: 't5', tier: 'Tier V', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 65, cdSec: 10, price: 6600, name: 'Tebasan Dimensi Nol', meta: 'Aktif • 65 MP • CD 10s', desc: '5 tebasan kilat masing-masing 90% ATK.', spec: { atkMult: 0.90, hits: 5 } },
+            { id: 'S45', code: 'S45', tierCode: 't5', tier: 'Tier V', skillKind: 'Buff', type: 'Aktif', effectKind: 'buff', mp: 70, cdSec: 20, price: 7000, name: 'Avatar Dewa Perang', meta: 'Buff • 70 MP • CD 20s', desc: '+45% ATK, +30% DEF, dan +20% Crit Rate selama 12 detik.', spec: { buffTurns: 4, statMultMap: { atk: 0.45, def: 0.30 }, critRateBonus: 20 } },
+            { id: 'S46', code: 'S46', tierCode: 't5', tier: 'Tier V', skillKind: 'Heal', type: 'Aktif', effectKind: 'heal', mp: 75, cdSec: 22, price: 6800, name: 'Keabadian Jiwa ATLA', meta: 'Heal • 75 MP • CD 22s', desc: 'Memulihkan 75% HP dan kebal damage selama 2.5 detik.', spec: { healPct: 0.75, invulnTurns: 1 } },
+            { id: 'S47', code: 'S47', tierCode: 't5', tier: 'Tier V', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 72, cdSec: 12, price: 6750, name: 'Napas Naga Primordial', meta: 'Aktif • 72 MP • CD 12s', desc: '450% ATK elemen murni dengan efek bakar besar.', spec: { atkMult: 4.50, burnTurns: 3, burnPower: 0.45 } },
+            { id: 'S48', code: 'S48', tierCode: 't5', tier: 'Tier V', skillKind: 'Buff', type: 'Aktif', effectKind: 'buff', mp: 60, cdSec: 18, price: 6900, name: 'Distorsi Ruang & Waktu', meta: 'Buff • 60 MP • CD 18s', desc: 'Mereset cooldown skill lain dan +35% AGI selama 10 detik.', spec: { buffTurns: 3, statMultMap: { agi: 0.35 }, resetOtherCds: true } },
+            { id: 'S49', code: 'S49', tierCode: 't5', tier: 'Tier V', skillKind: 'Aktif', type: 'Aktif', effectKind: 'dmg_phys', mp: 80, cdSec: 14, price: 7200, name: 'Hukuman Langit Terakhir', meta: 'Aktif • 80 MP • CD 14s', desc: 'Serangan pemungkas sebesar 500% ATK.', spec: { atkMult: 5.00 } },
             { id: 'S50', code: 'S50', tierCode: 't5', tier: 'Tier V', skillKind: 'Pasif', type: 'Pasif', mp: 0, cdSec: 0, price: 7400, name: 'Otoritas Kaisar Emas', meta: 'Pasif • Permanen', desc: '+22% ATK, +25% Gold Drop, dan +20% EXP permanen.', spec: { statMultMap: { atk: 0.22 }, goldMultBonus: 0.25, expMultBonus: 0.20 } },
             { id: 'S51', code: 'S51', tierCode: 't5', tier: 'Tier V', skillKind: 'Pasif', type: 'Pasif', mp: 0, cdSec: 0, price: 7100, name: 'Inti Keabadian', meta: 'Pasif • Permanen', desc: '+30% Max HP, +25% Max MP, dan +5% Lifesteal.', spec: { maxHpMultBonus: 0.30, maxMpMultBonus: 0.25, lifestealPct: 0.05 } },
             { id: 'S52', code: 'S52', tierCode: 't5', tier: 'Tier V', skillKind: 'Pasif', type: 'Pasif', mp: 0, cdSec: 0, price: 7600, name: 'Warisan Pendiri ATLA', meta: 'Pasif • Permanen', desc: '+18% All Stats dan -15% Cooldown seluruh skill.', spec: { statMultAll: 0.18, cdrPct: 0.15 } }
@@ -6011,14 +6011,14 @@
         }
 
         /* ==========================================================================
-           LOG UPDATE (CATATAN PEMBARUAN RESMI DUNIA ATLA — HANYA VERSI TERBARU v12.7)
+           LOG UPDATE (CATATAN PEMBARUAN RESMI DUNIA ATLA — HANYA VERSI TERBARU v12.7.1)
            ========================================================================== */
         const UPDATE_LOG = [
             {
-                version: 'v12.7',
-                badge: '★ UPDATE • v12.7',
+                version: 'v12.7.1',
+                badge: '★ UPDATE • v12.7.1',
                 date: '7 Desember 2026',
-                title: 'Memori Sistem v13, Pembaruan Guild, dan Ekspansi +50 Artefak & 52 Skill Baru'
+                title: 'Perbaikan Tampilan Katalog Skill & Artefak, Memori Sistem v13, dan Pembaruan Guild'
             }
         ];
 
@@ -6053,7 +6053,7 @@
                 <div class="item-card ${escapeHtml(item.tierCode)}">
                     <div>
                         <div class="item-top">
-                            <div class="item-name"><span class="item-code">#${escapeHtml(item.code)}</span>${escapeHtml(item.name)}</div>
+                            <div class="item-name">${escapeHtml(item.name)}</div>
                             <span class="tier-badge ${escapeHtml(item.tierCode)}">${escapeHtml(item.tier)}</span>
                         </div>
                         <div class="item-desc" style="margin-top:4px;">${escapeHtml(item.desc)}</div>
@@ -6084,6 +6084,7 @@
                         <section class="feature-block">
                             <div class="feature-header"><span>⚙️ Sistem</span></div>
                             <ul class="feature-list">
+                                <li><span class="highlight">Perbaikan UI Katalog (v12.7.1):</span> Menghapus kode ID internal di samping nama Skill dan Artefak pada Toko serta Log Pembaruan, dan menyelaraskan format waktu cooldown ke satuan detik (<span class="highlight">s</span>).</li>
                                 <li><span class="highlight">Perbaikan UI:</span> Penyempurnaan tata letak antarmuka utama dan konsistensi elemen visual di seluruh menu sistem.</li>
                                 <li><span class="highlight">Optimalisasi Game:</span> Peningkatan efisiensi pemrosesan agar permainan berjalan lebih ringan, mulus, dan stabil pada sesi bermain panjang maupun mode auto.</li>
                                 <li><span class="highlight">Perbaikan Bug:</span> Penanganan berbagai kendala teknis dan sinkronisasi state pada tombol interaksi sistem.</li>
@@ -7360,7 +7361,7 @@
                     const estDmg = Math.max(1, Math.round(Math.max(5, (offStat * 1.65 * tierCfg.mult) - (effEnemyDef(b, m, elMatch.mult, { stats: st }) * 0.45)) * elMatch.mult * guardMult * jobDmgMult(char, m, { stats: st, isPhysical: isPhys }) * ironMult * buffMult));
                     estInfo = `Est. ${estDmg} DMG (${atkEl} ${elMatch.short})`;
                 }
-                const cdTxt = onCd ? ` • CD ${Math.ceil(cdRemMs / 1000)}d` : (sk.cdSec > 0 ? ` • CD ${sk.cdSec}d` : '');
+                const cdTxt = onCd ? ` • CD ${Math.ceil(cdRemMs / 1000)}s` : (sk.cdSec > 0 ? ` • CD ${sk.cdSec}s` : '');
 
                 const highlightClass = (sk.effectKind !== 'heal' && sk.effectKind !== 'buff' && elMatch.mult > 1)
                     ? 'border-emerald-400/70 bg-emerald-950/30'
@@ -7373,7 +7374,7 @@
                             <span class="text-white font-bold">${escapeHtml(sk.name)}</span>
                             <span class="text-[10px] text-slate-300 block sm:inline sm:ml-1.5">• ${estInfo}${cdTxt}</span>
                         </div>
-                        <span class="${onCd ? 'text-amber-300' : 'text-cyan-300'} font-bold shrink-0">${onCd ? `${Math.ceil(cdRemMs / 1000)}d` : `${mpCost} MP`}</span>
+                        <span class="${onCd ? 'text-amber-300' : 'text-cyan-300'} font-bold shrink-0">${onCd ? `${Math.ceil(cdRemMs / 1000)}s` : `${mpCost} MP`}</span>
                     </button>
                 `;
             }).join(''));
@@ -8775,7 +8776,7 @@
 
             const tierColor = {
                 'Skill': 'text-cyan-300', 'Unique Skill': 'text-purple-300', 'Ultimate Skill': 'text-amber-300',
-                'Tier I': 'text-slate-300', 'Tier II': 'text-emerald-300', 'Tier III': 'text-sky-300',
+                'Tier I': 'text-slate-300', 'Tier II': 'text-emerald-300', 'Tier III': 'text-cyan-300',
                 'Tier IV': 'text-purple-300', 'Tier V': 'text-amber-300'
             };
             const potionRows = POTIONS.map(pt => {
@@ -8802,7 +8803,7 @@
                     return `
                         <div class="item-card ${escapeHtml(k.tierCode)}">
                             <div class="item-top">
-                                <div class="item-name"><span class="item-code">[${escapeHtml(k.code || k.id)}]</span>${escapeHtml(k.name)}</div>
+                                <div class="item-name">${escapeHtml(k.name)}</div>
                                 <span class="tier-badge ${escapeHtml(k.tierCode)}">${escapeHtml(k.tier)}</span>
                             </div>
                             <div class="item-desc">${escapeHtml(k.desc)}${owned ? '' : priceTagHtml(k.price)}</div>
@@ -8838,7 +8839,7 @@
                     return `
                         <div class="item-card ${escapeHtml(it.tierCode)}">
                             <div class="item-top">
-                                <div class="item-name"><span class="item-code">[${escapeHtml(it.code || it.id)}]</span>${escapeHtml(it.name)}${worn ? ' <span class="text-emerald-300 text-[10px]">TERPASANG</span>' : ''}</div>
+                                <div class="item-name">${escapeHtml(it.name)}${worn ? ' <span class="text-emerald-300 text-[10px]">TERPASANG</span>' : ''}</div>
                                 <span class="tier-badge ${escapeHtml(it.tierCode)}">${escapeHtml(it.tier)}</span>
                             </div>
                             <div class="item-desc">${escapeHtml(it.desc)}${owned ? '' : priceTagHtml(it.price)}</div>
@@ -9339,7 +9340,7 @@
                     const cdRemMs = getSkillCdRemainingMs(s, sk.id);
                     const onCd = cdRemMs > 0;
                     const disabled = s.finished || onCd || c.exhausted || c.mp < mpCost;
-                    const rightTxt = onCd ? `CD ${Math.ceil(cdRemMs / 1000)}d` : `${mpCost} MP`;
+                    const rightTxt = onCd ? `CD ${Math.ceil(cdRemMs / 1000)}s` : `${mpCost} MP`;
                     return `<button type="button" onclick="sparringUseSkill(${sk.id})" ${disabled ? 'disabled' : ''} class="sys-btn py-1.5 px-2.5 rounded text-left flex items-center justify-between gap-2"><span class="truncate"><span class="text-amber-300 font-bold">[${escapeHtml(sk.tier)}]</span> <span class="text-white font-bold">${escapeHtml(sk.name)}</span></span><span class="${onCd ? 'text-amber-300' : 'text-cyan-300'} font-bold shrink-0">${rightTxt}</span></button>`;
                 }).join(''));
             }
