@@ -9,7 +9,7 @@
     <meta name="description" content="SISTEM - ALTA interactive character status, tower dungeon, and RPG progression web application.">
     <meta property="og:title" content="SISTEM - ALTA">
     <meta property="og:description" content="SISTEM - ALTA interactive character status, tower dungeon, and RPG progression web application.">
-    <meta name="app-version" content="v12">
+    <meta name="app-version" content="v12.3">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@700;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
@@ -459,6 +459,16 @@
             background: rgba(239, 68, 68, 0.16);
             color: #fca5a5;
             border: 1px solid rgba(239, 68, 68, 0.35);
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 0 6px;
+            border-radius: 5px;
+        }
+        .update-tag-buff {
+            display: inline-block;
+            background: rgba(16, 185, 129, 0.16);
+            color: #6ee7b7;
+            border: 1px solid rgba(16, 185, 129, 0.38);
             font-size: 0.72rem;
             font-weight: 700;
             padding: 0 6px;
@@ -1135,7 +1145,7 @@
                             <span id="bn-stone-active-name" class="font-extrabold text-amber-200 text-xs">✨ BUFF BATUAN AKTIF</span>
                             <span id="bn-stone-active-timer" class="text-[11px] font-extrabold px-2 py-0.5 rounded bg-black/60 text-amber-200 border border-amber-400/50">30:00</span>
                         </div>
-                        <div id="bn-stone-active-desc" class="text-[11px] text-amber-100 leading-snug">Stat ↑ +90%</div>
+                        <div id="bn-stone-active-desc" class="text-[11px] text-amber-100 leading-snug">Stat ↑ +99%</div>
                     </div>
                     <div id="bn-stone-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
                     <div class="rounded bg-rose-950/60 border border-rose-500/45 px-2.5 py-2 text-[10px] text-rose-200 leading-snug">
@@ -1186,7 +1196,7 @@
                         <span class="font-bold text-rose-200">⏳ MASA PEMULIHAN BANTUAN (COOLDOWN)</span>
                         <span id="bn-cd-timer" class="font-extrabold text-amber-300">05:00:00</span>
                     </div>
-                    <p class="text-[11px] text-rose-200/90">Saluran energi bantuan sedang stabilisasi. CD hanya berkurang saat bertarung (⏸ = waktu berhenti).</p>
+                    <p class="text-[11px] text-rose-200/90">Durasi buff berjalan saat bertarung (Ingame) dan berhenti di Lobby (⏸), sedangkan Cooldown (CD) berjalan di Lobby maupun Ingame.</p>
                 </div>
 
                 <div id="bn-buff-list" class="space-y-2.5 font-mono text-xs"></div>
@@ -1360,7 +1370,7 @@
                 <div class="section-box rounded-lg p-3.5 space-y-2 font-mono text-xs">
                     <div class="flex items-center justify-between pb-1 border-b border-slate-800/80">
                         <span class="text-cyan-400 font-bold tracking-widest">VERSI &amp; MEMORI SISTEM</span>
-                        <span id="sys-save-version-badge" class="text-[10px] px-2 py-0.5 rounded bg-amber-950 text-amber-200 border border-amber-400/50 font-bold">v12</span>
+                        <span id="sys-save-version-badge" class="text-[10px] px-2 py-0.5 rounded bg-amber-950 text-amber-200 border border-amber-400/50 font-bold">v12.3</span>
                     </div>
                     <div class="space-y-1 text-[11px] text-slate-300">
                         <div class="flex justify-between gap-2">
@@ -1676,7 +1686,7 @@
         const GOLDEN_COUPON_LOCK_KEY = 'SISTEM_ALTA_GOLDEN_COUPON_LOCK_V1';
         const IDB_NAME = 'SISTEM_ALTA_IDB_V1';
         const IDB_STORE = 'saves';
-        const BUILD_VERSION = 'v12';
+        const BUILD_VERSION = 'v12.3';
         const SAVE_SCHEMA = 20;
         const PRE_V19_BACKUP_KEY = 'ALTA_SAVE_BACKUP_PRE_V19';
         const PRE_V20_BACKUP_KEY = 'ALTA_SAVE_BACKUP_PRE_V20';
@@ -1935,35 +1945,35 @@
             }
         ];
 
-        // Katalog Sistem Buff Batuan (Eksklusif: Tidak Bisa Ditumpuk)
+        // Katalog Sistem Buff Batuan (Eksklusif: Tidak Bisa Ditumpuk, CD Real-Time Setelah Durasi Habis)
         const STONE_BUFFS = [
             {
                 id: 'stone_darkness',
                 name: 'Buff Kegelapan',
                 icon: '🌑',
-                statMultAll: 0.90,
-                durationSec: 1800, // 30 Menit
-                cooldownSec: 3600, // 1 Jam
-                durationLabel: '30 Menit',
-                cdLabel: '1 Jam',
+                statMultAll: 0.99,
+                durationSec: 1200, // 20 Menit
+                cooldownSec: 7200, // 2 Jam Real-Time setelah durasi habis
+                durationLabel: '20 Menit',
+                cdLabel: '2 Jam',
                 weaknessEl: 'Cahaya',
                 weaknessLabel: 'Cahaya',
                 cardClass: 'stone-card-darkness',
-                shortDesc: 'Stat ↑ +90% selama 30 Menit (Cooldown 1 Jam). Kelemahan terhadap elemen Cahaya.'
+                shortDesc: 'Stat ↑ +99% selama 20 Menit (CD 2 Jam Real-Time setelah durasi habis). Kelemahan terhadap elemen Cahaya.'
             },
             {
                 id: 'stone_divine',
                 name: 'Buff Cahaya Ilahi',
                 icon: '✨',
-                statMultAll: 0.90,
-                durationSec: 1860, // 31 Menit
-                cooldownSec: 0,
-                durationLabel: '31 Menit',
-                cdLabel: 'Tanpa CD',
+                statMultAll: 1.00,
+                durationSec: 900, // 15 Menit
+                cooldownSec: 10440, // 2,9 Jam (2j 54m) Real-Time setelah durasi habis
+                durationLabel: '15 Menit',
+                cdLabel: '2,9 Jam',
                 weaknessEl: 'Gelap',
                 weaknessLabel: 'Kegelapan',
                 cardClass: 'stone-card-divine',
-                shortDesc: 'Status ↑ +90% selama 31 Menit. Kelemahan terhadap elemen Kegelapan.'
+                shortDesc: 'Status ↑ +100% selama 15 Menit (CD 2,9 Jam Real-Time setelah durasi habis). Kelemahan terhadap elemen Kegelapan.'
             }
         ];
 
@@ -2843,19 +2853,6 @@
         function sanitizeBatuanState(rawBatuan, nowMs = Date.now()) {
             if (!rawBatuan || typeof rawBatuan !== 'object') return createDefaultBatuanState(nowMs);
             const validIds = STONE_BUFFS.map(s => s.id);
-            let activeStone = null;
-            if (rawBatuan.activeStone && typeof rawBatuan.activeStone === 'object' && validIds.includes(rawBatuan.activeStone.id)) {
-                const defS = STONE_BUFFS.find(s => s.id === rawBatuan.activeStone.id);
-                const maxExp = (Number(rawBatuan.activeStone.startedAt) || nowMs) + (defS.durationSec * 1000);
-                const expiresAt = Math.min(maxExp, Number(rawBatuan.activeStone.expiresAt) || 0);
-                if (expiresAt > nowMs) {
-                    activeStone = {
-                        id: rawBatuan.activeStone.id,
-                        startedAt: Number(rawBatuan.activeStone.startedAt) || nowMs,
-                        expiresAt
-                    };
-                }
-            }
             const cooldowns = {};
             if (rawBatuan.cooldowns && typeof rawBatuan.cooldowns === 'object') {
                 Object.keys(rawBatuan.cooldowns).forEach(k => {
@@ -2864,6 +2861,31 @@
                         if (Number.isFinite(expAt) && expAt > nowMs) cooldowns[k] = expAt;
                     }
                 });
+            }
+            let activeStone = null;
+            if (rawBatuan.activeStone && typeof rawBatuan.activeStone === 'object' && validIds.includes(rawBatuan.activeStone.id)) {
+                const defS = STONE_BUFFS.find(s => s.id === rawBatuan.activeStone.id);
+                const startedAt = Number(rawBatuan.activeStone.startedAt) || nowMs;
+                const maxMs = defS.durationSec * 1000;
+                let remMs = Number(rawBatuan.activeStone.remainingMs);
+                if (!Number.isFinite(remMs)) {
+                    const expiresAt = Math.min(startedAt + maxMs, Number(rawBatuan.activeStone.expiresAt) || (startedAt + maxMs));
+                    remMs = expiresAt - nowMs;
+                    if (remMs <= 0 && defS.cooldownSec > 0) {
+                        const cdEnd = expiresAt + (defS.cooldownSec * 1000);
+                        if (cdEnd > nowMs) {
+                            cooldowns[defS.id] = Math.max(cooldowns[defS.id] || 0, cdEnd);
+                        }
+                    }
+                }
+                const clampedRem = Math.max(0, Math.min(maxMs, remMs));
+                if (clampedRem > 0) {
+                    activeStone = {
+                        id: rawBatuan.activeStone.id,
+                        startedAt,
+                        remainingMs: clampedRem
+                    };
+                }
             }
             return {
                 activeStone,
@@ -2879,7 +2901,7 @@
                 activeBuff: null,      // kompatibilitas save lama (elemen pertama activeBuffs)
                 activeBuffs: [],       // array { id, startedAt, remainingMs } -> dapat ditumpuk bersamaan
                 cooldownMs: 0,         // kompatibilitas save lama (tidak lagi memblokir buff lain)
-                cooldowns: {},         // CD per-buff { [id]: remainingMs } (hanya berkurang saat bertarung)
+                cooldowns: {},         // CD per-buff { [id]: remainingMs } (berjalan di Lobby & Ingame)
                 lastTickAt: nowMs
             };
         }
@@ -3127,7 +3149,7 @@
                 activeBuffs,
                 cooldownMs: 0,
                 cooldowns,
-                lastTickAt: Date.now()
+                lastTickAt: Number(bRaw.lastTickAt) || Date.now()
             };
 
             const batuan = sanitizeBatuanState(raw.batuan, Date.now());
@@ -3588,17 +3610,20 @@
         /* ==========================================================================
            4. SISTEM BUFF BATUAN (EKSKLUSIF) & BANTUAN SISTEM (STACKABLE 5/HARI)
            ========================================================================== */
+        let batuanSaveAccumMs = 0;
         function getActiveStoneBuff(nowMs = Date.now()) {
             const bs = worldState && worldState.batuan;
             if (!bs || !bs.activeStone) return null;
-            if (bs.activeStone.expiresAt <= nowMs) return null;
+            const remMs = Number.isFinite(Number(bs.activeStone.remainingMs))
+                ? Math.max(0, Number(bs.activeStone.remainingMs))
+                : Math.max(0, (Number(bs.activeStone.expiresAt) || 0) - nowMs);
+            if (remMs <= 0) return null;
             const def = STONE_BUFFS.find(s => s.id === bs.activeStone.id);
             if (!def) return null;
             return {
                 ...def,
                 startedAt: bs.activeStone.startedAt,
-                expiresAt: bs.activeStone.expiresAt,
-                remainingMs: Math.max(0, bs.activeStone.expiresAt - nowMs)
+                remainingMs: remMs
             };
         }
 
@@ -3617,15 +3642,44 @@
             if (!bs.cooldowns || typeof bs.cooldowns !== 'object') bs.cooldowns = {};
             let changed = false;
 
-            if (bs.activeStone && nowMs >= bs.activeStone.expiresAt) {
-                const expiredDef = STONE_BUFFS.find(s => s.id === bs.activeStone.id);
-                const sName = expiredDef ? expiredDef.name : 'Buff Batuan';
-                bs.activeStone = null;
-                addLog(`[BATUAN] Durasi [${sName}] berakhir. Energi kembali ke kondisi normal.`, 'system');
-                showToast(`Durasi [${sName}] berakhir.`);
-                changed = true;
+            const lastTick = Number(bs.lastTickAt) || nowMs;
+            const dt = Math.max(0, nowMs - lastTick);
+            bs.lastTickAt = nowMs;
+
+            if (bs.activeStone) {
+                if (!Number.isFinite(Number(bs.activeStone.remainingMs))) {
+                    bs.activeStone.remainingMs = Math.max(0, (Number(bs.activeStone.expiresAt) || 0) - nowMs);
+                    delete bs.activeStone.expiresAt;
+                }
+                // Durasi Buff Batuan HANYA berkurang saat Ingame; di Lobby durasi dihentikan (pause)
+                if (dt > 0 && isBantuanTimeRunning()) {
+                    const tickDt = Math.min(dt, 2000);
+                    bs.activeStone.remainingMs = Math.max(0, Number(bs.activeStone.remainingMs) - tickDt);
+                    batuanSaveAccumMs += tickDt;
+                    if (batuanSaveAccumMs >= 3000) {
+                        batuanSaveAccumMs = 0;
+                        changed = true;
+                    }
+                }
+                if (bs.activeStone.remainingMs <= 0) {
+                    const expiredId = bs.activeStone.id;
+                    const expiredDef = STONE_BUFFS.find(s => s.id === expiredId);
+                    const sName = expiredDef ? expiredDef.name : 'Buff Batuan';
+                    bs.activeStone = null;
+                    if (expiredDef && expiredDef.cooldownSec > 0) {
+                        const cdEnd = nowMs + expiredDef.cooldownSec * 1000;
+                        bs.cooldowns[expiredId] = Math.max(bs.cooldowns[expiredId] || 0, cdEnd);
+                        addLog(`[BATUAN] Durasi [${sName}] habis. Memasuki Cooldown (${expiredDef.cdLabel} • berjalan di Lobby & Ingame).`, 'system');
+                        showToast(`Durasi [${sName}] habis! Cooldown ${expiredDef.cdLabel} dimulai.`);
+                    } else {
+                        addLog(`[BATUAN] Durasi [${sName}] berakhir. Energi kembali ke kondisi normal.`, 'system');
+                        showToast(`Durasi [${sName}] berakhir.`);
+                    }
+                    changed = true;
+                }
             }
 
+            // Cooldown Buff Batuan berjalan real-time di Lobby maupun Ingame
             Object.keys(bs.cooldowns).forEach(k => {
                 if (Number(bs.cooldowns[k]) <= nowMs) {
                     delete bs.cooldowns[k];
@@ -3633,7 +3687,6 @@
                 }
             });
 
-            bs.lastTickAt = nowMs;
             return changed;
         }
 
@@ -3652,11 +3705,14 @@
                     showToast(`${stoneDef.icon} [${stoneDef.name}] sedang aktif!`, true);
                     return false;
                 }
-                // ATURAN EKSKLUSIF: kedua energi saling serang dan langsung menghilang!
+                // ATURAN EKSKLUSIF: kedua energi saling serang, langsung menghilang, dan memasuki Cooldown
                 const prevName = currentActive.name;
                 bs.activeStone = null;
                 if (stoneDef.cooldownSec > 0) {
                     bs.cooldowns[stoneId] = now + stoneDef.cooldownSec * 1000;
+                }
+                if (currentActive.cooldownSec > 0) {
+                    bs.cooldowns[currentActive.id] = now + currentActive.cooldownSec * 1000;
                 }
                 addLog(`[BATUAN] ⚡ ENERGI SALING SERANG! [${stoneDef.name}] dan [${prevName}] saling bertabrakan dan langsung menghilang! Wajib memilih salah satu.`, 'system');
                 showToast('⚡ KEDUA ENERGI SALING SERANG! Kedua Buff Batuan langsung menghilang!', true);
@@ -3677,11 +3733,9 @@
             bs.activeStone = {
                 id: stoneId,
                 startedAt: now,
-                expiresAt: now + stoneDef.durationSec * 1000
+                remainingMs: stoneDef.durationSec * 1000
             };
-            if (stoneDef.cooldownSec > 0) {
-                bs.cooldowns[stoneId] = now + stoneDef.cooldownSec * 1000;
-            }
+            bs.lastTickAt = now;
 
             const afterSt = computeStats(char);
             if (afterSt.maxHp > beforeSt.maxHp) {
@@ -3691,8 +3745,9 @@
                 char.mp = Math.min(afterSt.maxMp, Number((char.mp + (afterSt.maxMp - beforeSt.maxMp)).toFixed(2)));
             }
 
-            addLog(`[BATUAN] ${char.name} mengaktifkan ${stoneDef.icon} [${stoneDef.name}] (Stat ↑ +90%, Durasi ${stoneDef.durationLabel}, Kelemahan: ${stoneDef.weaknessLabel}).`, 'ai');
-            showToast(`${stoneDef.icon} [${stoneDef.name}] AKTIF! Stat ↑ +90%`);
+            const pct = Math.round((stoneDef.statMultAll || 0) * 100);
+            addLog(`[BATUAN] ${char.name} mengaktifkan ${stoneDef.icon} [${stoneDef.name}] (Stat ↑ +${pct}%, Durasi ${stoneDef.durationLabel} Ingame, CD ${stoneDef.cdLabel} Lobby & Ingame, Kelemahan: ${stoneDef.weaknessLabel}).`, 'ai');
+            showToast(`${stoneDef.icon} [${stoneDef.name}] AKTIF! Stat ↑ +${pct}%`);
             saveState();
             renderStatic();
             if (activeTab === 'dungeon' && dungeonSubTab === 'bantuan') renderBantuanView();
@@ -3707,6 +3762,7 @@
 
             const bs = worldState.batuan || createDefaultBatuanState(nowMs);
             const active = getActiveStoneBuff(nowMs);
+            const pausePrefix = isBantuanTimeRunning() ? '' : '⏸ ';
 
             if (badgeEl) {
                 if (active) {
@@ -3722,25 +3778,27 @@
                 if (active) {
                     activeCard.classList.remove('hidden');
                     const remSec = Math.ceil(active.remainingMs / 1000);
+                    const activePct = Math.round((active.statMultAll || 0) * 100);
                     setText('bn-stone-active-name', `${active.icon} ${active.name.toUpperCase()} AKTIF`);
-                    setText('bn-stone-active-timer', formatHms(remSec));
-                    setText('bn-stone-active-desc', `Stat ↑ +90% • Kelemahan: ${active.weaknessLabel}`);
+                    setText('bn-stone-active-timer', pausePrefix + formatHms(remSec));
+                    setText('bn-stone-active-desc', `Stat ↑ +${activePct}% • Kelemahan: ${active.weaknessLabel} • Durasi khusus Ingame, CD (${active.cdLabel}) berjalan di Lobby & Ingame`);
                 } else {
                     activeCard.classList.add('hidden');
                 }
             }
 
-            listEl.innerHTML = STONE_BUFFS.map(s => {
+            setHtmlIfChanged(listEl, STONE_BUFFS.map(s => {
                 const isThisActive = Boolean(active && active.id === s.id);
                 const isOtherActive = Boolean(active && active.id !== s.id);
                 const cdExp = Number(bs.cooldowns && bs.cooldowns[s.id]) || 0;
                 const cdRemSec = cdExp > nowMs ? Math.ceil((cdExp - nowMs) / 1000) : 0;
+                const pct = Math.round((s.statMultAll || 0) * 100);
 
                 let btnText = 'AKTIFKAN';
                 let btnDisabled = false;
                 let btnClass = 'sys-btn w-full py-1.5 rounded text-[11px] font-bold text-amber-200 border-amber-400/70';
                 if (isThisActive) {
-                    btnText = `AKTIF (${formatHms(Math.ceil(active.remainingMs / 1000))})`;
+                    btnText = `AKTIF (${pausePrefix}${formatHms(Math.ceil(active.remainingMs / 1000))})`;
                     btnDisabled = true;
                     btnClass = 'w-full py-1.5 rounded text-[11px] font-bold bg-amber-500/25 border border-amber-400 text-amber-200 cursor-not-allowed';
                 } else if (isOtherActive) {
@@ -3757,16 +3815,16 @@
                     <div class="rounded-lg border ${s.cardClass} p-3 space-y-2">
                         <div class="flex items-center justify-between gap-2">
                             <span class="font-extrabold text-sm text-amber-200">${s.icon} ${escapeHtml(s.name)}</span>
-                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-200">+90%</span>
+                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-200">+${pct}%</span>
                         </div>
                         <div class="text-[10px] text-slate-300 space-y-0.5">
-                            <div>Durasi: <span class="text-emerald-300 font-bold">${s.durationLabel}</span> • CD: <span class="text-rose-300 font-bold">${s.cdLabel}</span></div>
+                            <div>Durasi: <span class="text-emerald-300 font-bold">${s.durationLabel} (Ingame)</span> • CD: <span class="text-rose-300 font-bold">${s.cdLabel}</span></div>
                             <div>Kelemahan: <span class="text-amber-300 font-bold">${s.weaknessLabel}</span></div>
                         </div>
                         <button type="button" onclick="activateStoneBuff('${s.id}')" ${btnDisabled ? 'disabled' : ''} class="${btnClass}">${btnText}</button>
                     </div>
                 `;
-            }).join('');
+            }).join(''));
         }
 
         function getActiveBantuanBuffs(nowMs = Date.now()) {
@@ -3798,14 +3856,15 @@
             return getActiveBantuanBuffs(nowMs).some(b => b.id === buffId);
         }
 
-        // Waktu Bantuan (durasi & CD) HANYA berjalan saat benar-benar bertarung:
-        // ada pertarungan aktif DAN (arena Menara sedang dibuka ATAU Auto-Serang menyala), tab tidak tersembunyi.
+        // Durasi seluruh buff HANYA berjalan saat Ingame (bertarung di arena Menara / Auto-Serang);
+        // di Lobby durasi dihentikan (pause). Cooldown (CD) tetap berjalan di Lobby maupun Ingame.
         let bantuanSaveAccumMs = 0;
+        let bantuanCdSaveAccumMs = 0;
         function isBantuanTimeRunning() {
             const b = worldState && worldState.activeBattle;
             if (!b || b.finished) return false;
             if (typeof document !== 'undefined' && document.hidden) return false;
-            return activeTab === 'dungeon' || isAutoWaveActive;
+            return (activeTab === 'dungeon' && dungeonSubTab === 'tower') || isAutoWaveActive;
         }
 
         function processBantuanLifecycle(nowMs = Date.now()) {
@@ -3833,27 +3892,39 @@
                 changed = true;
             }
 
-            // Kurangi sisa durasi setiap buff aktif & CD per-buff hanya jika sedang bertarung
             const lastTick = Number(bn.lastTickAt) || nowMs;
-            let dt = Math.max(0, nowMs - lastTick);
+            const dt = Math.max(0, nowMs - lastTick);
             bn.lastTickAt = nowMs;
-            const hasAnyCd = Object.keys(bn.cooldowns).some(k => Number(bn.cooldowns[k]) > 0);
-            if (dt > 0 && isBantuanTimeRunning()) {
-                dt = Math.min(dt, 2000);
-                for (const entry of bn.activeBuffs) {
-                    entry.remainingMs -= dt;
-                }
-                for (const k of Object.keys(bn.cooldowns)) {
+
+            // 1. Cooldown (CD) berjalan di KEDUA tempat: Lobby dan Ingame (real-time)
+            const cdKeys = Object.keys(bn.cooldowns).filter(k => Number(bn.cooldowns[k]) > 0);
+            if (dt > 0 && cdKeys.length > 0) {
+                for (const k of cdKeys) {
                     const nextCd = Math.max(0, (Number(bn.cooldowns[k]) || 0) - dt);
-                    if (nextCd > 0) bn.cooldowns[k] = nextCd;
-                    else delete bn.cooldowns[k];
-                }
-                if (bn.activeBuffs.length > 0 || hasAnyCd) {
-                    bantuanSaveAccumMs += dt;
-                    if (bantuanSaveAccumMs >= 3000) {
-                        bantuanSaveAccumMs = 0;
-                        changed = true; // simpan berkala agar progres tidak hilang
+                    if (nextCd > 0) {
+                        bn.cooldowns[k] = nextCd;
+                    } else {
+                        delete bn.cooldowns[k];
+                        changed = true;
                     }
+                }
+                bantuanCdSaveAccumMs += Math.min(dt, 2000);
+                if (bantuanCdSaveAccumMs >= 3000) {
+                    bantuanCdSaveAccumMs = 0;
+                    changed = true;
+                }
+            }
+
+            // 2. Durasi buff HANYA berjalan saat Ingame; di Lobby durasi dihentikan (pause)
+            if (dt > 0 && isBantuanTimeRunning() && bn.activeBuffs.length > 0) {
+                const durDt = Math.min(dt, 2000);
+                for (const entry of bn.activeBuffs) {
+                    entry.remainingMs -= durDt;
+                }
+                bantuanSaveAccumMs += durDt;
+                if (bantuanSaveAccumMs >= 3000) {
+                    bantuanSaveAccumMs = 0;
+                    changed = true;
                 }
             }
 
@@ -4029,7 +4100,7 @@
                     const extras = activeBuffs.slice(1);
                     if (extras.length > 0) {
                         stackListEl.classList.remove('hidden');
-                        stackListEl.innerHTML = extras.map(ex => {
+                        setHtmlIfChanged(stackListEl, extras.map(ex => {
                             const exSec = Math.ceil(ex.remainingMs / 1000);
                             const exPct = Math.max(0, Math.min(100, (ex.remainingMs / (ex.durationSec * 1000)) * 100));
                             return `
@@ -4044,17 +4115,17 @@
                                     </div>
                                 </div>
                             `;
-                        }).join('');
+                        }).join(''));
                     } else {
                         stackListEl.classList.add('hidden');
-                        stackListEl.innerHTML = '';
+                        setHtmlIfChanged(stackListEl, '');
                     }
                 }
             } else {
                 activeCard.classList.add('hidden');
                 if (stackListEl) {
                     stackListEl.classList.add('hidden');
-                    stackListEl.innerHTML = '';
+                    setHtmlIfChanged(stackListEl, '');
                 }
             }
 
@@ -4064,7 +4135,7 @@
 
             // Daftar 6 Pilihan Buff (bisa ditumpuk bersamaan tanpa menunggu durasi/CD buff lain)
             const listBox = document.getElementById('bn-buff-list');
-            listBox.innerHTML = BANTUAN_BUFFS.map(b => {
+            setHtmlIfChanged(listBox, BANTUAN_BUFFS.map(b => {
                 const isUsedToday = bn.usedTodayIds.includes(b.id);
                 const activeEntry = activeBuffs.find(a => a.id === b.id);
                 const isThisActive = Boolean(activeEntry);
@@ -4088,7 +4159,7 @@
                     btnText = `KUOTA 0/${dailyLimit}`;
                     btnClass = 'px-2.5 py-1.5 rounded text-[11px] font-bold bg-slate-900 border border-slate-800 text-slate-500 cursor-not-allowed shrink-0';
                 } else if (selfCdSec > 0) {
-                    btnText = `CD ${pausePrefix}${formatHms(selfCdSec)}`;
+                    btnText = `CD ${formatHms(selfCdSec)}`;
                     btnClass = 'px-2.5 py-1.5 rounded text-[10px] font-bold bg-rose-950/60 border border-rose-500/40 text-rose-300 cursor-not-allowed shrink-0';
                 }
 
@@ -4105,7 +4176,7 @@
                                     <span class="text-[9px] px-1.5 py-0.5 rounded border ${tierBadgeClass}">${b.tier}</span>
                                 </div>
                                 <div class="text-[10px] text-slate-400 mt-0.5">
-                                    Durasi: <span class="text-emerald-300 font-bold">${b.durationLabel}</span> • CD: <span class="text-rose-300 font-bold">${b.cdLabel}</span>
+                                    Durasi: <span class="text-emerald-300 font-bold">${b.durationLabel} (Ingame)</span> • CD: <span class="text-rose-300 font-bold">${b.cdLabel}</span>
                                 </div>
                             </div>
                             <button type="button" onclick="activateBantuanBuff('${b.id}')" ${canActivate ? '' : 'disabled'} class="${btnClass}">
@@ -4115,7 +4186,7 @@
                         <p class="text-[11px] text-slate-300 leading-snug">${escapeHtml(b.shortDesc)}</p>
                     </div>
                 `;
-            }).join('');
+            }).join(''));
         }
 
         /* ==========================================================================
@@ -4198,7 +4269,7 @@
                 basePlusSp[k] = jobVal + spVal + passiveBonus[k];
             });
 
-            // Hitung pengali seluruh buff Bantuan yang sedang ditumpuk + Buff Batuan aktif (+90%)
+            // Hitung pengali seluruh buff Bantuan yang sedang ditumpuk + Buff Batuan aktif
             const bantuanMult = { atk: 1, def: 1, agi: 1, int: 1, vit: 1, luk: 1 };
             activeBuffs.forEach(b => {
                 if (b.statMultAll) {
@@ -4636,16 +4707,18 @@
             const stBuffs = Array.isArray(st.activeBuffs) ? st.activeBuffs : (st.activeBuff ? [st.activeBuff] : []);
             const stStone = st.activeStone;
             if (stStone || stBuffs.length > 0) {
+                const pausePrefix = isBantuanTimeRunning() ? '' : '⏸ ';
                 statusBuffBanner.classList.remove('hidden');
                 if (stStone && stBuffs.length > 0) {
                     const stoneRem = Math.ceil(stStone.remainingMs / 1000);
+                    const stonePct = Math.round((stStone.statMultAll || 0) * 100);
                     setText('status-buff-title', `${stStone.icon} ${stStone.name.toUpperCase()} + ${stBuffs.length} BANTUAN`);
-                    setText('status-buff-timer', formatHms(stoneRem));
-                    setText('status-buff-desc', `Batuan (+90%, Lemah ${stStone.weaknessLabel}) • Bantuan: ${stBuffs.map(b => `${b.name} (${formatHms(Math.ceil(b.remainingMs / 1000))})`).join(', ')}`);
+                    setText('status-buff-timer', pausePrefix + formatHms(stoneRem));
+                    setText('status-buff-desc', `Batuan (+${stonePct}%, Lemah ${stStone.weaknessLabel}) • Bantuan: ${stBuffs.map(b => `${b.name} (${pausePrefix}${formatHms(Math.ceil(b.remainingMs / 1000))})`).join(', ')}`);
                 } else if (stStone) {
                     const stoneRem = Math.ceil(stStone.remainingMs / 1000);
                     setText('status-buff-title', `${stStone.icon} BATUAN: ${stStone.name.toUpperCase()}`);
-                    setText('status-buff-timer', formatHms(stoneRem));
+                    setText('status-buff-timer', pausePrefix + formatHms(stoneRem));
                     setText('status-buff-desc', stStone.shortDesc);
                 } else {
                     const primary = st.activeBuff || stBuffs[0];
@@ -4653,9 +4726,9 @@
                     setText('status-buff-title', stBuffs.length > 1
                         ? `✨ ${stBuffs.length} BANTUAN DITUMPUK AKTIF`
                         : `✨ BANTUAN AKTIF: ${primary.name.toUpperCase()}`);
-                    setText('status-buff-timer', formatHms(remSec));
+                    setText('status-buff-timer', pausePrefix + formatHms(remSec));
                     setText('status-buff-desc', stBuffs.length > 1
-                        ? stBuffs.map(b => `${b.name} (${formatHms(Math.ceil(b.remainingMs / 1000))})`).join(' • ')
+                        ? stBuffs.map(b => `${b.name} (${pausePrefix}${formatHms(Math.ceil(b.remainingMs / 1000))})`).join(' • ')
                         : primary.shortDesc);
                 }
             } else {
@@ -4960,10 +5033,10 @@
            ========================================================================== */
         const UPDATE_LOG = [
             {
-                version: 'v12',
-                badge: '★ UPDATE BESAR • v12',
+                version: 'v12.3',
+                badge: '★ UPDATE SISTEM • v12.3',
                 date: '7 Desember 2026',
-                title: 'Era Emas, Batuan Kegelapan & Cahaya Ilahi, dan Login Harian'
+                title: 'Aturan Waktu Buff Bantuan & Batuan (Durasi Ingame, CD Lobby & Ingame)'
             }
         ];
 
@@ -4987,64 +5060,18 @@
                     <h3 class="update-portal-headline">${escapeHtml(current.title)}</h3>
 
                     <section class="update-feature-block">
-                        <div class="update-feature-header">👑 UI &amp; Sistem</div>
+                        <div class="update-feature-header">⏱️ Bantuan — Durasi Buff (Khusus Ingame)</div>
                         <ul class="update-feature-list">
-                            <li>Antarmuka utama kini menggunakan <span class="update-hl">Tema Emas Default</span>.</li>
-                            <li>Mencapai <span class="update-hl">Level 50 ke atas</span> membuka evolusi tampilan <span class="update-hl">Emas Menyala</span> disertai aksen tulisan kuno di sisi panel Status.</li>
-                            <li>Pengoptimalan performa dan stabilitas sistem game.</li>
+                            <li><span class="update-hl">Berjalan di Ingame:</span> Durasi seluruh buff (Bantuan maupun Batuan) hanya berjalan saat berada di <span class="update-hl">Ingame</span> (sedang bertarung di Menara atau Auto-Serang).</li>
+                            <li><span class="update-hl">Berhenti di Lobby (⏸):</span> Ketika pemain berada di <span class="update-hl">Lobby</span>, durasi seluruh buff otomatis dihentikan sementara hingga kembali bertarung.</li>
                         </ul>
                     </section>
 
                     <section class="update-feature-block">
-                        <div class="update-feature-header">🗼 Menara</div>
+                        <div class="update-feature-header">🔄 Cooldown (CD) — Lobby &amp; Ingame</div>
                         <ul class="update-feature-list">
-                            <li><span class="update-hl">Kunci Lantai Berjenjang:</span> Lantai berikutnya kini terkunci hingga lantai sebelumnya ditaklukkan (jika Lantai 1 belum selesai, Lantai 2–100 terkunci).</li>
-                            <li><span class="update-hl">Penyesuaian Hadiah:</span> Hadiah setiap lantai disesuaikan sebesar <span class="update-tag-nerf">-2 Gold</span> serta pengoptimalan alur Menara.</li>
+                            <li><span class="update-hl">Berjalan di Kedua Tempat:</span> Waktu <span class="update-hl">Cooldown (CD)</span> seluruh buff tetap berjalan terus baik saat berada di <span class="update-hl">Lobby</span> maupun di <span class="update-hl">Ingame</span>.</li>
                         </ul>
-                    </section>
-
-                    <section class="update-feature-block">
-                        <div class="update-feature-header">🔮 Sistem Buff Batuan</div>
-                        <div class="update-buff-grid">
-                            <div class="update-buff-card darkness">
-                                <div class="update-buff-name">🌑 Buff Kegelapan</div>
-                                <div class="update-buff-stats">
-                                    <span>Efek: <strong>Stat ↑ +90%</strong></span>
-                                    <span>Durasi: <strong>30 Menit</strong></span>
-                                    <span>Cooldown: <strong>1 Jam</strong></span>
-                                    <span>Kelemahan: <strong>Cahaya</strong></span>
-                                </div>
-                            </div>
-                            <div class="update-buff-card divine">
-                                <div class="update-buff-name">✨ Buff Cahaya Ilahi</div>
-                                <div class="update-buff-stats">
-                                    <span>Efek: <strong>Status ↑ +90%</strong></span>
-                                    <span>Durasi: <strong>31 Menit</strong></span>
-                                    <span>Kelemahan: <strong>Kegelapan</strong></span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="update-warning-box">
-                            ⚠️ <strong>Aturan Eksklusif:</strong> Kedua buff tidak dapat ditumpuk. Jika diaktifkan bersamaan, kedua energi akan saling serang dan langsung menghilang—pemain wajib memilih salah satu.
-                        </div>
-                    </section>
-
-                    <section class="update-feature-block">
-                        <div class="update-feature-header">✉️ Event — Kupon Emas</div>
-                        <ul class="update-feature-list">
-                            <li>Item event lama telah dihapus dan digantikan oleh <span class="update-hl">Kupon Emas</span>.</li>
-                            <li>Memberikan <span class="update-hl">1x pembelian gratis</span> di Toko dan langsung hilang setelah digunakan.</li>
-                        </ul>
-                    </section>
-
-                    <section class="update-feature-block">
-                        <div class="update-feature-header">📅 Login Harian (1x / Hari)</div>
-                        <div class="update-reward-grid">
-                            <div class="update-reward-item">🪙 20 Gold</div>
-                            <div class="update-reward-item">⚡ 20 EXP</div>
-                            <div class="update-reward-item">❤️ 1 Potion HP</div>
-                            <div class="update-reward-item">💧 1 Potion MP</div>
-                        </div>
                     </section>
                 </article>
 
@@ -6078,11 +6105,13 @@
                 btBuffBox.classList.remove('hidden');
                 if (btStone && btBuffs.length > 0) {
                     const stoneSec = Math.ceil(btStone.remainingMs / 1000);
-                    document.getElementById('bt-live-buff-name').textContent = `${btStone.icon} ${btStone.name.toUpperCase()} (+90%) + ${btBuffs.map(x => x.name).join(' + ')}`;
+                    const stonePct = Math.round((btStone.statMultAll || 0) * 100);
+                    document.getElementById('bt-live-buff-name').textContent = `${btStone.icon} ${btStone.name.toUpperCase()} (+${stonePct}%) + ${btBuffs.map(x => x.name).join(' + ')}`;
                     setText('bt-live-buff-timer', formatHms(stoneSec));
                 } else if (btStone) {
                     const stoneSec = Math.ceil(btStone.remainingMs / 1000);
-                    document.getElementById('bt-live-buff-name').textContent = `${btStone.icon} ${btStone.name.toUpperCase()} (+90% • Lemah ${btStone.weaknessLabel})`;
+                    const stonePct = Math.round((btStone.statMultAll || 0) * 100);
+                    document.getElementById('bt-live-buff-name').textContent = `${btStone.icon} ${btStone.name.toUpperCase()} (+${stonePct}% • Lemah ${btStone.weaknessLabel})`;
                     setText('bt-live-buff-timer', formatHms(stoneSec));
                 } else {
                     const primary = st.activeBuff || btBuffs[0];
@@ -8126,6 +8155,7 @@
                 lastIdleUiAt = now;
                 syncEventNotifDot();
                 updateRealtimeVitals();
+                if (activeTab === 'dungeon' && dungeonSubTab === 'bantuan') renderBantuanView();
                 const evModal = document.getElementById('modal-event');
                 if (evModal && !evModal.classList.contains('hidden')) {
                     renderEventModal();
