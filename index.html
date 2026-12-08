@@ -9,7 +9,7 @@
     <meta name="description" content="SISTEM - ALTA interactive character status, tower dungeon, and RPG progression web application.">
     <meta property="og:title" content="SISTEM - ALTA">
     <meta property="og:description" content="SISTEM - ALTA interactive character status, tower dungeon, and RPG progression web application.">
-    <meta name="app-version" content="v12.8">
+    <meta name="app-version" content="v13.0">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@700;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
@@ -984,6 +984,92 @@
             border: 1px solid rgba(245, 197, 66, 0.4);
             color: #ffffff;
         }
+        /* ALTA v13.0: AUDIO, ELEMEN, OVERDRIVE, TELEMETRI, KOSMETIK */
+        .v13-audio-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.25rem;
+            padding: 0.32rem 0.52rem;
+            border-radius: 0.5rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            font-weight: 700;
+            border: 1px solid rgba(var(--accent-rgb), 0.42);
+            background: rgba(var(--accent-rgb), 0.12);
+            color: #fde68a;
+            white-space: nowrap;
+            touch-action: manipulation;
+            transition: all 0.16s ease;
+        }
+        .v13-audio-btn:hover {
+            background: rgba(var(--accent-rgb), 0.25);
+            border-color: var(--accent);
+            color: #ffffff;
+        }
+        .v13-audio-btn.is-muted {
+            border-color: rgba(148, 163, 184, 0.38);
+            background: rgba(15, 23, 42, 0.72);
+            color: #94a3b8;
+        }
+        .v13-overdrive-banner {
+            background: linear-gradient(135deg, rgba(124, 45, 18, 0.92), rgba(159, 18, 57, 0.92));
+            border: 1.5px solid #fb923c;
+            box-shadow: 0 0 22px rgba(251, 146, 60, 0.42);
+            border-radius: 0.55rem;
+            padding: 0.45rem 0.7rem;
+            animation: frameLowVitalPulse 1.3s infinite ease-in-out;
+        }
+        .v13-anomaly-box {
+            background: linear-gradient(155deg, rgba(49, 16, 66, 0.88), rgba(17, 12, 28, 0.95));
+            border: 1px solid rgba(192, 132, 252, 0.52);
+            border-radius: 0.5rem;
+            padding: 0.42rem 0.65rem;
+        }
+        .v13-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 2px 7px;
+            border-radius: 6px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            font-weight: 700;
+            border: 1px solid rgba(245, 197, 66, 0.42);
+            background: rgba(245, 197, 66, 0.12);
+            color: #fde68a;
+        }
+        .v13-unlock-lock {
+            background: linear-gradient(160deg, rgba(15, 23, 42, 0.92), rgba(9, 11, 20, 0.96));
+            border: 1px dashed rgba(245, 197, 66, 0.45);
+            border-radius: 0.6rem;
+            padding: 0.7rem;
+        }
+        .v13-aether-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 1px 6px;
+            border-radius: 5px;
+            font-size: 10px;
+            font-weight: 800;
+            background: rgba(168, 85, 247, 0.2);
+            border: 1px solid rgba(192, 132, 252, 0.55);
+            color: #e9d5ff;
+        }
+        .v13-range {
+            width: 100%;
+            accent-color: #f5c542;
+            cursor: pointer;
+        }
+        body.v13-cosmetic-aurora #main-frame.status-frame {
+            box-shadow: 0 0 36px rgba(56, 189, 248, 0.28), inset 0 0 22px rgba(245, 197, 66, 0.12);
+            border-color: rgba(125, 211, 252, 0.78);
+        }
+        body.v13-cosmetic-abyss #main-frame.status-frame {
+            box-shadow: 0 0 38px rgba(168, 85, 247, 0.34), inset 0 0 24px rgba(192, 132, 252, 0.14);
+            border-color: rgba(192, 132, 252, 0.8);
+        }
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
         }
@@ -1016,10 +1102,16 @@
                     </div>
                     <div class="font-mono text-[10px] text-slate-400">Jendela Jiwa &amp; Statistik Karakter</div>
                 </div>
-                <button type="button" onclick="openEventModal()" class="event-header-btn shrink-0">
-                    <span>✉️ Event</span>
-                    <span class="event-notif-dot hidden" data-event-dot></span>
-                </button>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" id="btn-audio-toggle" onclick="toggleAudioMute()" title="Suara Sistem ALTA" class="v13-audio-btn">
+                        <span id="btn-audio-icon">🔊</span>
+                        <span id="btn-audio-label" class="hidden sm:inline">SFX</span>
+                    </button>
+                    <button type="button" onclick="openEventModal()" class="event-header-btn shrink-0">
+                        <span>✉️ Event</span>
+                        <span class="event-notif-dot hidden" data-event-dot></span>
+                    </button>
+                </div>
             </header>
 
             <div class="subtab-bar" role="tablist" aria-label="Sub-menu Karakter">
@@ -1052,6 +1144,8 @@
                     </div>
                     <div id="status-buff-desc" class="text-[11px] text-amber-100/90 leading-snug">Perlindungan Mutlak aktif.</div>
                 </div>
+
+                <div id="status-v13-badges" class="hidden space-y-1.5 font-mono text-xs"></div>
 
                 <div id="vital-warning-panel" class="hidden rounded-lg overflow-hidden border-2 shadow-xl">
                     <div id="vital-hazard-top" class="h-2 w-full hazard-bar-critical"></div>
@@ -1242,6 +1336,7 @@
 
             <!-- SUB-TAB 2: PERLENGKAPAN & INVENTARIS -->
             <div id="char-pane-gear" class="hidden space-y-3.5">
+                <div id="char-preset-bar" class="space-y-2"></div>
                 <div id="ui-gear-extra" class="space-y-3.5"></div>
             </div>
 
@@ -1254,6 +1349,7 @@
                     </div>
                     <div id="ui-skills-list" class="space-y-2 font-mono text-xs sm:text-sm"></div>
                 </div>
+                <div id="char-combo-synergy-box" class="space-y-2.5"></div>
                 <div id="ui-skill-passives-box" class="space-y-2.5"></div>
             </div>
 
@@ -1362,6 +1458,14 @@
                         </div>
                     </div>
 
+                    <div id="bt-overdrive-banner" class="hidden v13-overdrive-banner font-mono text-xs space-y-0.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-extrabold text-amber-200 tracking-wider">⚡ OVERDRIVE AKTIF!</span>
+                            <span id="bt-overdrive-streak" class="text-[10px] font-bold px-2 py-0.5 rounded bg-black/55 text-orange-200 border border-orange-400/60">STREAK 5+ WAVE</span>
+                        </div>
+                        <div class="text-[10px] text-amber-100">Regen MP 2x • Crit Rate +25% • Crit DMG +15% (Selama HP 15%–25%)</div>
+                    </div>
+
                     <div id="bt-monster-card" class="section-box rounded-lg p-3 space-y-1.5 font-mono text-xs border-rose-500/45 relative">
                         <div class="flex items-center justify-between gap-2">
                             <div class="min-w-0 flex items-center gap-1.5 flex-wrap">
@@ -1441,6 +1545,7 @@
                         </div>
 
                         <div id="bt-terrain-row" class="text-[10px] text-slate-300 leading-snug"></div>
+                        <div id="bt-v13-anomaly-box" class="hidden v13-anomaly-box font-mono text-[10px] space-y-0.5"></div>
                         <div id="bt-live-stats" class="grid grid-cols-3 gap-1 pt-1 border-t border-slate-800/80 text-[10px]"></div>
                         <div id="bt-live-debuffs" class="hidden flex flex-wrap gap-1 text-[10px]"></div>
 
@@ -1602,13 +1707,15 @@
                 <button type="button" id="tk-sub-btn-sell" onclick="setMarketSubTab('sell')" class="subtab-btn">Jual</button>
                 <button type="button" id="tk-sub-btn-alchemy" onclick="setMarketSubTab('alchemy')" class="subtab-btn">Alkimia</button>
                 <button type="button" id="tk-sub-btn-fusion" onclick="setMarketSubTab('fusion')" class="subtab-btn">Fusi &amp; Appraisal</button>
+                <button type="button" id="tk-sub-btn-blackmarket" onclick="setMarketSubTab('blackmarket')" class="subtab-btn">Pasar Gelap</button>
             </div>
 
-            <p class="font-mono text-[11px] text-slate-300 leading-snug">Gold didapat dengan menyelesaikan Lantai Menara atau Hadiah Event. Belanja, jual aset (-10%), &amp; racik kebutuhanmu dengan bijak.</p>
+            <p class="font-mono text-[11px] text-slate-300 leading-snug">Gold didapat dengan menyelesaikan Lantai Menara atau Hadiah Event. Belanja, jual aset (-10%), racik kebutuhan, atau buru artefak langka di Pasar Gelap.</p>
             <div id="tk-pane-shop" class="space-y-3 font-mono text-xs"></div>
             <div id="tk-pane-sell" class="hidden space-y-3 font-mono text-xs"></div>
             <div id="tk-pane-alchemy" class="hidden space-y-3 font-mono text-xs"></div>
             <div id="tk-pane-fusion" class="hidden space-y-3 font-mono text-xs"></div>
+            <div id="tk-pane-blackmarket" class="hidden space-y-3 font-mono text-xs"></div>
         </div>
     </section>
 
@@ -1733,6 +1840,13 @@
                         <div class="text-amber-300 font-bold tracking-widest pb-1 mb-1.5 border-b border-amber-500/35">ANALISIS OTAK AI</div>
                         <p id="ai-sys-narrative" class="text-[11px] text-slate-300 leading-snug">Memuat analisis...</p>
                     </div>
+                    <div id="ai-telemetry-box" class="section-box gold-panel rounded-lg p-3 font-mono text-xs space-y-2">
+                        <div class="flex items-center justify-between gap-2 pb-1 gold-divider">
+                            <span class="text-amber-300 font-bold tracking-widest">📊 TELEMETRI PERTEMPURAN</span>
+                            <button type="button" onclick="resetCombatTelemetry()" class="px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 text-[10px] font-bold">Reset Log</button>
+                        </div>
+                        <div id="ai-telemetry-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px]"></div>
+                    </div>
                 </div>
             </div>
 
@@ -1741,7 +1855,7 @@
                 <div class="section-box gold-panel rounded-lg p-3.5 space-y-2.5 font-mono text-xs">
                     <div class="flex items-center justify-between pb-1.5 gold-divider">
                         <span class="text-amber-300 font-bold tracking-widest">💾 MEMORI SISTEM v13</span>
-                        <span id="sys-save-version-badge" class="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/60 font-bold">v12.8</span>
+                        <span id="sys-save-version-badge" class="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/60 font-bold">v13.0</span>
                     </div>
                     <div class="grid grid-cols-2 gap-2 text-[11px]">
                         <div class="rounded-lg bg-slate-950/85 border border-amber-400/25 p-2">
@@ -1753,8 +1867,30 @@
                             <div id="sys-memory-footprint" class="text-amber-200 font-bold mt-0.5">Schema v20 • Ringan</div>
                         </div>
                     </div>
+                    <div id="sys-checkpoint-status" class="rounded-lg bg-slate-950/85 border border-cyan-500/30 px-2.5 py-2 text-[11px] text-cyan-200">
+                        🛡️ Auto-Checkpoint Strategis: Siap merekam otomatis sebelum Boss &amp; Ujian Puncak.
+                    </div>
                     <p class="text-[10px] text-slate-300 leading-snug">Struktur Memori Sistem v13 memadatkan cache log lokal secara otomatis agar simpan/muat jauh lebih cepat, stabil, dan aman tanpa menghapus progres lama.</p>
                     <button type="button" id="btn-optimize-memory" onclick="optimizeMemoryV13()" class="sys-btn w-full py-2 rounded text-[11px] font-bold text-amber-200 border-amber-400/60">⚡ BERSIHKAN CACHE &amp; OPTIMALKAN MEMORI v13</button>
+                </div>
+
+                <div class="section-box gold-panel rounded-lg p-3.5 space-y-2.5 font-mono text-xs">
+                    <div class="flex items-center justify-between pb-1.5 gold-divider">
+                        <span class="text-amber-300 font-bold tracking-widest">🎵 AUDIO PROSEDURAL (ALTA_SFX)</span>
+                        <span id="sys-audio-state-badge" class="text-[10px] px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/40 font-bold">AKTIF</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" id="btn-sys-audio-mute" onclick="toggleAudioMute()" class="sys-btn py-2 rounded font-bold text-amber-200 border-amber-400/60">🔊 Suara: AKTIF</button>
+                        <button type="button" id="btn-sys-ambient-toggle" onclick="toggleAudioAmbient()" class="sys-btn py-2 rounded font-bold text-cyan-200 border-cyan-500/50">🌊 Ambien Menara: ON</button>
+                    </div>
+                    <div class="space-y-1">
+                        <div class="flex items-center justify-between text-[11px]">
+                            <span class="text-slate-300">Volume Utama</span>
+                            <span id="sys-audio-vol-text" class="text-amber-300 font-bold">70%</span>
+                        </div>
+                        <input type="range" id="inp-audio-volume" min="0" max="100" value="70" oninput="setAudioVolume(this.value)" class="v13-range">
+                    </div>
+                    <button type="button" onclick="ALTA_SFX.playUi('unlock')" class="w-full py-1.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 text-[11px] font-bold transition">🔔 Uji Suara Sistem</button>
                 </div>
 
                 <div class="section-box gold-panel rounded-lg p-3.5 space-y-2.5">
@@ -2036,8 +2172,11 @@
                 <div id="sr-vital-note" class="rounded bg-cyan-950/45 border border-cyan-500/30 p-2 text-[11px] text-cyan-200 leading-relaxed">
                     EXP di-reset ke 0. Stat dasar dikalkulasi ulang mengikuti level baru, serta HP &amp; MP dipulihkan penuh 100%.
                 </div>
+                <div id="sr-legacy-marks" class="rounded bg-amber-950/45 border border-amber-400/50 p-2 text-[11px] text-amber-200 leading-relaxed font-bold">
+                    🏅 Poin Warisan ALTA: +0 Poin (Total: 0)
+                </div>
                 <div id="sr-assets-note" class="rounded bg-emerald-950/40 border border-emerald-500/35 p-2 text-[11px] text-emerald-200 leading-relaxed">
-                    ✓ Aset tetap utuh 100%: Gold, Job, daftar Skill, Equipment, dan stok item di Inventory tidak tersentuh.
+                    ✓ Aset tetap utuh 100%: Gold, Job, daftar Skill, Equipment, Poin Warisan, dan stok item di Inventory tidak tersentuh.
                 </div>
             </div>
 
@@ -2090,7 +2229,7 @@
         const GOLDEN_COUPON_LOCK_KEY = 'SISTEM_ALTA_GOLDEN_COUPON_LOCK_V1';
         const IDB_NAME = 'SISTEM_ALTA_IDB_V1';
         const IDB_STORE = 'saves';
-        const BUILD_VERSION = 'v12.8';
+        const BUILD_VERSION = 'v13.0';
         const MEMORY_SYSTEM_VERSION = 13;
         const SAVE_SCHEMA = 20;
         const PRE_V19_BACKUP_KEY = 'ALTA_SAVE_BACKUP_PRE_V19';
@@ -2636,8 +2775,104 @@
         const SPARRING_OPPONENTS = [
             { id: 'alden',   name: 'Alden',   job: 'Hero',       level: 42, element: 'Cahaya', title: 'Pedang Fajar Alta',    rewardGold: 450, rewardItems: { hp: 2, mp: 1 }, desc: 'Pemegang Job Tunggal Hero — ahli elemen Cahaya.' },
             { id: 'selene',  name: 'Selene',  job: 'Saint',      level: 39, element: 'Air',    title: 'Perawan Suci Katedral', rewardGold: 400, rewardItems: { hp: 1, mp: 2 }, desc: 'Pemegang Job Tunggal Saint — pertahanan & pemulihan tinggi.' },
-            { id: 'malakor', name: 'Malakor', job: 'Raja Iblis', level: 48, element: 'Gelap',  title: 'Penguasa Kastil Abyss', rewardGold: 600, rewardItems: { elixir: 1 },    desc: 'Pemegang Job Tunggal Raja Iblis — serangan Gelap destruktif.' }
+            { id: 'malakor', name: 'Malakor', job: 'Raja Iblis', level: 48, element: 'Gelap',  title: 'Penguasa Kastil Abyss', rewardGold: 600, rewardItems: { elixir: 1 },    desc: 'Pemegang Job Tunggal Raja Iblis — serangan Gelap destruktif.' },
+            { id: 'mirror',  name: 'Cermin Bayangan', job: 'Mirror', level: 0, element: 'Gelap', title: 'Refleksi Sempurna ALTA', rewardGold: 500, rewardItems: { elixir: 1 }, isMirror: true, desc: 'Duplikat penuh Level, Job, Elemen, Gear, Fusi, Mutasi Aether, & Skill Combo milikmu sendiri.' }
         ];
+
+        // ALTA v13.0: HUKUM 8 ELEMEN, ANOMALI LANTAI, MUTASI AETHER, PASAR GELAP & WARISAN
+        function normalizeElementName(el) {
+            if (el === 'Bayangan') return 'Gelap';
+            return (ELEMENT_ORDER.includes(el) && ELEMENTS[el]) ? el : 'Api';
+        }
+        function inferElementFromText(text, fallback = null) {
+            const t = String(text || '').toLowerCase();
+            if (/(\bapi\b|bara|magma|phoenix|surya|matahari|ignis|lava)/.test(t)) return 'Api';
+            if (/(\bair\b|samudra|embun|ocean|hujan|pasang)/.test(t)) return 'Air';
+            if (/(tanah|batu|granit|golem|akar|kayu|baja|besi|perisai)/.test(t)) return 'Tanah';
+            if (/(angin|badai|topan|zephyr|sayap|langkah|harpy)/.test(t)) return 'Angin';
+            if (/(petir|sengatan|statis|halilintar|kilat)/.test(t)) return 'Petir';
+            if (/(\bes\b|beku|salju|gletser|kristal)/.test(t)) return 'Es';
+            if (/(cahaya|suci|malaikat|ilahi|surga|penghakiman|fajar|seraph)/.test(t)) return 'Cahaya';
+            if (/(gelap|bayangan|abyss|iblis|terkutuk|malam|racun|viper|gerhana|dimensi|kelam)/.test(t)) return 'Gelap';
+            return fallback;
+        }
+        function getItemElement(item) {
+            if (!item) return 'Tanah';
+            if (item.element) return normalizeElementName(item.element);
+            const inferred = inferElementFromText(`${item.name || ''} ${item.desc || ''}`, null);
+            if (inferred) return inferred;
+            const hex = crc32(String(item.id || item.name || 'alta'));
+            const idx = parseInt(hex.slice(0, 4), 16) % ELEMENT_ORDER.length;
+            return ELEMENT_ORDER[idx];
+        }
+        function getSkillElement(sk, char = null) {
+            if (!sk) return char ? normalizeElementName(char.element) : 'Api';
+            if (sk.element) return normalizeElementName(sk.element);
+            const nm = String(sk.name || '').toLowerCase();
+            if (/tebasan elemen|ledakan inti elemen|resonansi inti elemen/.test(nm) && char) {
+                return normalizeElementName(char.element);
+            }
+            const inferred = inferElementFromText(`${sk.name || ''} ${sk.desc || ''}`, null);
+            if (inferred) return inferred;
+            return char ? normalizeElementName(char.element) : 'Api';
+        }
+        const ELEMENT_SYNERGY_PAIRS = [
+            ['Api', 'Angin'], ['Air', 'Es'], ['Tanah', 'Api'], ['Petir', 'Angin'],
+            ['Cahaya', 'Api'], ['Gelap', 'Es'], ['Air', 'Tanah'], ['Cahaya', 'Air'], ['Gelap', 'Petir']
+        ];
+        function isElementSynergyPair(elA, elB) {
+            const a = normalizeElementName(elA);
+            const b = normalizeElementName(elB);
+            if (a === b) return true;
+            return ELEMENT_SYNERGY_PAIRS.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+        }
+
+        const FLOOR_ANOMALIES = [
+            { id: 'badai_mana', name: 'Badai Mana Oksigen', icon: '🌀', desc: 'Regen MP +35%, tetapi biaya MP skill +15%.', mpRegenMultBonus: 0.35, mpCostMult: 1.15 },
+            { id: 'medan_berat', name: 'Medan Gravitasi Berat', icon: '🪨', desc: 'DEF tempur +20%, namun AGI berkurang -15%.', defMult: 0.20, agiMult: -0.15 },
+            { id: 'bara_abadi', name: 'Bara Abadi Menara', icon: '🔥', desc: 'ATK & INT +15%, namun DMG masuk +10%.', atkMult: 0.15, intMult: 0.15, incomingDmgMult: 1.10 },
+            { id: 'kristal_beku', name: 'Kristal Beku Resonan', icon: '❄️', desc: 'Crit DMG +25%, namun HP Regen -20%.', critDmgBonus: 0.25, hpRegenMult: -0.20 },
+            { id: 'gerhana_aether', name: 'Gerhana Aether', icon: '🌒', desc: 'Skill DMG +18%, namun Evasion -10%.', skillDmgBonus: 0.18, evasionPenalty: 10 }
+        ];
+
+        const AETHER_MUTATIONS = {
+            overclock_aether: { id: 'overclock_aether', name: 'Mutasi Aether Overclock', desc: '+8% ATK & INT, +5% Crit Rate', statMultMap: { atk: 0.08, int: 0.08 }, critRateBonus: 5 },
+            bastion_aether: { id: 'bastion_aether', name: 'Mutasi Zirah Aether', desc: '+12% DEF, -6% DMG Masuk', statMultMap: { def: 0.12 }, dmgReductionPct: 0.06 },
+            chrono_aether: { id: 'chrono_aether', name: 'Mutasi Gema Kronos', desc: '-10% Cooldown Skill, +0.25 MP/s', cdrPct: 0.10, mpRegenPerSec: 0.25 },
+            vampiric_aether: { id: 'vampiric_aether', name: 'Mutasi Nadi Abyss', desc: '+5% Lifesteal, +10% Crit DMG', lifestealPct: 0.05, critDmgBonus: 0.10 },
+            guardian_aether: { id: 'guardian_aether', name: 'Mutasi Napas Suci', desc: '+12% Max HP, +25% HP Regen', maxHpMultBonus: 0.12, hpRegenMultBonus: 0.25 },
+            sovereign_aether: { id: 'sovereign_aether', name: 'Mutasi Tahta ALTA', desc: '+10% Boss DMG, +12% Gold Drop', bossDmgBonus: 0.10, goldMultBonus: 0.12 }
+        };
+        const AETHER_MUTATION_KEYS = Object.keys(AETHER_MUTATIONS);
+
+        const APPRAISAL_LOCK_TARGETS = {
+            combat: { id: 'combat', label: 'Agresi (ATK / INT / Crit)', stats: ['atk', 'int', 'luk'] },
+            vital: { id: 'vital', label: 'Pertahanan (DEF / VIT)', stats: ['def', 'vit'] },
+            tempo: { id: 'tempo', label: 'Kecepatan (AGI / LUK)', stats: ['agi', 'luk'] },
+            fortune: { id: 'fortune', label: 'Seimbang (All Stat +)', stats: ['atk', 'def', 'agi', 'int', 'vit', 'luk'] }
+        };
+
+        const LEGACY_SHOP_ITEMS = [
+            { id: 'cosmetic_aurora', name: 'Aura Bingkai Aurora', cost: 3, kind: 'cosmetic', className: 'v13-cosmetic-aurora', desc: 'Kosmetik permanen bingkai Status bercahaya biru-emas Aurora ALTA.' },
+            { id: 'cosmetic_abyss', name: 'Aura Bingkai Abyss', cost: 5, kind: 'cosmetic', className: 'v13-cosmetic-abyss', desc: 'Kosmetik permanen bingkai Status berenergi ungu AbyssALTA.' },
+            { id: 'legacy_catalyst', name: 'Katalis Pengunci Appraisal ×1', cost: 2, kind: 'material', key: 'appraisalLock', qty: 1, desc: 'Mengunci kategori atribut Appraisal berikutnya agar tidak terbuang sia-sia.' },
+            { id: 'legacy_shards', name: 'Paket 3 Serpihan Elemen', cost: 1, kind: 'material', key: 'elemShards', qty: 3, desc: 'Menambah +3 Serpihan Elemen untuk menyelaraskan elemen karakter.' }
+        ];
+
+        const WORLD_DECREES = {
+            'Hero': { name: 'Dekrit Fajar Sang Hero', desc: '+8% ATK & DEF, +10% DMG vs Boss', statMultMap: { atk: 0.08, def: 0.08 }, bossDmgBonus: 0.10 },
+            'Saint': { name: 'Dekrit Suci Sang Saint', desc: '+10% VIT & INT, +15% HP/MP Regen', statMultMap: { vit: 0.10, int: 0.10 }, hpRegenMultBonus: 0.15, mpRegenMultBonus: 0.15 },
+            'Raja Iblis': { name: 'Dekrit Abyss Raja Iblis', desc: '+12% ATK & INT, +12% Crit DMG', statMultMap: { atk: 0.12, int: 0.12 }, critDmgBonus: 0.12 },
+            'ALTA': { name: 'Dekrit Keseimbangan Dewan ALTA', desc: '+5% All Stats untuk seluruh penantang Menara', statMultAll: 0.05 }
+        };
+
+        const BLACK_MARKET_CATALOG = [
+            { id: 'bm_elem_shard', name: 'Serpihan Elemen Murni', basePrice: 280, maxStock: 3, rewardKind: 'material', key: 'elemShards', qty: 1, desc: 'Gunakan 1 Serpihan untuk mengubah Elemen Bawaan secara instan (+35% bebas biaya MP).' },
+            { id: 'bm_appraisal_lock', name: 'Katalis Pengunci Appraisal', basePrice: 450, maxStock: 2, rewardKind: 'material', key: 'appraisalLock', qty: 1, desc: 'Mengunci kategori stat saat melakukan Appraisal Relik agar hasil terarah.' },
+            { id: 'bm_coupon_scrap', name: 'Serpihan Kupon Emas', basePrice: 520, maxStock: 2, rewardKind: 'material', key: 'couponScraps', qty: 1, desc: 'Kumpulkan 3 Serpihan untuk dirakit menjadi 1 🎟️ Kupon Emas (1x Beli Gratis).' },
+            { id: 'bm_elixir', name: 'Elixir Gelap Selundupan', basePrice: 260, maxStock: 3, rewardKind: 'potion', key: 'elixir', qty: 1, desc: 'Elixir penuh (100% HP & MP) dengan harga Pasar Gelap terbatas.' }
+        ];
+
         function sanitizeGear(pRaw) {
             const items = Array.isArray(pRaw.items)
                 ? Array.from(new Set(pRaw.items.filter(id => ITEM_CATALOG.some(i => i.id === id)))) : [];
@@ -2651,16 +2886,34 @@
             if (pRaw.fused && typeof pRaw.fused === 'object') {
                 Object.keys(pRaw.fused).forEach(id => { if (items.includes(id) && ['hpRegen', 'mpRegen'].includes(pRaw.fused[id])) fused[id] = pRaw.fused[id]; });
             }
+            const aetherMutations = {};
+            if (pRaw.aetherMutations && typeof pRaw.aetherMutations === 'object') {
+                Object.keys(pRaw.aetherMutations).forEach(id => {
+                    const mutKey = pRaw.aetherMutations[id];
+                    if (items.includes(id) && AETHER_MUTATIONS[mutKey]) {
+                        aetherMutations[id] = mutKey;
+                    }
+                });
+            }
             const bRaw = (pRaw.bounty && typeof pRaw.bounty === 'object') ? pRaw.bounty : null;
             const bounty = bRaw && BOUNTY_BOARD.some(x => x.id === bRaw.id) ? { id: bRaw.id, kills: n(bRaw.kills) } : null;
             const cRaw = pRaw.coat;
-            const coat = cRaw && typeof cRaw === 'object' && ELEMENT_ORDER.includes(cRaw.el) && ELEMENTS[cRaw.el] && n(cRaw.turns) > 0
-                ? { el: cRaw.el, turns: Math.min(10, n(cRaw.turns)) }
+            const coat = cRaw && typeof cRaw === 'object' && ELEMENT_ORDER.includes(normalizeElementName(cRaw.el)) && ELEMENTS[normalizeElementName(cRaw.el)] && n(cRaw.turns) > 0
+                ? { el: normalizeElementName(cRaw.el), turns: Math.min(10, n(cRaw.turns)) }
                 : null;
             const sRaw = (pRaw.stats && typeof pRaw.stats === 'object') ? pRaw.stats : {};
+            const mRaw = (pRaw.materials && typeof pRaw.materials === 'object') ? pRaw.materials : {};
             return {
                 items, equip: { weapon: ok('weapon'), artifact: ok('artifact') },
-                sealed: n(pRaw.sealed), o2Turns: Math.min(12, n(pRaw.o2Turns)), fused, bounty, coat,
+                sealed: n(pRaw.sealed), o2Turns: Math.min(12, n(pRaw.o2Turns)), fused, aetherMutations, bounty, coat,
+                materials: {
+                    elemShards: Math.min(999, n(mRaw.elemShards)),
+                    appraisalLock: Math.min(99, n(mRaw.appraisalLock)),
+                    couponScraps: Math.min(99, n(mRaw.couponScraps)),
+                    craftedCoupons: Math.min(9, n(mRaw.craftedCoupons))
+                },
+                appraisalLockNext: Boolean(pRaw.appraisalLockNext),
+                appraisalLockTarget: APPRAISAL_LOCK_TARGETS[pRaw.appraisalLockTarget] ? pRaw.appraisalLockTarget : 'combat',
                 titles: Array.isArray(pRaw.titles) ? Array.from(new Set(pRaw.titles.filter(id => TITLE_CATALOG.some(t => t.id === id)))) : [],
                 stats: { uniqueKills: n(sRaw.uniqueKills), goldSpent: n(sRaw.goldSpent) }
             };
@@ -2702,13 +2955,18 @@
         function terrainFloor() { const b = worldState && worldState.activeBattle; return b && !b.finished ? b.floor : 0; }
         function hasFusedEquipped(c) { const e = c.equip || {}, f = c.fused || {}; return [e.weapon, e.artifact].some(id => id && f[id]); }
         function skillMpCost(c, base, effectKind = null, opts = {}) {
-            const hampa = !opts.ignoreTerrain && getTerrain(terrainFloor()) === 'hampa' && !((c.o2Turns || 0) > 0);
+            const fl = terrainFloor();
+            const hampa = !opts.ignoreTerrain && getTerrain(fl) === 'hampa' && !((c.o2Turns || 0) > 0);
             let cost = base * (hampa ? (c.job === 'Hero' ? 1.1 : 1.2) : 1);
+            const anom = (!opts.ignoreTerrain && fl > 0 && typeof getFloorAnomaly === 'function') ? getFloorAnomaly(fl) : null;
+            if (anom && anom.mpCostMult) cost *= anom.mpCostMult;
             if (c.job === 'Mage' && effectKind === 'dmg_mag') {
                 cost *= 0.85;
             }
             const activeBuffs = getActiveBantuanBuffs();
-            const discount = Math.min(0.75, activeBuffs.reduce((sum, b) => sum + (b.skillMpDiscount || 0), 0));
+            const bantuanDisc = activeBuffs.reduce((sum, b) => sum + (b.skillMpDiscount || 0), 0);
+            const synDisc = (typeof getSkillSynergyChain === 'function') ? (getSkillSynergyChain(c).mpDiscount || 0) : 0;
+            const discount = Math.min(0.75, bantuanDisc + synDisc);
             if (discount > 0) cost *= (1 - discount);
             return Math.max(1, Math.floor(cost));
         }
@@ -2747,6 +3005,9 @@
             }
             if (opts.isSkill && st.skillDmgBonus > 0) {
                 mult *= (1 + st.skillDmgBonus);
+            }
+            if (!opts.isPhysical && st.elemDmgBonus > 0) {
+                mult *= (1 + st.elemDmgBonus);
             }
             if (st.autoWaveDmgBonus > 0 && typeof isAutoWaveActive !== 'undefined' && isAutoWaveActive) {
                 mult *= (1 + st.autoWaveDmgBonus);
@@ -2803,7 +3064,17 @@
                     logFn(`✨ [Berkah Keabadian] Penyelamatan Mutlak memulihkan +${rescueHeal} HP!`, 'text-emerald-300 font-bold');
                 }
             }
-            return char.hp - prevHp;
+            const actualDelta = char.hp - prevHp;
+            if (actualDelta > 0 && worldState && char === worldState.player && b && b === worldState.activeBattle && worldState.telemetry) {
+                worldState.telemetry.hpHealed = (Number(worldState.telemetry.hpHealed) || 0) + actualDelta;
+            }
+            if (actualDelta !== 0 && char === (worldState && worldState.player) && (parseInt(char.overdriveStreak, 10) || 0) > 0) {
+                const postRatio = maxHp > 0 ? char.hp / maxHp : 1;
+                if (postRatio > 0.25 || postRatio < 0.15) {
+                    char.overdriveStreak = 0;
+                }
+            }
+            return actualDelta;
         }
         function applyLifesteal(c, dmg, opts = {}) {
             if (dmg <= 0) return;
@@ -2936,6 +3207,8 @@
             if (p.alloc && typeof p.alloc === 'object') {
                 STAT_KEYS.forEach(k => { score += (Number(p.alloc[k]) || 0) * 25; });
             }
+            score += (Number(p.legacyMarks) || 0) * 200;
+            score += Object.keys(p.aetherMutations || {}).length * 160;
             if (p.name && p.name !== 'Atl') score += 150;
             if (p.title && p.title !== 'Pendatang Baru') score += 50;
             if (state.event && (state.event.goldClaimed || state.event.bantuanClaimed || state.event.shopCouponClaimed || state.event.goldenCouponClaimed || state.event.goldenCouponUsed)) {
@@ -2959,6 +3232,7 @@
                 && (Number(p.level) || 1) === 1
                 && (Number(p.exp) || 0) === 0
                 && (Number(p.gold) || 0) === 0
+                && (Number(p.legacyMarks) || 0) === 0
                 && (!p.clearedFloors || p.clearedFloors.length === 0)
                 && (Number(p.unlockedFloor) || 1) <= 1
                 && (!p.items || p.items.length === 0)
@@ -3206,6 +3480,12 @@
             const oldSeasonKey = worldState.seasonKey;
             const oldLevel = Math.min(MAX_LEVEL, Math.max(1, parseInt(char.level, 10) || 1));
             const oldFloor = Math.min(100, Math.max(1, parseInt(char.unlockedFloor, 10) || 1));
+            const peakFloor = Math.min(100, Math.max(oldFloor, parseInt(char.highestFloor, 10) || 1, ...((Array.isArray(char.clearedFloors) && char.clearedFloors.length) ? char.clearedFloors : [1])));
+
+            // ALTA v13.0: Anugerahkan Poin Warisan ALTA berdasarkan puncak lantai & level sebelum reset musim
+            const earnedMarks = Math.max(1, Math.floor(peakFloor / 5) + Math.floor(oldLevel / 20));
+            char.legacyMarks = Math.max(0, (parseInt(char.legacyMarks, 10) || 0) + earnedMarks);
+            char.highestFloor = Math.max(peakFloor, parseInt(char.highestFloor, 10) || 1);
 
             const newLevel = oldLevel > 5 ? Math.max(5, Math.floor(oldLevel * 0.5)) : oldLevel;
             const newFloor = oldFloor > 5 ? Math.max(5, Math.floor(oldFloor * 0.5)) : oldFloor;
@@ -3224,6 +3504,7 @@
 
             char.exp = 0;
             char.exhausted = false;
+            char.overdriveStreak = 0;
             char.debuffs = [];
             char.hpAccumMs = 0;
             char.mpAccumMs = 0;
@@ -3242,10 +3523,11 @@
             worldState.seasonKey = curKey;
             worldState.prevLevel = oldLevel;
             worldState.prevFloor = oldFloor;
+            worldState.prevLegacyEarned = earnedMarks;
             worldState.seasonRecapDismissedKey = '';
             selectedFloor = char.unlockedFloor || 1;
 
-            addLog(`[SEASON ${worldState.seasonNumber}] Siklus bulanan (${oldSeasonKey} → ${curKey}): Lv. ${oldLevel} → Lv. ${newLevel}, Lantai ${oldFloor} → Lantai ${newFloor}. EXP di-reset ke 0, HP/MP pulih 100%, aset tetap utuh.`, 'system');
+            addLog(`[SEASON ${worldState.seasonNumber}] Siklus bulanan (${oldSeasonKey} → ${curKey}): Lv. ${oldLevel} → Lv. ${newLevel}, Lantai ${oldFloor} → Lantai ${newFloor}. Poin Warisan +${earnedMarks} (Total: ${char.legacyMarks}). EXP di-reset ke 0, HP/MP pulih 100%, aset tetap utuh.`, 'system');
             return true;
         }
 
@@ -3262,11 +3544,14 @@
             const prevFl = Math.max(1, parseInt(worldState.prevFloor, 10) || char.unlockedFloor);
             const curLv = Math.max(1, parseInt(char.level, 10) || 1);
             const curFl = Math.max(1, parseInt(char.unlockedFloor, 10) || 1);
+            const earned = Math.max(0, parseInt(worldState.prevLegacyEarned, 10) || 0);
+            const totalMarks = Math.max(0, parseInt(char.legacyMarks, 10) || 0);
 
             setText('sr-season-badge', `Season ${worldState.seasonNumber || 1}`);
             setText('sr-month-key', worldState.seasonKey);
             setText('sr-level-change', prevLv <= 5 && prevLv === curLv ? `Lv. ${prevLv} → Lv. ${curLv} (Aman Pemula)` : `Lv. ${prevLv} → Lv. ${curLv}`);
             setText('sr-floor-change', prevFl <= 5 && prevFl === curFl ? `Lantai ${prevFl} → Lantai ${curFl} (Aman Pemula)` : `Lantai ${prevFl} → Lantai ${curFl}`);
+            setText('sr-legacy-marks', `🏅 Poin Warisan ALTA: +${earned} Poin (Total: ${totalMarks})`);
             modal.classList.remove('hidden');
             return true;
         }
@@ -3480,7 +3765,9 @@
 
         function hasActiveGoldenCoupon() {
             const ev = worldState && worldState.event;
-            return Boolean(ev && ev.eventId === V12_EVENT_ID && ev.goldenCouponActive && !ev.goldenCouponUsed);
+            const eventCoupon = Boolean(ev && ev.eventId === V12_EVENT_ID && ev.goldenCouponActive && !ev.goldenCouponUsed);
+            const craftedCoupon = Boolean(worldState && worldState.player && worldState.player.materials && (worldState.player.materials.craftedCoupons || 0) > 0);
+            return eventCoupon || craftedCoupon;
         }
 
         function isShopCouponActive() {
@@ -3517,13 +3804,23 @@
         function consumeGoldenCoupon(itemName = 'Item Toko') {
             if (!hasActiveGoldenCoupon()) return false;
             const ev = worldState.event;
-            ev.goldenCouponActive = false;
-            ev.goldenCouponUsed = true;
-            ev.goldenCouponUsedAt = Date.now();
-            writePersistentCouponLock(ev);
-            addLog(`[EVENT] 🎟️ Kupon Emas telah digunakan untuk [${itemName}] (0 Gold) dan langsung menghilang.`, 'system');
-            syncEventNotifDot();
-            return true;
+            if (ev && ev.eventId === V12_EVENT_ID && ev.goldenCouponActive && !ev.goldenCouponUsed) {
+                ev.goldenCouponActive = false;
+                ev.goldenCouponUsed = true;
+                ev.goldenCouponUsedAt = Date.now();
+                writePersistentCouponLock(ev);
+                addLog(`[EVENT] 🎟️ Kupon Emas telah digunakan untuk [${itemName}] (0 Gold) dan langsung menghilang.`, 'system');
+                syncEventNotifDot();
+                return true;
+            }
+            const mats = worldState && worldState.player && worldState.player.materials;
+            if (mats && (mats.craftedCoupons || 0) > 0) {
+                mats.craftedCoupons -= 1;
+                addLog(`[PASAR GELAP] 🎟️ Kupon Emas Rakitan digunakan untuk [${itemName}] (0 Gold).`, 'system');
+                syncEventNotifDot();
+                return true;
+            }
+            return false;
         }
 
         function getShopPrice(basePrice) {
@@ -3681,6 +3978,25 @@
             };
         }
 
+        function createDefaultAudioState() {
+            return { muted: false, volume: 0.7, ambientEnabled: true };
+        }
+        function createDefaultTelemetryState() {
+            return {
+                normalDmg: 0, critDmg: 0, skillDmg: 0, mpSpent: 0,
+                wavesFought: 0, totalHits: 0, totalCrits: 0,
+                dmgTaken: 0, dmgMitigated: 0, hpHealed: 0
+            };
+        }
+        function getBlackMarketRotationKey(nowMs = Date.now()) {
+            const d = new Date(nowMs);
+            const q = Math.floor(d.getHours() / 6);
+            return `${getTodayDateKey(nowMs)}-Q${q}`;
+        }
+        function createDefaultBlackMarketState(nowMs = Date.now()) {
+            return { rotationKey: getBlackMarketRotationKey(nowMs), boughtCounts: {} };
+        }
+
         function createDefaultState() {
             const now = Date.now();
             const defaultJob = 'Warrior';
@@ -3701,15 +4017,21 @@
             const initMonthKey = getCurrentMonthKey(now);
             return {
                 schemaVersion: SAVE_SCHEMA,
+                memoryVersion: MEMORY_SYSTEM_VERSION,
                 seasonNumber: 1,
                 seasonKey: initMonthKey,
                 prevLevel: null,
                 prevFloor: null,
+                prevLegacyEarned: 0,
                 seasonRecapDismissedKey: initMonthKey,
                 locked: false,
                 lockedAt: null,
                 lastAiPulseAt: now,
                 autoWaveTactics: { autoPotion: false, autoElemSkill: false },
+                audio: createDefaultAudioState(),
+                telemetry: createDefaultTelemetryState(),
+                blackMarket: createDefaultBlackMarketState(now),
+                checkpoint: null,
                 bantuan: createDefaultBantuanState(now),
                 batuan: createDefaultBatuanState(now),
                 dailyLogin: createDefaultDailyLoginState(),
@@ -3731,11 +4053,21 @@
                     hpAccumMs: 0,
                     lastTickAt: now,
                     unlockedFloor: 1,
+                    highestFloor: 1,
+                    overdriveStreak: 0,
                     gold: 0,
                     potions: { hp: 0, mp: 0, o2: 0, elixir: 0 },
                     items: [],
                     equip: { weapon: null, artifact: null },
-                    sealed: 0, o2Turns: 0, fused: {}, titles: [], stats: { uniqueKills: 0, goldSpent: 0 }, bounty: null, coat: null,
+                    sealed: 0, o2Turns: 0, fused: {}, aetherMutations: {}, titles: [], stats: { uniqueKills: 0, goldSpent: 0 }, bounty: null, coat: null,
+                    materials: { elemShards: 0, appraisalLock: 0, couponScraps: 0 },
+                    appraisalLockNext: false,
+                    appraisalLockTarget: 'combat',
+                    skillComboSlots: [],
+                    buildPresets: [null, null, null],
+                    legacyMarks: 0,
+                    legacyOwned: [],
+                    activeCosmetic: null,
                     clearedFloors: [],
                     floorWaves: {},
                     uniqueGoldClaimedFloors: [],
@@ -3754,7 +4086,7 @@
                 ],
                 activeBattle: null,
                 logs: [
-                    { time: formatClock(now), tag: 'ai', text: '[OTAK AI v1.2] Mesin keputusan lokal aktif: membaca HP, mana, elemen, pola bertahan dan kelemahan yang diterima. Batas puncak: Lv. 120 (MAX). Syarat Lv. 1 → Lv. 2: 50 EXP. Menara Lantai 1 (35 monster) & Fitur Bantuan siap digunakan.' }
+                    { time: formatClock(now), tag: 'ai', text: '[OTAK AI v13.0] Mesin keputusan lokal & telemetri aktif: Resonansi 8 Elemen, Rantai Sinergi Skill, Overdrive, Anomali Medan, serta Memori Sistem v13 siap dijalankan.' }
                 ]
             };
         }
@@ -3841,6 +4173,34 @@
 
             const levelVal = Math.min(MAX_LEVEL, Math.max(1, parseInt(pRaw.level, 10) || 1));
 
+            const gearSanitized = sanitizeGear(pRaw);
+            const activeSkillIds = new Set(cleanSkills.filter(s => s.type === 'Aktif').map(s => String(s.id)));
+            const cleanComboSlots = Array.isArray(pRaw.skillComboSlots)
+                ? Array.from(new Set(pRaw.skillComboSlots.map(id => String(id)).filter(id => activeSkillIds.has(id)))).slice(0, 3)
+                : [];
+            const cleanPresets = [0, 1, 2].map(idx => {
+                const pr = Array.isArray(pRaw.buildPresets) ? pRaw.buildPresets[idx] : null;
+                if (!pr || typeof pr !== 'object') return null;
+                const prItems = gearSanitized.items;
+                const w = pr.weapon && prItems.includes(pr.weapon) ? pr.weapon : null;
+                const a = pr.artifact && prItems.includes(pr.artifact) ? pr.artifact : null;
+                const cs = Array.isArray(pr.comboSlots)
+                    ? Array.from(new Set(pr.comboSlots.map(id => String(id)).filter(id => activeSkillIds.has(id)))).slice(0, 3)
+                    : [];
+                return {
+                    name: typeof pr.name === 'string' && pr.name.trim() ? pr.name.trim().slice(0, 20) : `Build ${idx + 1}`,
+                    weapon: w,
+                    artifact: a,
+                    comboSlots: cs
+                };
+            });
+            const validLegacyIds = LEGACY_SHOP_ITEMS.filter(x => x.kind === 'cosmetic').map(x => x.id);
+            const legacyOwned = Array.isArray(pRaw.legacyOwned)
+                ? Array.from(new Set(pRaw.legacyOwned.filter(id => validLegacyIds.includes(id))))
+                : [];
+            const activeCosmetic = (pRaw.activeCosmetic && legacyOwned.includes(pRaw.activeCosmetic)) ? pRaw.activeCosmetic : null;
+            const highestFloor = Math.min(100, Math.max(derivedUnlocked, parseInt(pRaw.highestFloor, 10) || 1, ...(clearedFloors.length ? clearedFloors : [1])));
+
             const player = {
                 name: typeof pRaw.name === 'string' ? pRaw.name : 'Atl',
                 age: typeof pRaw.age === 'string' ? pRaw.age : '17 Tahun',
@@ -3858,8 +4218,15 @@
                 hpAccumMs: Number.isFinite(Number(pRaw.hpAccumMs)) ? Math.max(0, Number(pRaw.hpAccumMs)) : 0,
                 lastTickAt: Number(pRaw.lastTickAt) || Date.now(),
                 unlockedFloor: derivedUnlocked,
+                highestFloor,
+                overdriveStreak: Math.max(0, parseInt(pRaw.overdriveStreak, 10) || 0),
                 gold: Math.min(GOLD_CAP, Math.max(0, parseInt(pRaw.gold, 10) || 0)),
-                ...sanitizeGear(pRaw),
+                ...gearSanitized,
+                skillComboSlots: cleanComboSlots,
+                buildPresets: cleanPresets,
+                legacyMarks: Math.max(0, parseInt(pRaw.legacyMarks, 10) || 0),
+                legacyOwned,
+                activeCosmetic,
                 potions: {
                     hp: Math.min(POTION_CAP, Math.max(0, parseInt(pRaw.potions && pRaw.potions.hp, 10) || 0)),
                     mp: Math.min(POTION_CAP, Math.max(0, parseInt(pRaw.potions && pRaw.potions.mp, 10) || 0)),
@@ -4082,6 +4449,47 @@
                 ? (typeof raw.seasonRecapDismissedKey === 'string' ? raw.seasonRecapDismissedKey : '')
                 : curMonthKey;
 
+            const aRaw = (raw.audio && typeof raw.audio === 'object') ? raw.audio : {};
+            const audio = {
+                muted: Boolean(aRaw.muted),
+                volume: Number.isFinite(Number(aRaw.volume)) ? Math.max(0, Math.min(1, Number(aRaw.volume))) : 0.7,
+                ambientEnabled: aRaw.ambientEnabled === undefined ? true : Boolean(aRaw.ambientEnabled)
+            };
+            const tRaw = (raw.telemetry && typeof raw.telemetry === 'object') ? raw.telemetry : {};
+            const tNum = (k) => Math.max(0, Math.round(Number(tRaw[k]) || 0));
+            const telemetry = {
+                normalDmg: tNum('normalDmg'),
+                critDmg: tNum('critDmg'),
+                skillDmg: tNum('skillDmg'),
+                mpSpent: tNum('mpSpent'),
+                wavesFought: tNum('wavesFought'),
+                totalHits: tNum('totalHits'),
+                totalCrits: tNum('totalCrits'),
+                dmgTaken: tNum('dmgTaken'),
+                dmgMitigated: tNum('dmgMitigated'),
+                hpHealed: tNum('hpHealed')
+            };
+            const curRotKey = getBlackMarketRotationKey();
+            const bmRaw = (raw.blackMarket && typeof raw.blackMarket === 'object') ? raw.blackMarket : {};
+            const bmRotKey = typeof bmRaw.rotationKey === 'string' && bmRaw.rotationKey ? bmRaw.rotationKey : curRotKey;
+            const bmCounts = {};
+            if (bmRotKey === curRotKey && bmRaw.boughtCounts && typeof bmRaw.boughtCounts === 'object') {
+                Object.keys(bmRaw.boughtCounts).forEach(k => {
+                    if (BLACK_MARKET_CATALOG.some(x => x.id === k)) {
+                        bmCounts[k] = Math.max(0, parseInt(bmRaw.boughtCounts[k], 10) || 0);
+                    }
+                });
+            }
+            const blackMarket = { rotationKey: bmRotKey === curRotKey ? bmRotKey : curRotKey, boughtCounts: bmCounts };
+            const cpRaw = (raw.checkpoint && typeof raw.checkpoint === 'object' && raw.checkpoint.floor) ? raw.checkpoint : null;
+            const checkpoint = cpRaw ? {
+                floor: Math.min(100, Math.max(1, parseInt(cpRaw.floor, 10) || 1)),
+                wave: Math.min(WAVES_PER_FLOOR, Math.max(1, parseInt(cpRaw.wave, 10) || 1)),
+                apexTrialEnabled: Boolean(cpRaw.apexTrialEnabled),
+                reason: String(cpRaw.reason || 'Pra-Boss'),
+                savedAt: Number(cpRaw.savedAt) || Date.now()
+            } : null;
+
             return {
                 schemaVersion: SAVE_SCHEMA,
                 memoryVersion: MEMORY_SYSTEM_VERSION,
@@ -4089,11 +4497,16 @@
                 seasonKey,
                 prevLevel,
                 prevFloor,
+                prevLegacyEarned: Math.max(0, parseInt(raw.prevLegacyEarned, 10) || 0),
                 seasonRecapDismissedKey,
                 locked: Boolean(raw.locked),
                 lockedAt: Number.isFinite(Number(raw.lockedAt)) ? Number(raw.lockedAt) : null,
                 lastAiPulseAt: Number.isFinite(Number(raw.lastAiPulseAt)) ? Number(raw.lastAiPulseAt) : Date.now(),
                 autoWaveTactics,
+                audio,
+                telemetry,
+                blackMarket,
+                checkpoint,
                 bantuan,
                 batuan,
                 dailyLogin,
@@ -4367,6 +4780,7 @@
                 if (btn) btn.classList.toggle('active-subtab', k === key);
                 if (pane) pane.classList.toggle('hidden', k !== key);
             });
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('tab');
             if (key === 'gear' || key === 'skill' || key === 'sparring' || key === 'status') {
                 renderCharsExtra();
             }
@@ -4382,6 +4796,7 @@
                 if (btn) btn.classList.toggle('active-subtab', k === key);
                 if (pane) pane.classList.toggle('hidden', k !== key);
             });
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('tab');
             if (key === 'bantuan') {
                 renderBantuanView();
             } else {
@@ -4390,7 +4805,7 @@
         }
 
         function setMarketSubTab(key) {
-            const valid = ['shop', 'sell', 'alchemy', 'fusion'];
+            const valid = ['shop', 'sell', 'alchemy', 'fusion', 'blackmarket'];
             if (!valid.includes(key)) key = 'shop';
             marketSubTab = key;
             valid.forEach(k => {
@@ -4399,6 +4814,7 @@
                 if (btn) btn.classList.toggle('active-subtab', k === key);
                 if (pane) pane.classList.toggle('hidden', k !== key);
             });
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('tab');
             renderTokoView();
         }
 
@@ -4412,6 +4828,7 @@
                 if (btn) btn.classList.toggle('active-subtab', k === key);
                 if (pane) pane.classList.toggle('hidden', k !== key);
             });
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('tab');
             if (key === 'guild') {
                 renderCharsView();
             } else if (key === 'log') {
@@ -4420,6 +4837,8 @@
                 setText('sys-save-version-badge', BUILD_VERSION);
                 setText('sys-storage-status', idbReady ? 'Memori v13 + IndexedDB (Aktif)' : 'Memori v13 + Backup Lokal');
                 setText('sys-memory-footprint', getMemoryFootprintText());
+                if (typeof syncAudioUI === 'function') syncAudioUI();
+                if (typeof renderCheckpointStatus === 'function') renderCheckpointStatus();
                 const btnImp = document.getElementById('btn-import-backup');
                 if (btnImp) {
                     clearTimeout(importArmTimer);
@@ -4458,6 +4877,15 @@
             }
 
             activeTab = tabName;
+            if (typeof ALTA_SFX !== 'undefined') {
+                ALTA_SFX.playUi('tab');
+                if (tabName === 'dungeon') {
+                    const f = (worldState.activeBattle && !worldState.activeBattle.finished) ? worldState.activeBattle.floor : selectedFloor;
+                    ALTA_SFX.updateAmbientZone(getTerrain(f || 1));
+                } else {
+                    ALTA_SFX.stopAmbient();
+                }
+            }
             validTabs.forEach(t => {
                 const sectionEl = document.getElementById(`view-${t}`);
                 const navBtn = document.getElementById(`nav-tab-${t}`);
@@ -5149,6 +5577,464 @@
             return { mult: 1.0, label: 'NETRAL 1.0x', short: '1.0x' };
         }
 
+        /* ==========================================================================
+           5A. MESIN AUDIO PROSEDURAL (ALTA_SFX) & SISTEM v13.0
+           ========================================================================== */
+        const ALTA_SFX = {
+            ctx: null,
+            ambientNodes: null,
+            ambientZone: null,
+            activeVoices: 0,
+            maxVoices: 14,
+            getAudioCfg() {
+                const raw = (typeof worldState !== 'undefined' && worldState && worldState.audio) ? worldState.audio : null;
+                return raw || { muted: false, volume: 0.7, ambientEnabled: true };
+            },
+            ensureCtx() {
+                const cfg = this.getAudioCfg();
+                if (cfg.muted || cfg.volume <= 0.001) return null;
+                const Ctor = (typeof window !== 'undefined') ? (window.AudioContext || window.webkitAudioContext) : null;
+                if (!Ctor) return null;
+                try {
+                    if (!this.ctx) this.ctx = new Ctor();
+                    if (this.ctx.state === 'suspended' && typeof this.ctx.resume === 'function') {
+                        this.ctx.resume().catch(() => {});
+                    }
+                    return this.ctx;
+                } catch (e) {
+                    return null;
+                }
+            },
+            unlockGesture() {
+                return this.ensureCtx();
+            },
+            playTone(opts = {}) {
+                const ctx = this.ensureCtx();
+                if (!ctx || this.activeVoices >= this.maxVoices) return false;
+                const cfg = this.getAudioCfg();
+                const vol = Math.max(0, Math.min(1, Number(cfg.volume) || 0.7)) * Math.max(0.01, Math.min(0.45, Number(opts.gain) || 0.14));
+                const dur = Math.max(0.03, Math.min(1.5, Number(opts.dur) || 0.14));
+                const delay = Math.max(0, Number(opts.delay) || 0);
+                try {
+                    const t0 = ctx.currentTime + delay;
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    const filter = (opts.filterFreq && typeof ctx.createBiquadFilter === 'function') ? ctx.createBiquadFilter() : null;
+                    osc.type = opts.type || 'triangle';
+                    osc.frequency.setValueAtTime(Math.max(40, Number(opts.freq) || 440), t0);
+                    if (opts.freqEnd && typeof osc.frequency.exponentialRampToValueAtTime === 'function') {
+                        osc.frequency.exponentialRampToValueAtTime(Math.max(40, Number(opts.freqEnd)), t0 + dur);
+                    }
+                    gain.gain.setValueAtTime(0.0001, t0);
+                    gain.gain.linearRampToValueAtTime(vol, t0 + Math.min(0.015, dur * 0.2));
+                    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+                    if (filter) {
+                        filter.type = opts.filterType || 'lowpass';
+                        filter.frequency.setValueAtTime(Number(opts.filterFreq) || 1200, t0);
+                        osc.connect(filter);
+                        filter.connect(gain);
+                    } else {
+                        osc.connect(gain);
+                    }
+                    gain.connect(ctx.destination);
+                    this.activeVoices += 1;
+                    osc.onended = () => {
+                        this.activeVoices = Math.max(0, this.activeVoices - 1);
+                        try { osc.disconnect(); } catch (e) {}
+                        try { if (filter) filter.disconnect(); } catch (e) {}
+                        try { gain.disconnect(); } catch (e) {}
+                    };
+                    osc.start(t0);
+                    osc.stop(t0 + dur + 0.02);
+                    return true;
+                } catch (e) {
+                    return false;
+                }
+            },
+            playUi(kind = 'click') {
+                if (kind === 'tab') {
+                    return this.playTone({ type: 'sine', freq: 520, freqEnd: 740, dur: 0.07, gain: 0.08 });
+                }
+                if (kind === 'buy' || kind === 'sell') {
+                    this.playTone({ type: 'triangle', freq: 660, freqEnd: 880, dur: 0.08, gain: 0.11 });
+                    return this.playTone({ type: 'sine', freq: 990, freqEnd: 1320, dur: 0.11, delay: 0.06, gain: 0.11 });
+                }
+                if (kind === 'unlock' || kind === 'checkpoint') {
+                    this.playTone({ type: 'triangle', freq: 440, freqEnd: 660, dur: 0.12, gain: 0.12 });
+                    this.playTone({ type: 'sine', freq: 660, freqEnd: 880, dur: 0.14, delay: 0.08, gain: 0.12 });
+                    return this.playTone({ type: 'sine', freq: 880, freqEnd: 1180, dur: 0.18, delay: 0.16, gain: 0.13 });
+                }
+                if (kind === 'preset') {
+                    this.playTone({ type: 'triangle', freq: 480, freqEnd: 720, dur: 0.09, gain: 0.10 });
+                    return this.playTone({ type: 'triangle', freq: 720, freqEnd: 960, dur: 0.11, delay: 0.06, gain: 0.10 });
+                }
+                if (kind === 'error') {
+                    return this.playTone({ type: 'sawtooth', freq: 210, freqEnd: 130, dur: 0.16, gain: 0.10, filterFreq: 800 });
+                }
+                return this.playTone({ type: 'triangle', freq: 420, freqEnd: 560, dur: 0.06, gain: 0.07 });
+            },
+            playCombat(kind = 'slash') {
+                if (kind === 'crit') {
+                    this.playTone({ type: 'sawtooth', freq: 260, freqEnd: 90, dur: 0.16, gain: 0.18, filterFreq: 1800 });
+                    return this.playTone({ type: 'square', freq: 780, freqEnd: 1240, dur: 0.12, delay: 0.03, gain: 0.12 });
+                }
+                if (kind === 'defend') {
+                    return this.playTone({ type: 'sine', freq: 310, freqEnd: 460, dur: 0.16, gain: 0.12, filterFreq: 950 });
+                }
+                if (kind === 'heal') {
+                    this.playTone({ type: 'sine', freq: 523, freqEnd: 659, dur: 0.15, gain: 0.11 });
+                    return this.playTone({ type: 'sine', freq: 659, freqEnd: 784, dur: 0.18, delay: 0.08, gain: 0.11 });
+                }
+                if (kind === 'overdrive') {
+                    this.playTone({ type: 'sawtooth', freq: 220, freqEnd: 440, dur: 0.18, gain: 0.15, filterFreq: 1600 });
+                    this.playTone({ type: 'triangle', freq: 440, freqEnd: 880, dur: 0.22, delay: 0.1, gain: 0.16 });
+                    return this.playTone({ type: 'sine', freq: 880, freqEnd: 1320, dur: 0.24, delay: 0.2, gain: 0.14 });
+                }
+                if (kind === 'victory') {
+                    this.playTone({ type: 'triangle', freq: 523, freqEnd: 523, dur: 0.11, gain: 0.14 });
+                    this.playTone({ type: 'triangle', freq: 659, freqEnd: 659, dur: 0.11, delay: 0.1, gain: 0.14 });
+                    return this.playTone({ type: 'sine', freq: 784, freqEnd: 1046, dur: 0.28, delay: 0.2, gain: 0.15 });
+                }
+                if (kind === 'defeat') {
+                    this.playTone({ type: 'sawtooth', freq: 240, freqEnd: 160, dur: 0.22, gain: 0.13, filterFreq: 750 });
+                    return this.playTone({ type: 'sawtooth', freq: 160, freqEnd: 85, dur: 0.34, delay: 0.18, gain: 0.13, filterFreq: 600 });
+                }
+                return this.playTone({ type: 'triangle', freq: 300, freqEnd: 140, dur: 0.1, gain: 0.13, filterFreq: 1400 });
+            },
+            playElement(el) {
+                const key = normalizeElementName(el);
+                const profiles = {
+                    Api:    { type: 'sawtooth', freq: 290, freqEnd: 560, dur: 0.18, gain: 0.13, filterFreq: 1500 },
+                    Air:    { type: 'sine',     freq: 380, freqEnd: 270, dur: 0.20, gain: 0.12, filterFreq: 900 },
+                    Tanah:  { type: 'triangle', freq: 130, freqEnd: 78,  dur: 0.22, gain: 0.16, filterFreq: 520 },
+                    Angin:  { type: 'sine',     freq: 620, freqEnd: 940, dur: 0.16, gain: 0.10, filterFreq: 2100 },
+                    Petir:  { type: 'square',   freq: 980, freqEnd: 340, dur: 0.11, gain: 0.11, filterFreq: 2600 },
+                    Es:     { type: 'triangle', freq: 1120, freqEnd: 820, dur: 0.18, gain: 0.11, filterFreq: 2400 },
+                    Cahaya: { type: 'sine',     freq: 740, freqEnd: 1180, dur: 0.20, gain: 0.12, filterFreq: 2800 },
+                    Gelap:  { type: 'sawtooth', freq: 170, freqEnd: 105, dur: 0.22, gain: 0.14, filterFreq: 650 }
+                };
+                return this.playTone(profiles[key] || profiles.Api);
+            },
+            updateAmbientZone(zone = 'normal') {
+                const cfg = this.getAudioCfg();
+                if (cfg.muted || !cfg.ambientEnabled || cfg.volume <= 0.001) {
+                    this.stopAmbient();
+                    return false;
+                }
+                if (this.ambientNodes && this.ambientZone === zone) return true;
+                this.stopAmbient();
+                const ctx = this.ensureCtx();
+                if (!ctx) return false;
+                const zoneFreq = { normal: 73.4, hampa: 58.3, distorsi: 82.4, abyss: 49.0 };
+                try {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    const filter = (typeof ctx.createBiquadFilter === 'function') ? ctx.createBiquadFilter() : null;
+                    osc.type = zone === 'abyss' ? 'sawtooth' : 'sine';
+                    osc.frequency.setValueAtTime(zoneFreq[zone] || 73.4, ctx.currentTime);
+                    const targetGain = Math.max(0.003, Math.min(0.035, (cfg.volume || 0.7) * 0.028));
+                    gain.gain.setValueAtTime(targetGain, ctx.currentTime);
+                    if (filter) {
+                        filter.type = 'lowpass';
+                        filter.frequency.setValueAtTime(zone === 'abyss' ? 220 : 320, ctx.currentTime);
+                        osc.connect(filter);
+                        filter.connect(gain);
+                    } else {
+                        osc.connect(gain);
+                    }
+                    gain.connect(ctx.destination);
+                    osc.start();
+                    this.ambientNodes = { osc, gain, filter };
+                    this.ambientZone = zone;
+                    return true;
+                } catch (e) {
+                    this.ambientNodes = null;
+                    return false;
+                }
+            },
+            stopAmbient() {
+                if (!this.ambientNodes) return;
+                const { osc, gain, filter } = this.ambientNodes;
+                try { osc.stop(); } catch (e) {}
+                try { osc.disconnect(); } catch (e) {}
+                try { if (filter) filter.disconnect(); } catch (e) {}
+                try { gain.disconnect(); } catch (e) {}
+                this.ambientNodes = null;
+                this.ambientZone = null;
+            }
+        };
+
+        function syncAudioUI() {
+            const cfg = (worldState && worldState.audio) ? worldState.audio : createDefaultAudioState();
+            const muted = Boolean(cfg.muted);
+            const volPct = Math.round((Number(cfg.volume) || 0) * 100);
+            const ambOn = Boolean(cfg.ambientEnabled);
+
+            const hdrBtn = document.getElementById('btn-audio-toggle');
+            if (hdrBtn) hdrBtn.classList.toggle('is-muted', muted);
+            setText('btn-audio-icon', muted ? '🔇' : '🔊');
+            setText('btn-audio-label', muted ? 'MUTE' : 'SFX');
+
+            setText('sys-audio-state-badge', muted ? 'BISU' : 'AKTIF');
+            const badgeEl = document.getElementById('sys-audio-state-badge');
+            if (badgeEl) {
+                badgeEl.className = muted
+                    ? 'text-[10px] px-2 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-700 font-bold'
+                    : 'text-[10px] px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/40 font-bold';
+            }
+            setText('btn-sys-audio-mute', muted ? '🔇 Suara: BISU' : '🔊 Suara: AKTIF');
+            setText('btn-sys-ambient-toggle', ambOn ? '🌊 Ambien Menara: ON' : '🌊 Ambien Menara: OFF');
+            setText('sys-audio-vol-text', `${volPct}%`);
+            const rng = document.getElementById('inp-audio-volume');
+            if (rng && Number(rng.value) !== volPct) rng.value = String(volPct);
+        }
+
+        function toggleAudioMute() {
+            if (!worldState) return;
+            if (!worldState.audio) worldState.audio = createDefaultAudioState();
+            worldState.audio.muted = !worldState.audio.muted;
+            if (worldState.audio.muted) {
+                ALTA_SFX.stopAmbient();
+            } else {
+                ALTA_SFX.playUi('click');
+                if (activeTab === 'dungeon') {
+                    const f = (worldState.activeBattle && !worldState.activeBattle.finished) ? worldState.activeBattle.floor : selectedFloor;
+                    ALTA_SFX.updateAmbientZone(getTerrain(f || 1));
+                }
+            }
+            syncAudioUI();
+            saveState();
+        }
+
+        function toggleAudioAmbient() {
+            if (!worldState) return;
+            if (!worldState.audio) worldState.audio = createDefaultAudioState();
+            worldState.audio.ambientEnabled = !worldState.audio.ambientEnabled;
+            if (!worldState.audio.ambientEnabled) {
+                ALTA_SFX.stopAmbient();
+            } else if (activeTab === 'dungeon') {
+                const f = (worldState.activeBattle && !worldState.activeBattle.finished) ? worldState.activeBattle.floor : selectedFloor;
+                ALTA_SFX.updateAmbientZone(getTerrain(f || 1));
+            }
+            ALTA_SFX.playUi('click');
+            syncAudioUI();
+            saveState();
+        }
+
+        function setAudioVolume(pctVal) {
+            if (!worldState) return;
+            if (!worldState.audio) worldState.audio = createDefaultAudioState();
+            const v = Math.max(0, Math.min(100, Number(pctVal) || 0)) / 100;
+            worldState.audio.volume = Number(v.toFixed(2));
+            if (ALTA_SFX.ambientNodes && ALTA_SFX.ambientNodes.gain && ALTA_SFX.ctx) {
+                try {
+                    const g = worldState.audio.muted ? 0 : Math.max(0.002, v * 0.028);
+                    ALTA_SFX.ambientNodes.gain.gain.setValueAtTime(g, ALTA_SFX.ctx.currentTime);
+                } catch (e) {}
+            }
+            syncAudioUI();
+            saveState();
+        }
+
+        function getElementResonance(char) {
+            if (!char) return { tier: 0, element: 'Api', count: 0, label: 'Netral', statMultMap: {}, elemDmgBonus: 0, mpRegenPerSec: 0 };
+            const eq = char.equip || {};
+            const owned = Array.isArray(char.items) ? char.items : [];
+            const sources = [normalizeElementName(char.element)];
+            const wItem = eq.weapon && owned.includes(eq.weapon) ? ITEM_CATALOG.find(i => i.id === eq.weapon) : null;
+            const aItem = eq.artifact && owned.includes(eq.artifact) ? ITEM_CATALOG.find(i => i.id === eq.artifact) : null;
+            if (wItem) sources.push(getItemElement(wItem));
+            if (aItem) sources.push(getItemElement(aItem));
+            const comboEls = (Array.isArray(char.skillComboSlots) ? char.skillComboSlots : [])
+                .map(id => (char.skills || []).find(s => String(s.id) === String(id)))
+                .filter(Boolean)
+                .map(s => getSkillElement(s, char));
+            if (comboEls.length > 0) {
+                const cCounts = {};
+                comboEls.forEach(e => { cCounts[e] = (cCounts[e] || 0) + 1; });
+                const domComboEl = Object.keys(cCounts).sort((a, b) => cCounts[b] - cCounts[a])[0];
+                if (domComboEl) sources.push(domComboEl);
+            }
+            const counts = {};
+            sources.forEach(e => { counts[e] = (counts[e] || 0) + 1; });
+            const bestEl = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0] || normalizeElementName(char.element);
+            const bestCount = counts[bestEl] || 1;
+            if (bestCount >= 3) {
+                return {
+                    tier: 3, element: bestEl, count: bestCount,
+                    label: `Resonansi Agung ${bestEl} (${bestCount}/4)`,
+                    desc: '+15% ATK/INT/DEF, +8% DMG Elemen, +0.25 MP/s',
+                    statMultMap: { atk: 0.15, int: 0.15, def: 0.15 },
+                    elemDmgBonus: 0.08,
+                    mpRegenPerSec: 0.25
+                };
+            }
+            if (bestCount === 2) {
+                return {
+                    tier: 2, element: bestEl, count: bestCount,
+                    label: `Resonansi Harmoni ${bestEl} (2/4)`,
+                    desc: '+7% ATK/INT, +4% DMG Elemen, +0.10 MP/s',
+                    statMultMap: { atk: 0.07, int: 0.07 },
+                    elemDmgBonus: 0.04,
+                    mpRegenPerSec: 0.10
+                };
+            }
+            return {
+                tier: 0, element: bestEl, count: bestCount,
+                label: 'Belum Selaras (1/4)',
+                desc: 'Pasang Senjata/Artefak/Skill berelemen sama untuk Resonansi.',
+                statMultMap: {},
+                elemDmgBonus: 0,
+                mpRegenPerSec: 0
+            };
+        }
+
+        function getSkillSynergyChain(char) {
+            if (!char || !Array.isArray(char.skillComboSlots) || char.skillComboSlots.length < 2) {
+                return { active: false, tier: 0, label: 'Belum Terbentuk', desc: 'Isi 2–3 slot Skill Combo aktif untuk memicu Rantai Sinergi.', mpDiscount: 0, defPenPct: 0, skillDmgBonus: 0, elements: [] };
+            }
+            const slots = char.skillComboSlots
+                .map(id => (char.skills || []).find(s => String(s.id) === String(id) && s.type === 'Aktif'))
+                .filter(Boolean)
+                .slice(0, 3);
+            if (slots.length < 2) {
+                return { active: false, tier: 0, label: 'Belum Terbentuk', desc: 'Butuh minimal 2 skill aktif terpasang pada Combo.', mpDiscount: 0, defPenPct: 0, skillDmgBonus: 0, elements: [] };
+            }
+            const els = slots.map(s => getSkillElement(s, char));
+            const uniqueCount = new Set(els).size;
+            if (slots.length === 3 && uniqueCount === 1) {
+                return {
+                    active: true, tier: 3, elements: els,
+                    label: `Rantai Monoelemen (${els[0]} ×3)`,
+                    desc: '-20% Biaya MP, +20% DEF Pierce, +12% Skill DMG',
+                    mpDiscount: 0.20, defPenPct: 0.20, skillDmgBonus: 0.12
+                };
+            }
+            if (slots.length === 3 && uniqueCount === 3) {
+                return {
+                    active: true, tier: 2, elements: els,
+                    label: `Rantai Tri-Elemen (${els.join('→')})`,
+                    desc: '-8% Biaya MP, +12% DEF Pierce, +6% Skill DMG',
+                    mpDiscount: 0.08, defPenPct: 0.12, skillDmgBonus: 0.06
+                };
+            }
+            const hasPair = (els.length >= 2 && isElementSynergyPair(els[0], els[1]))
+                || (els.length >= 3 && (isElementSynergyPair(els[1], els[2]) || isElementSynergyPair(els[0], els[2])));
+            if (hasPair) {
+                return {
+                    active: true, tier: 2, elements: els,
+                    label: `Sinergi Harmonis (${els.join('•')})`,
+                    desc: '-10% Biaya MP, +10% DEF Pierce, +6% Skill DMG',
+                    mpDiscount: 0.10, defPenPct: 0.10, skillDmgBonus: 0.06
+                };
+            }
+            return { active: false, tier: 1, elements: els, label: 'Kombo Standar', desc: 'Padukan elemen sama atau berpasangan untuk bonus MP & Pierce.', mpDiscount: 0, defPenPct: 0, skillDmgBonus: 0 };
+        }
+
+        function getFloorAnomaly(floor, seasonKey = null) {
+            const f = parseInt(floor, 10) || 0;
+            if (f < 10 || f % 10 !== 0) return null;
+            const sKey = isValidMonthKey(seasonKey)
+                ? seasonKey
+                : ((typeof worldState !== 'undefined' && worldState && isValidMonthKey(worldState.seasonKey)) ? worldState.seasonKey : getCurrentMonthKey());
+            const [y, m] = sKey.split('-').map(n => parseInt(n, 10) || 0);
+            const idx = (Math.floor(f / 10) + y * 12 + m) % FLOOR_ANOMALIES.length;
+            return FLOOR_ANOMALIES[idx];
+        }
+
+        function getGlobalWorldDecree(state = null) {
+            const ws = state || (typeof worldState !== 'undefined' ? worldState : null);
+            const p = ws && ws.player;
+            if (p && WORLD_DECREES[p.job]) {
+                return { holderName: p.name, job: p.job, ...WORLD_DECREES[p.job] };
+            }
+            const npcs = ws && Array.isArray(ws.inhabitants) ? ws.inhabitants : [];
+            const sovereign = npcs.find(n => n && WORLD_DECREES[n.job]);
+            if (sovereign) {
+                return { holderName: sovereign.name, job: sovereign.job, ...WORLD_DECREES[sovereign.job] };
+            }
+            return { holderName: 'Dewan ALTA', job: 'ALTA', ...WORLD_DECREES.ALTA };
+        }
+
+        function getFeatureUnlockState(char) {
+            if (!char) return { alchemy: true, appraisal: true, mutation: true };
+            const lv = Math.max(1, parseInt(char.level, 10) || 1);
+            const fl = Math.max(1, parseInt(char.unlockedFloor, 10) || 1);
+            const cleared = Array.isArray(char.clearedFloors) ? char.clearedFloors : [];
+            const pot = char.potions || {};
+            const mats = char.materials || {};
+            const goldSpent = (char.stats && char.stats.goldSpent) || 0;
+            const hasFused = char.fused && Object.keys(char.fused).length > 0;
+            const hasMutated = char.aetherMutations && Object.keys(char.aetherMutations).length > 0;
+
+            return {
+                alchemy: lv >= 3 || fl >= 2 || cleared.includes(2) || (pot.o2 || 0) > 0 || (pot.elixir || 0) > 0 || Boolean(char.coat) || (mats.elemShards || 0) > 0,
+                appraisal: lv >= 5 || fl >= 3 || cleared.includes(3) || goldSpent >= 500 || hasFused || (char.sealed || 0) > 0 || (mats.appraisalLock || 0) > 0,
+                mutation: lv >= 7 || fl >= 5 || cleared.includes(5) || hasFused || hasMutated
+            };
+        }
+
+        function isOverdriveActive(char, hpRatio = null) {
+            if (!char) return false;
+            const streak = parseInt(char.overdriveStreak, 10) || 0;
+            if (streak < 5) return false;
+            if (hpRatio === null) {
+                const stNoOd = computeStats(char, { ignoreOverdrive: true });
+                hpRatio = stNoOd.maxHp > 0 ? (Number(char.hp) || 0) / stNoOd.maxHp : 1;
+            }
+            return hpRatio >= 0.15 && hpRatio <= 0.25;
+        }
+
+        function updateOverdriveStatus(char, hpRatio) {
+            if (!char) return { active: false, triggeredNow: false };
+            const inZone = hpRatio >= 0.15 && hpRatio <= 0.25;
+            const wasActive = isOverdriveActive(char, hpRatio);
+            if (inZone) {
+                char.overdriveStreak = (parseInt(char.overdriveStreak, 10) || 0) + 1;
+                const nowActive = char.overdriveStreak >= 5;
+                if (nowActive && !wasActive) {
+                    ALTA_SFX.playCombat('overdrive');
+                    return { active: true, triggeredNow: true };
+                }
+                return { active: nowActive, triggeredNow: false };
+            }
+            char.overdriveStreak = 0;
+            return { active: false, triggeredNow: false };
+        }
+
+        function renderCheckpointStatus() {
+            const box = document.getElementById('sys-checkpoint-status');
+            if (!box) return;
+            const cp = worldState && worldState.checkpoint;
+            if (!cp) {
+                setText('sys-checkpoint-status', '🛡️ Auto-Checkpoint Strategis: Siap merekam otomatis sebelum Boss & Ujian Puncak.');
+                return;
+            }
+            setText('sys-checkpoint-status', `🛡️ Checkpoint Tersimpan: Lantai ${cp.floor} • Gelombang ${cp.wave}/35 (${cp.reason}) • ${formatClock(cp.savedAt)}`);
+        }
+
+        function createStrategicCheckpoint(reason = 'Pra-Boss') {
+            if (!worldState || !worldState.player) return false;
+            const ab = worldState.activeBattle;
+            const floor = (ab && ab.floor) ? ab.floor : selectedFloor;
+            const wave = (ab && ab.wave) ? ab.wave : ((worldState.player.floorWaves || {})[floor] || 1);
+            worldState.checkpoint = {
+                floor,
+                wave,
+                apexTrialEnabled: Boolean(worldState.player.apexTrialEnabled),
+                reason: String(reason || 'Pra-Boss'),
+                savedAt: Date.now()
+            };
+            const res = flushSaveStrict({ userAction: true });
+            if (res && res.ok) {
+                ALTA_SFX.playUi('checkpoint');
+                addLog(`[CHECKPOINT v13] Snapshot atomik tersimpan sebelum ${reason} (Lt. ${floor} • Gelombang ${wave}).`, 'system');
+                renderCheckpointStatus();
+                return true;
+            }
+            return false;
+        }
+
         function computeStats(char, opts = {}) {
             const jobData = JOBS[char.job] || JOBS.Warrior;
             const lvOffset = Math.max(0, (char.level || 1) - 1);
@@ -5156,10 +6042,15 @@
             const activeStone = opts.ignoreBatuan ? null : getActiveStoneBuff();
             const activeBuff = activeBuffs.length > 0 ? (activeBuffs.find(b => b.isDivine) || activeBuffs[0]) : null;
             const hasDivineShield = activeBuffs.some(b => b.id === 'divine_shield');
-            const terr = opts.ignoreTerrain ? 'normal' : getTerrain(terrainFloor()), isHeroJ = char.job === 'Hero', o2On = (char.o2Turns || 0) > 0;
+            const curTerrainFloor = opts.ignoreTerrain ? 0 : terrainFloor();
+            const terr = opts.ignoreTerrain ? 'normal' : getTerrain(curTerrainFloor), isHeroJ = char.job === 'Hero', o2On = (char.o2Turns || 0) > 0;
             const abyssPen = terr === 'abyss' && !hasFusedEquipped(char) ? ((isHeroJ || o2On) ? 0.05 : 0.15) : 0;
             const hampaRegen = terr === 'hampa' && !o2On ? (isHeroJ ? 0.75 : 0.5) : 1;
             const saintRegen = char.job === 'Saint' ? 1.45 : 1;
+            const activeAnomaly = (!opts.ignoreTerrain && curTerrainFloor > 0) ? getFloorAnomaly(curTerrainFloor) : null;
+            const resonance = opts.ignoreResonance ? { tier: 0, statMultMap: {}, elemDmgBonus: 0, mpRegenPerSec: 0 } : getElementResonance(char);
+            const synergy = opts.ignoreSynergy ? { active: false, mpDiscount: 0, defPenPct: 0, skillDmgBonus: 0 } : getSkillSynergyChain(char);
+            const decree = opts.ignoreDecree ? null : getGlobalWorldDecree(typeof worldState !== 'undefined' ? worldState : null);
 
             const basePlusSp = {};
             const passiveBonus = { atk: 0, def: 0, agi: 0, int: 0, vit: 0, luk: 0, mpRegen: 0, hpRegen: 0 };
@@ -5190,7 +6081,7 @@
                 basePlusSp[k] = jobVal + spVal + passiveBonus[k];
             });
 
-            // Hitung pengali seluruh buff Bantuan + Buff Batuan + Artefak v12.7 + Skill Pasif v12.7 + Buff Tempur Aktif
+            // Hitung pengali seluruh buff Bantuan + Buff Batuan + Artefak + Mutasi Aether + Resonansi + Sinergi + Dekrit + Anomali
             const bantuanMult = { atk: 1, def: 1, agi: 1, int: 1, vit: 1, luk: 1 };
             let maxHpFlat = 0;
             let maxMpFlat = 0;
@@ -5212,6 +6103,7 @@
             let bossDmgBonus = 0;
             let towerDmgBonus = 0;
             let skillDmgBonus = 0;
+            let elemDmgBonus = 0;
             let autoWaveDmgBonus = 0;
             let comboPerHitBonus = 0;
             let newFloorDmgBonus = 0;
@@ -5265,6 +6157,7 @@
                 if (src.bossDmgBonus) bossDmgBonus += src.bossDmgBonus * mult;
                 if (src.towerDmgBonus) towerDmgBonus += src.towerDmgBonus * mult;
                 if (src.skillDmgBonus) skillDmgBonus += src.skillDmgBonus * mult;
+                if (src.elemDmgBonus) elemDmgBonus += src.elemDmgBonus * mult;
                 if (src.autoWaveDmgBonus) autoWaveDmgBonus += src.autoWaveDmgBonus * mult;
                 if (src.comboPerHitBonus) comboPerHitBonus += src.comboPerHitBonus * mult;
                 if (src.newFloorDmgBonus) newFloorDmgBonus += src.newFloorDmgBonus * mult;
@@ -5293,7 +6186,30 @@
                     const fz = (char.fused || {})[id];
                     applySpecBonuses(it.bonus, fz ? 1.5 : 1.0);
                 }
+                if (id && (char.items || []).includes(id) && char.aetherMutations && char.aetherMutations[id]) {
+                    const mut = AETHER_MUTATIONS[char.aetherMutations[id]];
+                    if (mut) applySpecBonuses(mut, 1.0);
+                }
             });
+
+            if (resonance.tier > 0) applySpecBonuses(resonance, 1.0);
+            if (synergy.active) {
+                skillMpDiscount += synergy.mpDiscount || 0;
+                defPenPct += synergy.defPenPct || 0;
+                skillDmgBonus += synergy.skillDmgBonus || 0;
+            }
+            if (decree) applySpecBonuses(decree, 1.0);
+            if (activeAnomaly) {
+                if (activeAnomaly.atkMult) bantuanMult.atk += activeAnomaly.atkMult;
+                if (activeAnomaly.intMult) bantuanMult.int += activeAnomaly.intMult;
+                if (activeAnomaly.defMult) bantuanMult.def += activeAnomaly.defMult;
+                if (activeAnomaly.agiMult) bantuanMult.agi += activeAnomaly.agiMult;
+                if (activeAnomaly.mpRegenMultBonus) mpRegenMultBonus += activeAnomaly.mpRegenMultBonus;
+                if (activeAnomaly.hpRegenMult) hpRegenMultBonus += activeAnomaly.hpRegenMult;
+                if (activeAnomaly.critDmgBonus) critDmgBonus += activeAnomaly.critDmgBonus;
+                if (activeAnomaly.skillDmgBonus) skillDmgBonus += activeAnomaly.skillDmgBonus;
+                if (activeAnomaly.evasionPenalty) evasionBonus -= activeAnomaly.evasionPenalty;
+            }
 
             (char.skills || []).forEach(sk => {
                 if (sk.type === 'Pasif' && sk.spec) {
@@ -5347,6 +6263,13 @@
                     hpRegenMultBonus += lowHpRegenBonus;
                     mpRegenMultBonus += lowHpRegenBonus;
                 }
+            }
+
+            // Status Overdrive v13.0: Bertahan 5 gelombang berturut-turut di 15%–25% HP -> 2x MP regen & +25% Crit Rate (+15% Crit DMG)
+            const overdriveActive = !opts.ignoreOverdrive && (parseInt(char.overdriveStreak, 10) || 0) >= 5 && hpRatio >= 0.15 && hpRatio <= 0.25;
+            if (overdriveActive) {
+                critRateBonus += 25;
+                critDmgBonus += 0.15;
             }
 
             const sealThresholdHp = Math.ceil(maxHp * DUNGEON_SEAL_HP_RATIO);
@@ -5403,8 +6326,9 @@
             });
 
             const baseMpRate = (char.exhausted && !isImmuneExhaust) ? MP_EXHAUST_RATE_PER_SEC : MP_BASE_RATE_PER_SEC;
-            const mpPerSec = Number((Math.max(0.02, baseMpRate + mpRegenFlatPerSec + (passiveBonus.mpRegen * 0.05) - debuffMpRegen) * hampaRegen * saintRegen * (1 + mpRegenMultBonus)).toFixed(2));
-            const hpRegenRateMult = 1 + hpRegenMultBonus;
+            const overdriveMpMult = overdriveActive ? 2.0 : 1.0;
+            const mpPerSec = Number((Math.max(0.02, baseMpRate + mpRegenFlatPerSec + (passiveBonus.mpRegen * 0.05) - debuffMpRegen) * hampaRegen * saintRegen * Math.max(0.2, 1 + mpRegenMultBonus) * overdriveMpMult).toFixed(2));
+            const hpRegenRateMult = Math.max(0.2, 1 + hpRegenMultBonus);
             const hpPer35Sec = Math.max(1, 1 + passiveBonus.hpRegen);
 
             let secondsToUnseal = 0;
@@ -5439,9 +6363,16 @@
                 activeBuffs,
                 activeStone: effectiveActiveStone,
                 hasDivineShield,
+                resonance,
+                synergy,
+                decree,
+                activeAnomaly,
+                overdriveActive,
+                overdriveStreak: parseInt(char.overdriveStreak, 10) || 0,
+                elemDmgBonus,
                 critRateBonus,
                 critDmgBonus,
-                evasionBonus,
+                evasionBonus: Math.max(0, evasionBonus),
                 dmgReductionPct: Math.min(0.75, dmgReductionPct),
                 bossDmgReductionPct: Math.min(0.75, bossDmgReductionPct),
                 reflectPct,
@@ -5804,6 +6735,15 @@
             if (document.body.classList.contains('low-vital-state') !== wantLow) {
                 document.body.classList.toggle('low-vital-state', wantLow);
             }
+            const wantAurora = char.activeCosmetic === 'cosmetic_aurora';
+            const wantAbyss = char.activeCosmetic === 'cosmetic_abyss';
+            if (document.body.classList.contains('v13-cosmetic-aurora') !== wantAurora) {
+                document.body.classList.toggle('v13-cosmetic-aurora', wantAurora);
+            }
+            if (document.body.classList.contains('v13-cosmetic-abyss') !== wantAbyss) {
+                document.body.classList.toggle('v13-cosmetic-abyss', wantAbyss);
+            }
+            if (typeof syncAudioUI === 'function') syncAudioUI();
 
             renderDailyLoginUI();
 
@@ -5844,6 +6784,35 @@
                 }
             } else {
                 statusBuffBanner.classList.add('hidden');
+            }
+
+            // ALTA v13.0: Ringkasan Resonansi 8 Elemen, Rantai Sinergi, Overdrive, & Dekrit Global
+            const v13BadgesBox = document.getElementById('status-v13-badges');
+            if (v13BadgesBox) {
+                const badgeRows = [];
+                if (st.overdriveActive) {
+                    badgeRows.push(`<div class="v13-overdrive-banner text-[11px] text-amber-100"><span class="font-extrabold text-amber-200">⚡ OVERDRIVE AKTIF!</span> Regen MP 2x • Crit Rate +25% • Crit DMG +15%</div>`);
+                }
+                const chips = [];
+                if (st.resonance && st.resonance.tier > 0) {
+                    chips.push(`<span class="v13-chip" title="${escapeHtml(st.resonance.desc)}">🔮 ${escapeHtml(st.resonance.label)}</span>`);
+                }
+                if (st.synergy && st.synergy.active) {
+                    chips.push(`<span class="v13-chip" title="${escapeHtml(st.synergy.desc)}">⛓️ ${escapeHtml(st.synergy.label)}</span>`);
+                }
+                if (st.decree) {
+                    chips.push(`<span class="v13-chip" title="${escapeHtml(st.decree.desc)}">⚜️ ${escapeHtml(st.decree.name)}</span>`);
+                }
+                if (chips.length > 0) {
+                    badgeRows.push(`<div class="flex flex-wrap gap-1.5">${chips.join('')}</div>`);
+                }
+                if (badgeRows.length > 0) {
+                    v13BadgesBox.classList.remove('hidden');
+                    setHtmlIfChanged(v13BadgesBox, badgeRows.join(''));
+                } else {
+                    v13BadgesBox.classList.add('hidden');
+                    setHtmlIfChanged(v13BadgesBox, '');
+                }
             }
 
             // Panel Peringatan Tegas & Segel Menara Sementara (HP < 35%)
@@ -6153,17 +7122,59 @@
                 narrative = `Jiwa ${char.name} (${char.job} • Lv. ${char.level}/${MAX_LEVEL}) membutuhkan ${remExp} EXP lagi menuju Lv. ${char.level + 1}. Menara Lantai ${char.unlockedFloor} menyediakan ${WAVES_PER_FLOOR} gelombang monster (${char.unlockedFloor} EXP/ekor).`;
             }
             setText('ai-sys-narrative', narrative);
+
+            // ALTA v13.0: Telemetri Pertempuran
+            const telGrid = document.getElementById('ai-telemetry-grid');
+            if (telGrid) {
+                const t = (worldState && worldState.telemetry) ? worldState.telemetry : createDefaultTelemetryState();
+                const critPct = t.totalHits > 0 ? Math.round((t.totalCrits / t.totalHits) * 100) : 0;
+                const mpPerWave = t.wavesFought > 0 ? (t.mpSpent / t.wavesFought).toFixed(1) : '0.0';
+                setHtmlIfChanged(telGrid, `
+                    <div class="bg-slate-950 border border-slate-800 rounded p-2 text-center">
+                        <div class="text-slate-400 text-[10px]">DMG NORMAL</div>
+                        <div class="text-white font-bold">${t.normalDmg}</div>
+                    </div>
+                    <div class="bg-slate-950 border border-slate-800 rounded p-2 text-center">
+                        <div class="text-slate-400 text-[10px]">DMG KRITIS (${critPct}%)</div>
+                        <div class="text-amber-300 font-bold">${t.critDmg}</div>
+                    </div>
+                    <div class="bg-slate-950 border border-slate-800 rounded p-2 text-center">
+                        <div class="text-slate-400 text-[10px]">DMG SKILL</div>
+                        <div class="text-cyan-300 font-bold">${t.skillDmg}</div>
+                    </div>
+                    <div class="bg-slate-950 border border-slate-800 rounded p-2 text-center">
+                        <div class="text-slate-400 text-[10px]">MP / GELOMBANG</div>
+                        <div class="text-sky-300 font-bold">${mpPerWave} MP</div>
+                    </div>
+                    <div class="bg-slate-950 border border-slate-800 rounded p-2 text-center">
+                        <div class="text-slate-400 text-[10px]">DMG DITERIMA / REDUKSI</div>
+                        <div class="text-rose-300 font-bold">${t.dmgTaken} / ${t.dmgMitigated}</div>
+                    </div>
+                    <div class="bg-slate-950 border border-slate-800 rounded p-2 text-center">
+                        <div class="text-slate-400 text-[10px]">HP PULIH (${t.wavesFought} Wv)</div>
+                        <div class="text-emerald-300 font-bold">${t.hpHealed}</div>
+                    </div>
+                `);
+            }
+        }
+
+        function resetCombatTelemetry() {
+            if (!worldState) return;
+            worldState.telemetry = createDefaultTelemetryState();
+            saveState();
+            updateAiSystemBrainPanel();
+            showToast('📊 Telemetri pertempuran di-reset.');
         }
 
         /* ==========================================================================
-           LOG UPDATE (CATATAN PEMBARUAN RESMI DUNIA ALTA — HANYA VERSI TERBARU v12.8)
+           LOG UPDATE (CATATAN PEMBARUAN RESMI DUNIA ALTA — VERSI TERBARU v13.0)
            ========================================================================== */
         const UPDATE_LOG = [
             {
-                version: 'v12.8',
-                badge: '★ UPDATE • v12.8',
+                version: 'v13.0',
+                badge: '★ MAJOR UPDATE • v13.0',
                 date: '7 Desember 2026',
-                title: 'Sistem Jual Toko ALTA, Validasi Aset & Transaksi Atomik'
+                title: 'Audio Prosedural ALTA_SFX, Resonansi 8 Elemen, Overdrive & Ekspansi Ekonomi'
             }
         ];
 
@@ -6187,13 +7198,27 @@
                         </div>
                         <h3 class="update-portal-headline">${escapeHtml(current.title)}</h3>
 
-                        <section class="feature-block">
-                            <div class="feature-header"><span>🪙 Sistem Jual Toko (90% Nilai Resmi • -10%)</span></div>
-                            <ul class="feature-list">
-                                <li><span class="highlight">Tab Jual di Pasar ALTA:</span> Menjual Item, Artifact, dan Skill milik pemain berdasarkan harga beli resmi dengan potongan 10% (<span class="highlight">Math.floor(hargaBeli × 0.9)</span>).</li>
-                                <li><span class="highlight">Filter Kategori &amp; Tier:</span> Filter Semua, Item, Artifact, dan Skill beserta filter Tier I–V &amp; Klasik yang selaras dengan katalog ALTA.</li>
-                                <li><span class="highlight">Proteksi &amp; Anti-Exploit:</span> Menolak aset tanpa harga beli resmi, item yang sedang dipakai (equipped), skill permanen Job/Starter/Boss/Protected, serta mewajibkan konfirmasi untuk Artifact, Skill Tier IV/V, dan Skill aktif/taktik.</li>
-                                <li><span class="highlight">Transaksi Atomik Memori v13:</span> Penguncian anti double-click dan rollback otomatis penuh apabila proses simpan gagal, tanpa mereset progres pemain.</li>
+                        <section class="update-feature-block">
+                            <div class="update-feature-header"><span>🎵 Mesin Audio Prosedural (ALTA_SFX)</span></div>
+                            <ul class="update-feature-list">
+                                <li><span class="update-hl">Web Audio API Murni (Zero-Latency):</span> Efek suara UI, tebasan, kritikal, penyembuhan, Overdrive, profil gelombang <span class="update-hl">8 Elemen Murni</span>, dan ambien zona Menara tanpa file audio eksternal.</li>
+                                <li><span class="update-hl">Kontrol Audio Memori v13:</span> Tombol Mute/Bisu cepat di header, pengaturan volume, serta toggle Ambien Menara tersimpan persisten.</li>
+                            </ul>
+                        </section>
+
+                        <section class="update-feature-block">
+                            <div class="update-feature-header"><span>⚡ Pertempuran, Hukum 8 Elemen &amp; Anomali Medan</span></div>
+                            <ul class="update-feature-list">
+                                <li><span class="update-hl">Resonansi 8 Elemen &amp; Rantai Sinergi 3-Slot:</span> Menyelaraskan Elemen Karakter, Gear, dan Skill Combo memicu pasif ATK/INT/DEF, penghematan biaya MP hingga -20%, serta tembus DEF.</li>
+                                <li><span class="update-hl">Status Overdrive &amp; Anomali Lantai:</span> Bertahan 5 gelombang pada 15%–25% HP memicu Overdrive (2x MP Regen &amp; +25% Crit Rate). Lantai kelipatan 10 menghadirkan Anomali Medan bulanan.</li>
+                            </ul>
+                        </section>
+
+                        <section class="update-feature-block">
+                            <div class="update-feature-header"><span>🧠 Memori v13, QoL, Cermin Bayangan &amp; Pasar Gelap</span></div>
+                            <ul class="update-feature-list">
+                                <li><span class="update-hl">3 Slot Build Preset, Auto-Checkpoint &amp; Telemetri AI:</span> Simpan kombinasi Senjata/Artefak/Combo, rekam snapshot pra-Boss, dan pantau statistik tempur di Otak AI.</li>
+                                <li><span class="update-hl">Cermin Bayangan, Pasar Gelap &amp; Mutasi Aether:</span> Tantang refleksi dirimu sendiri di Latih Tanding, tukar Serpihan Kupon Emas, fusi 3 Artefak, dan raih <span class="update-hl">Poin Warisan</span> tiap ganti musim.</li>
                             </ul>
                         </section>
                     </article>
@@ -6959,11 +7984,18 @@
             const isFloorLocked = f > unlocked;
             const isFloorCleared = (char.clearedFloors || []).includes(f);
             const savedWave = Math.min(WAVES_PER_FLOOR, Math.max(1, (char.floorWaves && char.floorWaves[f]) || 1));
-            const previewKey = `${f}|${unlocked}|${savedWave}|${isFloorCleared}|${Boolean(char.apexTrialEnabled)}`;
+            const anomaly = getFloorAnomaly(f);
+            const previewKey = `${f}|${unlocked}|${savedWave}|${isFloorCleared}|${Boolean(char.apexTrialEnabled)}|${anomaly ? anomaly.id : 'none'}|${worldState.seasonKey || ''}`;
+            if (typeof ALTA_SFX !== 'undefined' && activeTab === 'dungeon' && dungeonSubTab === 'tower' && (!worldState.activeBattle || worldState.activeBattle.finished)) {
+                ALTA_SFX.updateAmbientZone(getTerrain(f));
+            }
             if (previewKey !== lastFloorPreviewKey) {
                 lastFloorPreviewKey = previewKey;
                 const roster = getFloorRoster(f);
                 const sampleMonster = generateWaveMonster(f, savedWave);
+                const anomalyHtml = anomaly
+                    ? `<div class="v13-anomaly-box">${escapeHtml(anomaly.icon)} <strong>ANOMALI MEDAN BULANAN: ${escapeHtml(anomaly.name)}</strong> — ${escapeHtml(anomaly.desc)}</div>`
+                    : '';
 
                 setHtmlIfChanged(document.getElementById('dg-monster-preview'), `
                 <div class="flex flex-wrap items-center justify-between border-b border-slate-800 pb-2 gap-2">
@@ -6977,6 +8009,7 @@
                     </div>
                     <span class="text-[11px] text-amber-300 font-bold">Total: ${WAVES_PER_FLOOR} Monster • ✦${getUniqueCount(f)} Unik</span>
                 </div>
+                ${anomalyHtml}
 
                 <!-- SUSUNAN MONSTER DI LANTAI INI -->
                 <div class="space-y-1.5 text-[11px]">
@@ -7170,6 +8203,7 @@
                 ? 1
                 : Math.min(WAVES_PER_FLOOR, Math.max(1, char.floorWaves[selectedFloor] || 1));
             char.floorWaves[selectedFloor] = startWave;
+            char.highestFloor = Math.max(char.highestFloor || 1, selectedFloor);
 
             const monster = generateWaveMonster(selectedFloor, startWave);
             worldState.activeBattle = {
@@ -7204,16 +8238,36 @@
 
             evaluateMonsterBrain(worldState.activeBattle);
 
-            document.getElementById('bt-float-layer').innerHTML = '';
-            document.getElementById('dungeon-lobby').classList.add('hidden');
-            document.getElementById('dungeon-arena').classList.remove('hidden');
-            document.getElementById('bt-actions').classList.remove('hidden');
-            document.getElementById('bt-post-actions').classList.add('hidden');
-            window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
+            const floatL = document.getElementById('bt-float-layer');
+            if (floatL) floatL.innerHTML = '';
+            const dgLobby = document.getElementById('dungeon-lobby');
+            const dgArena = document.getElementById('dungeon-arena');
+            const btAct = document.getElementById('bt-actions');
+            const btPost = document.getElementById('bt-post-actions');
+            if (dgLobby) dgLobby.classList.add('hidden');
+            if (dgArena) dgArena.classList.remove('hidden');
+            if (btAct) btAct.classList.remove('hidden');
+            if (btPost) btPost.classList.add('hidden');
+            if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+                window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
+            }
 
             restoreBattleArenaHeaders();
             appendBattleLog(`Memasuki Menara Lantai ${selectedFloor} [Gelombang ${startWave}/${WAVES_PER_FLOOR}]. ${monster.name} (Lv. ${monster.level} • ${monster.element}) menghadang!`);
             addLog(`${char.name} memasuki Menara Lantai ${selectedFloor} (Gelombang ${startWave}/${WAVES_PER_FLOOR}: ${monster.name}).`, 'combat');
+
+            // ALTA v13.0: Auto-Checkpoint strategis pra-Boss (Gelombang 35) & Ujian Puncak
+            const curCp = worldState.checkpoint;
+            if (startWave === WAVES_PER_FLOOR && (!curCp || curCp.floor !== selectedFloor || curCp.wave !== WAVES_PER_FLOOR || curCp.reason !== 'Pra-Boss')) {
+                createStrategicCheckpoint('Pra-Boss');
+            } else if (char.apexTrialEnabled && selectedFloor === 100 && (!curCp || curCp.floor !== 100 || curCp.reason !== 'Ujian Puncak')) {
+                createStrategicCheckpoint('Ujian Puncak');
+            }
+
+            if (typeof ALTA_SFX !== 'undefined') {
+                ALTA_SFX.updateAmbientZone(getTerrain(selectedFloor));
+                ALTA_SFX.playCombat('slash');
+            }
             saveState();
             syncBattleVitalsUI();
         }
@@ -7355,6 +8409,24 @@
             const stunTag = ed.stunTurns > 0 ? ' • ⚡ Pingsan' : '';
             const defBreakTag = (ed.defBreakTurns > 0 && ed.defBreakPct > 0) ? ` • 🛡️ DEF -${Math.round(ed.defBreakPct * 100)}%` : '';
             setText('bt-terrain-row', `Medan: ${TERRAIN_NAMES[terr]} (${tNote})${char.o2Turns > 0 ? ` • 🫧 Oksigen ${char.o2Turns}` : ''}${char.coat ? ` • Pelapis ${char.coat.el} ${char.coat.turns}` : ''}${ed.retakTurns > 0 ? ' • Retak Elemen' : ''}${burnTag}${poisonTag}${slowTag}${stunTag}${defBreakTag}`);
+
+            // ALTA v13.0: Banner Overdrive & Anomali Medan di Arena
+            const odBanner = document.getElementById('bt-overdrive-banner');
+            if (odBanner) {
+                odBanner.classList.toggle('hidden', !st.overdriveActive);
+                setText('bt-overdrive-streak', `STREAK ${st.overdriveStreak} WAVE`);
+            }
+            const anomBox = document.getElementById('bt-v13-anomaly-box');
+            if (anomBox) {
+                if (st.activeAnomaly) {
+                    anomBox.classList.remove('hidden');
+                    setHtmlIfChanged(anomBox, `${escapeHtml(st.activeAnomaly.icon)} <strong>ANOMALI LANTAI ${b.floor}: ${escapeHtml(st.activeAnomaly.name)}</strong> — ${escapeHtml(st.activeAnomaly.desc)}`);
+                } else {
+                    anomBox.classList.add('hidden');
+                    setHtmlIfChanged(anomBox, '');
+                }
+            }
+
             const skContainer = document.getElementById('bt-skill-buttons');
             const activeSkills = (char.skills || []).filter(s => s.type === 'Aktif');
             const atkEl = getAtkEl(char);
@@ -7369,6 +8441,7 @@
                 const tierTag = sk.tier === 'Ultimate Skill' ? 'ULTIMATE' : sk.tier === 'Unique Skill' ? 'UNIQUE' : (sk.tier || 'SKILL').toUpperCase();
                 const tierCfg = TIER_MP_RANGES[sk.tier] || TIER_MP_RANGES['Skill'];
                 const spec = sk.spec || null;
+                const skEl = getSkillElement(sk, char);
 
                 let estInfo = '';
                 if (sk.skillKind === 'Buff' || sk.effectKind === 'buff') {
@@ -7409,6 +8482,7 @@
                         <div class="min-w-0 flex-1 break-words leading-tight">
                             <span class="text-amber-300 font-bold">[${escapeHtml(tierTag)}]</span>
                             <span class="text-white font-bold">${escapeHtml(sk.name)}</span>
+                            <span class="text-[9px] px-1 py-0.2 rounded bg-slate-900 border border-slate-700 text-cyan-200 ml-1">${escapeHtml(skEl)}</span>
                             <span class="text-[10px] text-slate-300 block sm:inline sm:ml-1.5">• ${estInfo}${cdTxt}</span>
                         </div>
                         <span class="${onCd ? 'text-amber-300' : 'text-cyan-300'} font-bold shrink-0">${onCd ? `${Math.ceil(cdRemMs / 1000)}s` : `${mpCost} MP`}</span>
@@ -7582,6 +8656,15 @@
             battleBasicAttack();
         }
 
+        function recordCombatTelemetry(patch = {}) {
+            if (!worldState || !worldState.telemetry) return;
+            const t = worldState.telemetry;
+            Object.keys(patch).forEach(k => {
+                const v = Number(patch[k]) || 0;
+                if (v > 0) t[k] = (Number(t[k]) || 0) + v;
+            });
+        }
+
         function battleBasicAttack() {
             const b = worldState.activeBattle;
             if (!b || b.finished) return;
@@ -7625,6 +8708,14 @@
 
             m.hp = Math.max(0, m.hp - dmg);
             applyLifesteal(char, dmg, { stats: st });
+            recordCombatTelemetry({
+                mpSpent: staminaCost,
+                totalHits: 1,
+                totalCrits: isCrit ? 1 : 0,
+                normalDmg: isCrit ? 0 : dmg,
+                critDmg: isCrit ? dmg : 0
+            });
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playCombat(isCrit ? 'crit' : 'slash');
             triggerArenaImpact(`-${dmg} HP (${elMatch.short})${isCrit ? ' • KRITIS!' : ''}`, 'bg-cyan-950/90 border-cyan-400 text-cyan-200', true);
             appendBattleLog(`Ayunan senjata menebas ${m.name}: -${dmg} HP [${elMatch.label}]${guardMult < 1 ? ' (Sisik Mana)' : ''}${ironMult < 1 ? ' (Kulit Baja -20%)' : ''}${isCrit ? ` SERANGAN KRITIS (${critMult}x)!` : ''}${extraHitNote}`, 'text-cyan-200');
 
@@ -7661,11 +8752,13 @@
             b.autoPotionUsedThisTurn = false;
             b.aiState.consecutiveDefends = 0;
             consumePlayerMp(char, mpCost);
+            recordCombatTelemetry({ mpSpent: mpCost });
             const st = computeStats(char);
             const m = b.monster;
             const ai = b.aiState;
             const spec = sk.spec || null;
             const tierCfg = TIER_MP_RANGES[sk.tier] || TIER_MP_RANGES['Skill'];
+            const skEl = getSkillElement(sk, char);
 
             if (sk.skillKind === 'Buff' || sk.effectKind === 'buff') {
                 if (spec && spec.resetOtherCds) {
@@ -7681,6 +8774,7 @@
                 b.combatBuffs = b.combatBuffs.filter(x => x.key !== key);
                 b.combatBuffs.push({ key, name: sk.name, turns: (spec && spec.buffTurns) || 3, spec: spec || {} });
                 setSkillCd(b, sk, st);
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('unlock');
                 triggerArenaImpact(`⚡ [${sk.name}] AKTIF!`, 'bg-amber-950/90 border-amber-400 text-amber-200', false);
                 appendBattleLog(`[${sk.tier}] ${sk.name} diaktifkan! (${sk.desc || 'Efek buff aktif'}) (-${mpCost} MP).`, 'text-amber-300 font-bold');
             } else if (sk.effectKind === 'heal') {
@@ -7710,6 +8804,7 @@
                     extraParts.push(`Kebal ${spec.invulnTurns}g`);
                 }
                 setSkillCd(b, sk, st);
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playCombat('heal');
                 const extraTxt = extraParts.length ? ` • ${extraParts.join(' & ')}` : '';
                 triggerArenaImpact(`+${healAmt} HP${extraTxt}`, 'bg-emerald-950/90 border-emerald-400 text-emerald-200', false);
                 appendBattleLog(`[${sk.tier}] ${sk.name} memulihkan +${healAmt} HP${extraTxt} (-${mpCost} MP).`, 'text-emerald-300');
@@ -7736,6 +8831,11 @@
                 b.hitStreak = (b.hitStreak || 0) + 1;
                 m.hp = Math.max(0, m.hp - totalDmg);
                 applyLifesteal(char, totalDmg, { stats: st });
+                recordCombatTelemetry({ totalHits: hits, totalCrits: isCrit ? 1 : 0, skillDmg: totalDmg, critDmg: isCrit ? totalDmg : 0 });
+                if (typeof ALTA_SFX !== 'undefined') {
+                    ALTA_SFX.playElement(skEl);
+                    if (isCrit) ALTA_SFX.playCombat('crit');
+                }
                 if (spec.skillLifesteal > 0) {
                     const skHeal = calcEffectiveHeal(char, Math.max(1, Math.round(totalDmg * spec.skillLifesteal)));
                     applyHpChange(char, skHeal, { stats: st });
@@ -7797,6 +8897,11 @@
                 b.hitStreak = (b.hitStreak || 0) + 1;
                 m.hp = Math.max(0, m.hp - dmg);
                 applyLifesteal(char, dmg, { stats: st });
+                recordCombatTelemetry({ totalHits: 1, totalCrits: isCrit ? 1 : 0, skillDmg: dmg, critDmg: isCrit ? dmg : 0 });
+                if (typeof ALTA_SFX !== 'undefined') {
+                    ALTA_SFX.playElement(skEl);
+                    if (isCrit) ALTA_SFX.playCombat('crit');
+                }
                 triggerArenaImpact(`[${sk.name}] -${dmg} HP (${elMatch.short})${isCrit ? ' • KRITIS!' : ''}`, 'bg-amber-950/90 border-amber-400 text-amber-200', true);
                 appendBattleLog(`[${sk.tier}] ${sk.name} menghantam ${m.name}: -${dmg} HP [${elMatch.label}]${ironMult < 1 ? ' (Kulit Baja -20%)' : ''}${isCrit ? ` KRITIS (${critMult}x)!` : ''} (-${mpCost} MP).`, 'text-amber-300');
 
@@ -7854,6 +8959,8 @@
             b.hitStreak = (b.hitStreak || 0) + 1;
             m.hp = Math.max(0, m.hp - dmg);
             applyLifesteal(c, dmg, { stats: st });
+            recordCombatTelemetry({ mpSpent: cost, totalHits: 1, skillDmg: dmg });
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playElement(chosenEl);
             if (c.job === 'Saint') { const h = calcEffectiveHeal(c, Math.floor(st.maxHp * 0.15)); applyHpChange(c, h, { stats: st }); tail = ` & pulih +${h} HP`; }
             triggerArenaImpact(`★ ${js.name} -${dmg} HP (${el.short})`, 'bg-amber-950/90 border-amber-400 text-amber-200', true);
             appendBattleLog(`★ ${js.name} menghantam ${m.name}: -${dmg} HP [${el.label}]${tail} (-${cost} MP).`, 'text-amber-300 font-bold');
@@ -7882,6 +8989,7 @@
             if (char.exhausted && char.mp >= Math.ceil(st.maxMp * 0.25)) {
                 char.exhausted = false;
             }
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playCombat('defend');
 
             triggerArenaImpact(`BERTAHAN (-${mitPct}% DMG) • +${oxygenBoost} MP`, 'bg-emerald-950/90 border-emerald-400 text-emerald-200', false);
             appendBattleLog(`Kuda-kuda bertahan & menarik napas dalam (-${mitPct}% damage masuk, +${oxygenBoost} MP oksigen).`, 'text-emerald-300');
@@ -8006,6 +9114,7 @@
             // PERISAI ILAHI atau Keabadian Jiwa ALTA (S46): Perlindungan Mutlak 100%
             if (beforeSt.hasDivineShield || b.invulnTurns > 0) {
                 const shieldTitle = b.invulnTurns > 0 ? 'KEABADIAN JIWA' : 'PERISAI ILAHI';
+                recordCombatTelemetry({ dmgMitigated: Math.max(1, Math.round(m.atk * actionMult)) });
                 triggerArenaImpact(`🛡️ ${shieldTitle}: KEBAL (0 DMG)`, 'bg-amber-950/95 border-amber-400 text-amber-200', false);
                 appendBattleLog(`${m.name} ${attackLabel}${mpCostTag}, namun ${shieldTitle} memantulkan seluruh kerusakan (0 DMG)!`, 'text-amber-300 font-bold');
                 finishBattleTurnCounters(b);
@@ -8020,6 +9129,7 @@
             const agiDiff = beforeSt.effective.agi - effEnemyAgi;
             const dodgeChance = Math.min(75, Math.min(38, Math.max(3, agiDiff * 0.65 + beforeSt.effective.luk * 0.12)) + (beforeSt.evasionBonus || 0));
             if (Math.random() * 100 < dodgeChance) {
+                recordCombatTelemetry({ dmgMitigated: Math.max(1, Math.round(m.atk * actionMult)) });
                 triggerArenaImpact(`MENGHINDAR! (DODGE)`, 'bg-emerald-950/90 border-emerald-400 text-emerald-200', false);
                 appendBattleLog(`${m.name} ${attackLabel}${mpCostTag}, namun kelincahanmu (AGI ${beforeSt.effective.agi} vs ${effEnemyAgi}) berhasil menghindarinya!`, 'text-emerald-300');
                 finishBattleTurnCounters(b);
@@ -8046,7 +9156,8 @@
             const buffDmgRed = Math.min(0.75, (beforeSt.dmgReductionPct || 0) + (m.isBoss ? (beforeSt.bossDmgReductionPct || 0) : 0));
             const effDef = beforeSt.effective.def * (1 + defendMit);
             const rawDmg = Math.max(2, (m.atk * 1.15 * actionMult) - (effDef * pierceDef));
-            const dmg = Math.max(1, Math.round(rawDmg * elMatch.mult * (1 - defendMit) * (1 - buffDmgRed) * (char.job === 'Raja Iblis' ? 1.1 : 1)));
+            const anomalyInMult = (beforeSt.activeAnomaly && beforeSt.activeAnomaly.incomingDmgMult) ? beforeSt.activeAnomaly.incomingDmgMult : 1;
+            const dmg = Math.max(1, Math.round(rawDmg * elMatch.mult * (1 - defendMit) * (1 - buffDmgRed) * (char.job === 'Raja Iblis' ? 1.1 : 1) * anomalyInMult));
 
             let dmgAfterShield = dmg;
             let absorbed = 0;
@@ -8059,6 +9170,11 @@
             if (dmgAfterShield > 0) {
                 applyHpChange(char, -dmgAfterShield, { stats: beforeSt });
             }
+            const preMitEst = Math.max(dmg, Math.round(rawDmg * elMatch.mult * anomalyInMult));
+            recordCombatTelemetry({
+                dmgTaken: dmgAfterShield,
+                dmgMitigated: Math.max(0, preMitEst - dmgAfterShield) + absorbed
+            });
             appendBattleLog(`${m.name} ${attackLabel}${mpCostTag}: -${dmgAfterShield} HP [${elMatch.label}]${absorbed > 0 ? ` (Perisai menyerap ${absorbed})` : ''}${b.defending ? ` (Tertahan ${Math.round(defendMit * 100)}%)` : ''}${buffDmgRed > 0 ? ` (Reduksi -${Math.round(buffDmgRed * 100)}%)` : ''}.`, 'text-rose-300');
 
             // Zirah Duri / Dinding Duri / Perisai Pantulan Cahaya: memantulkan damage ke monster
@@ -8122,8 +9238,10 @@
                 char.mp = 0;
                 char.exhausted = true;
                 char.debuffs = [];
+                char.overdriveStreak = 0;
                 wasDungeonSealed = true;
                 worldState.activeBattle = null;
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playCombat('defeat');
 
                 addLog(`[KO DARURAT] ${char.name} tumbang di Lantai ${b.floor} Gelombang ${b.wave}/${WAVES_PER_FLOOR} (${m.name})! Dievakuasi dengan 1 HP (SEKARAT & KELELAHAN). Menara disegel hingga HP pulih ke 35%.`, 'combat');
                 saveState();
@@ -8150,6 +9268,7 @@
 
             const fleeChance = Math.min(94, Math.max(40, 60 + (st.effective.agi - m.agi) * 1.3));
             if (Math.random() * 100 <= fleeChance) {
+                char.overdriveStreak = 0;
                 addLog(`${char.name} mundur dari Menara Lantai ${b.floor} (Checkpoint Gelombang ${b.wave}/${WAVES_PER_FLOOR} tersimpan).`, 'combat');
                 worldState.activeBattle = null;
                 saveState();
@@ -8210,6 +9329,8 @@
             const char = worldState.player;
             const m = b.monster;
             const stKill = computeStats(char);
+            char.highestFloor = Math.max(char.highestFloor || 1, b.floor);
+            recordCombatTelemetry({ wavesFought: 1 });
 
             // On-kill pemulihan HP (Tetes Embun Suci) & MP (Penyerap Jiwa)
             if (stKill.onKillHpPct > 0) {
@@ -8245,6 +9366,14 @@
                 grantExp(char, expGain);
             }
 
+            // ALTA v13.0: Cek & perbarui status Overdrive (HP 15%-25% selama 5 gelombang)
+            const curStPostKill = computeStats(char, { ignoreOverdrive: true });
+            const odRes = updateOverdriveStatus(char, curStPostKill.maxHp > 0 ? char.hp / curStPostKill.maxHp : 1);
+            if (odRes.triggeredNow) {
+                appendBattleLog('⚡ [OVERDRIVE AKTIF] Bertahan 5 gelombang di zona kritis (15%–25% HP)! Regen MP 2x & Crit Rate +25% aktif!', 'text-amber-300 font-bold');
+                addLog(`[OVERDRIVE v13] ${char.name} mengaktifkan Overdrive di Lantai ${b.floor} Gelombang ${b.wave}!`, 'ai');
+            }
+
             // Jika belum mencapai gelombang terakhir -> langsung lanjut ke gelombang berikutnya di lantai yang sama
             if (b.wave < WAVES_PER_FLOOR) {
                 b.wave += 1;
@@ -8268,6 +9397,9 @@
                 };
 
                 evaluateMonsterBrain(b);
+                if (b.wave === WAVES_PER_FLOOR) {
+                    createStrategicCheckpoint('Pra-Boss');
+                }
                 triggerArenaImpact(`+${expGain} EXP • GELOMBANG ${b.wave}/${WAVES_PER_FLOOR}`, 'bg-emerald-950/95 border-emerald-400 text-emerald-200', true);
                 restoreBattleArenaHeaders();
                 appendBattleLog(`${m.name} tumbang (+${expGain} EXP)! Gelombang ${b.wave}/${WAVES_PER_FLOOR}: ${nextMonster.name} [${nextMonster.rankLabel}] muncul!`, 'text-amber-300 font-bold');
@@ -8303,6 +9435,7 @@
             }
 
             char.unlockedFloor = computeSequentialUnlockedFloor(char.clearedFloors);
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playCombat('victory');
 
             triggerArenaImpact(`🏆 LANTAI ${b.floor} SELESAI! (+${expGain} EXP)`, 'bg-amber-950/95 border-amber-400 text-amber-200', true);
             appendBattleLog(`PENGUASA LANTAI ${m.name} tumbang (+${expGain} EXP)! Seluruh ${WAVES_PER_FLOOR} monster Lantai ${b.floor} selesai & tersimpan permanen!`, 'text-amber-300 font-bold');
@@ -8327,23 +9460,27 @@
             saveState();
             renderStatic();
 
-            document.getElementById('bt-actions').classList.add('hidden');
-            document.getElementById('bt-post-actions').classList.remove('hidden');
+            const btAct = document.getElementById('bt-actions');
+            const btPost = document.getElementById('bt-post-actions');
+            if (btAct) btAct.classList.add('hidden');
+            if (btPost) btPost.classList.remove('hidden');
 
             const clearSub = document.getElementById('bt-floor-clear-sub');
             const nextBtn = document.getElementById('btn-next-floor');
 
             if (b.floor < 100) {
-                clearSub.textContent = `🪙 +${goldGain} Gold. Progres Lantai ${b.floor} tersimpan. Lantai ${b.floor + 1} kini terbuka!`;
-                if (postSt.isDungeonSealed) {
-                    nextBtn.classList.add('hidden');
-                } else {
-                    nextBtn.classList.remove('hidden');
-                    nextBtn.textContent = `⚔ Lanjut ke Lantai ${b.floor + 1} →`;
+                if (clearSub) clearSub.textContent = `🪙 +${goldGain} Gold. Progres Lantai ${b.floor} tersimpan. Lantai ${b.floor + 1} kini terbuka!`;
+                if (nextBtn) {
+                    if (postSt.isDungeonSealed) {
+                        nextBtn.classList.add('hidden');
+                    } else {
+                        nextBtn.classList.remove('hidden');
+                        nextBtn.textContent = `⚔ Lanjut ke Lantai ${b.floor + 1} →`;
+                    }
                 }
             } else {
-                clearSub.textContent = `🪙 +${goldGain} Gold. SELURUH 100 LANTAI MENARA ALTA TELAH DITAKLUKKAN! Ujian Puncak (Lv. 101–120) kini terbuka.`;
-                nextBtn.classList.add('hidden');
+                if (clearSub) clearSub.textContent = `🪙 +${goldGain} Gold. SELURUH 100 LANTAI MENARA ALTA TELAH DITAKLUKKAN! Ujian Puncak (Lv. 101–120) kini terbuka.`;
+                if (nextBtn) nextBtn.classList.add('hidden');
             }
         }
 
@@ -9289,6 +10426,294 @@
             }
         }
 
+        let selectedMutationArtifactIds = [];
+
+        function toggleMutationSelect(artId) {
+            if (!worldState || !worldState.player) return;
+            const idx = selectedMutationArtifactIds.indexOf(artId);
+            if (idx >= 0) {
+                selectedMutationArtifactIds.splice(idx, 1);
+            } else {
+                if (selectedMutationArtifactIds.length >= 3) {
+                    selectedMutationArtifactIds.shift();
+                }
+                selectedMutationArtifactIds.push(artId);
+            }
+            renderTokoView();
+        }
+
+        function setAppraisalLockTarget(targetKey) {
+            if (!worldState || !worldState.player || !APPRAISAL_LOCK_TARGETS[targetKey]) return;
+            worldState.player.appraisalLockTarget = targetKey;
+            saveState();
+            renderTokoView();
+        }
+
+        function toggleAppraisalLock() {
+            const c = worldState && worldState.player;
+            if (!c) return;
+            const unlock = getFeatureUnlockState(c);
+            if (!unlock.appraisal) {
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                showToast('Appraisal terbuka di Lv. 5 atau Menara Lantai 3!', true);
+                return false;
+            }
+            if (!c.appraisalLockNext && ((c.materials && c.materials.appraisalLock) || 0) <= 0) {
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                showToast('Butuh Katalis Pengunci Appraisal (beli di Pasar Gelap / Toko Warisan)!', true);
+                return false;
+            }
+            c.appraisalLockNext = !c.appraisalLockNext;
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('click');
+            saveState();
+            renderTokoView();
+            return true;
+        }
+
+        function useElemShard(targetEl) {
+            const c = worldState && worldState.player;
+            if (!c || !ELEMENTS[targetEl]) return false;
+            if (sellTxInProgress) return false;
+            const shards = (c.materials && c.materials.elemShards) || 0;
+            if (shards <= 0) {
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                showToast('Tidak memiliki Serpihan Elemen Murni!', true);
+                return false;
+            }
+            if (c.element === targetEl) {
+                showToast(`Elemen sudah ${targetEl}.`, true);
+                return false;
+            }
+            sellTxInProgress = true;
+            const snapshot = JSON.stringify(worldState);
+            try {
+                c.materials.elemShards = shards - 1;
+                c.element = targetEl;
+                addLog(`[ALKIMIA v13] ${c.name} menggunakan 1 Serpihan Elemen → Elemen Bawaan menjadi ${targetEl}.`, 'system');
+                const saveRes = flushSaveStrict({ userAction: true, forceOverwrite: true });
+                if (!saveRes.ok) throw new Error('SAVE_FAILED');
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playElement(targetEl);
+                showToast(`✨ Elemen berubah menjadi ${targetEl}!`);
+                renderTokoView();
+                renderStatic();
+                return true;
+            } catch (err) {
+                worldState = JSON.parse(snapshot);
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                showToast('Gagal menyimpan perubahan elemen. Perubahan dibatalkan.', true);
+                return false;
+            } finally {
+                sellTxInProgress = false;
+            }
+        }
+
+        function mutateAetherArtifacts(id1, id2, id3) {
+            const c = worldState && worldState.player;
+            if (!c) return { ok: false, code: 'NO_PLAYER' };
+            const unlock = getFeatureUnlockState(c);
+            if (!unlock.mutation) {
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                showToast('Mutasi Aether terbuka di Lv. 7 atau Menara Lantai 5!', true);
+                return { ok: false, code: 'LOCKED' };
+            }
+            if (sellTxInProgress) return { ok: false, code: 'TX_IN_PROGRESS' };
+            const ids = [id1, id2, id3];
+            if (new Set(ids).size !== 3 || ids.some(x => !x)) {
+                showToast('Pilih tepat 3 Artefak berbeda yang tidak sedang dipakai!', true);
+                return { ok: false, code: 'NEED_3_DISTINCT' };
+            }
+            const equippedArt = c.equip && c.equip.artifact;
+            if (ids.includes(equippedArt)) {
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                showToast('Lepas Artefak yang sedang dipakai sebelum Mutasi Aether!', true);
+                return { ok: false, code: 'EQUIPPED' };
+            }
+            const arts = ids.map(id => ITEM_CATALOG.find(i => i.id === id && i.slot === 'artifact' && (c.items || []).includes(id)));
+            if (arts.some(a => !a)) {
+                showToast('Semua aset harus Artefak milikmu!', true);
+                return { ok: false, code: 'NOT_OWNED_ARTIFACT' };
+            }
+            const tierKey = (a) => a.tierCode || a.tier || 'classic';
+            if (tierKey(arts[0]) !== tierKey(arts[1]) || tierKey(arts[1]) !== tierKey(arts[2])) {
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                showToast('Ketiga Artefak harus memiliki Tier yang sama persis!', true);
+                return { ok: false, code: 'TIER_MISMATCH' };
+            }
+
+            sellTxInProgress = true;
+            const snapshot = JSON.stringify(worldState);
+            try {
+                const hostId = ids[0];
+                const sacIds = [ids[1], ids[2]];
+                c.items = c.items.filter(id => !sacIds.includes(id));
+                sacIds.forEach(sid => {
+                    if (c.fused) delete c.fused[sid];
+                    if (c.aetherMutations) delete c.aetherMutations[sid];
+                });
+                if (!c.aetherMutations || typeof c.aetherMutations !== 'object') c.aetherMutations = {};
+                const prevMut = c.aetherMutations[hostId];
+                const pool = AETHER_MUTATION_KEYS.filter(k => k !== prevMut);
+                const chosenMutKey = rnd(pool.length ? pool : AETHER_MUTATION_KEYS);
+                c.aetherMutations[hostId] = chosenMutKey;
+                const mutObj = AETHER_MUTATIONS[chosenMutKey];
+                selectedMutationArtifactIds = [];
+
+                addLog(`[MUTASI AETHER] ${c.name} melebur ${arts[1].name} & ${arts[2].name} ke ${arts[0].name} → [${mutObj.name}] (${mutObj.desc})!`, 'ai');
+                const saveRes = flushSaveStrict({ userAction: true, forceOverwrite: true });
+                if (!saveRes.ok) throw new Error('SAVE_FAILED');
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('unlock');
+                showToast(`🧬 Mutasi Aether berhasil: ${mutObj.name}!`);
+                renderTokoView();
+                renderStatic();
+                return { ok: true, hostId, mutationKey: chosenMutKey };
+            } catch (err) {
+                worldState = JSON.parse(snapshot);
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                showToast('Gagal menyimpan Mutasi Aether. Seluruh artefak dikembalikan!', true);
+                return { ok: false, code: 'SAVE_FAILED' };
+            } finally {
+                sellTxInProgress = false;
+            }
+        }
+
+        function executeSelectedAetherMutation() {
+            if (selectedMutationArtifactIds.length !== 3) {
+                showToast('Pilih 3 Artefak setara terlebih dahulu!', true);
+                return;
+            }
+            mutateAetherArtifacts(selectedMutationArtifactIds[0], selectedMutationArtifactIds[1], selectedMutationArtifactIds[2]);
+        }
+
+        function buyBlackMarketItem(itemId) {
+            const c = worldState && worldState.player;
+            const bmItem = BLACK_MARKET_CATALOG.find(x => x.id === itemId);
+            if (!c || !bmItem || sellTxInProgress) return false;
+            const rotKey = getBlackMarketRotationKey();
+            if (!worldState.blackMarket || worldState.blackMarket.rotationKey !== rotKey) {
+                worldState.blackMarket = { rotationKey: rotKey, boughtCounts: {} };
+            }
+            const bought = (worldState.blackMarket.boughtCounts[itemId] || 0);
+            if (bought >= bmItem.maxStock) {
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                showToast('Stok Pasar Gelap periode ini habis!', true);
+                return false;
+            }
+            if ((c.gold || 0) < bmItem.basePrice) {
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                showToast(`Gold kurang! Butuh ${bmItem.basePrice}.`, true);
+                return false;
+            }
+            if (bmItem.rewardKind === 'potion' && ((c.potions && c.potions[bmItem.key]) || 0) >= POTION_CAP) {
+                showToast(`Kapasitas ${bmItem.name} sudah maksimal (${POTION_CAP}).`, true);
+                return false;
+            }
+
+            sellTxInProgress = true;
+            const snapshot = JSON.stringify(worldState);
+            try {
+                spendGold(c, bmItem.basePrice);
+                worldState.blackMarket.boughtCounts[itemId] = bought + 1;
+                if (bmItem.rewardKind === 'material') {
+                    if (!c.materials) c.materials = { elemShards: 0, appraisalLock: 0, couponScraps: 0, craftedCoupons: 0 };
+                    c.materials[bmItem.key] = (c.materials[bmItem.key] || 0) + bmItem.qty;
+                } else if (bmItem.rewardKind === 'potion') {
+                    if (!c.potions) c.potions = { hp: 0, mp: 0, o2: 0, elixir: 0 };
+                    c.potions[bmItem.key] = Math.min(POTION_CAP, (c.potions[bmItem.key] || 0) + bmItem.qty);
+                }
+                addLog(`[PASAR GELAP] ${c.name} membeli ${bmItem.name} (-${bmItem.basePrice} Gold).`, 'system');
+                const saveRes = flushSaveStrict({ userAction: true, forceOverwrite: true });
+                if (!saveRes.ok) throw new Error('SAVE_FAILED');
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('buy');
+                showToast(`🕶️ ${bmItem.name} diperoleh!`);
+                renderTokoView();
+                renderStatic();
+                return true;
+            } catch (err) {
+                worldState = JSON.parse(snapshot);
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                showToast('Transaksi Pasar Gelap gagal disimpan. Gold dikembalikan.', true);
+                return false;
+            } finally {
+                sellTxInProgress = false;
+            }
+        }
+
+        function assembleGoldenCoupon() {
+            const c = worldState && worldState.player;
+            if (!c || sellTxInProgress) return false;
+            const scraps = (c.materials && c.materials.couponScraps) || 0;
+            if (scraps < 3) {
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                showToast(`Butuh 3 Serpihan Kupon Emas (saat ini ${scraps}/3)!`, true);
+                return false;
+            }
+            sellTxInProgress = true;
+            const snapshot = JSON.stringify(worldState);
+            try {
+                c.materials.couponScraps = scraps - 3;
+                c.materials.craftedCoupons = Math.min(9, (c.materials.craftedCoupons || 0) + 1);
+                addLog(`[PASAR GELAP] ${c.name} merakit 3 Serpihan → 1 🎟️ Kupon Emas Aktif!`, 'system');
+                const saveRes = flushSaveStrict({ userAction: true, forceOverwrite: true });
+                if (!saveRes.ok) throw new Error('SAVE_FAILED');
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('unlock');
+                showToast('🎟️ Kupon Emas Rakitan AKTIF! Pembelian Toko berikutnya GRATIS!');
+                renderTokoView();
+                renderStatic();
+                return true;
+            } catch (err) {
+                worldState = JSON.parse(snapshot);
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                showToast('Gagal menyimpan perakitan Kupon Emas. Serpihan dikembalikan.', true);
+                return false;
+            } finally {
+                sellTxInProgress = false;
+            }
+        }
+
+        function renderBlackMarketPane(char, bmPane) {
+            if (!bmPane || !char) return;
+            const rotKey = getBlackMarketRotationKey();
+            if (!worldState.blackMarket || worldState.blackMarket.rotationKey !== rotKey) {
+                worldState.blackMarket = { rotationKey: rotKey, boughtCounts: {} };
+            }
+            const boughtMap = worldState.blackMarket.boughtCounts || {};
+            const mats = char.materials || { elemShards: 0, appraisalLock: 0, couponScraps: 0, craftedCoupons: 0 };
+            const rowsHtml = BLACK_MARKET_CATALOG.map(item => {
+                const used = boughtMap[item.id] || 0;
+                const rem = Math.max(0, item.maxStock - used);
+                const canBuy = rem > 0 && (char.gold || 0) >= item.basePrice && !sellTxInProgress;
+                return `
+                    <div class="rounded-lg border border-slate-800 bg-slate-950/90 p-2.5 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="font-bold text-amber-200">${escapeHtml(item.name)} <span class="text-[10px] text-slate-400 font-normal">(Stok ${rem}/${item.maxStock})</span></div>
+                            <div class="text-[10px] text-slate-400 leading-snug">${escapeHtml(item.desc)}</div>
+                        </div>
+                        <button type="button" onclick="buyBlackMarketItem('${item.id}')" ${canBuy ? '' : 'disabled'} class="sys-btn px-2.5 py-1.5 rounded text-[11px] font-bold shrink-0">${rem > 0 ? `🪙 ${item.basePrice}` : 'HABIS'}</button>
+                    </div>
+                `;
+            }).join('');
+
+            const scraps = mats.couponScraps || 0;
+            const canAssemble = scraps >= 3 && !sellTxInProgress;
+            const scrapBox = `
+                <div class="rounded-lg border border-amber-500/45 bg-amber-950/20 p-2.5 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="font-bold text-amber-300">🎟️ Rakit Kupon Emas (${scraps} / 3 Serpihan)</div>
+                        <div class="text-[10px] text-slate-300">Gabungkan 3 Serpihan Kupon Emas menjadi 1 Kupon Belanja Gratis di Toko Utama.</div>
+                    </div>
+                    <button type="button" onclick="assembleGoldenCoupon()" ${canAssemble ? '' : 'disabled'} class="sys-btn px-2.5 py-1.5 rounded text-[11px] font-bold text-amber-200 border-amber-400/70 shrink-0">Rakit Kupon</button>
+                </div>
+            `;
+
+            const matBar = `<div class="flex flex-wrap gap-1.5 text-[10px]"><span class="v13-chip">💎 Serpihan Elemen: ${mats.elemShards || 0}</span><span class="v13-chip">🔒 Katalis Appraisal: ${mats.appraisalLock || 0}</span><span class="v13-chip">🎟️ Serpihan Kupon: ${scraps}</span>${(mats.craftedCoupons || 0) > 0 ? `<span class="v13-chip text-amber-200">✓ Kupon Aktif: ${mats.craftedCoupons}</span>` : ''}</div>`;
+
+            setHtmlIfChanged(bmPane,
+                `<div class="flex items-center justify-between gap-2"><span class="text-amber-300 font-bold tracking-widest">🕶️ PASAR GELAP ALTA</span><span class="text-[10px] text-slate-400">Rotasi: ${escapeHtml(rotKey)}</span></div>`
+                + matBar
+                + scrapBox
+                + `<div class="space-y-2">${rowsHtml}</div>`);
+        }
+
         function renderTokoView() {
             const char = worldState.player;
             const now = Date.now();
@@ -9370,16 +10795,19 @@
                 const worn = char.equip[it.slot] === it.id;
                 const finalPrice = getShopPrice(it.price);
                 const statSummary = formatItemStatsSummary(it);
+                const itemEl = getItemElement(it);
+                const mutBadge = (char.aetherMutations && char.aetherMutations[it.id] && AETHER_MUTATIONS[char.aetherMutations[it.id]])
+                    ? ` <span class="v13-aether-badge">${escapeHtml(AETHER_MUTATIONS[char.aetherMutations[it.id]].name)}</span>` : '';
                 const right = !owned ? btn(couponOn ? '🎁 0 🪙' : `🪙 ${finalPrice}`, `buyItem('${it.id}')`, char.gold >= finalPrice)
                     : worn ? btn('Lepas', `unequipItem('${it.slot}')`, true) : btn('Pakai', `equipItem('${it.id}')`, true);
                 if (it.tierCode) {
                     return `
                         <div class="item-card ${escapeHtml(it.tierCode)}">
                             <div class="item-top">
-                                <div class="item-name">${escapeHtml(it.name)}${worn ? ' <span class="text-emerald-300 text-[10px]">TERPASANG</span>' : ''}</div>
+                                <div class="item-name">${escapeHtml(it.name)}${worn ? ' <span class="text-emerald-300 text-[10px]">TERPASANG</span>' : ''}${mutBadge}</div>
                                 <span class="tier-badge ${escapeHtml(it.tierCode)}">${escapeHtml(it.tier)}</span>
                             </div>
-                            <div class="item-desc">${escapeHtml(it.desc)}${owned ? '' : priceTagHtml(it.price)}</div>
+                            <div class="item-desc">${escapeHtml(it.desc)} • <span class="text-cyan-300">Elemen ${escapeHtml(itemEl)}</span>${owned ? '' : priceTagHtml(it.price)}</div>
                             <div class="item-meta">
                                 <span class="text-amber-200 font-bold text-[10px]">${escapeHtml(statSummary)}</span>
                                 ${right}
@@ -9388,40 +10816,86 @@
                     `;
                 }
                 const tierTag = it.tier === 'Puncak' ? ' <span class="text-[9px] px-1 py-0.5 rounded bg-purple-950 text-purple-200 border border-purple-400">PUNCAK</span>' : '';
-                return row(`<span class="text-amber-300">[${slotName[it.slot]}]</span>${tierTag} ${escapeHtml(it.name)}${worn ? ' <span class="text-emerald-300 text-[10px]">TERPASANG</span>' : ''}`,
-                    `${escapeHtml(statSummary)} • ${escapeHtml(it.desc)}${owned ? '' : priceTagHtml(it.price)}`, right);
+                return row(`<span class="text-amber-300">[${slotName[it.slot]}]</span>${tierTag} ${escapeHtml(it.name)}${worn ? ' <span class="text-emerald-300 text-[10px]">TERPASANG</span>' : ''}${mutBadge}`,
+                    `${escapeHtml(statSummary)} • Elemen ${escapeHtml(itemEl)} • ${escapeHtml(it.desc)}${owned ? '' : priceTagHtml(it.price)}`, right);
             }).join('');
 
+            const unlock = getFeatureUnlockState(char);
+            const mats = char.materials || { elemShards: 0, appraisalLock: 0, couponScraps: 0, craftedCoupons: 0 };
             const elOpts = ELEMENT_ORDER.map(e => `<option>${e}</option>`).join('');
+            const shardOpts = ELEMENT_ORDER.map(e => `<option value="${e}" ${e === char.element ? 'disabled' : ''}>${e}${e === char.element ? ' (Aktif)' : ''}</option>`).join('');
             const coatTxt = char.coat ? `Aktif: ${char.coat.el} (${char.coat.turns} giliran)` : 'Ubah elemen serangan 10 giliran. Resep: 1 Potion MP + 150 Gold';
             const appCost = getServiceGoldCost(char, 100);
             const fuseRows = ITEM_CATALOG.filter(i => char.items.includes(i.id)).map(it => {
                 const f = char.fused[it.id];
                 const fuseCost = getServiceGoldCost(char, it.price);
                 return row(`${it.tier ? `<span class="text-amber-300">[${escapeHtml(it.tier)}]</span> ` : ''}${escapeHtml(it.name)}`, f ? `Terfusi: stat +50% & ${f === 'hpRegen' ? '+1 Regen HP' : '+1 Regen MP'}` : (char.job === 'Blacksmith' ? `Fusi: stat +50% & 1 pasif baru (Diskon Blacksmith -20%: 🪙 ${fuseCost})` : 'Fusi: stat +50% & 1 pasif baru (biaya 1:1 harga item)'),
-                    f ? '<span class="text-[10px] text-emerald-300 font-bold shrink-0">TERFUSI ✓</span>' : btn(`Fusi 🪙 ${fuseCost}`, `fuseItem('${it.id}')`, char.gold >= fuseCost));
+                    f ? '<span class="text-[10px] text-emerald-300 font-bold shrink-0">TERFUSI ✓</span>' : btn(`Fusi 🪙 ${fuseCost}`, `fuseItem('${it.id}')`, unlock.appraisal && char.gold >= fuseCost));
             }).join('');
 
             const shopPane = document.getElementById('tk-pane-shop');
             const sellPane = document.getElementById('tk-pane-sell');
             const alchemyPane = document.getElementById('tk-pane-alchemy');
             const fusionPane = document.getElementById('tk-pane-fusion');
+            const bmPane = document.getElementById('tk-pane-blackmarket');
 
             setHtmlIfChanged(shopPane,
                 `<div class="text-cyan-400 font-bold tracking-widest">POTION</div>${potionRows}<div class="text-amber-300 font-bold tracking-widest pt-1.5 flex items-center justify-between"><span>SKILL</span><span class="count-pill">${filteredSkills.length} Skill</span></div>${skillFilterBar}<div class="catalog-grid">${skillRows}</div><div class="text-amber-300 font-bold tracking-widest pt-1.5 flex items-center justify-between"><span>SENJATA &amp; ARTEFAK</span><span class="count-pill">${filteredItems.length} Item</span></div>${artFilterBar}<div class="catalog-grid">${itemRows}</div><div class="text-[10px] text-slate-500">Skill juga bisa didapat acak dari Monster Unik di Menara.</div>`);
 
             renderTokoSellPane(char, sellPane);
 
+            const alchemyLockBanner = !unlock.alchemy
+                ? `<div class="v13-unlock-lock">🔒 ALKIMIA TERKUNCI — Capai Lv. 3 atau buka Menara Lantai 2 untuk meracik ramuan &amp; pelapis.</div>` : '';
             setHtmlIfChanged(alchemyPane,
                 `<div class="text-cyan-400 font-bold tracking-widest">ALKIMIA</div>`
-                + row(`⚗ Potion Oksigen Prima <span class="text-slate-400 font-normal">(punya ${char.potions.o2})</span>`, 'Pulihkan 80% MP. Resep: 2 Potion MP + 100 Gold', `<div class="flex flex-col gap-1">${btn('Gunakan', "usePotionField('o2')", char.potions.o2 > 0)}${btn('Racik', 'craftO2()', char.potions.mp >= 2 && char.gold >= 100)}</div>`)
-                + row(`✨ Elixir Pemurni <span class="text-slate-400 font-normal">(punya ${char.potions.elixir || 0})</span>`, 'Pulihkan +25% HP & MP serta hapus semua debuff. Resep: 1 Potion HP + 1 Potion MP + 200 Gold', `<div class="flex flex-col gap-1">${btn('Gunakan', "usePotionField('elixir')", (char.potions.elixir || 0) > 0)}${btn('Racik', 'craftElixir()', char.potions.hp >= 1 && char.potions.mp >= 1 && char.gold >= 200 && (char.potions.elixir || 0) < POTION_CAP)}</div>`)
-                + row('⚗ Pelapis Elemen', coatTxt, `<div class="flex flex-col gap-1"><select id="tk-coat-el" class="sys-input rounded px-1 py-1 text-xs">${elOpts}</select>${btn('Racik', 'craftCoat()', char.potions.mp >= 1 && char.gold >= 150)}</div>`));
+                + alchemyLockBanner
+                + row(`⚗ Potion Oksigen Prima <span class="text-slate-400 font-normal">(punya ${char.potions.o2})</span>`, 'Pulihkan 80% MP. Resep: 2 Potion MP + 100 Gold', `<div class="flex flex-col gap-1">${btn('Gunakan', "usePotionField('o2')", char.potions.o2 > 0)}${btn('Racik', 'craftO2()', unlock.alchemy && char.potions.mp >= 2 && char.gold >= 100)}</div>`)
+                + row(`✨ Elixir Pemurni <span class="text-slate-400 font-normal">(punya ${char.potions.elixir || 0})</span>`, 'Pulihkan +25% HP & MP serta hapus semua debuff. Resep: 1 Potion HP + 1 Potion MP + 200 Gold', `<div class="flex flex-col gap-1">${btn('Gunakan', "usePotionField('elixir')", (char.potions.elixir || 0) > 0)}${btn('Racik', 'craftElixir()', unlock.alchemy && char.potions.hp >= 1 && char.potions.mp >= 1 && char.gold >= 200 && (char.potions.elixir || 0) < POTION_CAP)}</div>`)
+                + row('⚗ Pelapis Elemen', coatTxt, `<div class="flex flex-col gap-1"><select id="tk-coat-el" class="sys-input rounded px-1 py-1 text-xs">${elOpts}</select>${btn('Racik', 'craftCoat()', unlock.alchemy && char.potions.mp >= 1 && char.gold >= 150)}</div>`)
+                + row(`💎 Selaraskan Elemen (Serpihan ×${mats.elemShards || 0})`, `Ubah Elemen Bawaan (${char.element}) secara instan, tetap aktif meski karakter terkunci.`, `<div class="flex flex-col gap-1"><select id="tk-shard-el" class="sys-input rounded px-1 py-1 text-xs">${shardOpts}</select>${btn('Pakai', "useElemShard(document.getElementById('tk-shard-el').value)", (mats.elemShards || 0) > 0)}</div>`));
+
+            const appraisalLockBanner = !unlock.appraisal
+                ? `<div class="v13-unlock-lock">🔒 APPRAISAL &amp; FUSI TERKUNCI — Capai Lv. 5 atau buka Menara Lantai 3 untuk menaksir &amp; memfusi relik.</div>` : '';
+            const lockTargetOpts = Object.values(APPRAISAL_LOCK_TARGETS).map(t => `<option value="${t.id}" ${char.appraisalLockTarget === t.id ? 'selected' : ''}>${escapeHtml(t.label)}</option>`).join('');
+            const lockControlBox = `
+                <div class="rounded-lg border border-cyan-500/35 bg-slate-950/90 p-2.5 space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-bold text-cyan-200">🔒 Katalis Pengunci Appraisal (Stok: ${mats.appraisalLock || 0})</span>
+                        <button type="button" onclick="toggleAppraisalLock()" ${unlock.appraisal && ((mats.appraisalLock || 0) > 0 || char.appraisalLockNext) ? '' : 'disabled'} class="sys-btn px-2 py-1 rounded text-[10px] font-bold ${char.appraisalLockNext ? 'border-amber-400 text-amber-200' : ''}">${char.appraisalLockNext ? 'AKTIF ✓' : 'Aktifkan'}</button>
+                    </div>
+                    <div class="flex items-center gap-2 text-[10px]">
+                        <span class="text-slate-400 shrink-0">Fokus Stat:</span>
+                        <select onchange="setAppraisalLockTarget(this.value)" class="sys-input rounded px-1.5 py-1 text-[10px] flex-1">${lockTargetOpts}</select>
+                    </div>
+                </div>
+            `;
+
+            const unequippedArts = ITEM_CATALOG.filter(it => it.slot === 'artifact' && (char.items || []).includes(it.id) && (!char.equip || char.equip.artifact !== it.id));
+            selectedMutationArtifactIds = selectedMutationArtifactIds.filter(id => unequippedArts.some(a => a.id === id));
+            const mutationSection = !unlock.mutation
+                ? `<div class="v13-unlock-lock">🔒 MUTASI AETHER TERKUNCI — Capai Lv. 7 atau buka Menara Lantai 5 untuk melebur 3 Artefak setara.</div>`
+                : `<div class="rounded-lg border border-purple-500/40 bg-purple-950/15 p-2.5 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-bold text-purple-200">🧬 MUTASI AETHER (Fusi 3 Artefak Setara)</span>
+                            <span class="text-[10px] text-amber-300 font-bold">${selectedMutationArtifactIds.length} / 3 Dipilih</span>
+                        </div>
+                        <p class="text-[10px] text-slate-300 leading-snug">Pilih 3 Artefak berbeda yang tidak sedang dipakai dengan Tier sama. Artefak pertama menerima Mutasi Aether permanen; 2 lainnya dilebur.</p>
+                        <div class="flex flex-wrap gap-1.5">${unequippedArts.length === 0 ? '<span class="text-[10px] text-slate-500">Tidak ada Artefak tidak terpasang.</span>' : unequippedArts.map(a => {
+                            const picked = selectedMutationArtifactIds.includes(a.id);
+                            return `<button type="button" onclick="toggleMutationSelect('${a.id}')" class="filter-btn ${picked ? 'active' : ''}">${picked ? '✓ ' : ''}${escapeHtml(a.name)} (${escapeHtml(a.tier || 'Klasik')})</button>`;
+                        }).join('')}</div>
+                        <button type="button" onclick="executeSelectedAetherMutation()" ${selectedMutationArtifactIds.length === 3 ? '' : 'disabled'} class="sys-btn w-full py-1.5 rounded text-[11px] font-bold text-purple-200 border-purple-400/70">🧬 Jalankan Mutasi Aether</button>
+                   </div>`;
 
             setHtmlIfChanged(fusionPane,
-                `<div class="text-cyan-400 font-bold tracking-widest">APPRAISAL &amp; FUSI</div>`
-                + row(`📦 Artefak Tersegel ×${char.sealed}`, `Taksir 🪙 ${appCost}: acak Senjata/Artefak atau Kristal Skill — atau tukar langsung 🪙 75 Gold.`, `<div class="flex flex-col gap-1">${btn('Taksir', 'appraiseRelic()', char.sealed > 0 && char.gold >= appCost)}${btn('Tukar 🪙 75', 'exchangeSealedRelic()', char.sealed > 0 && char.gold < GOLD_CAP)}</div>`)
+                `<div class="text-cyan-400 font-bold tracking-widest">APPRAISAL, FUSI &amp; MUTASI AETHER</div>`
+                + appraisalLockBanner
+                + row(`📦 Artefak Tersegel ×${char.sealed}`, `Taksir 🪙 ${appCost}: acak Senjata/Artefak atau Kristal Skill — atau tukar langsung 🪙 75 Gold.`, `<div class="flex flex-col gap-1">${btn('Taksir', 'appraiseRelic()', unlock.appraisal && char.sealed > 0 && char.gold >= appCost)}${btn('Tukar 🪙 75', 'exchangeSealedRelic()', unlock.appraisal && char.sealed > 0 && char.gold < GOLD_CAP)}</div>`)
+                + lockControlBox
+                + mutationSection
                 + (fuseRows || `<div class="rounded-lg border border-slate-800 bg-slate-950/70 p-2.5 text-[11px] text-slate-400">Belum ada Senjata atau Artefak untuk difusi. Beli perlengkapan di sub-tab Toko terlebih dahulu.</div>`));
+
+            renderBlackMarketPane(char, bmPane);
         }
 
         function renderTokoSellPane(char, sellPane) {
@@ -9635,18 +11109,35 @@
 
         function appraiseRelic() {
             const c = worldState.player;
+            const unlock = getFeatureUnlockState(c);
+            if (!unlock.appraisal) {
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                showToast('Appraisal terbuka di Lv. 5 atau Menara Lantai 3!', true);
+                return;
+            }
             const cost = getServiceGoldCost(c, 100);
             if (c.sealed <= 0) { showToast('Tidak ada Artefak Tersegel.', true); return; }
             if (c.gold < cost) { showToast(`Gold kurang! Butuh ${cost}.`, true); return; }
             spendGold(c, cost); c.sealed -= 1;
             const fi = ITEM_CATALOG.filter(i => !c.items.includes(i.id));
             const fs = SKILL_CATALOG.filter(k => !hasCatalogSkill(c, k));
+            const lockUsed = Boolean(c.appraisalLockNext && c.materials && (c.materials.appraisalLock || 0) > 0);
             let msg;
-            if ((Math.random() < 0.6 && fi.length) || (!fs.length && fi.length)) {
+            if (lockUsed && fi.length) {
+                const targetCfg = APPRAISAL_LOCK_TARGETS[c.appraisalLockTarget] || APPRAISAL_LOCK_TARGETS.combat;
+                const lockedPool = fi.filter(i => i.stats && targetCfg.stats.some(s => (i.stats[s] || 0) > 0));
+                const it = rnd(lockedPool.length ? lockedPool : fi);
+                c.materials.appraisalLock -= 1;
+                c.appraisalLockNext = false;
+                c.items.push(it.id);
+                if (!c.equip[it.slot]) c.equip[it.slot] = it.id;
+                msg = `[🔒 Katalis ${targetCfg.label}] ${it.name}!`;
+            } else if ((Math.random() < 0.6 && fi.length) || (!fs.length && fi.length)) {
                 const it = rnd(fi); c.items.push(it.id); if (!c.equip[it.slot]) c.equip[it.slot] = it.id; msg = `${it.name}!`;
             } else if (fs.length) {
                 const k = rnd(fs); addCatalogSkill(c, k); msg = `Kristal Skill: ${k.name}!`;
             } else { c.gold = Math.min(GOLD_CAP, c.gold + 150); msg = 'koleksi lengkap, diganti 🪙 +150 Gold'; }
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('unlock');
             addLog(`[APPRAISAL] ${c.name} menaksir relik tersegel (-${cost} Gold): ${msg}`, 'ai');
             showToast(`📦 Hasil taksiran: ${msg}`);
             saveState(); renderTokoView(); renderStatic();
@@ -9654,11 +11145,18 @@
 
         function exchangeSealedRelic() {
             const c = worldState.player;
+            const unlock = getFeatureUnlockState(c);
+            if (!unlock.appraisal) {
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                showToast('Appraisal terbuka di Lv. 5 atau Menara Lantai 3!', true);
+                return;
+            }
             if ((c.sealed || 0) <= 0) { showToast('Tidak ada Artefak Tersegel.', true); return; }
             if (c.gold >= GOLD_CAP) { showToast('Gold sudah mencapai batas maksimum!', true); return; }
             c.sealed -= 1;
             const gained = Math.min(GOLD_CAP - c.gold, 75);
             c.gold += gained;
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('sell');
             addLog(`[APPRAISAL] ${c.name} menukar 1 Artefak Tersegel menjadi 🪙 +${gained} Gold.`, 'system');
             showToast(`🪙 1 Artefak Tersegel ditukar (+${gained} Gold)!`);
             saveState(); renderTokoView(); if (activeTab === 'chars') renderCharsView();
@@ -9666,11 +11164,18 @@
 
         function fuseItem(id) {
             const c = worldState.player, it = ITEM_CATALOG.find(x => x.id === id);
+            const unlock = getFeatureUnlockState(c);
+            if (!unlock.appraisal) {
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                showToast('Fusi terbuka di Lv. 5 atau Menara Lantai 3!', true);
+                return;
+            }
             if (!it || !c.items.includes(id) || c.fused[id]) return;
             const cost = getServiceGoldCost(c, it.price);
             if (c.gold < cost) { showToast(`Gold kurang! Butuh ${cost}.`, true); return; }
             spendGold(c, cost);
             c.fused[id] = rnd(['hpRegen', 'mpRegen']);
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('unlock');
             addLog(`[FUSI] ${it.name} difusi (-${cost} Gold): stat +50% & pasif ${c.fused[id] === 'hpRegen' ? '+1 Regen HP' : '+1 Regen MP'}.`, 'system');
             showToast(`✨ ${it.name} terfusi!`);
             saveState(); renderTokoView(); renderStatic();
@@ -9678,14 +11183,25 @@
 
         function craftO2() {
             const c = worldState.player;
+            if (!getFeatureUnlockState(c).alchemy) {
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                showToast('Alkimia terbuka di Lv. 3 atau Menara Lantai 2!', true);
+                return;
+            }
             if (c.potions.mp < 2 || c.gold < 100) { showToast('Butuh 2 Potion MP + 100 Gold!', true); return; }
             c.potions.mp -= 2; spendGold(c, 100); c.potions.o2 = Math.min(POTION_CAP, c.potions.o2 + 1);
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('buy');
             showToast('⚗ Potion Oksigen Prima diracik!'); saveState(); renderTokoView();
         }
 
         function craftElixir() {
             const c = worldState.player;
             if (!c) return;
+            if (!getFeatureUnlockState(c).alchemy) {
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                showToast('Alkimia terbuka di Lv. 3 atau Menara Lantai 2!', true);
+                return;
+            }
             if ((c.potions.elixir || 0) >= POTION_CAP) { showToast(`Elixir Pemurni sudah maksimal (${POTION_CAP}).`, true); return; }
             if (c.potions.hp < 1 || c.potions.mp < 1 || c.gold < 200) {
                 showToast('Butuh 1 Potion HP + 1 Potion MP + 200 Gold!', true);
@@ -9695,6 +11211,7 @@
             c.potions.mp -= 1;
             spendGold(c, 200);
             c.potions.elixir = (c.potions.elixir || 0) + 1;
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('buy');
             addLog(`[ALKIMIA] ${c.name} meracik Elixir Pemurni (-1 Potion HP, -1 Potion MP, -200 Gold).`, 'system');
             showToast('✨ Elixir Pemurni diracik!');
             saveState();
@@ -9702,12 +11219,140 @@
         }
 
         function craftCoat() {
-            const c = worldState.player, el = document.getElementById('tk-coat-el').value;
+            const c = worldState.player;
+            if (!getFeatureUnlockState(c).alchemy) {
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                showToast('Alkimia terbuka di Lv. 3 atau Menara Lantai 2!', true);
+                return;
+            }
+            const coatElNode = document.getElementById('tk-coat-el');
+            const el = coatElNode ? coatElNode.value : 'Api';
             if (!ELEMENTS[el]) return;
             if (c.potions.mp < 1 || c.gold < 150) { showToast('Butuh 1 Potion MP + 150 Gold!', true); return; }
             c.potions.mp -= 1; spendGold(c, 150); c.coat = { el, turns: 10 };
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playElement(el);
             addLog(`[ALKIMIA] Senjata ${c.name} dilapisi elemen ${el} (10 giliran).`, 'system');
             showToast(`⚗ Pelapis ${el} aktif (10 giliran)`); saveState(); renderTokoView();
+        }
+
+        function saveBuildPreset(idx) {
+            const c = worldState && worldState.player;
+            if (!c || idx < 0 || idx > 2) return false;
+            if (!Array.isArray(c.buildPresets)) c.buildPresets = [null, null, null];
+            c.buildPresets[idx] = {
+                name: `Build ${idx + 1}`,
+                weapon: (c.equip && c.equip.weapon) || null,
+                artifact: (c.equip && c.equip.artifact) || null,
+                comboSlots: Array.isArray(c.skillComboSlots) ? c.skillComboSlots.slice(0, 3) : [],
+                savedAt: Date.now()
+            };
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('preset');
+            addLog(`[PRESET v13] Build Slot ${idx + 1} disimpan.`, 'system');
+            saveState();
+            renderCharsExtra();
+            showToast(`💾 Build Preset ${idx + 1} disimpan!`);
+            return true;
+        }
+
+        function applyBuildPreset(idx) {
+            const c = worldState && worldState.player;
+            if (!c || idx < 0 || idx > 2) return { ok: false, code: 'INVALID_SLOT' };
+            if (sellTxInProgress) {
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                showToast('Transaksi sedang berlangsung, tunggu sebentar.', true);
+                return { ok: false, code: 'TX_IN_PROGRESS' };
+            }
+            const preset = Array.isArray(c.buildPresets) ? c.buildPresets[idx] : null;
+            if (!preset) {
+                showToast(`Preset ${idx + 1} masih kosong.`, true);
+                return { ok: false, code: 'EMPTY_PRESET' };
+            }
+            const owned = Array.isArray(c.items) ? c.items : [];
+            const nextWpn = (preset.weapon && owned.includes(preset.weapon)) ? preset.weapon : null;
+            const nextArt = (preset.artifact && owned.includes(preset.artifact)) ? preset.artifact : null;
+            c.equip = { weapon: nextWpn, artifact: nextArt };
+            const validSkillIds = new Set((c.skills || []).filter(s => s.type === 'Aktif').map(s => Number(s.id)));
+            c.skillComboSlots = (Array.isArray(preset.comboSlots) ? preset.comboSlots : [])
+                .map(x => Number(x))
+                .filter(id => validSkillIds.has(id))
+                .slice(0, 3);
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('preset');
+            addLog(`[PRESET v13] Build Preset ${idx + 1} diterapkan.`, 'system');
+            saveState();
+            renderStatic();
+            showToast(`⚡ Build Preset ${idx + 1} aktif!`);
+            return { ok: true, weapon: nextWpn, artifact: nextArt, comboSlots: c.skillComboSlots };
+        }
+
+        function toggleSkillComboSlot(skillId) {
+            const c = worldState && worldState.player;
+            if (!c) return false;
+            const sid = Number(skillId);
+            const sk = (c.skills || []).find(s => Number(s.id) === sid && s.type === 'Aktif');
+            if (!sk) return false;
+            if (!Array.isArray(c.skillComboSlots)) c.skillComboSlots = [];
+            const idx = c.skillComboSlots.findIndex(x => Number(x) === sid);
+            if (idx >= 0) {
+                c.skillComboSlots.splice(idx, 1);
+            } else {
+                if (c.skillComboSlots.length >= 3) c.skillComboSlots.shift();
+                c.skillComboSlots.push(sid);
+            }
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('click');
+            saveState();
+            renderStatic();
+            return true;
+        }
+
+        function buyLegacyReward(itemId) {
+            const c = worldState && worldState.player;
+            const item = LEGACY_SHOP_ITEMS.find(x => x.id === itemId);
+            if (!c || !item || sellTxInProgress) return false;
+            if ((c.legacyMarks || 0) < item.cost) {
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                showToast(`Butuh ${item.cost} Poin Warisan!`, true);
+                return false;
+            }
+            if (item.kind === 'cosmetic' && Array.isArray(c.legacyOwned) && c.legacyOwned.includes(item.id)) {
+                return toggleLegacyCosmetic(item.id);
+            }
+            sellTxInProgress = true;
+            const snapshot = JSON.stringify(worldState);
+            try {
+                c.legacyMarks -= item.cost;
+                if (item.kind === 'cosmetic') {
+                    if (!Array.isArray(c.legacyOwned)) c.legacyOwned = [];
+                    c.legacyOwned.push(item.id);
+                    c.activeCosmetic = item.id;
+                } else if (item.kind === 'material') {
+                    if (!c.materials) c.materials = { elemShards: 0, appraisalLock: 0, couponScraps: 0, craftedCoupons: 0 };
+                    c.materials[item.key] = (c.materials[item.key] || 0) + item.qty;
+                }
+                addLog(`[WARISAN v13] ${c.name} menukar ${item.cost} Poin Warisan → ${item.name}.`, 'system');
+                const saveRes = flushSaveStrict({ userAction: true, forceOverwrite: true });
+                if (!saveRes.ok) throw new Error('SAVE_FAILED');
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('unlock');
+                showToast(`🏛️ ${item.name} diperoleh!`);
+                renderStatic();
+                return true;
+            } catch (err) {
+                worldState = JSON.parse(snapshot);
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                showToast('Gagal menyimpan penukaran Poin Warisan.', true);
+                return false;
+            } finally {
+                sellTxInProgress = false;
+            }
+        }
+
+        function toggleLegacyCosmetic(cosId) {
+            const c = worldState && worldState.player;
+            if (!c || !Array.isArray(c.legacyOwned) || !c.legacyOwned.includes(cosId)) return false;
+            c.activeCosmetic = (c.activeCosmetic === cosId) ? null : cosId;
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('click');
+            saveState();
+            renderStatic();
+            return true;
         }
 
         function renderCharsExtra() {
@@ -9717,6 +11362,26 @@
             const btn = (l, fn, ok) => `<button type="button" onclick="${fn}" ${ok ? '' : 'disabled'} class="sys-btn px-2.5 py-1.5 rounded text-[11px] font-bold shrink-0">${l}</button>`;
             const row = (a, b, r) => `<div class="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/85 p-2.5"><div class="min-w-0"><div class="font-bold text-white break-words">${a}</div><div class="text-[10px] text-slate-400 leading-snug">${b}</div></div>${r}</div>`;
             const h = (t) => `<div class="text-cyan-400 font-bold tracking-widest">${t}</div>`;
+
+            const presetBar = document.getElementById('char-preset-bar');
+            if (presetBar) {
+                const presets = Array.isArray(c.buildPresets) ? c.buildPresets : [null, null, null];
+                const presetCards = [0, 1, 2].map(idx => {
+                    const pr = presets[idx];
+                    const wName = pr && pr.weapon ? ((ITEM_CATALOG.find(i => i.id === pr.weapon) || {}).name || pr.weapon) : 'Kosong';
+                    const aName = pr && pr.artifact ? ((ITEM_CATALOG.find(i => i.id === pr.artifact) || {}).name || pr.artifact) : 'Kosong';
+                    const comboN = pr && Array.isArray(pr.comboSlots) ? pr.comboSlots.length : 0;
+                    return `<div class="rounded border border-slate-800 bg-slate-950/90 p-2 space-y-1.5">
+                        <div class="text-[11px] font-bold text-amber-200">Preset ${idx + 1}</div>
+                        <div class="text-[10px] text-slate-400 truncate">${pr ? `${escapeHtml(wName)} / ${escapeHtml(aName)} • ${comboN} Combo` : 'Kosong'}</div>
+                        <div class="flex gap-1">
+                            <button type="button" onclick="saveBuildPreset(${idx})" class="sys-btn px-1.5 py-1 rounded text-[10px] flex-1">Simpan</button>
+                            <button type="button" onclick="applyBuildPreset(${idx})" ${pr ? '' : 'disabled'} class="sys-btn px-1.5 py-1 rounded text-[10px] flex-1">Pakai</button>
+                        </div>
+                    </div>`;
+                }).join('');
+                setHtmlIfChanged(presetBar, `<div class="section-box rounded-lg p-3.5 space-y-2 font-mono text-xs">${h('3 BUILD PRESET')}<div class="v13-preset-grid">${presetCards}</div></div>`);
+            }
 
             const paths = WORLD_JOB_PATHS.map(p => {
                 const need = p.titles.map(id => { const t = TITLE_CATALOG.find(x => x.id === id); return `${c.titles.includes(id) ? '✓' : '✗'} ${t.name}`; }).join(', ');
@@ -9734,15 +11399,20 @@
             if (gearBox) {
                 const wpn = ITEM_CATALOG.find(i => i.id === (c.equip && c.equip.weapon));
                 const art = ITEM_CATALOG.find(i => i.id === (c.equip && c.equip.artifact));
+                const wpnMut = wpn && c.aetherMutations && c.aetherMutations[wpn.id] ? AETHER_MUTATIONS[c.aetherMutations[wpn.id]] : null;
+                const artMut = art && c.aetherMutations && c.aetherMutations[art.id] ? AETHER_MUTATIONS[c.aetherMutations[art.id]] : null;
                 const equipSummary = `<div class="section-box rounded-lg p-3.5 space-y-2 font-mono text-xs">${h('PERLENGKAPAN TERPASANG')}`
-                    + row(`⚔ Senjata: ${wpn ? escapeHtml(wpn.name) : '<span class="text-slate-500">Kosong</span>'}`, wpn ? `${Object.keys(wpn.stats).map(k => `+${wpn.stats[k]} ${k.toUpperCase()}`).join(', ')}${c.fused[wpn.id] ? ' • Terfusi (+50%)' : ''}` : 'Pasang atau beli Senjata di tab Pasar', wpn ? btn('Lepas', `unequipItem('weapon'); renderCharsExtra();`, true) : '')
-                    + row(`🧿 Artefak: ${art ? escapeHtml(art.name) : '<span class="text-slate-500">Kosong</span>'}`, art ? `${Object.keys(art.stats).map(k => `+${art.stats[k]} ${k.toUpperCase()}`).join(', ')}${c.fused[art.id] ? ' • Terfusi (+50%)' : ''}` : 'Pasang atau beli Artefak di tab Pasar', art ? btn('Lepas', `unequipItem('artifact'); renderCharsExtra();`, true) : '')
+                    + row(`⚔ Senjata: ${wpn ? escapeHtml(wpn.name) : '<span class="text-slate-500">Kosong</span>'}${wpnMut ? ` <span class="v13-aether-badge">${escapeHtml(wpnMut.name)}</span>` : ''}`, wpn ? `${Object.keys(wpn.stats).map(k => `+${wpn.stats[k]} ${k.toUpperCase()}`).join(', ')} • Elemen ${getItemElement(wpn)}${c.fused[wpn.id] ? ' • Terfusi (+50%)' : ''}` : 'Pasang atau beli Senjata di tab Pasar', wpn ? btn('Lepas', `unequipItem('weapon'); renderCharsExtra();`, true) : '')
+                    + row(`🧿 Artefak: ${art ? escapeHtml(art.name) : '<span class="text-slate-500">Kosong</span>'}${artMut ? ` <span class="v13-aether-badge">${escapeHtml(artMut.name)}</span>` : ''}`, art ? `${Object.keys(art.stats).map(k => `+${art.stats[k]} ${k.toUpperCase()}`).join(', ')} • Elemen ${getItemElement(art)}${c.fused[art.id] ? ' • Terfusi (+50%)' : ''}${artMut ? ' • ' + artMut.desc : ''}` : 'Pasang atau beli Artefak di tab Pasar', art ? btn('Lepas', `unequipItem('artifact'); renderCharsExtra();`, true) : '')
                     + `</div>`;
 
                 const fbtn = (k, l) => `<button type="button" onclick="setInvFilter('${k}')" class="px-2.5 py-1 rounded text-[11px] font-bold border ${invFilter === k ? 'bg-cyan-500/25 text-cyan-200 border-cyan-400' : 'bg-slate-900 text-slate-400 border-slate-700'}">${l}</button>`;
                 const inv = [];
                 if (invFilter !== 'alkimia') {
-                    ITEM_CATALOG.filter(i => c.items.includes(i.id)).forEach(i => inv.push(row(`${escapeHtml(i.name)}${c.equip[i.slot] === i.id ? ' <span class="text-emerald-300 text-[10px]">TERPASANG</span>' : ''}`, `${i.slot === 'weapon' ? 'Senjata' : 'Artefak'}${c.fused[i.id] ? ' • Terfusi' : ''}`, c.equip[i.slot] === i.id ? btn('Lepas', `unequipItem('${i.slot}'); renderCharsExtra();`, true) : btn('Pakai', `equipItem('${i.id}'); renderCharsExtra();`, true))));
+                    ITEM_CATALOG.filter(i => c.items.includes(i.id)).forEach(i => {
+                        const iMut = c.aetherMutations && c.aetherMutations[i.id] ? AETHER_MUTATIONS[c.aetherMutations[i.id]] : null;
+                        inv.push(row(`${escapeHtml(i.name)}${c.equip[i.slot] === i.id ? ' <span class="text-emerald-300 text-[10px]">TERPASANG</span>' : ''}${iMut ? ` <span class="v13-aether-badge">${escapeHtml(iMut.name)}</span>` : ''}`, `${i.slot === 'weapon' ? 'Senjata' : 'Artefak'} • Elemen ${getItemElement(i)}${c.fused[i.id] ? ' • Terfusi' : ''}${iMut ? ' • ' + iMut.desc : ''}`, c.equip[i.slot] === i.id ? btn('Lepas', `unequipItem('${i.slot}'); renderCharsExtra();`, true) : btn('Pakai', `equipItem('${i.id}'); renderCharsExtra();`, true)));
+                    });
                     inv.push(row(`📦 Artefak Tersegel ×${c.sealed}`, 'Taksir atau tukar di Pasar → Fusi & Appraisal', ''));
                 }
                 if (invFilter !== 'equip') {
@@ -9756,6 +11426,28 @@
                 }).join('');
                 const invHtml = `<div class="section-box rounded-lg p-3.5 space-y-2 font-mono text-xs">${h('INVENTARIS')}<div class="flex gap-1.5">${fbtn('all', 'Semua')}${fbtn('equip', 'Equip')}${fbtn('alkimia', 'Alkimia')}</div>${inv.join('')}</div>`;
                 setHtmlIfChanged(gearBox, equipSummary + invHtml + `<div class="section-box rounded-lg p-3.5 space-y-2 font-mono text-xs">${h('GELAR PENCAPAIAN')}${titles}</div>`);
+            }
+
+            const comboBox = document.getElementById('char-combo-synergy-box');
+            if (comboBox) {
+                const activeSkills = (c.skills || []).filter(s => s.type === 'Aktif');
+                const comboIds = (Array.isArray(c.skillComboSlots) ? c.skillComboSlots : []).map(x => Number(x));
+                const resonance = getElementResonance(c);
+                const synergy = getSkillSynergyChain(c);
+                const slotChips = activeSkills.length === 0
+                    ? '<div class="text-[11px] text-slate-500">Belum ada skill Aktif untuk Rantai Sinergi.</div>'
+                    : `<div class="flex flex-wrap gap-1.5">${activeSkills.map(sk => {
+                        const on = comboIds.includes(Number(sk.id));
+                        return `<button type="button" onclick="toggleSkillComboSlot(${sk.id})" class="filter-btn ${on ? 'active' : ''}">${on ? '✓ ' : ''}${escapeHtml(sk.name)} (${escapeHtml(getSkillElement(sk, c))})</button>`;
+                    }).join('')}</div>`;
+                setHtmlIfChanged(comboBox, `<div class="section-box rounded-lg p-3.5 space-y-2 font-mono text-xs">
+                    <div class="flex items-center justify-between gap-2">${h('RANTAI SINERGI 3-SLOT & RESONANSI')}<span class="text-[10px] text-amber-300 font-bold">${comboIds.length}/3 Slot</span></div>
+                    ${slotChips}
+                    <div class="rounded border border-slate-800 bg-slate-950/90 p-2 space-y-1 text-[11px]">
+                        <div><span class="text-cyan-300 font-bold">🔮 Resonansi:</span> ${escapeHtml(resonance.label)} — <span class="text-slate-300">${escapeHtml(resonance.desc)}</span></div>
+                        <div><span class="text-amber-300 font-bold">⛓️ Rantai Sinergi:</span> ${escapeHtml(synergy.label)} — <span class="text-slate-300">${escapeHtml(synergy.desc)}</span></div>
+                    </div>
+                </div>`);
             }
 
             const passivesBox = document.getElementById('ui-skill-passives-box');
@@ -9778,7 +11470,23 @@
                 const bounty = act
                     ? row(`📜 Kontrak Aktif (Rank ${act.rank})`, `Monster Unik: ${c.bounty.kills}/${act.need} • Hadiah 🪙 ${act.gold} • peluang skill langka ×2`, btn('Batal', 'cancelBounty()', true))
                     : BOUNTY_BOARD.map(bd => row(`Rank ${bd.rank}: Buru ${bd.need} Monster Unik`, `Hadiah 🪙 ${bd.gold} • peluang skill Unique/Ultimate ×2`, btn('Ambil', `takeBounty('${bd.id}')`, myRank >= RANK_ORDER.indexOf(bd.rank)))).join('');
-                setHtmlIfChanged(guildBox, `<div class="section-box rounded-lg p-3.5 space-y-2 font-mono text-xs">${h('PAPAN KONTRAK GUILD')}${bounty}</div>`);
+                const decree = getGlobalWorldDecree(worldState);
+                const decreeBlock = `<div class="section-box rounded-lg p-3.5 space-y-1.5 font-mono text-xs">${h('DEKRIT GLOBAL DUNIA ALTA')}`
+                    + row(`⚜️ ${escapeHtml(decree.name)}`, `Pemegang (${escapeHtml(decree.job)}): ${escapeHtml(decree.holderName)} • ${escapeHtml(decree.desc)}`, '<span class="text-[10px] text-amber-300 font-bold shrink-0">AKTIF</span>')
+                    + `</div>`;
+                const legacyMarks = c.legacyMarks || 0;
+                const legacyOwned = Array.isArray(c.legacyOwned) ? c.legacyOwned : [];
+                const legacyRows = LEGACY_SHOP_ITEMS.map(item => {
+                    const isCos = item.kind === 'cosmetic';
+                    const ownedCos = isCos && legacyOwned.includes(item.id);
+                    const activeCos = isCos && c.activeCosmetic === item.id;
+                    const rightBtn = ownedCos
+                        ? btn(activeCos ? 'Lepas Aura' : 'Pasang Aura', `toggleLegacyCosmetic('${item.id}')`, true)
+                        : btn(`🏛️ ${item.cost} Poin`, `buyLegacyReward('${item.id}')`, legacyMarks >= item.cost && !sellTxInProgress);
+                    return row(escapeHtml(item.name), escapeHtml(item.desc), rightBtn);
+                }).join('');
+                const legacyBlock = `<div class="section-box rounded-lg p-3.5 space-y-2 font-mono text-xs"><div class="flex items-center justify-between gap-2">${h('TOKO WARISAN ALTA')}<span class="text-[11px] font-bold text-amber-300">🏛️ ${legacyMarks} Poin Warisan</span></div>${legacyRows}</div>`;
+                setHtmlIfChanged(guildBox, decreeBlock + legacyBlock + `<div class="section-box rounded-lg p-3.5 space-y-2 font-mono text-xs">${h('PAPAN KONTRAK GUILD')}${bounty}</div>`);
             }
 
             renderSparringList();
@@ -9794,6 +11502,10 @@
             const claimed = Array.isArray(c.sparringClaimed) ? c.sparringClaimed : [];
             box.innerHTML = SPARRING_OPPONENTS.map(opp => {
                 const isCleared = claimed.includes(opp.id);
+                const oppLv = opp.isMirror ? c.level : opp.level;
+                const oppJob = opp.isMirror ? c.job : opp.job;
+                const oppEl = opp.isMirror ? c.element : opp.element;
+                const oppTitle = opp.isMirror ? `Bayangan ${c.name}` : opp.name;
                 const potLabel = { hp: 'Potion HP', mp: 'Potion MP', o2: 'Potion O2', elixir: 'Elixir' };
                 const rewardNames = [];
                 if (opp.rewardItems && typeof opp.rewardItems === 'object' && !Array.isArray(opp.rewardItems)) {
@@ -9807,11 +11519,11 @@
                     <div class="rounded-lg border ${isCleared ? 'border-emerald-500/40 bg-emerald-950/15' : 'border-slate-800 bg-slate-950/85'} p-2.5 flex items-center justify-between gap-2">
                         <div class="min-w-0">
                             <div class="font-bold text-white flex flex-wrap items-center gap-1.5">
-                                <span>${escapeHtml(opp.name)}</span>
-                                <span class="text-[10px] text-amber-300 font-normal">Lv. ${opp.level} (${computeGuildRank(opp.level)})</span>
+                                <span>${escapeHtml(oppTitle)}</span>
+                                <span class="text-[10px] text-amber-300 font-normal">Lv. ${oppLv} (${computeGuildRank(oppLv)})</span>
                                 ${isCleared ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/50">✓ SELESAI</span>' : ''}
                             </div>
-                            <div class="text-[10px] text-slate-400">${escapeHtml(opp.job)} • Elemen ${escapeHtml(opp.element)} • ${escapeHtml(opp.desc)}</div>
+                            <div class="text-[10px] text-slate-400">${escapeHtml(oppJob)} • Elemen ${escapeHtml(oppEl)} • ${escapeHtml(opp.desc)}</div>
                             <div class="text-[10px] ${isCleared ? 'text-slate-500' : 'text-amber-300'} mt-0.5">${escapeHtml(rewardTxt)}${isCleared ? ' (Sudah Diklaim)' : ''}</div>
                         </div>
                         <button type="button" onclick="startSparring('${opp.id}')" class="sys-btn px-2.5 py-1.5 rounded text-[11px] font-bold text-amber-200 border-amber-400/60 shrink-0">⚔ Tantang</button>
@@ -9843,27 +11555,41 @@
             clone.exhausted = false;
             clone.o2Turns = 0;
             clone.coat = null;
-            const initSt = computeStats(clone, { ignoreTerrain: true, ignoreBantuan: true });
+            const initSt = computeStats(clone, { ignoreTerrain: true, ignoreBantuan: true, ignoreBatuan: true });
             clone.hp = initSt.maxHp;
             clone.mp = initSt.maxMp;
 
-            const jobData = JOBS[opp.job] || JOBS.Warrior;
-            const lvOff = Math.max(0, opp.level - 1);
-            const eAtk = jobData.base.atk + jobData.growth.atk * lvOff;
-            const eDef = jobData.base.def + jobData.growth.def * lvOff;
-            const eAgi = jobData.base.agi + jobData.growth.agi * lvOff;
-            const eInt = jobData.base.int + jobData.growth.int * lvOff;
-            const eVit = jobData.base.vit + jobData.growth.vit * lvOff;
-            const eLuk = jobData.base.luk + jobData.growth.luk * lvOff;
+            let enemyObj;
+            if (opp.isMirror) {
+                enemyObj = {
+                    id: opp.id,
+                    name: `Bayangan ${worldState.player.name}`,
+                    job: clone.job,
+                    level: clone.level,
+                    element: clone.element,
+                    maxHp: initSt.maxHp,
+                    hp: initSt.maxHp,
+                    maxMp: initSt.maxMp,
+                    mp: initSt.maxMp,
+                    atk: initSt.effective.atk,
+                    def: initSt.effective.def,
+                    int: initSt.effective.int,
+                    agi: initSt.effective.agi,
+                    luk: initSt.effective.luk
+                };
+            } else {
+                const jobData = JOBS[opp.job] || JOBS.Warrior;
+                const lvOff = Math.max(0, opp.level - 1);
+                const eAtk = jobData.base.atk + jobData.growth.atk * lvOff;
+                const eDef = jobData.base.def + jobData.growth.def * lvOff;
+                const eAgi = jobData.base.agi + jobData.growth.agi * lvOff;
+                const eInt = jobData.base.int + jobData.growth.int * lvOff;
+                const eVit = jobData.base.vit + jobData.growth.vit * lvOff;
+                const eLuk = jobData.base.luk + jobData.growth.luk * lvOff;
 
-            const enemyMaxHp = Math.max(120, Math.round((60 + eVit * 14 + opp.level * 12) * 1.15));
-            const enemyMaxMp = Math.max(60, Math.round(40 + eInt * 10 + opp.level * 6));
-
-            sparringSession = {
-                oppId: opp.id,
-                opp,
-                playerClone: clone,
-                enemy: {
+                const enemyMaxHp = Math.max(120, Math.round((60 + eVit * 14 + opp.level * 12) * 1.15));
+                const enemyMaxMp = Math.max(60, Math.round(40 + eInt * 10 + opp.level * 6));
+                enemyObj = {
                     id: opp.id,
                     name: opp.name,
                     job: opp.job,
@@ -9878,7 +11604,14 @@
                     int: Math.max(10, Math.round(eInt * 1.20)),
                     agi: Math.max(8, Math.round(eAgi)),
                     luk: Math.max(5, Math.round(eLuk))
-                },
+                };
+            }
+
+            sparringSession = {
+                oppId: opp.id,
+                opp,
+                playerClone: clone,
+                enemy: enemyObj,
                 defending: false,
                 finished: false,
                 winner: null,
@@ -9903,8 +11636,9 @@
             const postEl = document.getElementById('sp-post-actions');
             if (actEl) actEl.classList.remove('hidden');
             if (postEl) postEl.classList.add('hidden');
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playCombat('slash');
 
-            appendSparringLog(`⚔ Latih Tanding dimulai melawan ${opp.name} (${opp.job} • Lv. ${opp.level} • ${opp.element})! Simulasi terisolasi — kondisi aslimu 100% aman.`, 'text-amber-300 font-bold');
+            appendSparringLog(`⚔ Latih Tanding dimulai melawan ${enemyObj.name} (${enemyObj.job} • Lv. ${enemyObj.level} • ${enemyObj.element})! Simulasi terisolasi — kondisi aslimu 100% aman.`, 'text-amber-300 font-bold');
             syncSparringUI();
         }
 
@@ -10012,6 +11746,7 @@
             s.hitStreak = (s.hitStreak || 0) + 1;
             e.hp = Math.max(0, e.hp - dmg);
             applyLifesteal(c, dmg, { stats: st, battle: s, logFn: appendSparringLog });
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playCombat(isCrit ? 'crit' : 'slash');
             appendSparringLog(`Seranganmu mengenai ${e.name}: -${dmg} HP [${elMatch.label}]${isCrit ? ` KRITIS (${critMult}x)!` : ''}${extraTxt}`, 'text-cyan-200');
             if (e.hp <= 0) { handleSparringVictory(); return; }
             sparringEnemyTurn();
@@ -10104,6 +11839,7 @@
                     s.enemyDebuffs.defBreakTurns = Math.max(s.enemyDebuffs.defBreakTurns || 0, spec.defBreakTurns);
                 }
                 setSkillCd(s, sk, st);
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playElement(getSkillElement(sk, c));
                 appendSparringLog(`[${sk.tier}] ${sk.name} menghantam ${e.name}: -${totalDmg} HP${hits > 1 ? ` (${hits}x)` : ''} [${elMatch.label}] (-${mpCost} MP).`, 'text-amber-300');
                 if (e.hp <= 0) { handleSparringVictory(); return; }
             } else {
@@ -10115,6 +11851,7 @@
                 s.hitStreak = (s.hitStreak || 0) + 1;
                 e.hp = Math.max(0, e.hp - dmg);
                 applyLifesteal(c, dmg, { stats: st, battle: s, logFn: appendSparringLog });
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playElement(getSkillElement(sk, c));
                 appendSparringLog(`[${sk.tier}] ${sk.name} menghantam ${e.name}: -${dmg} HP [${elMatch.label}] (-${mpCost} MP).`, 'text-amber-300');
                 if (e.hp <= 0) { handleSparringVictory(); return; }
             }
@@ -10155,6 +11892,7 @@
             s.hitStreak = (s.hitStreak || 0) + 1;
             e.hp = Math.max(0, e.hp - dmg);
             applyLifesteal(c, dmg, { stats: st, battle: s, logFn: appendSparringLog });
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playElement(chosenEl);
             if (c.job === 'Saint') {
                 const h = calcEffectiveHeal(c, Math.floor(st.maxHp * 0.15));
                 applyHpChange(c, h, { stats: st, battle: s, logFn: appendSparringLog });
@@ -10177,6 +11915,7 @@
             const oxygenBoost = Math.max(4, Math.round(st.maxMp * 0.12));
             c.mp = Math.min(st.maxMp, Number((c.mp + oxygenBoost).toFixed(2)));
             if (c.exhausted && c.mp >= Math.ceil(st.maxMp * 0.25)) c.exhausted = false;
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playCombat('defend');
             appendSparringLog(`Bertahan (-${mitPct}% DMG masuk, +${oxygenBoost} MP simulasi).`, 'text-emerald-300');
             sparringEnemyTurn();
         }
@@ -10463,8 +12202,16 @@
             setSystemSubTab('guild');
             renderStatic();
             syncEventNotifDot();
+            syncAudioUI();
+            renderCheckpointStatus();
             maybeShowSeasonRecapModal();
             hydrateFromIndexedDB();
+
+            if (typeof document !== 'undefined' && typeof ALTA_SFX !== 'undefined') {
+                const unlockOnce = () => { ALTA_SFX.unlockGesture(); };
+                document.addEventListener('pointerdown', unlockOnce, { once: true, passive: true });
+                document.addEventListener('keydown', unlockOnce, { once: true, passive: true });
+            }
 
             // Detak 250ms presisi agar hitung mundur 35s HP & 0.40/s MP mulus di semua browser
             setInterval(runRealtimeTick, 250);
