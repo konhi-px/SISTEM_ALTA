@@ -2309,7 +2309,7 @@
             },
             Warrior: {
                 role: 'Dominan ATK & VIT (Petarung Garis Depan)',
-                passiveDesc: 'Pasif: +10% damage fisik saat HP > 70% Max HP',
+                passiveDesc: 'Pasif: +20% Physical DMG (+28% saat HP > 60%), +20% Max HP, +15% DEF, & +5% Lifesteal dasar',
                 base:   { atk: 16, def: 12, agi: 11, int: 6,  vit: 15, luk: 8 },
                 growth: { atk: 4,  def: 2,  agi: 2,  int: 1,  vit: 3,  luk: 1 }
             },
@@ -2321,25 +2321,25 @@
             },
             Mage: {
                 role: 'Dominan INT & Kapasitas MP (Pengendali Sihir)',
-                passiveDesc: 'Pasif: -15% biaya MP untuk skill serangan sihir (min. 1 MP)',
+                passiveDesc: 'Pasif: +35% Max MP, +40% Regen MP (skala INT), -15% Biaya MP, & +30% Skill DMG (+10% jika Resonansi Elemen aktif); -15% Max HP & -10% DEF',
                 base:   { atk: 6,  def: 7,  agi: 10, int: 20, vit: 8,  luk: 10 },
                 growth: { atk: 1,  def: 1,  agi: 2,  int: 5,  vit: 1,  luk: 2 }
             },
             Archer: {
                 role: 'Dominan AGI & LUK (Penembak Jitu)',
-                passiveDesc: 'Pasif: +10% Critical Rate (batas maks. 75%)',
+                passiveDesc: 'Pasif: +15% Crit Rate (maks. 75%), +20% AGI, & +25% DEF Pierce',
                 base:   { atk: 14, def: 8,  agi: 17, int: 9,  vit: 9,  luk: 13 },
                 growth: { atk: 3,  def: 1,  agi: 4,  int: 1,  vit: 2,  luk: 2 }
             },
             Assassin: {
                 role: 'Dominan AGI & ATK Kritikal (Bayangan)',
-                passiveDesc: 'Pasif: Base Critical Damage 1.85x (batas maks. 2.25x)',
+                passiveDesc: 'Pasif: Base Crit DMG 1.95x (maks. 2.25x), +15% AGI, 18% Double Strike, & +25% DMG Eksekusi (HP musuh < 35%)',
                 base:   { atk: 15, def: 7,  agi: 20, int: 8,  vit: 8,  luk: 14 },
                 growth: { atk: 3,  def: 1,  agi: 5,  int: 1,  vit: 1,  luk: 3 }
             },
             Healer: {
                 role: 'Dominan INT & VIT (Pemulih Vitalitas)',
-                passiveDesc: 'Pasif: Efektivitas pemulihan HP +25% (tanpa overflow)',
+                passiveDesc: 'Pasif: +35% Efektivitas Heal & Shield, +25% Max MP, +2% Max HP Regen/gelombang, & +25% pemulihan ramuan Alkimia',
                 base:   { atk: 6,  def: 10, agi: 10, int: 18, vit: 14, luk: 11 },
                 growth: { atk: 1,  def: 2,  agi: 2,  int: 4,  vit: 3,  luk: 2 }
             },
@@ -2960,13 +2960,11 @@
             let cost = base * (hampa ? (c.job === 'Hero' ? 1.1 : 1.2) : 1);
             const anom = (!opts.ignoreTerrain && fl > 0 && typeof getFloorAnomaly === 'function') ? getFloorAnomaly(fl) : null;
             if (anom && anom.mpCostMult) cost *= anom.mpCostMult;
-            if (c.job === 'Mage' && effectKind === 'dmg_mag') {
-                cost *= 0.85;
-            }
+            const mageDisc = (c && c.job === 'Mage') ? 0.15 : 0;
             const activeBuffs = getActiveBantuanBuffs();
             const bantuanDisc = activeBuffs.reduce((sum, b) => sum + (b.skillMpDiscount || 0), 0);
             const synDisc = (typeof getSkillSynergyChain === 'function') ? (getSkillSynergyChain(c).mpDiscount || 0) : 0;
-            const discount = Math.min(0.75, bantuanDisc + synDisc);
+            const discount = Math.min(0.75, mageDisc + bantuanDisc + synDisc);
             if (discount > 0) cost *= (1 - discount);
             return Math.max(1, Math.floor(cost));
         }
@@ -2988,7 +2986,7 @@
             if (c.job === 'Hero' && (m.isUnique || m.isBoss)) mult *= 1.25;
             if (c.job === 'Warrior' && opts.isPhysical) {
                 const st = opts.stats || computeStats(c);
-                if (c.hp > Math.floor(st.maxHp * 0.70)) mult *= 1.10;
+                mult *= (c.hp > Math.floor(st.maxHp * 0.60)) ? 1.28 : 1.20;
             }
             return mult;
         }
@@ -2996,6 +2994,9 @@
             let mult = 1.0;
             if (st.executeDmgBonus > 0 && m && m.maxHp > 0 && (m.hp / m.maxHp) < 0.30) {
                 mult *= (1 + st.executeDmgBonus);
+            }
+            if (char && char.job === 'Assassin' && m && m.maxHp > 0 && (m.hp / m.maxHp) < 0.35) {
+                mult *= 1.25;
             }
             if (st.bossDmgBonus > 0 && m && m.isBoss) {
                 mult *= (1 + st.bossDmgBonus);
@@ -3024,20 +3025,29 @@
         function calcEffectiveHeal(char, baseHeal) {
             const amt = Math.max(0, Math.round(Number(baseHeal) || 0));
             if (amt <= 0) return 0;
+            return (char && char.job === 'Healer') ? Math.round(amt * 1.35) : amt;
+        }
+        function calcEffectiveShield(char, baseShield) {
+            const amt = Math.max(0, Math.round(Number(baseShield) || 0));
+            if (amt <= 0) return 0;
+            return (char && char.job === 'Healer') ? Math.round(amt * 1.35) : amt;
+        }
+        function calcAlchemyMpRecovery(char, baseMp) {
+            const amt = Math.max(0, Math.round(Number(baseMp) || 0));
+            if (amt <= 0) return 0;
             return (char && char.job === 'Healer') ? Math.round(amt * 1.25) : amt;
         }
         function getCritChance(char, st) {
             const baseCap = 55;
             const rawBase = Math.min(baseCap, 5 + st.effective.luk * 0.45);
-            const bonusPp = (char && char.job === 'Archer') ? 10 : 0;
+            const bonusPp = (char && char.job === 'Archer') ? 15 : 0;
             const buffBonus = st ? (st.critRateBonus || 0) : 0;
-            return Math.min(100, rawBase + bonusPp + buffBonus);
+            return Math.min(75, Math.round((rawBase + bonusPp + buffBonus) * 10) / 10);
         }
         function getCritDamageMult(char, st = null) {
-            const baseCritDmg = (char && char.job === 'Assassin') ? 1.85 : 1.50;
+            const baseCritDmg = (char && char.job === 'Assassin') ? 1.95 : 1.50;
             const buffBonus = st ? (st.critDmgBonus || 0) : getActiveBantuanBuffs().reduce((sum, x) => sum + (x.critDmgBonus || 0), 0);
-            const maxCap = buffBonus > 0 ? 3.50 : 2.25;
-            return Math.min(maxCap, Number((baseCritDmg + buffBonus).toFixed(2)));
+            return Math.min(2.25, Number((baseCritDmg + buffBonus).toFixed(2)));
         }
         function getServiceGoldCost(char, baseCost) {
             const raw = Math.max(0, Math.round(Number(baseCost) || 0));
@@ -6301,14 +6311,39 @@
                 }
             }
 
+            // ALTA v13.2: Pasif 5 Job (Mage, Warrior, Archer, Assassin, Healer)
+            if (char.job === 'Mage') {
+                maxMpMultBonus += 0.35;
+                mpRegenMultBonus += 0.40;
+                skillMpDiscount += 0.15;
+                skillDmgBonus += 0.30 + (resonance.tier > 0 ? 0.10 : 0);
+                maxHpMultBonus -= 0.15;
+                defPctPenalty += 0.10;
+            } else if (char.job === 'Warrior') {
+                maxHpMultBonus += 0.20;
+                bantuanMult.def += 0.15;
+                lifestealPct += 0.05;
+            } else if (char.job === 'Archer') {
+                bantuanMult.agi += 0.20;
+                defPenPct += 0.25;
+            } else if (char.job === 'Assassin') {
+                bantuanMult.agi += 0.15;
+                doubleHitChance += 0.18;
+            } else if (char.job === 'Healer') {
+                maxMpMultBonus += 0.25;
+            }
+
             if (defPctPenalty > 0) bantuanMult.def -= defPctPenalty;
             STAT_KEYS.forEach(k => { bantuanMult[k] = Math.max(0.25, bantuanMult[k]); });
 
             const buffedVit = Math.round(basePlusSp.vit * bantuanMult.vit);
             const buffedInt = Math.round(basePlusSp.int * bantuanMult.int);
+            if (char.job === 'Mage') {
+                mpRegenFlatPerSec += Number((buffedInt * 0.005).toFixed(2));
+            }
 
-            const maxHp = Math.max(50, Math.round((60 + buffedVit * 14 + char.level * 12) * (1 + maxHpMultBonus)) + Math.round(maxHpFlat));
-            const maxMp = Math.max(30, Math.round((40 + buffedInt * 12 + char.level * 8) * (1 + maxMpMultBonus)) + Math.round(maxMpFlat));
+            const maxHp = Math.max(50, Math.round((60 + buffedVit * 14 + char.level * 12) * Math.max(0.25, 1 + maxHpMultBonus)) + Math.round(maxHpFlat));
+            const maxMp = Math.max(30, Math.round((40 + buffedInt * 12 + char.level * 8) * Math.max(0.25, 1 + maxMpMultBonus)) + Math.round(maxMpFlat));
 
             const curHp = Math.min(maxHp, Math.max(0, Number(char.hp) ?? maxHp));
             const hpRatio = curHp / maxHp;
@@ -8822,7 +8857,7 @@
                     b.skillCds = {};
                 }
                 if (spec && spec.shieldMaxHpPct > 0) {
-                    const shieldVal = Math.max(10, Math.round(st.maxHp * spec.shieldMaxHpPct));
+                    const shieldVal = calcEffectiveShield(char, Math.max(10, Math.round(st.maxHp * spec.shieldMaxHpPct)));
                     b.shieldHp = Math.max(b.shieldHp || 0, shieldVal);
                     b.shieldTurns = Math.max(b.shieldTurns || 0, spec.buffTurns || 3);
                 }
@@ -8877,9 +8912,9 @@
                 const activeAtkMult = (spec.executeThreshold && m.maxHp > 0 && (m.hp / m.maxHp) < spec.executeThreshold)
                     ? (spec.executeAtkMult || spec.atkMult || 1.3)
                     : (spec.atkMult || 1.3);
-                const critChance = spec.guaranteedCrit ? 100 : Math.min(100, getCritChance(char, st) + (spec.critRateBonus || 0));
+                const critChance = spec.guaranteedCrit ? 100 : Math.min(75, Math.round((getCritChance(char, st) + (spec.critRateBonus || 0)) * 10) / 10);
                 const isCrit = Math.random() * 100 < critChance;
-                const critMult = isCrit ? (getCritDamageMult(char, st) + (spec.critDmgBonus || 0)) : 1.0;
+                const critMult = isCrit ? Math.min(2.25, Number((getCritDamageMult(char, st) + (spec.critDmgBonus || 0)).toFixed(2))) : 1.0;
                 const buffDmgMult = getPlayerDamageMultipliers(char, b, m, st, { isSkill: true });
                 const effDef = effEnemyDef(b, m, elMatch.mult, { stats: st, extraDefPenPct: spec.defPenPct || 0 });
                 const rawPerHit = Math.max(5, (offStat * activeAtkMult) - (effDef * 0.45));
@@ -9011,7 +9046,7 @@
             if (el.mult > 1) ai.hitByWeaknessCount += 1;
             const isHeroPhys = c.job === 'Hero';
             const ironMult = (m.affix === 'iron_skin' && isHeroPhys) ? 0.80 : 1.0;
-            const buffDmgMult = getPlayerDamageMultipliers(c, b, m, st);
+            const buffDmgMult = getPlayerDamageMultipliers(c, b, m, st, { isSkill: true });
             const dmg = Math.max(1, Math.round(Math.max(5, raw - effEnemyDef(b, m, el.mult, { stats: st }) * defMult * 0.45) * el.mult * guard * jobDmgMult(c, m, { stats: st, isPhysical: isHeroPhys }) * ironMult * buffDmgMult));
             b.hitStreak = (b.hitStreak || 0) + 1;
             m.hp = Math.max(0, m.hp - dmg);
@@ -9394,6 +9429,13 @@
                 const recHp = Math.max(1, Math.round(stKill.maxHp * stKill.onKillHpPct));
                 applyHpChange(char, recHp, { stats: stKill });
                 appendBattleLog(`💧 [On-Kill] Memulihkan +${recHp} HP!`, 'text-emerald-300');
+            }
+            if (char.job === 'Healer') {
+                const waveHeal = Math.max(1, Math.round(stKill.maxHp * 0.02));
+                const gainedWaveHp = applyHpChange(char, waveHeal, { stats: stKill });
+                if (gainedWaveHp > 0) {
+                    appendBattleLog(`🌿 [Pemulih Vitalitas] Regen gelombang memulihkan +${gainedWaveHp} HP!`, 'text-emerald-300');
+                }
             }
             if (stKill.onKillMpPct > 0) {
                 const recMp = Math.max(1, Math.round(stKill.maxMp * stKill.onKillMpPct));
@@ -9884,7 +9926,7 @@
                 applyHpChange(char, hpAmt, { stats: st });
                 const gainedHp = Math.max(0, char.hp - prevHp);
 
-                const mpAmt = Math.round(st.maxMp * 0.25);
+                const mpAmt = calcAlchemyMpRecovery(char, Math.round(st.maxMp * 0.25));
                 const prevMp = char.mp;
                 char.mp = Math.min(st.maxMp, Number((char.mp + mpAmt).toFixed(2)));
                 const gainedMp = Number((char.mp - prevMp).toFixed(2));
@@ -9905,7 +9947,7 @@
             }
             if (kind !== 'o2' && char.mp >= st.maxMp) return { ok: false, msg: 'MP sudah penuh.' };
             const prevMp = char.mp;
-            const amt = Math.round(st.maxMp * (kind === 'o2' ? 0.8 : 0.4));
+            const amt = calcAlchemyMpRecovery(char, Math.round(st.maxMp * (kind === 'o2' ? 0.8 : 0.4)));
             char.mp = Math.min(st.maxMp, Number((char.mp + amt).toFixed(2)));
             const gainedMp = Number((char.mp - prevMp).toFixed(2));
             char.potions[kind] -= 1;
@@ -11829,7 +11871,7 @@
             if (sk.skillKind === 'Buff' || sk.effectKind === 'buff') {
                 if (spec && spec.resetOtherCds) s.skillCds = {};
                 if (spec && spec.shieldMaxHpPct > 0) {
-                    const shieldVal = Math.max(10, Math.round(st.maxHp * spec.shieldMaxHpPct));
+                    const shieldVal = calcEffectiveShield(c, Math.max(10, Math.round(st.maxHp * spec.shieldMaxHpPct)));
                     s.shieldHp = Math.max(s.shieldHp || 0, shieldVal);
                     s.shieldTurns = Math.max(s.shieldTurns || 0, spec.buffTurns || 3);
                 }
@@ -11864,9 +11906,9 @@
                 const activeAtkMult = (spec.executeThreshold && e.maxHp > 0 && (e.hp / e.maxHp) < spec.executeThreshold)
                     ? (spec.executeAtkMult || spec.atkMult || 1.3)
                     : (spec.atkMult || 1.3);
-                const critChance = spec.guaranteedCrit ? 100 : Math.min(100, getCritChance(c, st) + (spec.critRateBonus || 0));
+                const critChance = spec.guaranteedCrit ? 100 : Math.min(75, Math.round((getCritChance(c, st) + (spec.critRateBonus || 0)) * 10) / 10);
                 const isCrit = Math.random() * 100 < critChance;
-                const critMult = isCrit ? (getCritDamageMult(c, st) + (spec.critDmgBonus || 0)) : 1.0;
+                const critMult = isCrit ? Math.min(2.25, Number((getCritDamageMult(c, st) + (spec.critDmgBonus || 0)).toFixed(2))) : 1.0;
                 const buffMult = getPlayerDamageMultipliers(c, s, e, st, { isSkill: true });
                 const rawPerHit = Math.max(5, (offStat * activeAtkMult) - (effEnemyDef(s, e, elMatch.mult, { stats: st, extraDefPenPct: spec.defPenPct || 0 }) * 0.45));
                 const totalDmg = Math.max(1, Math.round(rawPerHit * elMatch.mult * jobDmgMult(c, e, { stats: st, isPhysical: isPhys }) * critMult * buffMult)) * hits;
@@ -11991,7 +12033,7 @@
                 appendSparringLog(`🧪 Simulasi Potion HP memulihkan +${amt} HP.`, 'text-emerald-300');
             } else if (kind === 'mp') {
                 if (c.mp >= st.maxMp) { appendSparringLog('MP simulasi sudah penuh.', 'text-amber-300'); return; }
-                const amt = Math.round(st.maxMp * 0.4);
+                const amt = calcAlchemyMpRecovery(c, Math.round(st.maxMp * 0.4));
                 c.mp = Math.min(st.maxMp, Number((c.mp + amt).toFixed(2)));
                 c.potions.mp -= 1;
                 if (c.exhausted && c.mp >= Math.ceil(st.maxMp * 0.25)) c.exhausted = false;
@@ -12000,7 +12042,7 @@
                 if (c.hp >= st.maxHp && c.mp >= st.maxMp && c.debuffs.length === 0) { appendSparringLog('Kondisi simulasi sudah prima.', 'text-amber-300'); return; }
                 const hpAmt = calcEffectiveHeal(c, Math.round(st.maxHp * 0.25));
                 applyHpChange(c, hpAmt, { stats: st, battle: s, logFn: appendSparringLog });
-                const mpAmt = Math.round(st.maxMp * 0.25);
+                const mpAmt = calcAlchemyMpRecovery(c, Math.round(st.maxMp * 0.25));
                 c.mp = Math.min(st.maxMp, Number((c.mp + mpAmt).toFixed(2)));
                 c.debuffs = [];
                 c.potions.elixir -= 1;
