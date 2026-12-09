@@ -1890,7 +1890,7 @@
                         </div>
                         <input type="range" id="inp-audio-volume" min="0" max="100" value="70" oninput="setAudioVolume(this.value)" class="v13-range">
                     </div>
-                    <button type="button" onclick="ALTA_SFX.playUi('unlock')" class="w-full py-1.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 text-[11px] font-bold transition">🔔 Uji Suara Sistem</button>
+                    <button type="button" id="btn-sys-audio-test" onclick="ALTA_SFX.playTestChime()" class="w-full py-1.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 text-[11px] font-bold transition">🔔 Uji Suara Sistem</button>
                 </div>
 
                 <div class="section-box gold-panel rounded-lg p-3.5 space-y-2.5">
@@ -5578,10 +5578,14 @@
         }
 
         /* ==========================================================================
-           5A. MESIN AUDIO PROSEDURAL (ALTA_SFX) & SISTEM v13.0
+           5A. MESIN AUDIO PROSEDURAL (ALTA_SFX) & SISTEM v13.1
            ========================================================================== */
         const ALTA_SFX = {
             ctx: null,
+            masterGainNode: null,
+            compressorNode: null,
+            baseBoost: 2.6,
+            ambientGainLevel: 0.10, // ~20% dari rata-rata SFX (18%–22%)
             ambientNodes: null,
             ambientZone: null,
             activeVoices: 0,
@@ -5590,16 +5594,53 @@
                 const raw = (typeof worldState !== 'undefined' && worldState && worldState.audio) ? worldState.audio : null;
                 return raw || { muted: false, volume: 0.7, ambientEnabled: true };
             },
-            ensureCtx() {
+            setupMasterBus(ctx) {
+                if (!ctx) return null;
+                if (!this.compressorNode && typeof ctx.createDynamicsCompressor === 'function') {
+                    const comp = ctx.createDynamicsCompressor();
+                    const t0 = ctx.currentTime || 0;
+                    if (comp.threshold && typeof comp.threshold.setValueAtTime === 'function') comp.threshold.setValueAtTime(-14, t0);
+                    if (comp.knee && typeof comp.knee.setValueAtTime === 'function') comp.knee.setValueAtTime(12, t0);
+                    if (comp.ratio && typeof comp.ratio.setValueAtTime === 'function') comp.ratio.setValueAtTime(8, t0);
+                    if (comp.attack && typeof comp.attack.setValueAtTime === 'function') comp.attack.setValueAtTime(0.003, t0);
+                    if (comp.release && typeof comp.release.setValueAtTime === 'function') comp.release.setValueAtTime(0.15, t0);
+                    comp.connect(ctx.destination);
+                    this.compressorNode = comp;
+                }
+                if (!this.masterGainNode && typeof ctx.createGain === 'function') {
+                    const mg = ctx.createGain();
+                    mg.connect(this.compressorNode || ctx.destination);
+                    this.masterGainNode = mg;
+                }
+                this.syncMasterGain();
+                return this.masterGainNode;
+            },
+            syncMasterGain() {
+                if (!this.ctx || !this.masterGainNode) return;
                 const cfg = this.getAudioCfg();
-                if (cfg.muted || cfg.volume <= 0.001) return null;
+                const volNorm = cfg.muted ? 0 : Math.max(0, Math.min(1, Number(cfg.volume) ?? 0.7));
+                const targetMaster = volNorm * this.baseBoost;
+                try {
+                    if (this.masterGainNode.gain && typeof this.masterGainNode.gain.setValueAtTime === 'function') {
+                        this.masterGainNode.gain.setValueAtTime(targetMaster, this.ctx.currentTime || 0);
+                    }
+                } catch (e) {}
+            },
+            ensureCtx(allowZeroVolume = false) {
+                const cfg = this.getAudioCfg();
+                if (cfg.muted || (!allowZeroVolume && cfg.volume <= 0.001)) return null;
                 const Ctor = (typeof window !== 'undefined') ? (window.AudioContext || window.webkitAudioContext) : null;
                 if (!Ctor) return null;
                 try {
-                    if (!this.ctx) this.ctx = new Ctor();
+                    if (!this.ctx) {
+                        this.ctx = new Ctor();
+                        this.masterGainNode = null;
+                        this.compressorNode = null;
+                    }
                     if (this.ctx.state === 'suspended' && typeof this.ctx.resume === 'function') {
                         this.ctx.resume().catch(() => {});
                     }
+                    this.setupMasterBus(this.ctx);
                     return this.ctx;
                 } catch (e) {
                     return null;
@@ -5609,16 +5650,17 @@
                 return this.ensureCtx();
             },
             playTone(opts = {}) {
-                const ctx = this.ensureCtx();
+                const fullVol = Boolean(opts.fullVolume);
+                const ctx = this.ensureCtx(fullVol);
                 if (!ctx || this.activeVoices >= this.maxVoices) return false;
-                const cfg = this.getAudioCfg();
-                const vol = Math.max(0, Math.min(1, Number(cfg.volume) || 0.7)) * Math.max(0.01, Math.min(0.45, Number(opts.gain) || 0.14));
+                const baseGain = Math.max(0.01, Math.min(0.85, Number(opts.gain) || 0.36));
                 const dur = Math.max(0.03, Math.min(1.5, Number(opts.dur) || 0.14));
                 const delay = Math.max(0, Number(opts.delay) || 0);
                 try {
-                    const t0 = ctx.currentTime + delay;
+                    const t0 = (ctx.currentTime || 0) + delay;
                     const osc = ctx.createOscillator();
                     const gain = ctx.createGain();
+                    const fullBoostGain = fullVol ? ctx.createGain() : null;
                     const filter = (opts.filterFreq && typeof ctx.createBiquadFilter === 'function') ? ctx.createBiquadFilter() : null;
                     osc.type = opts.type || 'triangle';
                     osc.frequency.setValueAtTime(Math.max(40, Number(opts.freq) || 440), t0);
@@ -5626,23 +5668,30 @@
                         osc.frequency.exponentialRampToValueAtTime(Math.max(40, Number(opts.freqEnd)), t0 + dur);
                     }
                     gain.gain.setValueAtTime(0.0001, t0);
-                    gain.gain.linearRampToValueAtTime(vol, t0 + Math.min(0.015, dur * 0.2));
+                    gain.gain.linearRampToValueAtTime(baseGain, t0 + Math.min(0.014, dur * 0.2));
                     gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
                     if (filter) {
                         filter.type = opts.filterType || 'lowpass';
-                        filter.frequency.setValueAtTime(Number(opts.filterFreq) || 1200, t0);
+                        filter.frequency.setValueAtTime(Math.max(600, Math.min(2400, Number(opts.filterFreq) || 1400)), t0);
                         osc.connect(filter);
                         filter.connect(gain);
                     } else {
                         osc.connect(gain);
                     }
-                    gain.connect(ctx.destination);
+                    if (fullBoostGain) {
+                        fullBoostGain.gain.setValueAtTime(this.baseBoost, t0);
+                        gain.connect(fullBoostGain);
+                        fullBoostGain.connect(this.compressorNode || ctx.destination);
+                    } else {
+                        gain.connect(this.masterGainNode || this.compressorNode || ctx.destination);
+                    }
                     this.activeVoices += 1;
                     osc.onended = () => {
                         this.activeVoices = Math.max(0, this.activeVoices - 1);
                         try { osc.disconnect(); } catch (e) {}
                         try { if (filter) filter.disconnect(); } catch (e) {}
                         try { gain.disconnect(); } catch (e) {}
+                        try { if (fullBoostGain) fullBoostGain.disconnect(); } catch (e) {}
                     };
                     osc.start(t0);
                     osc.stop(t0 + dur + 0.02);
@@ -5651,67 +5700,80 @@
                     return false;
                 }
             },
+            playTestChime() {
+                const cfg = this.getAudioCfg();
+                if (cfg.muted) {
+                    if (typeof showToast === 'function') showToast('🔇 Suara sedang BISU. Aktifkan dulu untuk uji speaker.', true);
+                    return false;
+                }
+                const a = this.playTone({ type: 'triangle', freq: 523.25, freqEnd: 523.25, dur: 0.14, gain: 0.42, filterType: 'lowpass', filterFreq: 2100, fullVolume: true });
+                const b = this.playTone({ type: 'triangle', freq: 659.25, freqEnd: 659.25, dur: 0.16, delay: 0.11, gain: 0.44, filterType: 'lowpass', filterFreq: 2200, fullVolume: true });
+                const c = this.playTone({ type: 'triangle', freq: 783.99, freqEnd: 1046.5, dur: 0.24, delay: 0.22, gain: 0.45, filterType: 'lowpass', filterFreq: 2400, fullVolume: true });
+                return Boolean(a || b || c);
+            },
             playUi(kind = 'click') {
                 if (kind === 'tab') {
-                    return this.playTone({ type: 'sine', freq: 520, freqEnd: 740, dur: 0.07, gain: 0.08 });
+                    return this.playTone({ type: 'triangle', freq: 540, freqEnd: 780, dur: 0.07, gain: 0.35, filterType: 'bandpass', filterFreq: 1600 });
                 }
                 if (kind === 'buy' || kind === 'sell') {
-                    this.playTone({ type: 'triangle', freq: 660, freqEnd: 880, dur: 0.08, gain: 0.11 });
-                    return this.playTone({ type: 'sine', freq: 990, freqEnd: 1320, dur: 0.11, delay: 0.06, gain: 0.11 });
+                    this.playTone({ type: 'triangle', freq: 660, freqEnd: 880, dur: 0.08, gain: 0.40, filterType: 'lowpass', filterFreq: 2000 });
+                    return this.playTone({ type: 'triangle', freq: 990, freqEnd: 1320, dur: 0.12, delay: 0.06, gain: 0.42, filterType: 'lowpass', filterFreq: 2400 });
                 }
                 if (kind === 'unlock' || kind === 'checkpoint') {
-                    this.playTone({ type: 'triangle', freq: 440, freqEnd: 660, dur: 0.12, gain: 0.12 });
-                    this.playTone({ type: 'sine', freq: 660, freqEnd: 880, dur: 0.14, delay: 0.08, gain: 0.12 });
-                    return this.playTone({ type: 'sine', freq: 880, freqEnd: 1180, dur: 0.18, delay: 0.16, gain: 0.13 });
+                    this.playTone({ type: 'triangle', freq: 523.25, freqEnd: 659.25, dur: 0.12, gain: 0.40, filterType: 'lowpass', filterFreq: 2000 });
+                    this.playTone({ type: 'triangle', freq: 659.25, freqEnd: 783.99, dur: 0.14, delay: 0.08, gain: 0.42, filterType: 'lowpass', filterFreq: 2200 });
+                    return this.playTone({ type: 'triangle', freq: 783.99, freqEnd: 1046.5, dur: 0.18, delay: 0.16, gain: 0.45, filterType: 'lowpass', filterFreq: 2400 });
                 }
                 if (kind === 'preset') {
-                    this.playTone({ type: 'triangle', freq: 480, freqEnd: 720, dur: 0.09, gain: 0.10 });
-                    return this.playTone({ type: 'triangle', freq: 720, freqEnd: 960, dur: 0.11, delay: 0.06, gain: 0.10 });
+                    this.playTone({ type: 'triangle', freq: 500, freqEnd: 740, dur: 0.09, gain: 0.38, filterType: 'lowpass', filterFreq: 1850 });
+                    return this.playTone({ type: 'triangle', freq: 740, freqEnd: 980, dur: 0.11, delay: 0.06, gain: 0.40, filterType: 'lowpass', filterFreq: 2150 });
                 }
                 if (kind === 'error') {
-                    return this.playTone({ type: 'sawtooth', freq: 210, freqEnd: 130, dur: 0.16, gain: 0.10, filterFreq: 800 });
+                    return this.playTone({ type: 'sawtooth', freq: 240, freqEnd: 150, dur: 0.16, gain: 0.40, filterType: 'lowpass', filterFreq: 900 });
                 }
-                return this.playTone({ type: 'triangle', freq: 420, freqEnd: 560, dur: 0.06, gain: 0.07 });
+                return this.playTone({ type: 'triangle', freq: 440, freqEnd: 600, dur: 0.06, gain: 0.36, filterType: 'bandpass', filterFreq: 1400 });
             },
             playCombat(kind = 'slash') {
                 if (kind === 'crit') {
-                    this.playTone({ type: 'sawtooth', freq: 260, freqEnd: 90, dur: 0.16, gain: 0.18, filterFreq: 1800 });
-                    return this.playTone({ type: 'square', freq: 780, freqEnd: 1240, dur: 0.12, delay: 0.03, gain: 0.12 });
+                    this.playTone({ type: 'sawtooth', freq: 340, freqEnd: 140, dur: 0.16, gain: 0.68, filterType: 'lowpass', filterFreq: 1900 });
+                    return this.playTone({ type: 'square', freq: 860, freqEnd: 1380, dur: 0.13, delay: 0.03, gain: 0.54, filterType: 'bandpass', filterFreq: 2200 });
                 }
                 if (kind === 'defend') {
-                    return this.playTone({ type: 'sine', freq: 310, freqEnd: 460, dur: 0.16, gain: 0.12, filterFreq: 950 });
+                    this.playTone({ type: 'triangle', freq: 320, freqEnd: 520, dur: 0.16, gain: 0.56, filterType: 'bandpass', filterFreq: 1050 });
+                    return this.playTone({ type: 'square', freq: 640, freqEnd: 780, dur: 0.12, delay: 0.02, gain: 0.50, filterType: 'lowpass', filterFreq: 1500 });
                 }
                 if (kind === 'heal') {
-                    this.playTone({ type: 'sine', freq: 523, freqEnd: 659, dur: 0.15, gain: 0.11 });
-                    return this.playTone({ type: 'sine', freq: 659, freqEnd: 784, dur: 0.18, delay: 0.08, gain: 0.11 });
+                    this.playTone({ type: 'triangle', freq: 523.25, freqEnd: 659.25, dur: 0.15, gain: 0.52, filterType: 'lowpass', filterFreq: 1850 });
+                    return this.playTone({ type: 'triangle', freq: 659.25, freqEnd: 880, dur: 0.18, delay: 0.08, gain: 0.55, filterType: 'lowpass', filterFreq: 2150 });
                 }
                 if (kind === 'overdrive') {
-                    this.playTone({ type: 'sawtooth', freq: 220, freqEnd: 440, dur: 0.18, gain: 0.15, filterFreq: 1600 });
-                    this.playTone({ type: 'triangle', freq: 440, freqEnd: 880, dur: 0.22, delay: 0.1, gain: 0.16 });
-                    return this.playTone({ type: 'sine', freq: 880, freqEnd: 1320, dur: 0.24, delay: 0.2, gain: 0.14 });
+                    this.playTone({ type: 'sawtooth', freq: 240, freqEnd: 480, dur: 0.18, gain: 0.62, filterType: 'bandpass', filterFreq: 1600 });
+                    this.playTone({ type: 'triangle', freq: 480, freqEnd: 960, dur: 0.22, delay: 0.09, gain: 0.66, filterType: 'lowpass', filterFreq: 2200 });
+                    return this.playTone({ type: 'square', freq: 960, freqEnd: 1440, dur: 0.24, delay: 0.18, gain: 0.68, filterType: 'lowpass', filterFreq: 2400 });
                 }
                 if (kind === 'victory') {
-                    this.playTone({ type: 'triangle', freq: 523, freqEnd: 523, dur: 0.11, gain: 0.14 });
-                    this.playTone({ type: 'triangle', freq: 659, freqEnd: 659, dur: 0.11, delay: 0.1, gain: 0.14 });
-                    return this.playTone({ type: 'sine', freq: 784, freqEnd: 1046, dur: 0.28, delay: 0.2, gain: 0.15 });
+                    this.playTone({ type: 'triangle', freq: 523.25, freqEnd: 523.25, dur: 0.12, gain: 0.56, filterType: 'lowpass', filterFreq: 1900 });
+                    this.playTone({ type: 'triangle', freq: 659.25, freqEnd: 659.25, dur: 0.12, delay: 0.10, gain: 0.58, filterType: 'lowpass', filterFreq: 2100 });
+                    return this.playTone({ type: 'sawtooth', freq: 783.99, freqEnd: 1046.5, dur: 0.28, delay: 0.20, gain: 0.64, filterType: 'lowpass', filterFreq: 2400 });
                 }
                 if (kind === 'defeat') {
-                    this.playTone({ type: 'sawtooth', freq: 240, freqEnd: 160, dur: 0.22, gain: 0.13, filterFreq: 750 });
-                    return this.playTone({ type: 'sawtooth', freq: 160, freqEnd: 85, dur: 0.34, delay: 0.18, gain: 0.13, filterFreq: 600 });
+                    this.playTone({ type: 'sawtooth', freq: 280, freqEnd: 180, dur: 0.22, gain: 0.56, filterType: 'lowpass', filterFreq: 950 });
+                    return this.playTone({ type: 'triangle', freq: 190, freqEnd: 120, dur: 0.32, delay: 0.18, gain: 0.58, filterType: 'lowpass', filterFreq: 720 });
                 }
-                return this.playTone({ type: 'triangle', freq: 300, freqEnd: 140, dur: 0.1, gain: 0.13, filterFreq: 1400 });
+                this.playTone({ type: 'triangle', freq: 460, freqEnd: 190, dur: 0.11, gain: 0.58, filterType: 'bandpass', filterFreq: 1450 });
+                return this.playTone({ type: 'sawtooth', freq: 920, freqEnd: 320, dur: 0.07, gain: 0.50, filterType: 'lowpass', filterFreq: 2100 });
             },
             playElement(el) {
                 const key = normalizeElementName(el);
                 const profiles = {
-                    Api:    { type: 'sawtooth', freq: 290, freqEnd: 560, dur: 0.18, gain: 0.13, filterFreq: 1500 },
-                    Air:    { type: 'sine',     freq: 380, freqEnd: 270, dur: 0.20, gain: 0.12, filterFreq: 900 },
-                    Tanah:  { type: 'triangle', freq: 130, freqEnd: 78,  dur: 0.22, gain: 0.16, filterFreq: 520 },
-                    Angin:  { type: 'sine',     freq: 620, freqEnd: 940, dur: 0.16, gain: 0.10, filterFreq: 2100 },
-                    Petir:  { type: 'square',   freq: 980, freqEnd: 340, dur: 0.11, gain: 0.11, filterFreq: 2600 },
-                    Es:     { type: 'triangle', freq: 1120, freqEnd: 820, dur: 0.18, gain: 0.11, filterFreq: 2400 },
-                    Cahaya: { type: 'sine',     freq: 740, freqEnd: 1180, dur: 0.20, gain: 0.12, filterFreq: 2800 },
-                    Gelap:  { type: 'sawtooth', freq: 170, freqEnd: 105, dur: 0.22, gain: 0.14, filterFreq: 650 }
+                    Api:    { type: 'sawtooth', freq: 310, freqEnd: 620, dur: 0.18, gain: 0.60, filterType: 'lowpass',  filterFreq: 1650 },
+                    Air:    { type: 'triangle', freq: 420, freqEnd: 310, dur: 0.20, gain: 0.56, filterType: 'bandpass', filterFreq: 1100 },
+                    Tanah:  { type: 'sawtooth', freq: 180, freqEnd: 115, dur: 0.22, gain: 0.68, filterType: 'lowpass',  filterFreq: 680  },
+                    Angin:  { type: 'triangle', freq: 640, freqEnd: 980, dur: 0.16, gain: 0.52, filterType: 'bandpass', filterFreq: 1850 },
+                    Petir:  { type: 'square',   freq: 980, freqEnd: 380, dur: 0.12, gain: 0.62, filterType: 'bandpass', filterFreq: 2350 },
+                    Es:     { type: 'triangle', freq: 1120, freqEnd: 840, dur: 0.18, gain: 0.54, filterType: 'bandpass', filterFreq: 2200 },
+                    Cahaya: { type: 'triangle', freq: 760, freqEnd: 1220, dur: 0.20, gain: 0.58, filterType: 'lowpass',  filterFreq: 2400 },
+                    Gelap:  { type: 'sawtooth', freq: 210, freqEnd: 135, dur: 0.22, gain: 0.64, filterType: 'lowpass',  filterFreq: 780  }
                 };
                 return this.playTone(profiles[key] || profiles.Api);
             },
@@ -5725,24 +5787,23 @@
                 this.stopAmbient();
                 const ctx = this.ensureCtx();
                 if (!ctx) return false;
-                const zoneFreq = { normal: 73.4, hampa: 58.3, distorsi: 82.4, abyss: 49.0 };
+                const zoneFreq = { normal: 110.0, hampa: 92.5, distorsi: 123.5, abyss: 82.4 };
                 try {
                     const osc = ctx.createOscillator();
                     const gain = ctx.createGain();
                     const filter = (typeof ctx.createBiquadFilter === 'function') ? ctx.createBiquadFilter() : null;
-                    osc.type = zone === 'abyss' ? 'sawtooth' : 'sine';
-                    osc.frequency.setValueAtTime(zoneFreq[zone] || 73.4, ctx.currentTime);
-                    const targetGain = Math.max(0.003, Math.min(0.035, (cfg.volume || 0.7) * 0.028));
-                    gain.gain.setValueAtTime(targetGain, ctx.currentTime);
+                    osc.type = zone === 'abyss' ? 'sawtooth' : 'triangle';
+                    osc.frequency.setValueAtTime(zoneFreq[zone] || 110.0, ctx.currentTime || 0);
+                    gain.gain.setValueAtTime(this.ambientGainLevel, ctx.currentTime || 0);
                     if (filter) {
                         filter.type = 'lowpass';
-                        filter.frequency.setValueAtTime(zone === 'abyss' ? 220 : 320, ctx.currentTime);
+                        filter.frequency.setValueAtTime(zone === 'abyss' ? 320 : 420, ctx.currentTime || 0);
                         osc.connect(filter);
                         filter.connect(gain);
                     } else {
                         osc.connect(gain);
                     }
-                    gain.connect(ctx.destination);
+                    gain.connect(this.masterGainNode || this.compressorNode || ctx.destination);
                     osc.start();
                     this.ambientNodes = { osc, gain, filter };
                     this.ambientZone = zone;
@@ -5793,6 +5854,7 @@
             if (!worldState) return;
             if (!worldState.audio) worldState.audio = createDefaultAudioState();
             worldState.audio.muted = !worldState.audio.muted;
+            ALTA_SFX.syncMasterGain();
             if (worldState.audio.muted) {
                 ALTA_SFX.stopAmbient();
             } else {
@@ -5826,12 +5888,7 @@
             if (!worldState.audio) worldState.audio = createDefaultAudioState();
             const v = Math.max(0, Math.min(100, Number(pctVal) || 0)) / 100;
             worldState.audio.volume = Number(v.toFixed(2));
-            if (ALTA_SFX.ambientNodes && ALTA_SFX.ambientNodes.gain && ALTA_SFX.ctx) {
-                try {
-                    const g = worldState.audio.muted ? 0 : Math.max(0.002, v * 0.028);
-                    ALTA_SFX.ambientNodes.gain.gain.setValueAtTime(g, ALTA_SFX.ctx.currentTime);
-                } catch (e) {}
-            }
+            ALTA_SFX.syncMasterGain();
             syncAudioUI();
             saveState();
         }
