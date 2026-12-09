@@ -2240,7 +2240,28 @@
         const SHOP_COUPON_STORAGE_KEY = 'SISTEM_ALTA_SHOP_COUPON_V1';
         const GOLDEN_COUPON_LOCK_KEY = 'SISTEM_ALTA_GOLDEN_COUPON_LOCK_V1';
         const REDEEM_PERM_LOCK_KEY = 'ALTA_REDEEM_PERM_LOCK_V13';
-        const REDEEM_VAULT = {};
+        const EXCLUSIVE_SCROLL_CATALOG = [
+            {
+                id: 'scroll_badai_petir',
+                name: 'Sihir Scroll - Badai Petir',
+                icon: '⚡',
+                element: 'Petir',
+                atkFlat: 500,
+                durationSec: 120,
+                durationMs: 120000,
+                exclusiveRedeemOnly: true,
+                noSell: true,
+                protected: true,
+                desc: 'Gulungan sihir petir sekali pakai. Memberikan +500 ATK selama 2 menit waktu tempur, lalu lenyap selamanya.',
+                shortDesc: '+500 ATK langsung ke serangan (durasi hanya berkurang saat bertempur)'
+            }
+        ];
+        const REDEEM_VAULT = {
+            '5b40171489659251097e7790fc2f1892e2183a72546fe1df283d07865db9149c': {
+                items: [{ id: 'scroll_badai_petir', qty: 1 }],
+                labelHadiah: '1x Sihir Scroll - Badai Petir (ATK +500 • 2 Menit • Sekali Pakai)'
+            }
+        };
         const IDB_NAME = 'SISTEM_ALTA_IDB_V1';
         const IDB_STORE = 'saves';
         const BUILD_VERSION = 'v13.0';
@@ -2917,9 +2938,20 @@
                 : null;
             const sRaw = (pRaw.stats && typeof pRaw.stats === 'object') ? pRaw.stats : {};
             const mRaw = (pRaw.materials && typeof pRaw.materials === 'object') ? pRaw.materials : {};
+            const titles = Array.isArray(pRaw.titles) ? Array.from(new Set(pRaw.titles.filter(id => TITLE_CATALOG.some(t => t.id === id)))) : [];
+            const consumables = {};
+            if (pRaw.consumables && typeof pRaw.consumables === 'object' && !Array.isArray(pRaw.consumables)) {
+                Object.keys(pRaw.consumables).forEach(k => {
+                    if (EXCLUSIVE_SCROLL_CATALOG.some(sc => sc.id === k)) {
+                        const qty = Math.min(99, Math.max(0, parseInt(pRaw.consumables[k], 10) || 0));
+                        if (qty > 0) consumables[k] = qty;
+                    }
+                });
+            }
             return {
                 items, equip: { weapon: ok('weapon'), artifact: ok('artifact') },
                 sealed: n(pRaw.sealed), o2Turns: Math.min(12, n(pRaw.o2Turns)), fused, aetherMutations, bounty, coat,
+                consumables,
                 materials: {
                     elemShards: Math.min(999, n(mRaw.elemShards)),
                     appraisalLock: Math.min(99, n(mRaw.appraisalLock)),
@@ -2928,7 +2960,7 @@
                 },
                 appraisalLockNext: Boolean(pRaw.appraisalLockNext),
                 appraisalLockTarget: APPRAISAL_LOCK_TARGETS[pRaw.appraisalLockTarget] ? pRaw.appraisalLockTarget : 'combat',
-                titles: Array.isArray(pRaw.titles) ? Array.from(new Set(pRaw.titles.filter(id => TITLE_CATALOG.some(t => t.id === id)))) : [],
+                titles,
                 stats: { uniqueKills: n(sRaw.uniqueKills), goldSpent: n(sRaw.goldSpent) }
             };
         }
@@ -3233,6 +3265,12 @@
             }
             score += (Number(p.legacyMarks) || 0) * 200;
             score += Object.keys(p.aetherMutations || {}).length * 160;
+            if (p.consumables && typeof p.consumables === 'object') {
+                Object.values(p.consumables).forEach(q => { score += Math.max(0, Number(q) || 0) * 35; });
+            }
+            if (state.scrollBuff && Array.isArray(state.scrollBuff.activeBuffs) && state.scrollBuff.activeBuffs.length > 0) {
+                score += state.scrollBuff.activeBuffs.length * 35;
+            }
             if (p.name && p.name !== 'Atl') score += 150;
             if (p.title && p.title !== 'Pendatang Baru') score += 50;
             if (state.event && (state.event.goldClaimed || state.event.bantuanClaimed || state.event.shopCouponClaimed || state.event.goldenCouponClaimed || state.event.goldenCouponUsed)) {
@@ -3252,6 +3290,8 @@
             const p = state.player;
             const allocSum = STAT_KEYS.reduce((s, k) => s + (Number(p.alloc && p.alloc[k]) || 0), 0);
             const ev = state.event || {};
+            const hasConsumables = p.consumables && typeof p.consumables === 'object' && Object.values(p.consumables).some(q => Number(q) > 0);
+            const hasScrollBuff = state.scrollBuff && Array.isArray(state.scrollBuff.activeBuffs) && state.scrollBuff.activeBuffs.length > 0;
             return !state.locked
                 && (Number(p.level) || 1) === 1
                 && (Number(p.exp) || 0) === 0
@@ -3260,6 +3300,8 @@
                 && (!p.clearedFloors || p.clearedFloors.length === 0)
                 && (Number(p.unlockedFloor) || 1) <= 1
                 && (!p.items || p.items.length === 0)
+                && !hasConsumables
+                && !hasScrollBuff
                 && (!p.skills || p.skills.length <= 2)
                 && allocSum === 0
                 && (p.name === 'Atl' || !p.name)
@@ -4059,6 +4101,7 @@
                 checkpoint: null,
                 bantuan: createDefaultBantuanState(now),
                 batuan: createDefaultBatuanState(now),
+                scrollBuff: { activeBuffs: [], lastTickAt: now },
                 dailyLogin: createDefaultDailyLoginState(),
                 event: createDefaultEventState(now),
                 redeemedHashes: [],
@@ -4083,6 +4126,7 @@
                     overdriveStreak: 0,
                     gold: 0,
                     potions: { hp: 0, mp: 0, o2: 0, elixir: 0 },
+                    consumables: {},
                     items: [],
                     equip: { weapon: null, artifact: null },
                     sealed: 0, o2Turns: 0, fused: {}, aetherMutations: {}, titles: [], stats: { uniqueKills: 0, goldSpent: 0 }, bounty: null, coat: null,
@@ -4516,6 +4560,29 @@
                 savedAt: Number(cpRaw.savedAt) || Date.now()
             } : null;
 
+            const sbRaw = (raw.scrollBuff && typeof raw.scrollBuff === 'object') ? raw.scrollBuff : {};
+            const validScrollIds = EXCLUSIVE_SCROLL_CATALOG.map(s => s.id);
+            const cleanScrollActive = [];
+            const seenScrollIds = new Set();
+            (Array.isArray(sbRaw.activeBuffs) ? sbRaw.activeBuffs : []).forEach(entry => {
+                if (!entry || typeof entry !== 'object' || !validScrollIds.includes(entry.id) || seenScrollIds.has(entry.id)) return;
+                const scDef = EXCLUSIVE_SCROLL_CATALOG.find(s => s.id === entry.id);
+                const maxMs = scDef ? scDef.durationMs : 120000;
+                const remMs = Math.max(0, Math.min(maxMs, Number(entry.remainingMs) || 0));
+                if (remMs > 0) {
+                    seenScrollIds.add(entry.id);
+                    cleanScrollActive.push({
+                        id: entry.id,
+                        startedAt: Number(entry.startedAt) || Date.now(),
+                        remainingMs: remMs
+                    });
+                }
+            });
+            const scrollBuff = {
+                activeBuffs: cleanScrollActive,
+                lastTickAt: Number(sbRaw.lastTickAt) || Date.now()
+            };
+
             return {
                 schemaVersion: SAVE_SCHEMA,
                 memoryVersion: MEMORY_SYSTEM_VERSION,
@@ -4535,6 +4602,7 @@
                 checkpoint,
                 bantuan,
                 batuan,
+                scrollBuff,
                 dailyLogin,
                 event,
                 redeemedHashes: sanitizeRedeemHashList(raw.redeemedHashes),
@@ -4679,6 +4747,7 @@
                 eventChanged = processEventLifecycle(now);
                 processBatuanLifecycle(now);
                 processBantuanLifecycle(now);
+                processScrollBuffLifecycle(now);
                 processRealtimeRegen(worldState.player, now);
                 const initSt = computeStats(worldState.player);
                 wasDungeonSealed = initSt.isDungeonSealed;
@@ -4735,6 +4804,7 @@
                 processEventLifecycle(now);
                 processBatuanLifecycle(now);
                 processBantuanLifecycle(now);
+                processScrollBuffLifecycle(now);
                 processRealtimeRegen(worldState.player, now);
                 selectedFloor = worldState.player.unlockedFloor || 1;
                 writePersistentRaw(JSON.stringify(worldState), { forceOverwrite: true });
@@ -5288,6 +5358,144 @@
             bn.cooldownMs = 0;
 
             return changed;
+        }
+
+        /* ---------- SISTEM SCROLL EKSKLUSIF REDEEM (DURASI TEMPUR ONLY) ---------- */
+        let scrollSaveAccumMs = 0;
+        let scrollUseInProgress = false;
+
+        function getActiveScrollBuffs() {
+            const sb = typeof worldState !== 'undefined' && worldState && worldState.scrollBuff;
+            if (!sb || !Array.isArray(sb.activeBuffs)) return [];
+            const out = [];
+            for (const entry of sb.activeBuffs) {
+                if (!entry || entry.remainingMs <= 0) continue;
+                const def = EXCLUSIVE_SCROLL_CATALOG.find(s => s.id === entry.id);
+                if (!def) continue;
+                out.push({
+                    ...def,
+                    startedAt: entry.startedAt,
+                    remainingMs: Math.max(0, Number(entry.remainingMs) || 0)
+                });
+            }
+            return out;
+        }
+
+        function processScrollBuffLifecycle(nowMs = Date.now()) {
+            if (!worldState) return false;
+            if (!worldState.scrollBuff || typeof worldState.scrollBuff !== 'object') {
+                worldState.scrollBuff = { activeBuffs: [], lastTickAt: nowMs };
+                return true;
+            }
+            const sb = worldState.scrollBuff;
+            if (!Array.isArray(sb.activeBuffs)) sb.activeBuffs = [];
+
+            const lastTick = Number(sb.lastTickAt) || nowMs;
+            const dt = Math.max(0, nowMs - lastTick);
+            sb.lastTickAt = nowMs;
+
+            let changed = false;
+            let expiredAny = false;
+            if (dt > 0 && isBantuanTimeRunning() && sb.activeBuffs.length > 0) {
+                const durDt = Math.min(dt, 2000);
+                sb.activeBuffs.forEach(entry => {
+                    if (entry) entry.remainingMs = Math.max(0, Number(entry.remainingMs || 0) - durDt);
+                });
+                scrollSaveAccumMs += durDt;
+                if (scrollSaveAccumMs >= 3000) {
+                    scrollSaveAccumMs = 0;
+                    changed = true;
+                }
+            }
+
+            if (sb.activeBuffs.length > 0) {
+                const stillActive = [];
+                for (const entry of sb.activeBuffs) {
+                    if (!entry || entry.remainingMs <= 0) {
+                        const def = entry && EXCLUSIVE_SCROLL_CATALOG.find(s => s.id === entry.id);
+                        const sName = def ? def.name : 'Sihir Scroll';
+                        addLog(`[SCROLL] Durasi [${sName}] (2 menit tempur) telah berakhir dan lenyap selamanya. Bonus +500 ATK dicabut.`, 'system');
+                        showToast(`⚡ Durasi [${sName}] berakhir (+500 ATK dicabut).`);
+                        changed = true;
+                        expiredAny = true;
+                    } else {
+                        stillActive.push(entry);
+                    }
+                }
+                sb.activeBuffs = stillActive;
+            }
+
+            if (expiredAny && typeof syncBattleVitalsUI === 'function' && worldState.activeBattle && !worldState.activeBattle.finished) {
+                syncBattleVitalsUI();
+            }
+
+            return changed;
+        }
+
+        function useExclusiveScroll(scrollId) {
+            if (scrollUseInProgress) return false;
+            scrollUseInProgress = true;
+            try {
+                if (!worldState || !worldState.player) return false;
+                const now = Date.now();
+                processScrollBuffLifecycle(now);
+
+                const def = EXCLUSIVE_SCROLL_CATALOG.find(s => s.id === scrollId);
+                if (!def) return false;
+
+                const c = worldState.player;
+                if (!c.consumables || typeof c.consumables !== 'object') c.consumables = {};
+                const qty = Math.max(0, parseInt(c.consumables[scrollId], 10) || 0);
+                if (qty <= 0) {
+                    showToast(`Stok ${def.name} kosong!`, true);
+                    if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                    return false;
+                }
+
+                if (!worldState.scrollBuff || typeof worldState.scrollBuff !== 'object') {
+                    worldState.scrollBuff = { activeBuffs: [], lastTickAt: now };
+                }
+                if (!Array.isArray(worldState.scrollBuff.activeBuffs)) worldState.scrollBuff.activeBuffs = [];
+
+                if (worldState.scrollBuff.activeBuffs.some(a => a && a.id === scrollId && a.remainingMs > 0)) {
+                    showToast(`${def.icon} ${def.name} masih aktif! Tunggu durasi selesai sebelum memakai lagi.`, true);
+                    if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                    return false;
+                }
+
+                const nextQty = qty - 1;
+                if (nextQty <= 0) {
+                    delete c.consumables[scrollId];
+                } else {
+                    c.consumables[scrollId] = nextQty;
+                }
+
+                worldState.scrollBuff.activeBuffs.push({
+                    id: scrollId,
+                    startedAt: now,
+                    remainingMs: def.durationMs
+                });
+                worldState.scrollBuff.lastTickAt = now;
+
+                userTouchedState = true;
+                addLog(`[SCROLL] ${c.name} mengaktifkan [${def.name}]! Bonus +${def.atkFlat} ATK aktif selama 2 menit waktu tempur lalu lenyap selamanya.`, 'system');
+                if (typeof ALTA_SFX !== 'undefined') {
+                    ALTA_SFX.playElement(def.element || 'Petir');
+                    ALTA_SFX.playCombat('overdrive');
+                }
+                showToast(`${def.icon} ${def.name} aktif! +${def.atkFlat} ATK selama 2 menit tempur.`);
+                flushSave({ userAction: true, forceOverwrite: true });
+
+                if (typeof renderStatic === 'function') renderStatic();
+                if (typeof renderCharsExtra === 'function') renderCharsExtra();
+                if (typeof updateRealtimeVitals === 'function') updateRealtimeVitals();
+                if (typeof syncBattleVitalsUI === 'function' && worldState.activeBattle && !worldState.activeBattle.finished) {
+                    syncBattleVitalsUI();
+                }
+                return true;
+            } finally {
+                scrollUseInProgress = false;
+            }
         }
 
         function activateBantuanBuff(buffId) {
@@ -6134,6 +6342,7 @@
             const lvOffset = Math.max(0, (char.level || 1) - 1);
             const activeBuffs = opts.ignoreBantuan ? [] : getActiveBantuanBuffs();
             const activeStone = opts.ignoreBatuan ? null : getActiveStoneBuff();
+            const activeScrollBuffs = opts.ignoreScrollBuffs ? [] : getActiveScrollBuffs();
             const activeBuff = activeBuffs.length > 0 ? (activeBuffs.find(b => b.isDivine) || activeBuffs[0]) : null;
             const hasDivineShield = activeBuffs.some(b => b.id === 'divine_shield');
             const curTerrainFloor = opts.ignoreTerrain ? 0 : terrainFloor();
@@ -6432,6 +6641,7 @@
 
             const effective = {};
             const deltas = {};
+            const flatScrollAtkBonus = activeScrollBuffs.reduce((sum, sb) => sum + (Number(sb.atkFlat) || 0), 0);
 
             STAT_KEYS.forEach(k => {
                 let val = basePlusSp[k] * bantuanMult[k] * woundMult;
@@ -6440,7 +6650,7 @@
                     val *= exhaustMult;
                 }
                 val *= Math.max(0.25, 1 - debuffPct[k]);
-                effective[k] = Math.max(1, Math.round(val));
+                effective[k] = Math.max(1, Math.round(val) + (k === 'atk' ? flatScrollAtkBonus : 0));
                 deltas[k] = effective[k] - basePlusSp[k];
             });
 
@@ -6481,6 +6691,7 @@
                 activeBuff,
                 activeBuffs,
                 activeStone: effectiveActiveStone,
+                activeScrollBuffs,
                 hasDivineShield,
                 resonance,
                 synergy,
@@ -6872,34 +7083,44 @@
                 if (navDungeonBtn.textContent !== nextNavTxt) navDungeonBtn.textContent = nextNavTxt;
             }
 
-            // Sinkronisasi Banner Buff Batuan & Bantuan Aktif di Jendela Status Utama
+            // Sinkronisasi Banner Buff Batuan, Bantuan & Sihir Scroll Aktif di Jendela Status Utama
             const statusBuffBanner = document.getElementById('status-active-buff-banner');
             const stBuffs = Array.isArray(st.activeBuffs) ? st.activeBuffs : (st.activeBuff ? [st.activeBuff] : []);
             const stStone = st.activeStone;
-            if (stStone || stBuffs.length > 0) {
+            const stScrolls = Array.isArray(st.activeScrollBuffs) ? st.activeScrollBuffs : [];
+            if (stStone || stBuffs.length > 0 || stScrolls.length > 0) {
                 const pausePrefix = isBantuanTimeRunning() ? '' : '⏸ ';
                 statusBuffBanner.classList.remove('hidden');
-                if (stStone && stBuffs.length > 0) {
+                if (!stStone && stBuffs.length === 0 && stScrolls.length > 0) {
+                    const sc = stScrolls[0];
+                    const scRem = Math.ceil(sc.remainingMs / 1000);
+                    setText('status-buff-title', `${sc.icon} ${sc.name.toUpperCase()} (+${sc.atkFlat} ATK)`);
+                    setText('status-buff-timer', pausePrefix + formatHms(scRem));
+                    setText('status-buff-desc', sc.shortDesc);
+                } else if (stStone && stBuffs.length > 0) {
                     const stoneRem = Math.ceil(stStone.remainingMs / 1000);
                     const stonePct = Math.round((stStone.statMultAll || 0) * 100);
-                    setText('status-buff-title', `${stStone.icon} ${stStone.name.toUpperCase()} + ${stBuffs.length} BANTUAN`);
+                    const scNote = stScrolls.length > 0 ? ` • Scroll: ${stScrolls.map(s => `${s.icon} ${s.name} +${s.atkFlat} ATK (${pausePrefix}${formatHms(Math.ceil(s.remainingMs / 1000))})`).join(', ')}` : '';
+                    setText('status-buff-title', `${stStone.icon} ${stStone.name.toUpperCase()} + ${stBuffs.length} BANTUAN${stScrolls.length > 0 ? ' + SCROLL' : ''}`);
                     setText('status-buff-timer', pausePrefix + formatHms(stoneRem));
-                    setText('status-buff-desc', `Batuan (+${stonePct}%, Lemah ${stStone.weaknessLabel}) • Bantuan: ${stBuffs.map(b => `${b.name} (${pausePrefix}${formatHms(Math.ceil(b.remainingMs / 1000))})`).join(', ')}`);
+                    setText('status-buff-desc', `Batuan (+${stonePct}%, Lemah ${stStone.weaknessLabel}) • Bantuan: ${stBuffs.map(b => `${b.name} (${pausePrefix}${formatHms(Math.ceil(b.remainingMs / 1000))})`).join(', ')}${scNote}`);
                 } else if (stStone) {
                     const stoneRem = Math.ceil(stStone.remainingMs / 1000);
-                    setText('status-buff-title', `${stStone.icon} BATUAN: ${stStone.name.toUpperCase()}`);
+                    const scNote = stScrolls.length > 0 ? ` • Scroll: ${stScrolls.map(s => `${s.icon} ${s.name} +${s.atkFlat} ATK (${pausePrefix}${formatHms(Math.ceil(s.remainingMs / 1000))})`).join(', ')}` : '';
+                    setText('status-buff-title', `${stStone.icon} BATUAN: ${stStone.name.toUpperCase()}${stScrolls.length > 0 ? ' + SCROLL' : ''}`);
                     setText('status-buff-timer', pausePrefix + formatHms(stoneRem));
-                    setText('status-buff-desc', stStone.shortDesc);
+                    setText('status-buff-desc', stStone.shortDesc + scNote);
                 } else {
                     const primary = st.activeBuff || stBuffs[0];
                     const remSec = Math.ceil(primary.remainingMs / 1000);
+                    const scNote = stScrolls.length > 0 ? ` • Scroll: ${stScrolls.map(s => `${s.icon} ${s.name} +${s.atkFlat} ATK (${pausePrefix}${formatHms(Math.ceil(s.remainingMs / 1000))})`).join(', ')}` : '';
                     setText('status-buff-title', stBuffs.length > 1
-                        ? `✨ ${stBuffs.length} BANTUAN DITUMPUK AKTIF`
-                        : `✨ BANTUAN AKTIF: ${primary.name.toUpperCase()}`);
+                        ? `✨ ${stBuffs.length} BANTUAN DITUMPUK AKTIF${stScrolls.length > 0 ? ' + SCROLL' : ''}`
+                        : `✨ BANTUAN AKTIF: ${primary.name.toUpperCase()}${stScrolls.length > 0 ? ' + SCROLL' : ''}`);
                     setText('status-buff-timer', pausePrefix + formatHms(remSec));
-                    setText('status-buff-desc', stBuffs.length > 1
+                    setText('status-buff-desc', (stBuffs.length > 1
                         ? stBuffs.map(b => `${b.name} (${pausePrefix}${formatHms(Math.ceil(b.remainingMs / 1000))})`).join(' • ')
-                        : primary.shortDesc);
+                        : primary.shortDesc) + scNote);
                 }
             } else {
                 statusBuffBanner.classList.add('hidden');
@@ -8469,7 +8690,12 @@
             const btBuffBox = document.getElementById('bt-live-buff-box');
             const btBuffs = Array.isArray(st.activeBuffs) ? st.activeBuffs : (st.activeBuff ? [st.activeBuff] : []);
             const btStone = st.activeStone;
+            const btScrolls = Array.isArray(st.activeScrollBuffs) ? st.activeScrollBuffs : [];
             const combatBuffTags = [];
+            btScrolls.forEach(sc => {
+                const scSec = Math.ceil(sc.remainingMs / 1000);
+                combatBuffTags.push(`${sc.icon} ${sc.name} (+${sc.atkFlat} ATK • ${formatHms(scSec)})`);
+            });
             if (b.invulnTurns > 0) combatBuffTags.push(`🛡️ KEBAL MUTLAK (${b.invulnTurns}g)`);
             if (b.shieldHp > 0 && b.shieldTurns > 0) combatBuffTags.push(`🔰 Perisai ${b.shieldHp} HP (${b.shieldTurns}g)`);
             if (Array.isArray(b.combatBuffs)) {
@@ -8477,10 +8703,15 @@
                     if (cb.turns > 0) combatBuffTags.push(`${cb.name} (${cb.turns}g)`);
                 });
             }
-            if (btStone || btBuffs.length > 0 || combatBuffTags.length > 0) {
+            if (btStone || btBuffs.length > 0 || btScrolls.length > 0 || combatBuffTags.length > 0) {
                 btBuffBox.classList.remove('hidden');
-                const skillBannerTxt = combatBuffTags.length ? `⚡ SKILL AKTIF: ${combatBuffTags.join(' • ')}` : '';
-                if (btStone && btBuffs.length > 0) {
+                const skillBannerTxt = combatBuffTags.length ? `⚡ AKTIF: ${combatBuffTags.join(' • ')}` : '';
+                if (!btStone && btBuffs.length === 0 && btScrolls.length > 0) {
+                    const primarySc = btScrolls[0];
+                    const scSec = Math.ceil(primarySc.remainingMs / 1000);
+                    document.getElementById('bt-live-buff-name').textContent = `${primarySc.icon} ${primarySc.name.toUpperCase()} (+${primarySc.atkFlat} ATK)${combatBuffTags.length > btScrolls.length ? ' • ' + combatBuffTags.slice(btScrolls.length).join(' • ') : ''}`;
+                    setText('bt-live-buff-timer', formatHms(scSec));
+                } else if (btStone && btBuffs.length > 0) {
                     const stoneSec = Math.ceil(btStone.remainingMs / 1000);
                     const stonePct = Math.round((btStone.statMultAll || 0) * 100);
                     document.getElementById('bt-live-buff-name').textContent = `${btStone.icon} ${btStone.name.toUpperCase()} (+${stonePct}%) + ${btBuffs.map(x => x.name).join(' + ')}${skillBannerTxt ? ' • ' + skillBannerTxt : ''}`;
@@ -9808,6 +10039,8 @@
                 checkAndApplySeasonRollover(now);
                 processEventLifecycle(now);
                 processBatuanLifecycle(now);
+                processBantuanLifecycle(now);
+                processScrollBuffLifecycle(now);
                 syncEventNotifDot();
                 selectedFloor = worldState.player.unlockedFloor || 1;
                 box.value = '';
@@ -10025,13 +10258,20 @@
                             c.sealed = Math.max(0, (parseInt(c.sealed, 10) || 0) + qty);
                             parts.push(`Artefak Tersegel ×${qty}`);
                         } else {
-                            const catItem = ITEM_CATALOG.find(it => it.id === itemId);
-                            if (!catItem) throw new Error(`Item "${itemId}" tidak dikenali.`);
-                            if (!Array.isArray(c.items)) c.items = [];
-                            if (!c.items.includes(catItem.id)) {
-                                c.items.push(catItem.id);
+                            const scrollItem = EXCLUSIVE_SCROLL_CATALOG.find(sc => sc.id === itemId);
+                            if (scrollItem) {
+                                if (!c.consumables || typeof c.consumables !== 'object') c.consumables = {};
+                                c.consumables[scrollItem.id] = Math.min(99, Math.max(0, parseInt(c.consumables[scrollItem.id], 10) || 0) + qty);
+                                parts.push(`${qty}x ${scrollItem.name}`);
+                            } else {
+                                const catItem = ITEM_CATALOG.find(it => it.id === itemId);
+                                if (!catItem) throw new Error(`Item "${itemId}" tidak dikenali.`);
+                                if (!Array.isArray(c.items)) c.items = [];
+                                if (!c.items.includes(catItem.id)) {
+                                    c.items.push(catItem.id);
+                                }
+                                parts.push(qty > 1 ? `${catItem.name} ×${qty}` : catItem.name);
                             }
-                            parts.push(qty > 1 ? `${catItem.name} ×${qty}` : catItem.name);
                         }
                     });
                 }
@@ -10044,7 +10284,11 @@
                     worldState.redeemedHashes = getMergedRedeemHashes(worldState.redeemedHashes, [opts.redeemHash]);
                 }
 
-                const summaryText = parts.join(', ');
+                const customLabel = (typeof rewardObj.labelHadiah === 'string' && rewardObj.labelHadiah.trim())
+                    ? rewardObj.labelHadiah.trim()
+                    : '';
+                const summaryText = customLabel || parts.join(', ');
+                userTouchedState = true;
                 addLog(`[REDEEM] ${c.name} mengklaim hadiah kode redeem: ${summaryText}.`, 'system');
 
                 const saveRes = flushSaveStrict({ userAction: true, forceOverwrite: true });
@@ -10496,6 +10740,17 @@
                         desc: 'Gunakan di Fusi & Appraisal.', ownedQty, stackable: true,
                         buyPrice: null, unitSellPrice: null, requiresConfirm: false,
                         reason: 'Aset event/drop khusus tanpa harga beli resmi (gunakan Tukar 75 Gold di Appraisal).'
+                    };
+                }
+                const scrollEx = EXCLUSIVE_SCROLL_CATALOG.find(sc => sc.id === refId);
+                if (scrollEx) {
+                    const ownedQty = Math.max(0, parseInt((char.consumables && char.consumables[scrollEx.id]) || 0, 10) || 0);
+                    return {
+                        ok: false, category: 'item', refId: scrollEx.id, name: scrollEx.name,
+                        slotLabel: 'Scroll Eksklusif', tierLabel: 'Eksklusif', tierCode: '', tierFilterKey: 'classic',
+                        desc: scrollEx.desc, ownedQty, stackable: true,
+                        buyPrice: null, unitSellPrice: null, requiresConfirm: false,
+                        reason: 'Item eksklusif Kode Redeem tanpa harga beli resmi dan tidak dapat dijual.'
                     };
                 }
             }
@@ -11868,6 +12123,11 @@
                     inv.push(row(`📦 Artefak Tersegel ×${c.sealed}`, 'Taksir atau tukar di Pasar → Fusi & Appraisal', ''));
                 }
                 if (invFilter !== 'equip') {
+                    const ownedScrolls = EXCLUSIVE_SCROLL_CATALOG.filter(sc => c.consumables && (parseInt(c.consumables[sc.id], 10) || 0) > 0);
+                    ownedScrolls.forEach(sc => {
+                        const qty = Math.max(0, parseInt(c.consumables[sc.id], 10) || 0);
+                        inv.push(row(`${sc.icon} ${escapeHtml(sc.name)} ×${qty} <span class="text-amber-300 text-[10px]">EKSKLUSIF</span>`, escapeHtml(sc.desc), btn('Pakai', `useExclusiveScroll('${sc.id}')`, qty > 0)));
+                    });
                     inv.push(row(`🧪 Potion HP ×${c.potions.hp} • MP ×${c.potions.mp} • O2 ×${c.potions.o2} • Elixir ×${c.potions.elixir || 0}`, c.o2Turns > 0 ? `Buff Oksigen aktif: ${c.o2Turns} giliran` : 'Gunakan di Pasar atau arena', ''));
                     inv.push(row('Pelapis Elemen', c.coat ? `${c.coat.el} • ${c.coat.turns} giliran` : 'Tidak aktif', ''));
                 }
@@ -12609,6 +12869,7 @@
             const eventChanged = processEventLifecycle(now);
             const batuanChanged = processBatuanLifecycle(now);
             const bantuanChanged = processBantuanLifecycle(now);
+            const scrollChanged = processScrollBuffLifecycle(now);
             const regenChanged = processRealtimeRegen(char, now);
             if (seasonChanged) {
                 flushSave({ forceOverwrite: !isUntouchedDefaultStarter(worldState) });
@@ -12617,7 +12878,7 @@
                 if (activeTab === 'toko') renderTokoView();
                 if (activeTab === 'chars') renderCharsView();
                 maybeShowSeasonRecapModal();
-            } else if (eventChanged || batuanChanged) {
+            } else if (eventChanged || batuanChanged || scrollChanged) {
                 flushSave();
                 syncEventNotifDot();
                 if (activeTab === 'toko') renderTokoView();
@@ -12630,7 +12891,7 @@
             }
             const curHpSec = Math.ceil((HP_REGEN_INTERVAL_MS - (char.hpAccumMs || 0)) / 1000);
             const hpSecChanged = curHpSec !== lastHpTimerSec;
-            if (seasonChanged || eventChanged || batuanChanged || bantuanChanged || regenChanged || hpSecChanged || now - lastIdleUiAt >= 1000) {
+            if (seasonChanged || eventChanged || batuanChanged || bantuanChanged || scrollChanged || regenChanged || hpSecChanged || now - lastIdleUiAt >= 1000) {
                 lastHpTimerSec = curHpSec;
                 lastIdleUiAt = now;
                 syncEventNotifDot();
