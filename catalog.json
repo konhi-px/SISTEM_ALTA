@@ -1,0 +1,22 @@
+{
+  "version": 2,
+  "updatedAt": 1796973601218,
+  "items": [
+    {
+      "id": "POTION_NAGA_MERAH",
+      "category": "POTION",
+      "name": "Naga merah",
+      "icon": "🐉",
+      "rarity": "MYTHIC",
+      "inShop": true,
+      "currency": "GOLD",
+      "price": 1,
+      "effectType": "RESTORE_ENERGY",
+      "effectValue": 60,
+      "durationSec": 1,
+      "description": "Memulihkan MP 60%",
+      "sig": "ZAAaoTcCqD5kPhPsHfcb14avm5HYpCrazm_wJFwkBuuys5M5ZvKipBZ0IjbB1p4-7Z7-7eZL7WIM5WbcHpzv8Q",
+      "updatedAt": 1796973599645
+    }
+  ]
+}
