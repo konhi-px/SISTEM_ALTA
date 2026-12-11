@@ -5,5 +5,12 @@
     "until": 0,
     "reason": "Akun dibekukan oleh Admin ALTA.",
     "updatedAt": 1796977687341
+  },
+  "ALTA-RN55FU": {
+    "locked": true,
+    "permanent": true,
+    "until": 0,
+    "reason": "Akun dibekukan oleh Admin ALTA.",
+    "updatedAt": 1796978051795
   }
 }
