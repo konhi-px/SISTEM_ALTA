@@ -1447,6 +1447,81 @@
         .asset-seizure-ack-btn:active {
             transform: scale(0.99);
         }
+        /* ---------- SOCIAL & LOBBY (ALTA v15) ---------- */
+        .alta-social-count-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 16px;
+            height: 16px;
+            padding: 0 4px;
+            border-radius: 999px;
+            background: #f59e0b;
+            color: #090d16;
+            font-size: 10px;
+            font-weight: 900;
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+        }
+        .alta-social-status-tag {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 1px 6px;
+            border-radius: 4px;
+            border: 1px solid rgba(148, 163, 184, 0.28);
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+        .alta-social-status-online {
+            color: #6ee7b7;
+            background: rgba(6, 78, 59, 0.55);
+            border-color: rgba(52, 211, 153, 0.45);
+        }
+        .alta-social-status-lobby {
+            color: #67e8f9;
+            background: rgba(8, 51, 68, 0.65);
+            border-color: rgba(34, 211, 238, 0.5);
+        }
+        .alta-social-status-match {
+            color: #fde68a;
+            background: rgba(120, 53, 15, 0.6);
+            border-color: rgba(251, 191, 36, 0.5);
+        }
+        .alta-social-status-offline {
+            color: #94a3b8;
+            background: rgba(15, 23, 42, 0.7);
+            border-color: rgba(71, 85, 105, 0.45);
+        }
+        .alta-social-card {
+            background: rgba(2, 6, 23, 0.85);
+            border: 1px solid rgba(34, 211, 238, 0.24);
+            border-radius: 10px;
+            padding: 10px 12px;
+        }
+        .alta-social-banner-warn {
+            background: rgba(69, 26, 3, 0.8);
+            border: 1px solid rgba(251, 191, 36, 0.6);
+            border-radius: 8px;
+            padding: 10px 12px;
+            color: #fde68a;
+        }
+        .alta-social-banner-ban {
+            background: rgba(76, 5, 25, 0.85);
+            border: 1px solid rgba(244, 63, 94, 0.65);
+            border-radius: 8px;
+            padding: 10px 12px;
+            color: #fecdd3;
+        }
+        .alta-social-select {
+            background: #020617;
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            border-radius: 6px;
+            padding: 6px 8px;
+            color: #f8fafc;
+            font-size: 12px;
+            width: 100%;
+        }
     </style>
     <style id="tw-compiled">*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.inset-0{inset:0}.inset-x-0{left:0;right:0}.bottom-0{bottom:0}.left-1\/2{left:50%}.top-0{top:0}.top-16{top:4rem}.top-4{top:1rem}.z-10{z-index:10}.z-30{z-index:30}.z-50{z-index:50}.col-span-3{grid-column:span 3/span 3}.col-span-4{grid-column:span 4/span 4}.col-span-8{grid-column:span 8/span 8}.col-span-9{grid-column:span 9/span 9}.mx-auto{margin-left:auto;margin-right:auto}.mb-0\.5{margin-bottom:.125rem}.mb-1\.5{margin-bottom:.375rem}.mb-2\.5{margin-bottom:.625rem}.mb-3{margin-bottom:.75rem}.mt-0\.5{margin-top:.125rem}.block{display:block}.flex{display:flex}.grid{display:grid}.hidden{display:none}.h-1{height:.25rem}.h-1\.5{height:.375rem}.h-2{height:.5rem}.h-2\.5{height:.625rem}.h-28{height:7rem}.h-5{height:1.25rem}.h-full{height:100%}.max-h-44{max-height:11rem}.max-h-\[55dvh\]{max-height:55dvh}.max-h-\[88dvh\]{max-height:88dvh}.w-16{width:4rem}.w-5{width:1.25rem}.w-\[2px\]{width:2px}.w-\[92\%\]{width:92%}.w-full{width:100%}.min-w-0{min-width:0}.max-w-\[440px\]{max-width:440px}.max-w-\[460px\]{max-width:460px}.max-w-\[500px\]{max-width:500px}.max-w-\[560px\]{max-width:560px}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.-translate-x-1\/2{--tw-translate-x:-50%}.-translate-x-1\/2,.transform{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@keyframes pulse{50%{opacity:.5}}.animate-pulse{animation:pulse 2s cubic-bezier(.4,0,.6,1) infinite}.cursor-not-allowed{cursor:not-allowed}.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr))}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.grid-cols-6{grid-template-columns:repeat(6,minmax(0,1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.justify-start{justify-content:flex-start}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:.25rem}.gap-1\.5{gap:.375rem}.gap-2{gap:.5rem}.space-y-0\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.125rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.125rem*var(--tw-space-y-reverse))}.space-y-1>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.25rem*var(--tw-space-y-reverse))}.space-y-1\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.375rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.375rem*var(--tw-space-y-reverse))}.space-y-2>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.5rem*var(--tw-space-y-reverse))}.space-y-2\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.625rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.625rem*var(--tw-space-y-reverse))}.space-y-3>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.75rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.75rem*var(--tw-space-y-reverse))}.space-y-3\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.875rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.875rem*var(--tw-space-y-reverse))}.space-y-4>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem*var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.break-words{overflow-wrap:break-word}.rounded{border-radius:.25rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:.5rem}.rounded-xl{border-radius:.75rem}.border{border-width:1px}.border-2{border-width:2px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-amber-400{--tw-border-opacity:1;border-color:rgb(251 191 36/var(--tw-border-opacity,1))}.border-amber-400\/40{border-color:rgba(251,191,36,.4)}.border-amber-400\/50{border-color:rgba(251,191,36,.5)}.border-amber-400\/60{border-color:rgba(251,191,36,.6)}.border-amber-400\/70{border-color:rgba(251,191,36,.7)}.border-amber-400\/75{border-color:rgba(251,191,36,.75)}.border-amber-400\/80{border-color:rgba(251,191,36,.8)}.border-amber-500\/35{border-color:rgba(245,158,11,.35)}.border-amber-500\/40{border-color:rgba(245,158,11,.4)}.border-amber-500\/45{border-color:rgba(245,158,11,.45)}.border-amber-500\/50{border-color:rgba(245,158,11,.5)}.border-current{border-color:currentColor}.border-cyan-400{--tw-border-opacity:1;border-color:rgb(34 211 238/var(--tw-border-opacity,1))}.border-cyan-400\/60{border-color:rgba(34,211,238,.6)}.border-cyan-500\/30{border-color:rgba(6,182,212,.3)}.border-cyan-500\/40{border-color:rgba(6,182,212,.4)}.border-cyan-500\/45{border-color:rgba(6,182,212,.45)}.border-cyan-500\/50{border-color:rgba(6,182,212,.5)}.border-emerald-400{--tw-border-opacity:1;border-color:rgb(52 211 153/var(--tw-border-opacity,1))}.border-emerald-400\/70{border-color:rgba(52,211,153,.7)}.border-emerald-500\/30{border-color:rgba(16,185,129,.3)}.border-emerald-500\/40{border-color:rgba(16,185,129,.4)}.border-emerald-500\/50{border-color:rgba(16,185,129,.5)}.border-purple-400{--tw-border-opacity:1;border-color:rgb(192 132 252/var(--tw-border-opacity,1))}.border-purple-500\/35{border-color:rgba(168,85,247,.35)}.border-purple-500\/50{border-color:rgba(168,85,247,.5)}.border-rose-400{--tw-border-opacity:1;border-color:rgb(251 113 133/var(--tw-border-opacity,1))}.border-rose-500{--tw-border-opacity:1;border-color:rgb(244 63 94/var(--tw-border-opacity,1))}.border-rose-500\/30{border-color:rgba(244,63,94,.3)}.border-rose-500\/40{border-color:rgba(244,63,94,.4)}.border-rose-500\/45{border-color:rgba(244,63,94,.45)}.border-rose-500\/50{border-color:rgba(244,63,94,.5)}.border-rose-500\/60{border-color:rgba(244,63,94,.6)}.border-rose-500\/65{border-color:rgba(244,63,94,.65)}.border-rose-500\/70{border-color:rgba(244,63,94,.7)}.border-rose-500\/75{border-color:rgba(244,63,94,.75)}.border-slate-700{--tw-border-opacity:1;border-color:rgb(51 65 85/var(--tw-border-opacity,1))}.border-slate-800{--tw-border-opacity:1;border-color:rgb(30 41 59/var(--tw-border-opacity,1))}.border-slate-800\/70{border-color:rgba(30,41,59,.7)}.border-slate-800\/80{border-color:rgba(30,41,59,.8)}.border-slate-800\/90{border-color:rgba(30,41,59,.9)}.border-slate-900{--tw-border-opacity:1;border-color:rgb(15 23 42/var(--tw-border-opacity,1))}.border-white\/15{border-color:hsla(0,0%,100%,.15)}.bg-amber-300\/85{background-color:rgba(252,211,77,.85)}.bg-amber-400{--tw-bg-opacity:1;background-color:rgb(251 191 36/var(--tw-bg-opacity,1))}.bg-amber-500\/15{background-color:rgba(245,158,11,.15)}.bg-amber-500\/20{background-color:rgba(245,158,11,.2)}.bg-amber-500\/25{background-color:rgba(245,158,11,.25)}.bg-amber-950{--tw-bg-opacity:1;background-color:rgb(69 26 3/var(--tw-bg-opacity,1))}.bg-amber-950\/20{background-color:rgba(69,26,3,.2)}.bg-amber-950\/35{background-color:rgba(69,26,3,.35)}.bg-amber-950\/40{background-color:rgba(69,26,3,.4)}.bg-amber-950\/80{background-color:rgba(69,26,3,.8)}.bg-amber-950\/85{background-color:rgba(69,26,3,.85)}.bg-amber-950\/90{background-color:rgba(69,26,3,.9)}.bg-amber-950\/95{background-color:rgba(69,26,3,.95)}.bg-black\/55{background-color:rgba(0,0,0,.55)}.bg-black\/60{background-color:rgba(0,0,0,.6)}.bg-black\/85{background-color:rgba(0,0,0,.85)}.bg-cyan-500{--tw-bg-opacity:1;background-color:rgb(6 182 212/var(--tw-bg-opacity,1))}.bg-cyan-500\/25{background-color:rgba(6,182,212,.25)}.bg-cyan-950{--tw-bg-opacity:1;background-color:rgb(8 51 68/var(--tw-bg-opacity,1))}.bg-cyan-950\/25{background-color:rgba(8,51,68,.25)}.bg-cyan-950\/40{background-color:rgba(8,51,68,.4)}.bg-cyan-950\/45{background-color:rgba(8,51,68,.45)}.bg-cyan-950\/60{background-color:rgba(8,51,68,.6)}.bg-cyan-950\/65{background-color:rgba(8,51,68,.65)}.bg-cyan-950\/90{background-color:rgba(8,51,68,.9)}.bg-emerald-500{--tw-bg-opacity:1;background-color:rgb(16 185 129/var(--tw-bg-opacity,1))}.bg-emerald-950{--tw-bg-opacity:1;background-color:rgb(2 44 34/var(--tw-bg-opacity,1))}.bg-emerald-950\/30{background-color:rgba(2,44,34,.3)}.bg-emerald-950\/40{background-color:rgba(2,44,34,.4)}.bg-emerald-950\/90{background-color:rgba(2,44,34,.9)}.bg-emerald-950\/95{background-color:rgba(2,44,34,.95)}.bg-purple-950{--tw-bg-opacity:1;background-color:rgb(59 7 100/var(--tw-bg-opacity,1))}.bg-rose-600\/25{background-color:rgba(225,29,72,.25)}.bg-rose-600\/40{background-color:rgba(225,29,72,.4)}.bg-rose-900{--tw-bg-opacity:1;background-color:rgb(136 19 55/var(--tw-bg-opacity,1))}.bg-rose-950{--tw-bg-opacity:1;background-color:rgb(76 5 25/var(--tw-bg-opacity,1))}.bg-rose-950\/40{background-color:rgba(76,5,25,.4)}.bg-rose-950\/60{background-color:rgba(76,5,25,.6)}.bg-rose-950\/80{background-color:rgba(76,5,25,.8)}.bg-rose-950\/90{background-color:rgba(76,5,25,.9)}.bg-rose-950\/95{background-color:rgba(76,5,25,.95)}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42/var(--tw-bg-opacity,1))}.bg-slate-950{--tw-bg-opacity:1;background-color:rgb(2 6 23/var(--tw-bg-opacity,1))}.bg-slate-950\/40{background-color:rgba(2,6,23,.4)}.bg-slate-950\/45{background-color:rgba(2,6,23,.45)}.bg-slate-950\/80{background-color:rgba(2,6,23,.8)}.bg-slate-950\/85{background-color:rgba(2,6,23,.85)}.bg-slate-950\/90{background-color:rgba(2,6,23,.9)}.bg-slate-950\/95{background-color:rgba(2,6,23,.95)}.bg-gradient-to-r{background-image:linear-gradient(to right,var(--tw-gradient-stops))}.from-amber-400{--tw-gradient-from:#fbbf24 var(--tw-gradient-from-position);--tw-gradient-to:rgba(251,191,36,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.from-blue-600{--tw-gradient-from:#2563eb var(--tw-gradient-from-position);--tw-gradient-to:rgba(37,99,235,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.from-cyan-500{--tw-gradient-from:#06b6d4 var(--tw-gradient-from-position);--tw-gradient-to:rgba(6,182,212,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.from-purple-700{--tw-gradient-from:#7e22ce var(--tw-gradient-from-position);--tw-gradient-to:rgba(126,34,206,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.from-rose-600{--tw-gradient-from:#e11d48 var(--tw-gradient-from-position);--tw-gradient-to:rgba(225,29,72,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.from-rose-700{--tw-gradient-from:#be123c var(--tw-gradient-from-position);--tw-gradient-to:rgba(190,18,60,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.via-amber-400{--tw-gradient-to:rgba(251,191,36,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),#fbbf24 var(--tw-gradient-via-position),var(--tw-gradient-to)}.via-cyan-500{--tw-gradient-to:rgba(6,182,212,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),#06b6d4 var(--tw-gradient-via-position),var(--tw-gradient-to)}.via-emerald-500{--tw-gradient-to:rgba(16,185,129,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),#10b981 var(--tw-gradient-via-position),var(--tw-gradient-to)}.to-amber-300{--tw-gradient-to:#fcd34d var(--tw-gradient-to-position)}.to-cyan-300{--tw-gradient-to:#67e8f9 var(--tw-gradient-to-position)}.to-emerald-400{--tw-gradient-to:#34d399 var(--tw-gradient-to-position)}.to-fuchsia-400{--tw-gradient-to:#e879f9 var(--tw-gradient-to-position)}.to-rose-400{--tw-gradient-to:#fb7185 var(--tw-gradient-to-position)}.to-rose-500{--tw-gradient-to:#f43f5e var(--tw-gradient-to-position)}.to-sky-300{--tw-gradient-to:#7dd3fc var(--tw-gradient-to-position)}.p-1\.5{padding:.375rem}.p-2{padding:.5rem}.p-2\.5{padding:.625rem}.p-3{padding:.75rem}.p-3\.5{padding:.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.px-0\.5{padding-left:.125rem;padding-right:.125rem}.px-1{padding-left:.25rem;padding-right:.25rem}.px-1\.5{padding-left:.375rem;padding-right:.375rem}.px-2{padding-left:.5rem;padding-right:.5rem}.px-2\.5{padding-left:.625rem;padding-right:.625rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-3\.5{padding-left:.875rem;padding-right:.875rem}.px-4{padding-left:1rem;padding-right:1rem}.py-0\.5{padding-top:.125rem;padding-bottom:.125rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-2\.5{padding-top:.625rem;padding-bottom:.625rem}.py-3{padding-top:.75rem;padding-bottom:.75rem}.py-8{padding-top:2rem;padding-bottom:2rem}.pb-1{padding-bottom:.25rem}.pb-1\.5{padding-bottom:.375rem}.pb-2{padding-bottom:.5rem}.pb-2\.5{padding-bottom:.625rem}.pb-3{padding-bottom:.75rem}.pr-1{padding-right:.25rem}.pt-0\.5{padding-top:.125rem}.pt-1{padding-top:.25rem}.pt-1\.5{padding-top:.375rem}.pt-2{padding-top:.5rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.font-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-\[9px\]{font-size:9px}.text-base{font-size:1rem;line-height:1.5rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:.75rem;line-height:1rem}.font-black{font-weight:900}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-normal{font-weight:400}.leading-none{line-height:1}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.tracking-\[0\.24em\]{letter-spacing:.24em}.tracking-wider{letter-spacing:.05em}.tracking-widest{letter-spacing:.1em}.text-amber-100{--tw-text-opacity:1;color:rgb(254 243 199/var(--tw-text-opacity,1))}.text-amber-100\/90{color:hsla(48,96%,89%,.9)}.text-amber-200{--tw-text-opacity:1;color:rgb(253 230 138/var(--tw-text-opacity,1))}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77/var(--tw-text-opacity,1))}.text-amber-400{--tw-text-opacity:1;color:rgb(251 191 36/var(--tw-text-opacity,1))}.text-cyan-200{--tw-text-opacity:1;color:rgb(165 243 252/var(--tw-text-opacity,1))}.text-cyan-300{--tw-text-opacity:1;color:rgb(103 232 249/var(--tw-text-opacity,1))}.text-cyan-400{--tw-text-opacity:1;color:rgb(34 211 238/var(--tw-text-opacity,1))}.text-emerald-200{--tw-text-opacity:1;color:rgb(167 243 208/var(--tw-text-opacity,1))}.text-emerald-300{--tw-text-opacity:1;color:rgb(110 231 183/var(--tw-text-opacity,1))}.text-emerald-400{--tw-text-opacity:1;color:rgb(52 211 153/var(--tw-text-opacity,1))}.text-purple-200{--tw-text-opacity:1;color:rgb(233 213 255/var(--tw-text-opacity,1))}.text-purple-300{--tw-text-opacity:1;color:rgb(216 180 254/var(--tw-text-opacity,1))}.text-rose-100{--tw-text-opacity:1;color:rgb(255 228 230/var(--tw-text-opacity,1))}.text-rose-200{--tw-text-opacity:1;color:rgb(254 205 211/var(--tw-text-opacity,1))}.text-rose-200\/90{color:rgba(254,205,211,.9)}.text-rose-300{--tw-text-opacity:1;color:rgb(253 164 175/var(--tw-text-opacity,1))}.text-rose-400{--tw-text-opacity:1;color:rgb(251 113 133/var(--tw-text-opacity,1))}.text-slate-200{--tw-text-opacity:1;color:rgb(226 232 240/var(--tw-text-opacity,1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225/var(--tw-text-opacity,1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184/var(--tw-text-opacity,1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139/var(--tw-text-opacity,1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.opacity-45{opacity:.45}.opacity-60{opacity:.6}.shadow-\[0_0_15px_rgba\(245\2c 158\2c 11\2c 0\.2\)\]{--tw-shadow:0 0 15px rgba(245,158,11,.2);--tw-shadow-colored:0 0 15px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-\[0_0_18px_rgba\(245\2c 158\2c 11\2c 0\.25\)\]{--tw-shadow:0 0 18px rgba(245,158,11,.25);--tw-shadow-colored:0 0 18px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-\[0_0_24px_rgba\(245\2c 158\2c 11\2c 0\.28\)\]{--tw-shadow:0 0 24px rgba(245,158,11,.28);--tw-shadow-colored:0 0 24px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-\[0_0_25px_rgba\(255\2c 30\2c 66\2c 0\.45\)\]{--tw-shadow:0 0 25px rgba(255,30,66,.45);--tw-shadow-colored:0 0 25px var(--tw-shadow-color)}.shadow-\[0_0_25px_rgba\(255\2c 30\2c 66\2c 0\.45\)\],.shadow-xl{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgba(0,0,0,.1),0 8px 10px -6px rgba(0,0,0,.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color),0 8px 10px -6px var(--tw-shadow-color)}.outline{outline-style:solid}.blur{--tw-blur:blur(8px)}.blur,.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-blur-md{--tw-backdrop-blur:blur(12px)}.backdrop-blur-md,.backdrop-blur-sm{-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px)}.backdrop-filter{-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-opacity{transition-property:opacity;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.duration-100{transition-duration:.1s}.duration-200{transition-duration:.2s}.duration-300{transition-duration:.3s}.duration-500{transition-duration:.5s}.ease-linear{transition-timing-function:linear}.hover\:border-cyan-500\/60:hover{border-color:rgba(6,182,212,.6)}.hover\:bg-amber-500\/30:hover{background-color:rgba(245,158,11,.3)}.hover\:bg-amber-500\/40:hover{background-color:rgba(245,158,11,.4)}.hover\:bg-cyan-900\/50:hover{background-color:rgba(22,78,99,.5)}.hover\:bg-rose-600\/40:hover{background-color:rgba(225,29,72,.4)}.hover\:bg-slate-800:hover{--tw-bg-opacity:1;background-color:rgb(30 41 59/var(--tw-bg-opacity,1))}.hover\:bg-slate-900:hover{--tw-bg-opacity:1;background-color:rgb(15 23 42/var(--tw-bg-opacity,1))}.hover\:text-rose-400:hover{--tw-text-opacity:1;color:rgb(251 113 133/var(--tw-text-opacity,1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}@media (min-width:640px){.sm\:ml-1\.5{margin-left:.375rem}.sm\:inline{display:inline}.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.sm\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.sm\:items-center{align-items:center}.sm\:p-5{padding:1.25rem}.sm\:px-4{padding-left:1rem;padding-right:1rem}.sm\:text-2xl{font-size:1.5rem;line-height:2rem}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}.sm\:text-sm{font-size:.875rem;line-height:1.25rem}.sm\:text-xs{font-size:.75rem;line-height:1rem}}</style>
 </head>
@@ -1489,6 +1564,10 @@
                     <button type="button" id="btn-audio-toggle" onclick="toggleAudioMute()" title="Suara Sistem ALTA" class="v13-audio-btn">
                         <span id="btn-audio-icon">🔊</span>
                         <span id="btn-audio-label" class="hidden sm:inline">SFX</span>
+                    </button>
+                    <button type="button" id="btn-social-open-status" onclick="openSocialLobbyModal()" title="Teman & Lobby" class="event-header-btn shrink-0">
+                        <span>👥 Teman</span>
+                        <span id="social-invite-count-status" class="hidden alta-social-count-pill">0</span>
                     </button>
                     <button type="button" onclick="openEventModal()" class="event-header-btn shrink-0">
                         <span>✉️ Event</span>
@@ -1770,10 +1849,16 @@
                     <span class="sys-title font-bold text-base sm:text-lg tracking-wider truncate">MENARA ALTA</span>
                     <span id="dg-header-badge" class="font-mono text-[10px] px-2 py-0.5 rounded bg-cyan-950 border border-cyan-500/40 text-cyan-300 shrink-0">LT. 1/100</span>
                 </div>
-                <button type="button" onclick="openEventModal()" class="event-header-btn shrink-0">
-                    <span>✉️ Event</span>
-                    <span class="event-notif-dot hidden" data-event-dot></span>
-                </button>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" id="btn-social-open-dungeon" onclick="openSocialLobbyModal('lobby')" title="Lobby Co-op" class="event-header-btn shrink-0">
+                        <span>👥 Lobby</span>
+                        <span id="social-invite-count-dungeon" class="hidden alta-social-count-pill">0</span>
+                    </button>
+                    <button type="button" onclick="openEventModal()" class="event-header-btn shrink-0">
+                        <span>✉️ Event</span>
+                        <span class="event-notif-dot hidden" data-event-dot></span>
+                    </button>
+                </div>
             </div>
 
             <div class="subtab-bar" role="tablist" aria-label="Sub-menu Menara">
@@ -2631,6 +2716,39 @@
     </div>
 
     <!-- ======================================================================
+         MODAL: TEMAN & LOBBY (ALTA v15)
+         ====================================================================== -->
+    <div id="modal-social-lobby" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-3">
+        <div class="status-frame rounded-xl w-full max-w-[540px] p-4 sm:p-5 space-y-3 font-mono text-xs max-h-[90dvh] flex flex-col">
+            <div class="flex items-center justify-between gap-2 pb-2 border-b border-cyan-500/30 shrink-0">
+                <div class="min-w-0">
+                    <span class="sys-title font-bold text-sm tracking-wider text-cyan-300">👥 TEMAN &amp; LOBBY // ALTA</span>
+                    <div id="social-self-code-bar" class="text-[10px] text-slate-400 truncate">Kode Anda: -</div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="copyAltaAccountId()" class="px-2 py-1 rounded border border-amber-400/50 bg-amber-500/15 text-amber-200 text-[10px] font-bold">Salin ID</button>
+                    <button type="button" onclick="closeModal('modal-social-lobby')" class="text-slate-400 hover:text-white font-mono text-base px-1">✕</button>
+                </div>
+            </div>
+
+            <div class="subtab-bar shrink-0" role="tablist" aria-label="Menu Teman & Lobby">
+                <button type="button" id="social-tab-btn-lobby" onclick="setSocialSubTab('lobby')" class="subtab-btn active-subtab">Lobby</button>
+                <button type="button" id="social-tab-btn-friends" onclick="setSocialSubTab('friends')" class="subtab-btn">Teman</button>
+                <button type="button" id="social-tab-btn-invites" onclick="setSocialSubTab('invites')" class="subtab-btn">Undangan <span id="social-tab-invite-n"></span></button>
+            </div>
+
+            <div id="social-status-banner" class="hidden shrink-0"></div>
+
+            <div id="social-modal-body" class="space-y-3 overflow-y-auto flex-1 pr-1"></div>
+
+            <div class="pt-1 border-t border-slate-800/80 flex items-center justify-between gap-2 shrink-0">
+                <button type="button" onclick="refreshSocialState(true)" class="sys-btn px-3 py-2 rounded font-bold text-[11px]">Segarkan</button>
+                <button type="button" onclick="closeModal('modal-social-lobby')" class="py-2 px-4 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 font-bold text-[11px]">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================================================
          MODAL: REKAP SEASON BARU (MONTHLY REAL-TIME SEASON SYSTEM)
          ====================================================================== -->
     <div id="modal-season-recap" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-3">
@@ -2937,6 +3055,7 @@
         const IDB_NAME = 'SISTEM_ALTA_IDB_V1';
         const IDB_STORE = 'saves';
         const BUILD_VERSION = 'v13.0';
+        const SOCIAL_CLIENT_VERSION = '15.0.0';
         const MEMORY_SYSTEM_VERSION = 13;
         const SAVE_SCHEMA = 20;
         const PRE_V19_BACKUP_KEY = 'ALTA_SAVE_BACKUP_PRE_V19';
@@ -8721,6 +8840,10 @@
                 // 'pop-chime' default untuk chat bubble / pesan masuk
                 this.playTone({ type: 'triangle', freq: 587.33, freqEnd: 880.0, dur: 0.08, gain: 0.38, filterType: 'lowpass', filterFreq: 2100 });
                 return this.playTone({ type: 'triangle', freq: 880.0, freqEnd: 1174.66, dur: 0.10, delay: 0.05, gain: 0.36, filterType: 'lowpass', filterFreq: 2300 });
+            },
+            playSocialInvite() {
+                this.playTone({ type: 'triangle', freq: 659.25, freqEnd: 783.99, dur: 0.10, gain: 0.42, filterType: 'lowpass', filterFreq: 2200 });
+                return this.playTone({ type: 'triangle', freq: 987.77, freqEnd: 1318.51, dur: 0.16, delay: 0.08, gain: 0.44, filterType: 'lowpass', filterFreq: 2400 });
             }
         };
 
@@ -10455,6 +10578,7 @@
             addLog(`${char.name} memilih Job: ${oldJob} → ${jobKey}.`, 'system');
             saveState();
             renderStatic();
+            if (typeof notifySocialLoadoutChanged === 'function') notifySocialLoadoutChanged();
         }
 
         function openElementSelectorModal() {
@@ -10493,6 +10617,7 @@
             addLog(`${char.name} menetapkan Elemen Bawaan: ${elKey}.`, 'system');
             saveState();
             renderStatic();
+            if (typeof notifySocialLoadoutChanged === 'function') notifySocialLoadoutChanged();
         }
 
         function allocateSp(statKey) {
@@ -14808,6 +14933,7 @@
             saveState();
             renderTokoView();
             renderStatic();
+            if (typeof notifySocialLoadoutChanged === 'function') notifySocialLoadoutChanged();
         }
 
         function unequipItem(slot) {
@@ -14817,6 +14943,7 @@
             saveState();
             renderTokoView();
             renderStatic();
+            if (typeof notifySocialLoadoutChanged === 'function') notifySocialLoadoutChanged();
         }
 
         function spendGold(char, n) { char.gold -= n; char.stats.goldSpent += n; }
@@ -15069,6 +15196,7 @@
             addLog(`[PRESET v13] Build Preset ${idx + 1} diterapkan.`, 'system');
             saveState();
             renderStatic();
+            if (typeof notifySocialLoadoutChanged === 'function') notifySocialLoadoutChanged();
             showToast(`⚡ Build Preset ${idx + 1} aktif!`);
             return { ok: true, weapon: nextWpn, artifact: nextArt, comboSlots: c.skillComboSlots };
         }
@@ -15090,6 +15218,7 @@
             if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('click');
             saveState();
             renderStatic();
+            if (typeof notifySocialLoadoutChanged === 'function') notifySocialLoadoutChanged();
             return true;
         }
 
@@ -18305,7 +18434,7 @@
                     const sigRaw = String(item.sig ?? '').trim();
                     const modeStr = String(item.mode ?? '').trim();
                     const modeNorm = modeStr.toUpperCase();
-                    if (!nonce || !sigRaw || !['WIPE_ALL', 'DEDUCT'].includes(modeNorm)) continue;
+                    if (!nonce || !sigRaw || !['WIPE_ALL', 'DEDUCT', 'SOCIAL_BAN'].includes(modeNorm)) continue;
 
                     const goldStr = (item.gold !== undefined && item.gold !== null && String(item.gold).trim() !== '') ? String(item.gold).trim() : '0';
                     const rpStr = (item.rp !== undefined && item.rp !== null && String(item.rp).trim() !== '') ? String(item.rp).trim() : '0';
@@ -18340,6 +18469,15 @@
                         new TextEncoder().encode(rawPayload)
                     );
                     if (!isSigValid) continue;
+
+                    if (item.social_ban === true || item.socialBan === true || modeNorm === 'SOCIAL_BAN') {
+                        if (typeof socialRuntime !== 'undefined') {
+                            socialRuntime.localSocialBan = {
+                                banned: true,
+                                reason: reasonRaw.trim() || 'Pembatasan sosial oleh Admin ALTA.'
+                            };
+                        }
+                    }
 
                     processedSeizureSet.add(nonce);
                     claimedLockSet.add(lockHashHex);
@@ -19363,14 +19501,827 @@
             setInterval(() => { checkRemoteSeizures(); }, 20000);
             setInterval(() => { checkRemoteCatalog(); }, 30000);
 
+            if (typeof initSocialSystemLoops === 'function') {
+                initSocialSystemLoops();
+            }
+
             // Sinkronisasi instan saat tab/layar ponsel dibuka kembali
             document.addEventListener('visibilitychange', () => {
-                if (document.hidden) { flushSave(); } else { tickAccountLockMonitor(); runRealtimeTick(); checkRemoteBanlist(); }
+                if (document.hidden) { flushSave(); } else { tickAccountLockMonitor(); runRealtimeTick(); checkRemoteBanlist(); if (typeof pollReleaseConfig === 'function') pollReleaseConfig(); if (typeof sendSocialHeartbeat === 'function') sendSocialHeartbeat(); }
             });
-            window.addEventListener('focus', () => { tickAccountLockMonitor(); runRealtimeTick(); });
+            window.addEventListener('focus', () => { tickAccountLockMonitor(); runRealtimeTick(); if (typeof pollReleaseConfig === 'function') pollReleaseConfig(); });
             window.addEventListener('pagehide', () => flushSave({ beforeUnload: true }));
             window.addEventListener('beforeunload', () => flushSave({ beforeUnload: true }));
         });
+
+        /* ==========================================================================
+           SOCIAL, FRIENDS, ECDSA INVITE & AUTHORITATIVE LOBBY (ALTA v15)
+           ========================================================================== */
+        const socialRuntime = {
+            subTab: 'lobby',
+            sessionToken: '',
+            serverPublicKeyB64: '',
+            serverPublicKeyObj: null,
+            backendReachable: null,
+            releaseConfig: {
+                enabled: true,
+                friend_requests_enabled: true,
+                invite_enabled: true,
+                lobby_creation_enabled: true,
+                max_friends: 50,
+                max_lobby_size: 4,
+                invite_ttl_seconds: 120,
+                invite_cooldown_seconds: 15,
+                heartbeat_interval_seconds: 20,
+                min_client_version: '15.0.0'
+            },
+            friends: [],
+            incomingRequests: [],
+            outgoingRequests: [],
+            blocked: [],
+            invites: [],
+            seenInviteIds: new Set(),
+            lobby: null,
+            lastMatch: null,
+            moderation: { banned: false, reason: '' },
+            localSocialBan: { banned: false, reason: '' },
+            releasePollInProgress: false,
+            heartbeatTimer: null,
+            lobbyPollInProgress: false
+        };
+
+        function compareSocialSemver(a, b) {
+            const pa = String(a || '0.0.0').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+            const pb = String(b || '0.0.0').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+            for (let i = 0; i < 3; i++) {
+                const va = pa[i] || 0;
+                const vb = pb[i] || 0;
+                if (va > vb) return 1;
+                if (va < vb) return -1;
+            }
+            return 0;
+        }
+
+        function computeClientLoadoutHash() {
+            const c = (typeof worldState !== 'undefined' && worldState && worldState.player) ? worldState.player : null;
+            if (!c) return 'default';
+            const raw = [
+                c.level || 1,
+                c.job || 'Adventurer',
+                c.element || 'Api',
+                (c.equip && c.equip.weapon) || 'none',
+                (c.equip && c.equip.artifact) || 'none',
+                Array.isArray(c.skillComboSlots) ? c.skillComboSlots.join(',') : ''
+            ].join('|');
+            if (typeof ALTA_VAULT !== 'undefined' && typeof ALTA_VAULT.sha256Sync === 'function') {
+                return ALTA_VAULT.sha256Sync(raw).slice(0, 24);
+            }
+            return raw;
+        }
+
+        function getPlayerSnapshotBody() {
+            const c = (typeof worldState !== 'undefined' && worldState && worldState.player) ? worldState.player : null;
+            const st = c && typeof computeStats === 'function' ? computeStats(c) : { maxHp: 100, atk: 10, def: 10 };
+            const accId = (typeof ensureSyncAccountId === 'function' ? ensureSyncAccountId() : '') || (worldState && worldState.accountId) || '';
+            return {
+                player_uid: accId,
+                friend_code: accId,
+                nickname: (c && c.name) || 'Petualang',
+                level: (c && c.level) || 1,
+                job: (c && c.job) || 'Adventurer',
+                element: (c && c.element) || 'Api',
+                power: Math.round(((st.atk || 10) + (st.def || 10)) * 2 + (st.maxHp || 100) * 0.2),
+                loadout_hash: computeClientLoadoutHash()
+            };
+        }
+
+        async function getSocialServerPublicKey() {
+            if (socialRuntime.serverPublicKeyObj) return socialRuntime.serverPublicKeyObj;
+            if (!socialRuntime.serverPublicKeyB64 || typeof crypto === 'undefined' || !crypto.subtle) return null;
+            try {
+                const spkiBytes = decodeBase64ToBytes(socialRuntime.serverPublicKeyB64);
+                socialRuntime.serverPublicKeyObj = await crypto.subtle.importKey(
+                    'spki',
+                    spkiBytes,
+                    { name: 'ECDSA', namedCurve: 'P-256' },
+                    false,
+                    ['verify']
+                );
+                return socialRuntime.serverPublicKeyObj;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        async function verifySocialServerSignature(payloadStr, sigB64Url) {
+            try {
+                const pubKey = await getSocialServerPublicKey();
+                if (!pubKey || !sigB64Url) return false;
+                const normSig = String(sigB64Url).replace(/\+/g, '-').replace(/\//g, '_');
+                const rawBytes = decodeBase64UrlToBytes(normSig);
+                const sigBytes = normalizeEcdsaP256SignatureBytes(rawBytes);
+                if (!sigBytes) return false;
+                return await crypto.subtle.verify(
+                    { name: 'ECDSA', hash: 'SHA-256' },
+                    pubKey,
+                    sigBytes,
+                    new TextEncoder().encode(payloadStr)
+                );
+            } catch (e) {
+                return false;
+            }
+        }
+
+        async function verifyInviteTokenClient(token) {
+            if (!token || typeof token !== 'object') return false;
+            if (Date.now() > Number(token.expires_at)) return false;
+            const payload = `ALTA_INVITE|${token.invite_id}|${token.nonce}|${token.lobby_id}|${token.from_friend_code}|${token.to_friend_code}|${token.mode}|${token.issued_at}|${token.expires_at}`;
+            return verifySocialServerSignature(payload, token.signature);
+        }
+
+        async function verifyLobbyStateClient(lobby) {
+            if (!lobby || typeof lobby !== 'object' || !Array.isArray(lobby.members)) return false;
+            const canonical = `ALTA_LOBBY|${lobby.lobby_id}|${lobby.host_uid}|${lobby.mode}|${lobby.difficulty}|${lobby.privacy}|${lobby.status}|${lobby.revision}|${lobby.members.map(m => `${m.player_uid}:${m.is_ready ? 1 : 0}:${m.loadout_hash}`).join(',')}`;
+            return verifySocialServerSignature(canonical, lobby.server_signature);
+        }
+
+        async function socialApiFetch(path, options = {}) {
+            const headers = {
+                'Content-Type': 'application/json',
+                'X-Client-Version': SOCIAL_CLIENT_VERSION,
+                ...(options.headers || {})
+            };
+            if (socialRuntime.sessionToken) {
+                headers.Authorization = 'Bearer ' + socialRuntime.sessionToken;
+            }
+            const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 4000) : null;
+            try {
+                const resp = await fetch(path, {
+                    method: options.method || 'GET',
+                    headers,
+                    body: options.body ? JSON.stringify(options.body) : undefined,
+                    cache: 'no-store',
+                    signal: ctrl ? ctrl.signal : undefined
+                });
+                const ct = String(resp.headers.get('content-type') || '');
+                if (!ct.includes('application/json')) {
+                    socialRuntime.backendReachable = false;
+                    return { ok: false, networkOrStatic: true, status: resp.status, message: 'Backend otoritatif belum terhubung (Mode Statis).' };
+                }
+                const data = await resp.json();
+                socialRuntime.backendReachable = true;
+                return { status: resp.status, ...data };
+            } catch (e) {
+                socialRuntime.backendReachable = false;
+                return { ok: false, networkOrStatic: true, message: 'Tidak dapat menghubungi server sosial ALTA.' };
+            } finally {
+                if (timer) clearTimeout(timer);
+            }
+        }
+
+        async function ensureSocialSession(force = false) {
+            if (!force && socialRuntime.sessionToken) return true;
+            const snap = getPlayerSnapshotBody();
+            if (!snap.player_uid) return false;
+            const res = await socialApiFetch('./api/v1/social/session', {
+                method: 'POST',
+                body: snap
+            });
+            if (!res || !res.ok || !res.session_token) return false;
+            socialRuntime.sessionToken = res.session_token;
+            if (res.server_public_key_spki && res.server_public_key_spki !== socialRuntime.serverPublicKeyB64) {
+                socialRuntime.serverPublicKeyB64 = res.server_public_key_spki;
+                socialRuntime.serverPublicKeyObj = null;
+            }
+            if (res.moderation) socialRuntime.moderation = res.moderation;
+            return true;
+        }
+
+        async function pollReleaseConfig() {
+            if (socialRuntime.releasePollInProgress || typeof fetch !== 'function') return;
+            if (typeof document !== 'undefined' && document.hidden) return;
+            socialRuntime.releasePollInProgress = true;
+            try {
+                const resp = await fetch(`./release.json?t=${Date.now()}`, { cache: 'no-store' });
+                if (!resp || !resp.ok) return;
+                const doc = await resp.json();
+                if (!doc || typeof doc !== 'object' || !doc.social_system) return;
+                const prev = JSON.stringify(socialRuntime.releaseConfig);
+                socialRuntime.releaseConfig = {
+                    ...socialRuntime.releaseConfig,
+                    ...doc.social_system
+                };
+                const next = JSON.stringify(socialRuntime.releaseConfig);
+                if (prev !== next) {
+                    const modal = document.getElementById('modal-social-lobby');
+                    if (modal && !modal.classList.contains('hidden')) renderSocialLobbyModal();
+                }
+            } catch (e) {
+                // Abaikan tanpa error jika offline
+            } finally {
+                socialRuntime.releasePollInProgress = false;
+            }
+        }
+
+        function isSocialFeatureBlocked() {
+            const cfg = socialRuntime.releaseConfig || {};
+            if (cfg.enabled === false) {
+                return { blocked: true, type: 'maintenance', reason: 'Fitur Teman & Lobby sedang dinonaktifkan sementara oleh Admin (Live-Ops).' };
+            }
+            if (compareSocialSemver(SOCIAL_CLIENT_VERSION, cfg.min_client_version || '15.0.0') < 0) {
+                return { blocked: true, type: 'maintenance', reason: `Versi klien minimal ${cfg.min_client_version} diperlukan. Muat ulang halaman.` };
+            }
+            if ((socialRuntime.moderation && socialRuntime.moderation.banned) || (socialRuntime.localSocialBan && socialRuntime.localSocialBan.banned)) {
+                const reason = (socialRuntime.moderation && socialRuntime.moderation.reason) || (socialRuntime.localSocialBan && socialRuntime.localSocialBan.reason) || 'Akses fitur sosial dibatasi oleh Admin.';
+                return { blocked: true, type: 'ban', reason };
+            }
+            return { blocked: false };
+        }
+
+        async function sendSocialHeartbeat() {
+            if (socialRuntime.releaseConfig && socialRuntime.releaseConfig.enabled === false) return;
+            const ok = await ensureSocialSession();
+            if (!ok) return;
+            const snap = getPlayerSnapshotBody();
+            const res = await socialApiFetch('./api/v1/social/presence/heartbeat', {
+                method: 'POST',
+                body: {
+                    ...snap,
+                    in_match: Boolean(typeof worldState !== 'undefined' && worldState && worldState.activeBattle && !worldState.activeBattle.finished)
+                }
+            });
+            if (res && res.code === 'INVALID_SESSION') {
+                socialRuntime.sessionToken = '';
+                await ensureSocialSession(true);
+                return;
+            }
+            if (res && res.ok) {
+                if (res.moderation) socialRuntime.moderation = res.moderation;
+                if (res.lobby_close_notice && res.lobby_close_notice.reason) {
+                    socialRuntime.lobby = null;
+                    showToast(`⚠️ ${res.lobby_close_notice.reason}`, true);
+                    renderSocialLobbyModal();
+                }
+            }
+        }
+
+        function scheduleNextHeartbeat() {
+            if (socialRuntime.heartbeatTimer) clearTimeout(socialRuntime.heartbeatTimer);
+            const hidden = typeof document !== 'undefined' && document.hidden;
+            const activeMs = Math.max(5000, (Number(socialRuntime.releaseConfig.heartbeat_interval_seconds) || 20) * 1000);
+            const delay = hidden ? 60000 : activeMs;
+            socialRuntime.heartbeatTimer = setTimeout(async () => {
+                await sendSocialHeartbeat();
+                scheduleNextHeartbeat();
+            }, delay);
+        }
+
+        async function refreshSocialState(showErrToast = false) {
+            if (socialRuntime.lobbyPollInProgress) return;
+            if (socialRuntime.releaseConfig && socialRuntime.releaseConfig.enabled === false) {
+                renderSocialLobbyModal();
+                return;
+            }
+            socialRuntime.lobbyPollInProgress = true;
+            try {
+                const ok = await ensureSocialSession();
+                if (!ok) {
+                    renderSocialLobbyModal();
+                    return;
+                }
+                const [fRes, lRes] = await Promise.all([
+                    socialApiFetch('./api/v1/social/friends'),
+                    socialApiFetch('./api/v1/social/lobby/state')
+                ]);
+
+                if ((fRes && fRes.code === 'INVALID_SESSION') || (lRes && lRes.code === 'INVALID_SESSION')) {
+                    socialRuntime.sessionToken = '';
+                    await ensureSocialSession(true);
+                    return;
+                }
+
+                if (fRes && fRes.ok) {
+                    socialRuntime.friends = Array.isArray(fRes.friends) ? fRes.friends : [];
+                    socialRuntime.incomingRequests = Array.isArray(fRes.incoming_requests) ? fRes.incoming_requests : [];
+                    socialRuntime.outgoingRequests = Array.isArray(fRes.outgoing_requests) ? fRes.outgoing_requests : [];
+                    socialRuntime.blocked = Array.isArray(fRes.blocked) ? fRes.blocked : [];
+                    if (fRes.moderation) socialRuntime.moderation = fRes.moderation;
+                }
+
+                if (lRes && lRes.ok) {
+                    if (lRes.lobby) {
+                        const validLobbySig = await verifyLobbyStateClient(lRes.lobby);
+                        socialRuntime.lobby = validLobbySig ? lRes.lobby : null;
+                        if (validLobbySig && lRes.lobby.match) socialRuntime.lastMatch = lRes.lobby.match;
+                    } else {
+                        socialRuntime.lobby = null;
+                    }
+
+                    const rawInvites = Array.isArray(lRes.invites) ? lRes.invites : [];
+                    const verifiedInvites = [];
+                    for (const inv of rawInvites) {
+                        if (await verifyInviteTokenClient(inv)) {
+                            verifiedInvites.push(inv);
+                            if (!socialRuntime.seenInviteIds.has(inv.invite_id)) {
+                                socialRuntime.seenInviteIds.add(inv.invite_id);
+                                if (typeof ALTA_SFX !== 'undefined' && typeof ALTA_SFX.playSocialInvite === 'function') {
+                                    ALTA_SFX.playSocialInvite();
+                                }
+                                showToast(`📩 Undangan Lobby dari ${inv.from_nickname} (${inv.mode})`);
+                            }
+                        }
+                    }
+                    socialRuntime.invites = verifiedInvites;
+                    if (lRes.lobby_close_notice && lRes.lobby_close_notice.reason) {
+                        showToast(`⚠️ ${lRes.lobby_close_notice.reason}`, true);
+                    }
+                } else if (showErrToast && lRes && lRes.message) {
+                    showToast(lRes.message, true);
+                }
+
+                syncSocialBadgeCounts();
+                const modal = document.getElementById('modal-social-lobby');
+                if (modal && !modal.classList.contains('hidden')) renderSocialLobbyModal();
+            } finally {
+                socialRuntime.lobbyPollInProgress = false;
+            }
+        }
+
+        function syncSocialBadgeCounts() {
+            const totalBadge = (socialRuntime.invites ? socialRuntime.invites.length : 0) + (socialRuntime.incomingRequests ? socialRuntime.incomingRequests.length : 0);
+            ['social-invite-count-status', 'social-invite-count-dungeon'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.textContent = String(totalBadge);
+                el.classList.toggle('hidden', totalBadge <= 0);
+            });
+            const tabCount = document.getElementById('social-tab-invite-n');
+            if (tabCount) tabCount.textContent = totalBadge > 0 ? `(${totalBadge})` : '';
+        }
+
+        function setSocialSubTab(tab) {
+            const valid = ['lobby', 'friends', 'invites'];
+            socialRuntime.subTab = valid.includes(tab) ? tab : 'lobby';
+            valid.forEach(k => {
+                const btn = document.getElementById(`social-tab-btn-${k}`);
+                if (btn) btn.classList.toggle('active-subtab', k === socialRuntime.subTab);
+            });
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('tab');
+            renderSocialLobbyModal();
+        }
+
+        async function openSocialLobbyModal(tab) {
+            if (tab) socialRuntime.subTab = tab;
+            const modal = document.getElementById('modal-social-lobby');
+            if (modal) modal.classList.remove('hidden');
+            setSocialSubTab(socialRuntime.subTab);
+            await pollReleaseConfig();
+            await refreshSocialState(false);
+        }
+
+        function renderStatusTagHtml(status) {
+            const st = String(status || 'OFFLINE').toUpperCase();
+            if (st === 'ONLINE') return '<span class="alta-social-status-tag alta-social-status-online">ONLINE</span>';
+            if (st === 'IN_LOBBY') return '<span class="alta-social-status-tag alta-social-status-lobby">IN LOBBY</span>';
+            if (st === 'IN_MATCH') return '<span class="alta-social-status-tag alta-social-status-match">IN MATCH</span>';
+            return '<span class="alta-social-status-tag alta-social-status-offline">OFFLINE</span>';
+        }
+
+        function renderSocialLobbyModal() {
+            const body = document.getElementById('social-modal-body');
+            const banner = document.getElementById('social-status-banner');
+            const codeBar = document.getElementById('social-self-code-bar');
+            if (!body || !banner) return;
+
+            const accId = (typeof ensureSyncAccountId === 'function' ? ensureSyncAccountId() : '') || (worldState && worldState.accountId) || '-';
+            if (codeBar) codeBar.textContent = `Kode Teman Anda: ${accId} • Versi ${SOCIAL_CLIENT_VERSION}`;
+
+            const block = isSocialFeatureBlocked();
+            if (block.blocked) {
+                banner.className = block.type === 'ban' ? 'alta-social-banner-ban shrink-0' : 'alta-social-banner-warn shrink-0';
+                banner.textContent = block.reason;
+                banner.classList.remove('hidden');
+            } else if (socialRuntime.backendReachable === false) {
+                banner.className = 'alta-social-banner-warn shrink-0';
+                banner.textContent = 'Server backend otoritatif belum terhubung (Mode Statis / Offline). Fitur sinkronisasi teman & lobby memerlukan server aktif.';
+                banner.classList.remove('hidden');
+            } else {
+                banner.classList.add('hidden');
+            }
+
+            const cfg = socialRuntime.releaseConfig || {};
+            const blockedAll = block.blocked || socialRuntime.backendReachable === false;
+            const myUid = accId;
+
+            if (socialRuntime.subTab === 'lobby') {
+                const lobby = socialRuntime.lobby;
+                if (!lobby) {
+                    const createDisabled = blockedAll || cfg.lobby_creation_enabled === false;
+                    body.innerHTML = `
+                        <div class="alta-social-card space-y-2.5">
+                            <div class="text-cyan-300 font-bold tracking-wider">BUAT LOBBY OTORITATIF</div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block text-[10px] text-slate-400 mb-1">Mode Pertarungan</label>
+                                    <select id="soc-lobby-mode" class="alta-social-select">
+                                        <option value="MENARA_COOP">Menara Co-op</option>
+                                        <option value="BOSS_RAID">Boss Raid</option>
+                                        <option value="LATIH_TANDING">Latih Tanding Tim</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] text-slate-400 mb-1">Tingkat Kesulitan</label>
+                                    <select id="soc-lobby-diff" class="alta-social-select">
+                                        <option value="NORMAL">Normal</option>
+                                        <option value="HARD">Sulit (Hard)</option>
+                                        <option value="ABYSS">Abyss</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] text-slate-400 mb-1">Privasi Lobby</label>
+                                <select id="soc-lobby-privacy" class="alta-social-select">
+                                    <option value="FRIENDS_ONLY">Hanya Teman (FRIENDS_ONLY)</option>
+                                    <option value="INVITE_ONLY">Khusus Undangan (INVITE_ONLY)</option>
+                                </select>
+                            </div>
+                            <button type="button" onclick="createSocialLobby()" ${createDisabled ? 'disabled' : ''} class="sys-btn w-full py-2.5 rounded font-bold text-cyan-200 ${createDisabled ? 'opacity-45 cursor-not-allowed' : ''}">
+                                ${cfg.lobby_creation_enabled === false ? 'Pembuatan Lobby Dinonaktifkan' : 'Buat Lobby Baru (Maks. ' + (cfg.max_lobby_size || 4) + ' Pemain)'}
+                            </button>
+                        </div>
+                    `;
+                    return;
+                }
+
+                const isHost = lobby.host_uid === myUid;
+                const me = (lobby.members || []).find(m => m.player_uid === myUid);
+                const allReady = (lobby.members || []).length > 0 && (lobby.members || []).every(m => m.is_ready);
+                const inviteAllowed = !blockedAll && cfg.invite_enabled !== false && lobby.status === 'WAITING' && lobby.members.length < lobby.max_players;
+                const onlineFriends = (socialRuntime.friends || []).filter(f => f.status !== 'OFFLINE' && !(lobby.members || []).some(m => m.player_uid === f.player_uid));
+
+                let matchBanner = '';
+                if (lobby.status === 'IN_MATCH' && lobby.match) {
+                    matchBanner = `
+                        <div class="rounded-lg bg-emerald-950/60 border border-emerald-400/60 p-2.5 space-y-1">
+                            <div class="text-emerald-300 font-bold">SESI MATCH TERVERIFIKASI ECDSA P-256</div>
+                            <div class="text-[11px] text-slate-200">Match ID: <span class="text-amber-300">${escapeHtml(lobby.match.match_id)}</span> • Seed: <span class="text-cyan-200">${escapeHtml(lobby.match.seed)}</span></div>
+                        </div>
+                    `;
+                }
+
+                body.innerHTML = `
+                    ${matchBanner}
+                    <div class="alta-social-card space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <div>
+                                <div class="text-cyan-300 font-bold">LOBBY ${escapeHtml(lobby.lobby_id)}</div>
+                                <div class="text-[10px] text-slate-400">${escapeHtml(lobby.mode)} • ${escapeHtml(lobby.difficulty)} • ${escapeHtml(lobby.privacy)} • Rev #${lobby.revision}</div>
+                            </div>
+                            <span class="alta-social-status-tag alta-social-status-lobby">${lobby.members.length} / ${lobby.max_players} Slot</span>
+                        </div>
+                        <div class="space-y-1.5">
+                            ${(lobby.members || []).map(m => `
+                                <div class="flex items-center justify-between gap-2 rounded bg-slate-950/90 border border-slate-800 px-2.5 py-2">
+                                    <div class="min-w-0">
+                                        <div class="font-bold text-slate-100 truncate">${escapeHtml(m.nickname)} ${m.is_host ? '<span class="text-amber-300">[HOST]</span>' : ''}</div>
+                                        <div class="text-[10px] text-slate-400">${escapeHtml(m.friend_code)} • Lv.${m.level} ${escapeHtml(m.job)} (${escapeHtml(m.element)})</div>
+                                    </div>
+                                    <div class="flex items-center gap-1.5 shrink-0">
+                                        <span class="alta-social-status-tag ${m.is_ready ? 'alta-social-status-online' : 'alta-social-status-offline'}">${m.is_ready ? 'SIAP' : 'BELUM'}</span>
+                                        ${isHost && !m.is_host && lobby.status === 'WAITING' ? `<button type="button" onclick="kickLobbyMember('${escapeHtml(m.friend_code)}')" class="px-2 py-1 rounded border border-rose-500/50 bg-rose-950/60 text-rose-200 text-[10px] font-bold">Keluarkan</button>` : ''}
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 pt-1">
+                            <button type="button" onclick="toggleLobbyReady()" ${lobby.status !== 'WAITING' || blockedAll ? 'disabled' : ''} class="sys-btn py-2 rounded font-bold ${me && me.is_ready ? 'text-emerald-200 border-emerald-400/70' : 'text-amber-200 border-amber-400/60'}">
+                                ${me && me.is_ready ? 'Batalkan Siap' : 'Konfirmasi Siap'}
+                            </button>
+                            ${isHost
+                                ? `<button type="button" onclick="startSocialLobbyMatch()" ${!allReady || lobby.status !== 'WAITING' || blockedAll ? 'disabled' : ''} class="py-2 rounded font-bold bg-emerald-950/80 border border-emerald-400 text-emerald-200 ${!allReady || lobby.status !== 'WAITING' ? 'opacity-45 cursor-not-allowed' : ''}">Mulai Sesi</button>`
+                                : `<button type="button" onclick="leaveSocialLobby()" class="py-2 rounded font-bold bg-rose-950/70 border border-rose-500/60 text-rose-200">Keluar Lobby</button>`
+                            }
+                        </div>
+                        ${isHost ? `<button type="button" onclick="leaveSocialLobby()" class="w-full py-1.5 rounded bg-slate-900 border border-slate-700 text-slate-300 text-[11px] font-bold">Keluar / Serahkan Host</button>` : ''}
+                    </div>
+                    <div class="alta-social-card space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-amber-300 font-bold">UNDANG TEMAN KE LOBBY</span>
+                            <span class="text-[10px] text-slate-400">Cooldown ${cfg.invite_cooldown_seconds || 15}s • TTL ${cfg.invite_ttl_seconds || 120}s</span>
+                        </div>
+                        ${!inviteAllowed
+                            ? `<div class="text-[11px] text-slate-400">${cfg.invite_enabled === false ? 'Fitur undangan dinonaktifkan oleh Live-Ops.' : 'Slot penuh atau sesi sudah dimulai.'}</div>`
+                            : (onlineFriends.length === 0
+                                ? `<div class="text-[11px] text-slate-400">Tidak ada teman online yang tersedia untuk diundang.</div>`
+                                : onlineFriends.map(f => `
+                                    <div class="flex items-center justify-between gap-2 rounded bg-slate-950/85 border border-slate-800 px-2.5 py-1.5">
+                                        <div class="min-w-0">
+                                            <div class="font-bold text-slate-100 truncate">${escapeHtml(f.nickname)} ${renderStatusTagHtml(f.status)}</div>
+                                            <div class="text-[10px] text-slate-400">${escapeHtml(f.friend_code)} • Lv.${f.level} ${escapeHtml(f.job)}</div>
+                                        </div>
+                                        <button type="button" onclick="inviteFriendToLobby('${escapeHtml(f.friend_code)}')" class="sys-btn px-2.5 py-1 rounded text-[11px] font-bold text-cyan-200 shrink-0">Undang</button>
+                                    </div>
+                                `).join(''))
+                        }
+                    </div>
+                `;
+                return;
+            }
+
+            if (socialRuntime.subTab === 'friends') {
+                const reqDisabled = blockedAll || cfg.friend_requests_enabled === false;
+                body.innerHTML = `
+                    <div class="alta-social-card space-y-2">
+                        <div class="text-cyan-300 font-bold">TAMBAH TEMAN (MAKS. ${cfg.max_friends || 50})</div>
+                        <div class="flex items-center gap-2">
+                            <input type="text" id="soc-add-friend-code" class="sys-input flex-1 rounded px-2.5 py-1.5 font-mono text-xs" placeholder="Masukkan Kode Teman (mis. ALTA-XXXXXX)">
+                            <button type="button" onclick="sendSocialFriendRequest()" ${reqDisabled ? 'disabled' : ''} class="sys-btn px-3 py-1.5 rounded font-bold text-cyan-200 shrink-0 ${reqDisabled ? 'opacity-45 cursor-not-allowed' : ''}">Kirim</button>
+                        </div>
+                    </div>
+                    <div class="alta-social-card space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-amber-300 font-bold">DAFTAR TEMAN (${socialRuntime.friends.length} / ${cfg.max_friends || 50})</span>
+                        </div>
+                        ${socialRuntime.friends.length === 0
+                            ? '<div class="text-[11px] text-slate-400">Belum ada teman terdaftar.</div>'
+                            : socialRuntime.friends.map(f => `
+                                <div class="flex items-center justify-between gap-2 rounded bg-slate-950/85 border border-slate-800 px-2.5 py-2">
+                                    <div class="min-w-0">
+                                        <div class="font-bold text-slate-100 truncate">${escapeHtml(f.nickname)} ${renderStatusTagHtml(f.status)}</div>
+                                        <div class="text-[10px] text-slate-400">${escapeHtml(f.friend_code)} • Lv.${f.level} ${escapeHtml(f.job)}</div>
+                                    </div>
+                                    <div class="flex items-center gap-1 shrink-0">
+                                        ${socialRuntime.lobby && socialRuntime.lobby.status === 'WAITING' && f.status !== 'OFFLINE' && f.status !== 'IN_MATCH'
+                                            ? `<button type="button" onclick="inviteFriendToLobby('${escapeHtml(f.friend_code)}')" class="sys-btn px-2 py-1 rounded text-[10px] font-bold text-cyan-200">Undang</button>`
+                                            : ''}
+                                        <button type="button" onclick="respondSocialFriend('REMOVE', '', '${escapeHtml(f.friend_code)}')" class="px-2 py-1 rounded border border-slate-700 bg-slate-900 text-slate-300 text-[10px] font-bold">Hapus</button>
+                                        <button type="button" onclick="respondSocialFriend('BLOCK', '', '${escapeHtml(f.friend_code)}')" class="px-2 py-1 rounded border border-rose-500/50 bg-rose-950/60 text-rose-200 text-[10px] font-bold">Blokir</button>
+                                    </div>
+                                </div>
+                            `).join('')}
+                    </div>
+                `;
+                return;
+            }
+
+            // Tab: invites (Permintaan Teman Masuk + Undangan Lobby ECDSA P-256)
+            body.innerHTML = `
+                <div class="alta-social-card space-y-2">
+                    <div class="text-cyan-300 font-bold">UNDANGAN LOBBY TERVERIFIKASI ECDSA P-256 (${socialRuntime.invites.length})</div>
+                    ${socialRuntime.invites.length === 0
+                        ? '<div class="text-[11px] text-slate-400">Tidak ada undangan lobby aktif.</div>'
+                        : socialRuntime.invites.map(inv => {
+                            const secLeft = Math.max(0, Math.ceil((Number(inv.expires_at) - Date.now()) / 1000));
+                            return `
+                                <div class="rounded bg-slate-950/90 border border-cyan-500/40 p-2.5 space-y-1.5">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="font-bold text-cyan-200">${escapeHtml(inv.from_nickname)} (${escapeHtml(inv.from_friend_code)})</span>
+                                        <span class="text-[10px] text-amber-300">Sisa ${secLeft}s</span>
+                                    </div>
+                                    <div class="text-[11px] text-slate-300">Mode: ${escapeHtml(inv.mode)} • Kesulitan: ${escapeHtml(inv.difficulty || 'NORMAL')}</div>
+                                    <div class="grid grid-cols-2 gap-2">
+                                        <button type="button" onclick="acceptLobbyInvite('${escapeHtml(inv.invite_id)}')" ${blockedAll ? 'disabled' : ''} class="sys-btn py-1.5 rounded font-bold text-emerald-200 border-emerald-400/60">Terima &amp; Gabung</button>
+                                        <button type="button" onclick="rejectLobbyInvite('${escapeHtml(inv.invite_id)}')" class="py-1.5 rounded font-bold bg-rose-950/70 border border-rose-500/60 text-rose-200">Tolak</button>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                </div>
+                <div class="alta-social-card space-y-2">
+                    <div class="text-amber-300 font-bold">PERMINTAAN PERTEMANAN (${socialRuntime.incomingRequests.length})</div>
+                    ${socialRuntime.incomingRequests.length === 0
+                        ? '<div class="text-[11px] text-slate-400">Tidak ada permintaan pertemanan masuk.</div>'
+                        : socialRuntime.incomingRequests.map(r => `
+                            <div class="flex items-center justify-between gap-2 rounded bg-slate-950/85 border border-slate-800 px-2.5 py-2">
+                                <div class="min-w-0">
+                                    <div class="font-bold text-slate-100 truncate">${escapeHtml(r.from_nickname)}</div>
+                                    <div class="text-[10px] text-slate-400">${escapeHtml(r.from_friend_code)} • Lv.${r.from_level} ${escapeHtml(r.from_job)}</div>
+                                </div>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <button type="button" onclick="respondSocialFriend('ACCEPT', '${escapeHtml(r.request_id)}', '')" class="sys-btn px-2.5 py-1 rounded text-[10px] font-bold text-emerald-200">Terima</button>
+                                    <button type="button" onclick="respondSocialFriend('REJECT', '${escapeHtml(r.request_id)}', '')" class="px-2.5 py-1 rounded border border-rose-500/50 bg-rose-950/60 text-rose-200 text-[10px] font-bold">Tolak</button>
+                                </div>
+                            </div>
+                        `).join('')}
+                </div>
+            `;
+        }
+
+        async function sendSocialFriendRequest() {
+            const inp = document.getElementById('soc-add-friend-code');
+            const code = String(inp ? inp.value : '').trim().toUpperCase();
+            if (!code) return showToast('Masukkan Kode Teman tujuan.', true);
+            await ensureSocialSession();
+            const res = await socialApiFetch('./api/v1/social/friends/request', {
+                method: 'POST',
+                body: { target_friend_code: code }
+            });
+            if (!res || !res.ok) {
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                return showToast((res && res.message) || 'Gagal mengirim permintaan teman.', true);
+            }
+            if (inp) inp.value = '';
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('unlock');
+            showToast(res.auto_accepted ? `✓ Langsung berteman dengan ${code}!` : `✓ Permintaan teman terkirim ke ${code}.`);
+            await refreshSocialState(false);
+        }
+
+        async function respondSocialFriend(action, requestId, targetCode) {
+            await ensureSocialSession();
+            const res = await socialApiFetch('./api/v1/social/friends/respond', {
+                method: 'POST',
+                body: { action, request_id: requestId || undefined, target_friend_code: targetCode || undefined }
+            });
+            if (!res || !res.ok) {
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                return showToast((res && res.message) || 'Aksi teman gagal.', true);
+            }
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('click');
+            showToast(`✓ Status pertemanan diperbarui (${action}).`);
+            await refreshSocialState(false);
+        }
+
+        async function createSocialLobby() {
+            await ensureSocialSession();
+            const mode = (document.getElementById('soc-lobby-mode') || {}).value || 'MENARA_COOP';
+            const difficulty = (document.getElementById('soc-lobby-diff') || {}).value || 'NORMAL';
+            const privacy = (document.getElementById('soc-lobby-privacy') || {}).value || 'FRIENDS_ONLY';
+            const snap = getPlayerSnapshotBody();
+            const res = await socialApiFetch('./api/v1/social/lobby/create', {
+                method: 'POST',
+                body: { mode, difficulty, privacy, loadout_hash: snap.loadout_hash }
+            });
+            if (!res || !res.ok) {
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                return showToast((res && res.message) || 'Gagal membuat lobby.', true);
+            }
+            if (res.lobby && await verifyLobbyStateClient(res.lobby)) {
+                socialRuntime.lobby = res.lobby;
+            }
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('unlock');
+            showToast(`✓ Lobby ${res.lobby.lobby_id} dibuat!`);
+            renderSocialLobbyModal();
+        }
+
+        async function inviteFriendToLobby(targetFriendCode) {
+            if (!socialRuntime.lobby) return showToast('Buat lobby terlebih dahulu.', true);
+            await ensureSocialSession();
+            const res = await socialApiFetch('./api/v1/social/lobby/invite', {
+                method: 'POST',
+                body: { lobby_id: socialRuntime.lobby.lobby_id, target_friend_code: targetFriendCode }
+            });
+            if (!res || !res.ok) {
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                return showToast((res && res.message) || 'Gagal mengirim undangan.', true);
+            }
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('unlock');
+            showToast(`📩 Undangan terkirim ke ${targetFriendCode}!`);
+        }
+
+        async function acceptLobbyInvite(inviteId) {
+            const token = (socialRuntime.invites || []).find(i => i.invite_id === inviteId);
+            if (!token) return showToast('Undangan tidak ditemukan atau sudah kedaluwarsa.', true);
+            if (!(await verifyInviteTokenClient(token))) {
+                return showToast('Tanda tangan ECDSA P-256 undangan tidak valid!', true);
+            }
+            await ensureSocialSession();
+            const snap = getPlayerSnapshotBody();
+            const res = await socialApiFetch('./api/v1/social/lobby/join', {
+                method: 'POST',
+                body: { invite_token: token, loadout_hash: snap.loadout_hash }
+            });
+            if (!res || !res.ok) {
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                await refreshSocialState(false);
+                return showToast((res && res.message) || 'Gagal bergabung ke lobby.', true);
+            }
+            if (res.lobby && await verifyLobbyStateClient(res.lobby)) {
+                socialRuntime.lobby = res.lobby;
+            }
+            socialRuntime.invites = socialRuntime.invites.filter(i => i.invite_id !== inviteId);
+            socialRuntime.subTab = 'lobby';
+            syncSocialBadgeCounts();
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('unlock');
+            showToast(`✓ Bergabung ke lobby ${res.lobby.lobby_id}!`);
+            setSocialSubTab('lobby');
+        }
+
+        async function rejectLobbyInvite(inviteId) {
+            await ensureSocialSession();
+            await socialApiFetch('./api/v1/social/lobby/invite/respond', {
+                method: 'POST',
+                body: { invite_id: inviteId, action: 'REJECT' }
+            });
+            socialRuntime.invites = socialRuntime.invites.filter(i => i.invite_id !== inviteId);
+            syncSocialBadgeCounts();
+            renderSocialLobbyModal();
+        }
+
+        async function toggleLobbyReady() {
+            if (!socialRuntime.lobby) return;
+            await ensureSocialSession();
+            const snap = getPlayerSnapshotBody();
+            const myUid = snap.player_uid;
+            const me = (socialRuntime.lobby.members || []).find(m => m.player_uid === myUid);
+            const targetReady = !(me && me.is_ready);
+            const res = await socialApiFetch('./api/v1/social/lobby/ready', {
+                method: 'POST',
+                body: { lobby_id: socialRuntime.lobby.lobby_id, is_ready: targetReady, ...snap }
+            });
+            if (!res || !res.ok) {
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                return showToast((res && res.message) || 'Gagal memperbarui status Siap.', true);
+            }
+            if (res.lobby && await verifyLobbyStateClient(res.lobby)) {
+                socialRuntime.lobby = res.lobby;
+            }
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('click');
+            renderSocialLobbyModal();
+        }
+
+        async function notifySocialLoadoutChanged() {
+            if (!socialRuntime.lobby || !socialRuntime.sessionToken) return;
+            const snap = getPlayerSnapshotBody();
+            const me = (socialRuntime.lobby.members || []).find(m => m.player_uid === snap.player_uid);
+            if (!me) return;
+            const res = await socialApiFetch('./api/v1/social/lobby/ready', {
+                method: 'POST',
+                body: { lobby_id: socialRuntime.lobby.lobby_id, is_ready: false, ...snap }
+            });
+            if (res && res.ok && res.lobby && await verifyLobbyStateClient(res.lobby)) {
+                socialRuntime.lobby = res.lobby;
+                if (res.reset_by_loadout) {
+                    showToast('⚙️ Loadout berubah: status Ready di-reset menjadi Belum Siap.', true);
+                }
+                const modal = document.getElementById('modal-social-lobby');
+                if (modal && !modal.classList.contains('hidden')) renderSocialLobbyModal();
+            }
+        }
+
+        async function kickLobbyMember(targetFriendCode) {
+            if (!socialRuntime.lobby) return;
+            await ensureSocialSession();
+            const res = await socialApiFetch('./api/v1/social/lobby/kick', {
+                method: 'POST',
+                body: { lobby_id: socialRuntime.lobby.lobby_id, target_friend_code: targetFriendCode }
+            });
+            if (!res || !res.ok) {
+                return showToast((res && res.message) || 'Gagal mengeluarkan anggota.', true);
+            }
+            if (res.lobby) socialRuntime.lobby = res.lobby;
+            renderSocialLobbyModal();
+        }
+
+        async function startSocialLobbyMatch() {
+            if (!socialRuntime.lobby) return;
+            await ensureSocialSession();
+            const res = await socialApiFetch('./api/v1/social/lobby/start', {
+                method: 'POST',
+                body: { lobby_id: socialRuntime.lobby.lobby_id }
+            });
+            if (!res || !res.ok) {
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                return showToast((res && res.message) || 'Gagal memulai sesi lobby.', true);
+            }
+            if (res.match) {
+                const m = res.match;
+                const canonicalMatch = `ALTA_MATCH|${m.match_id}|${m.lobby_id}|${m.seed}|${m.mode}|${m.difficulty}|${m.started_at}|${(m.snapshots || []).map(s => `${s.player_uid}:${s.loadout_hash}`).join(',')}`;
+                const validMatchSig = await verifySocialServerSignature(canonicalMatch, m.signature);
+                if (!validMatchSig) {
+                    return showToast('Verifikasi tanda tangan ECDSA P-256 sesi match gagal!', true);
+                }
+                socialRuntime.lastMatch = m;
+            }
+            if (res.lobby && await verifyLobbyStateClient(res.lobby)) {
+                socialRuntime.lobby = res.lobby;
+            }
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playCombat('victory');
+            showToast(`⚔️ Sesi Co-op dimulai! Match ${res.match_id}`);
+            renderSocialLobbyModal();
+        }
+
+        async function leaveSocialLobby() {
+            await ensureSocialSession();
+            await socialApiFetch('./api/v1/social/lobby/leave', { method: 'POST', body: {} });
+            socialRuntime.lobby = null;
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('click');
+            renderSocialLobbyModal();
+        }
+
+        function initSocialSystemLoops() {
+            pollReleaseConfig();
+            setInterval(() => { pollReleaseConfig(); }, 1000);
+            setTimeout(() => {
+                sendSocialHeartbeat().then(() => refreshSocialState(false));
+                scheduleNextHeartbeat();
+            }, 600);
+            setInterval(() => {
+                if (typeof document !== 'undefined' && document.hidden) return;
+                if (socialRuntime.releaseConfig && socialRuntime.releaseConfig.enabled === false) return;
+                refreshSocialState(false);
+            }, 3000);
+        }
     </script>
 </body>
 </html>
