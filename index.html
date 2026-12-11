@@ -1073,6 +1073,178 @@
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
         }
+        /* ==========================================================================
+           SHOWROOM AUTO LOT & DUAL-MODE ENGINE STYLES
+           ========================================================================== */
+        .dual-mode-bar {
+            width: 100%;
+            max-width: 560px;
+            margin: 0 auto 0.5rem auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            padding: 0.45rem 0.65rem;
+            border-radius: 0.75rem;
+            background: linear-gradient(160deg, rgba(16, 13, 8, 0.96), rgba(8, 7, 5, 0.98));
+            border: 1px solid rgba(245, 197, 66, 0.45);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+        }
+        .dual-mode-brand {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            font-weight: 900;
+            letter-spacing: 0.14em;
+            color: #f5c542;
+            white-space: nowrap;
+        }
+        .dual-mode-switch-group {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+        .dual-mode-btn {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            font-weight: 800;
+            padding: 0.36rem 0.62rem;
+            border-radius: 0.45rem;
+            border: 1px solid rgba(148, 163, 184, 0.32);
+            background: rgba(15, 23, 42, 0.85);
+            color: #cbd5e1;
+            white-space: nowrap;
+            touch-action: manipulation;
+            transition: all 0.16s ease;
+        }
+        .dual-mode-btn.is-active {
+            border-color: #f5c542;
+            background: linear-gradient(135deg, rgba(245, 197, 66, 0.28), rgba(217, 119, 6, 0.22));
+            color: #fef3c7;
+            box-shadow: 0 0 12px rgba(245, 197, 66, 0.28);
+        }
+        .dual-mode-btn.is-active-sr {
+            border-color: #34d399;
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.28), rgba(6, 95, 70, 0.28));
+            color: #d1fae5;
+            box-shadow: 0 0 12px rgba(16, 185, 129, 0.28);
+        }
+        .sr-card {
+            background: rgba(10, 12, 18, 0.92);
+            border: 1px solid rgba(245, 197, 66, 0.28);
+            border-radius: 0.7rem;
+            padding: 0.7rem;
+        }
+        .sr-card-emerald {
+            background: rgba(6, 22, 18, 0.92);
+            border: 1px solid rgba(52, 211, 153, 0.35);
+            border-radius: 0.7rem;
+            padding: 0.7rem;
+        }
+        .sr-hud-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.45rem;
+        }
+        @media (min-width: 480px) {
+            .sr-hud-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+        .sr-hud-tile {
+            background: rgba(6, 8, 13, 0.9);
+            border: 1px solid rgba(245, 197, 66, 0.22);
+            border-radius: 0.55rem;
+            padding: 0.45rem 0.55rem;
+        }
+        .sr-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: 0.03em;
+        }
+        .sr-bar-track {
+            width: 100%;
+            height: 6px;
+            border-radius: 9999px;
+            background: rgba(30, 41, 59, 0.9);
+            overflow: hidden;
+        }
+        .sr-bar-fill {
+            height: 100%;
+            border-radius: 9999px;
+            transition: width 0.25s ease;
+        }
+        .sr-chat-shell {
+            width: 100%;
+            max-width: 520px;
+            height: 100dvh;
+            max-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            background: linear-gradient(170deg, rgba(16, 14, 10, 0.98), rgba(6, 8, 13, 0.99));
+            border: 1px solid rgba(245, 197, 66, 0.48);
+            overflow: hidden;
+        }
+        @media (min-width: 640px) {
+            .sr-chat-shell {
+                height: 92dvh;
+                max-height: 92dvh;
+                border-radius: 0.85rem;
+            }
+        }
+        .sr-chat-feed {
+            flex: 1 1 0%;
+            min-height: 110px;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+            padding: 0.65rem;
+            background: rgba(4, 6, 10, 0.85);
+        }
+        .sr-bubble {
+            max-width: 86%;
+            padding: 0.5rem 0.68rem;
+            border-radius: 0.65rem;
+            font-size: 11.5px;
+            line-height: 1.45;
+            word-break: break-word;
+        }
+        .sr-bubble-npc {
+            align-self: flex-start;
+            background: rgba(30, 41, 59, 0.92);
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            color: #e2e8f0;
+        }
+        .sr-bubble-player {
+            align-self: flex-end;
+            background: rgba(120, 53, 15, 0.55);
+            border: 1px solid rgba(245, 197, 66, 0.48);
+            color: #fef3c7;
+        }
+        .sr-bubble-sys {
+            align-self: center;
+            max-width: 96%;
+            text-align: center;
+            background: rgba(15, 23, 42, 0.88);
+            border: 1px dashed rgba(56, 189, 248, 0.4);
+            color: #bae6fd;
+            font-size: 10px;
+        }
+        .sr-chat-modal-wrap {
+            padding: 0 !important;
+        }
+        @media (min-width: 640px) {
+            .sr-chat-modal-wrap {
+                padding: 0.75rem !important;
+            }
+        }
     </style>
     <style id="tw-compiled">*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.inset-0{inset:0}.inset-x-0{left:0;right:0}.bottom-0{bottom:0}.left-1\/2{left:50%}.top-0{top:0}.top-16{top:4rem}.top-4{top:1rem}.z-10{z-index:10}.z-30{z-index:30}.z-50{z-index:50}.col-span-3{grid-column:span 3/span 3}.col-span-4{grid-column:span 4/span 4}.col-span-8{grid-column:span 8/span 8}.col-span-9{grid-column:span 9/span 9}.mx-auto{margin-left:auto;margin-right:auto}.mb-0\.5{margin-bottom:.125rem}.mb-1\.5{margin-bottom:.375rem}.mb-2\.5{margin-bottom:.625rem}.mb-3{margin-bottom:.75rem}.mt-0\.5{margin-top:.125rem}.block{display:block}.flex{display:flex}.grid{display:grid}.hidden{display:none}.h-1{height:.25rem}.h-1\.5{height:.375rem}.h-2{height:.5rem}.h-2\.5{height:.625rem}.h-28{height:7rem}.h-5{height:1.25rem}.h-full{height:100%}.max-h-44{max-height:11rem}.max-h-\[55dvh\]{max-height:55dvh}.max-h-\[88dvh\]{max-height:88dvh}.w-16{width:4rem}.w-5{width:1.25rem}.w-\[2px\]{width:2px}.w-\[92\%\]{width:92%}.w-full{width:100%}.min-w-0{min-width:0}.max-w-\[440px\]{max-width:440px}.max-w-\[460px\]{max-width:460px}.max-w-\[500px\]{max-width:500px}.max-w-\[560px\]{max-width:560px}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.-translate-x-1\/2{--tw-translate-x:-50%}.-translate-x-1\/2,.transform{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@keyframes pulse{50%{opacity:.5}}.animate-pulse{animation:pulse 2s cubic-bezier(.4,0,.6,1) infinite}.cursor-not-allowed{cursor:not-allowed}.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr))}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.grid-cols-6{grid-template-columns:repeat(6,minmax(0,1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.justify-start{justify-content:flex-start}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:.25rem}.gap-1\.5{gap:.375rem}.gap-2{gap:.5rem}.space-y-0\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.125rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.125rem*var(--tw-space-y-reverse))}.space-y-1>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.25rem*var(--tw-space-y-reverse))}.space-y-1\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.375rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.375rem*var(--tw-space-y-reverse))}.space-y-2>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.5rem*var(--tw-space-y-reverse))}.space-y-2\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.625rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.625rem*var(--tw-space-y-reverse))}.space-y-3>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.75rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.75rem*var(--tw-space-y-reverse))}.space-y-3\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.875rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.875rem*var(--tw-space-y-reverse))}.space-y-4>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem*var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.break-words{overflow-wrap:break-word}.rounded{border-radius:.25rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:.5rem}.rounded-xl{border-radius:.75rem}.border{border-width:1px}.border-2{border-width:2px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-amber-400{--tw-border-opacity:1;border-color:rgb(251 191 36/var(--tw-border-opacity,1))}.border-amber-400\/40{border-color:rgba(251,191,36,.4)}.border-amber-400\/50{border-color:rgba(251,191,36,.5)}.border-amber-400\/60{border-color:rgba(251,191,36,.6)}.border-amber-400\/70{border-color:rgba(251,191,36,.7)}.border-amber-400\/75{border-color:rgba(251,191,36,.75)}.border-amber-400\/80{border-color:rgba(251,191,36,.8)}.border-amber-500\/35{border-color:rgba(245,158,11,.35)}.border-amber-500\/40{border-color:rgba(245,158,11,.4)}.border-amber-500\/45{border-color:rgba(245,158,11,.45)}.border-amber-500\/50{border-color:rgba(245,158,11,.5)}.border-current{border-color:currentColor}.border-cyan-400{--tw-border-opacity:1;border-color:rgb(34 211 238/var(--tw-border-opacity,1))}.border-cyan-400\/60{border-color:rgba(34,211,238,.6)}.border-cyan-500\/30{border-color:rgba(6,182,212,.3)}.border-cyan-500\/40{border-color:rgba(6,182,212,.4)}.border-cyan-500\/45{border-color:rgba(6,182,212,.45)}.border-cyan-500\/50{border-color:rgba(6,182,212,.5)}.border-emerald-400{--tw-border-opacity:1;border-color:rgb(52 211 153/var(--tw-border-opacity,1))}.border-emerald-400\/70{border-color:rgba(52,211,153,.7)}.border-emerald-500\/30{border-color:rgba(16,185,129,.3)}.border-emerald-500\/40{border-color:rgba(16,185,129,.4)}.border-emerald-500\/50{border-color:rgba(16,185,129,.5)}.border-purple-400{--tw-border-opacity:1;border-color:rgb(192 132 252/var(--tw-border-opacity,1))}.border-purple-500\/35{border-color:rgba(168,85,247,.35)}.border-purple-500\/50{border-color:rgba(168,85,247,.5)}.border-rose-400{--tw-border-opacity:1;border-color:rgb(251 113 133/var(--tw-border-opacity,1))}.border-rose-500{--tw-border-opacity:1;border-color:rgb(244 63 94/var(--tw-border-opacity,1))}.border-rose-500\/30{border-color:rgba(244,63,94,.3)}.border-rose-500\/40{border-color:rgba(244,63,94,.4)}.border-rose-500\/45{border-color:rgba(244,63,94,.45)}.border-rose-500\/50{border-color:rgba(244,63,94,.5)}.border-rose-500\/60{border-color:rgba(244,63,94,.6)}.border-rose-500\/65{border-color:rgba(244,63,94,.65)}.border-rose-500\/70{border-color:rgba(244,63,94,.7)}.border-rose-500\/75{border-color:rgba(244,63,94,.75)}.border-slate-700{--tw-border-opacity:1;border-color:rgb(51 65 85/var(--tw-border-opacity,1))}.border-slate-800{--tw-border-opacity:1;border-color:rgb(30 41 59/var(--tw-border-opacity,1))}.border-slate-800\/70{border-color:rgba(30,41,59,.7)}.border-slate-800\/80{border-color:rgba(30,41,59,.8)}.border-slate-800\/90{border-color:rgba(30,41,59,.9)}.border-slate-900{--tw-border-opacity:1;border-color:rgb(15 23 42/var(--tw-border-opacity,1))}.border-white\/15{border-color:hsla(0,0%,100%,.15)}.bg-amber-300\/85{background-color:rgba(252,211,77,.85)}.bg-amber-400{--tw-bg-opacity:1;background-color:rgb(251 191 36/var(--tw-bg-opacity,1))}.bg-amber-500\/15{background-color:rgba(245,158,11,.15)}.bg-amber-500\/20{background-color:rgba(245,158,11,.2)}.bg-amber-500\/25{background-color:rgba(245,158,11,.25)}.bg-amber-950{--tw-bg-opacity:1;background-color:rgb(69 26 3/var(--tw-bg-opacity,1))}.bg-amber-950\/20{background-color:rgba(69,26,3,.2)}.bg-amber-950\/35{background-color:rgba(69,26,3,.35)}.bg-amber-950\/40{background-color:rgba(69,26,3,.4)}.bg-amber-950\/80{background-color:rgba(69,26,3,.8)}.bg-amber-950\/85{background-color:rgba(69,26,3,.85)}.bg-amber-950\/90{background-color:rgba(69,26,3,.9)}.bg-amber-950\/95{background-color:rgba(69,26,3,.95)}.bg-black\/55{background-color:rgba(0,0,0,.55)}.bg-black\/60{background-color:rgba(0,0,0,.6)}.bg-black\/85{background-color:rgba(0,0,0,.85)}.bg-cyan-500{--tw-bg-opacity:1;background-color:rgb(6 182 212/var(--tw-bg-opacity,1))}.bg-cyan-500\/25{background-color:rgba(6,182,212,.25)}.bg-cyan-950{--tw-bg-opacity:1;background-color:rgb(8 51 68/var(--tw-bg-opacity,1))}.bg-cyan-950\/25{background-color:rgba(8,51,68,.25)}.bg-cyan-950\/40{background-color:rgba(8,51,68,.4)}.bg-cyan-950\/45{background-color:rgba(8,51,68,.45)}.bg-cyan-950\/60{background-color:rgba(8,51,68,.6)}.bg-cyan-950\/65{background-color:rgba(8,51,68,.65)}.bg-cyan-950\/90{background-color:rgba(8,51,68,.9)}.bg-emerald-500{--tw-bg-opacity:1;background-color:rgb(16 185 129/var(--tw-bg-opacity,1))}.bg-emerald-950{--tw-bg-opacity:1;background-color:rgb(2 44 34/var(--tw-bg-opacity,1))}.bg-emerald-950\/30{background-color:rgba(2,44,34,.3)}.bg-emerald-950\/40{background-color:rgba(2,44,34,.4)}.bg-emerald-950\/90{background-color:rgba(2,44,34,.9)}.bg-emerald-950\/95{background-color:rgba(2,44,34,.95)}.bg-purple-950{--tw-bg-opacity:1;background-color:rgb(59 7 100/var(--tw-bg-opacity,1))}.bg-rose-600\/25{background-color:rgba(225,29,72,.25)}.bg-rose-600\/40{background-color:rgba(225,29,72,.4)}.bg-rose-900{--tw-bg-opacity:1;background-color:rgb(136 19 55/var(--tw-bg-opacity,1))}.bg-rose-950{--tw-bg-opacity:1;background-color:rgb(76 5 25/var(--tw-bg-opacity,1))}.bg-rose-950\/40{background-color:rgba(76,5,25,.4)}.bg-rose-950\/60{background-color:rgba(76,5,25,.6)}.bg-rose-950\/80{background-color:rgba(76,5,25,.8)}.bg-rose-950\/90{background-color:rgba(76,5,25,.9)}.bg-rose-950\/95{background-color:rgba(76,5,25,.95)}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42/var(--tw-bg-opacity,1))}.bg-slate-950{--tw-bg-opacity:1;background-color:rgb(2 6 23/var(--tw-bg-opacity,1))}.bg-slate-950\/40{background-color:rgba(2,6,23,.4)}.bg-slate-950\/45{background-color:rgba(2,6,23,.45)}.bg-slate-950\/80{background-color:rgba(2,6,23,.8)}.bg-slate-950\/85{background-color:rgba(2,6,23,.85)}.bg-slate-950\/90{background-color:rgba(2,6,23,.9)}.bg-slate-950\/95{background-color:rgba(2,6,23,.95)}.bg-gradient-to-r{background-image:linear-gradient(to right,var(--tw-gradient-stops))}.from-amber-400{--tw-gradient-from:#fbbf24 var(--tw-gradient-from-position);--tw-gradient-to:rgba(251,191,36,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.from-blue-600{--tw-gradient-from:#2563eb var(--tw-gradient-from-position);--tw-gradient-to:rgba(37,99,235,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.from-cyan-500{--tw-gradient-from:#06b6d4 var(--tw-gradient-from-position);--tw-gradient-to:rgba(6,182,212,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.from-purple-700{--tw-gradient-from:#7e22ce var(--tw-gradient-from-position);--tw-gradient-to:rgba(126,34,206,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.from-rose-600{--tw-gradient-from:#e11d48 var(--tw-gradient-from-position);--tw-gradient-to:rgba(225,29,72,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.from-rose-700{--tw-gradient-from:#be123c var(--tw-gradient-from-position);--tw-gradient-to:rgba(190,18,60,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.via-amber-400{--tw-gradient-to:rgba(251,191,36,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),#fbbf24 var(--tw-gradient-via-position),var(--tw-gradient-to)}.via-cyan-500{--tw-gradient-to:rgba(6,182,212,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),#06b6d4 var(--tw-gradient-via-position),var(--tw-gradient-to)}.via-emerald-500{--tw-gradient-to:rgba(16,185,129,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),#10b981 var(--tw-gradient-via-position),var(--tw-gradient-to)}.to-amber-300{--tw-gradient-to:#fcd34d var(--tw-gradient-to-position)}.to-cyan-300{--tw-gradient-to:#67e8f9 var(--tw-gradient-to-position)}.to-emerald-400{--tw-gradient-to:#34d399 var(--tw-gradient-to-position)}.to-fuchsia-400{--tw-gradient-to:#e879f9 var(--tw-gradient-to-position)}.to-rose-400{--tw-gradient-to:#fb7185 var(--tw-gradient-to-position)}.to-rose-500{--tw-gradient-to:#f43f5e var(--tw-gradient-to-position)}.to-sky-300{--tw-gradient-to:#7dd3fc var(--tw-gradient-to-position)}.p-1\.5{padding:.375rem}.p-2{padding:.5rem}.p-2\.5{padding:.625rem}.p-3{padding:.75rem}.p-3\.5{padding:.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.px-0\.5{padding-left:.125rem;padding-right:.125rem}.px-1{padding-left:.25rem;padding-right:.25rem}.px-1\.5{padding-left:.375rem;padding-right:.375rem}.px-2{padding-left:.5rem;padding-right:.5rem}.px-2\.5{padding-left:.625rem;padding-right:.625rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-3\.5{padding-left:.875rem;padding-right:.875rem}.px-4{padding-left:1rem;padding-right:1rem}.py-0\.5{padding-top:.125rem;padding-bottom:.125rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-2\.5{padding-top:.625rem;padding-bottom:.625rem}.py-3{padding-top:.75rem;padding-bottom:.75rem}.py-8{padding-top:2rem;padding-bottom:2rem}.pb-1{padding-bottom:.25rem}.pb-1\.5{padding-bottom:.375rem}.pb-2{padding-bottom:.5rem}.pb-2\.5{padding-bottom:.625rem}.pb-3{padding-bottom:.75rem}.pr-1{padding-right:.25rem}.pt-0\.5{padding-top:.125rem}.pt-1{padding-top:.25rem}.pt-1\.5{padding-top:.375rem}.pt-2{padding-top:.5rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.font-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-\[9px\]{font-size:9px}.text-base{font-size:1rem;line-height:1.5rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:.75rem;line-height:1rem}.font-black{font-weight:900}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-normal{font-weight:400}.leading-none{line-height:1}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.tracking-\[0\.24em\]{letter-spacing:.24em}.tracking-wider{letter-spacing:.05em}.tracking-widest{letter-spacing:.1em}.text-amber-100{--tw-text-opacity:1;color:rgb(254 243 199/var(--tw-text-opacity,1))}.text-amber-100\/90{color:hsla(48,96%,89%,.9)}.text-amber-200{--tw-text-opacity:1;color:rgb(253 230 138/var(--tw-text-opacity,1))}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77/var(--tw-text-opacity,1))}.text-amber-400{--tw-text-opacity:1;color:rgb(251 191 36/var(--tw-text-opacity,1))}.text-cyan-200{--tw-text-opacity:1;color:rgb(165 243 252/var(--tw-text-opacity,1))}.text-cyan-300{--tw-text-opacity:1;color:rgb(103 232 249/var(--tw-text-opacity,1))}.text-cyan-400{--tw-text-opacity:1;color:rgb(34 211 238/var(--tw-text-opacity,1))}.text-emerald-200{--tw-text-opacity:1;color:rgb(167 243 208/var(--tw-text-opacity,1))}.text-emerald-300{--tw-text-opacity:1;color:rgb(110 231 183/var(--tw-text-opacity,1))}.text-emerald-400{--tw-text-opacity:1;color:rgb(52 211 153/var(--tw-text-opacity,1))}.text-purple-200{--tw-text-opacity:1;color:rgb(233 213 255/var(--tw-text-opacity,1))}.text-purple-300{--tw-text-opacity:1;color:rgb(216 180 254/var(--tw-text-opacity,1))}.text-rose-100{--tw-text-opacity:1;color:rgb(255 228 230/var(--tw-text-opacity,1))}.text-rose-200{--tw-text-opacity:1;color:rgb(254 205 211/var(--tw-text-opacity,1))}.text-rose-200\/90{color:rgba(254,205,211,.9)}.text-rose-300{--tw-text-opacity:1;color:rgb(253 164 175/var(--tw-text-opacity,1))}.text-rose-400{--tw-text-opacity:1;color:rgb(251 113 133/var(--tw-text-opacity,1))}.text-slate-200{--tw-text-opacity:1;color:rgb(226 232 240/var(--tw-text-opacity,1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225/var(--tw-text-opacity,1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184/var(--tw-text-opacity,1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139/var(--tw-text-opacity,1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.opacity-45{opacity:.45}.opacity-60{opacity:.6}.shadow-\[0_0_15px_rgba\(245\2c 158\2c 11\2c 0\.2\)\]{--tw-shadow:0 0 15px rgba(245,158,11,.2);--tw-shadow-colored:0 0 15px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-\[0_0_18px_rgba\(245\2c 158\2c 11\2c 0\.25\)\]{--tw-shadow:0 0 18px rgba(245,158,11,.25);--tw-shadow-colored:0 0 18px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-\[0_0_24px_rgba\(245\2c 158\2c 11\2c 0\.28\)\]{--tw-shadow:0 0 24px rgba(245,158,11,.28);--tw-shadow-colored:0 0 24px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-\[0_0_25px_rgba\(255\2c 30\2c 66\2c 0\.45\)\]{--tw-shadow:0 0 25px rgba(255,30,66,.45);--tw-shadow-colored:0 0 25px var(--tw-shadow-color)}.shadow-\[0_0_25px_rgba\(255\2c 30\2c 66\2c 0\.45\)\],.shadow-xl{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgba(0,0,0,.1),0 8px 10px -6px rgba(0,0,0,.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color),0 8px 10px -6px var(--tw-shadow-color)}.outline{outline-style:solid}.blur{--tw-blur:blur(8px)}.blur,.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-blur-md{--tw-backdrop-blur:blur(12px)}.backdrop-blur-md,.backdrop-blur-sm{-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px)}.backdrop-filter{-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-opacity{transition-property:opacity;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.duration-100{transition-duration:.1s}.duration-200{transition-duration:.2s}.duration-300{transition-duration:.3s}.duration-500{transition-duration:.5s}.ease-linear{transition-timing-function:linear}.hover\:border-cyan-500\/60:hover{border-color:rgba(6,182,212,.6)}.hover\:bg-amber-500\/30:hover{background-color:rgba(245,158,11,.3)}.hover\:bg-amber-500\/40:hover{background-color:rgba(245,158,11,.4)}.hover\:bg-cyan-900\/50:hover{background-color:rgba(22,78,99,.5)}.hover\:bg-rose-600\/40:hover{background-color:rgba(225,29,72,.4)}.hover\:bg-slate-800:hover{--tw-bg-opacity:1;background-color:rgb(30 41 59/var(--tw-bg-opacity,1))}.hover\:bg-slate-900:hover{--tw-bg-opacity:1;background-color:rgb(15 23 42/var(--tw-bg-opacity,1))}.hover\:text-rose-400:hover{--tw-text-opacity:1;color:rgb(251 113 133/var(--tw-text-opacity,1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}@media (min-width:640px){.sm\:ml-1\.5{margin-left:.375rem}.sm\:inline{display:inline}.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.sm\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.sm\:items-center{align-items:center}.sm\:p-5{padding:1.25rem}.sm\:px-4{padding-left:1rem;padding-right:1rem}.sm\:text-2xl{font-size:1.5rem;line-height:2rem}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}.sm\:text-sm{font-size:.875rem;line-height:1.25rem}.sm\:text-xs{font-size:.75rem;line-height:1rem}}</style>
 </head>
@@ -1080,6 +1252,15 @@
 
     <!-- TOAST NOTIFIKASI SISTEM -->
     <div id="toast-box" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none w-[92%] max-w-[440px] flex justify-center"></div>
+
+    <!-- SAKELAR DUAL-MODE HEADER (MENARA RPG <-> SHOWROOM AUTO LOT) -->
+    <div id="alta-dual-mode-bar" class="dual-mode-bar">
+        <div class="dual-mode-brand truncate">SISTEM // ALTA</div>
+        <div class="dual-mode-switch-group shrink-0">
+            <button type="button" id="btn-mode-menara" onclick="switchAppMode('menara')" class="dual-mode-btn is-active">[ ⚔️ MENARA ]</button>
+            <button type="button" id="btn-mode-showroom" onclick="switchAppMode('showroom')" class="dual-mode-btn">[ 🏢 SHOWROOM ]</button>
+        </div>
+    </div>
 
     <!-- ======================================================================
          HALAMAN 1 (KARAKTER): STATUS & JOB | PERLENGKAPAN | SKILL | LATIH TANDING
@@ -1921,9 +2102,77 @@
     </section>
 
     <!-- ======================================================================
+         MODE UTAMA KEDUA: SHOWROOM AUTO LOT (SIMULASI BISNIS & NLP NEGOSIASI)
+         ====================================================================== -->
+    <section id="view-showroom" class="hidden w-full max-w-[560px] space-y-3">
+        <div class="status-frame rounded-xl p-3.5 sm:p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2 pb-2 border-b border-amber-500/30">
+                <div class="min-w-0">
+                    <h2 class="sys-title font-black text-base sm:text-lg tracking-[0.16em] text-amber-300 truncate">SHOWROOM AUTO LOT</h2>
+                    <div id="sr-hud-shift-badge" class="font-mono text-[10px] text-emerald-300 font-bold mt-0.5">-</div>
+                </div>
+                <div class="text-right shrink-0 font-mono">
+                    <div id="sr-hud-clock" class="text-sm font-black text-amber-200 tracking-wider">00:00:00</div>
+                    <div id="sr-hud-shift-desc" class="text-[9px] text-slate-400">Real-Time</div>
+                </div>
+            </div>
+
+            <div class="sr-hud-grid font-mono text-[11px]">
+                <div class="sr-hud-tile">
+                    <div class="text-[9px] text-slate-400">KAS SHOWROOM</div>
+                    <div id="sr-hud-kas" class="text-xs sm:text-sm font-black text-emerald-300 truncate">Rp 25.000.000</div>
+                </div>
+                <div class="sr-hud-tile">
+                    <div class="text-[9px] text-slate-400">HARI BISNIS</div>
+                    <div id="sr-hud-hari" class="text-xs sm:text-sm font-black text-amber-200">Hari #1</div>
+                </div>
+                <div class="sr-hud-tile">
+                    <div class="text-[9px] text-slate-400">RATING / XP</div>
+                    <div id="sr-hud-rating" class="text-xs sm:text-sm font-black text-amber-300">⭐ 3.0 (0 XP)</div>
+                </div>
+                <div class="sr-hud-tile">
+                    <div class="text-[9px] text-slate-400">SLOT PARKIR MOBIL</div>
+                    <div id="sr-hud-slot-mobil" class="text-xs font-bold text-cyan-300">0 / 4</div>
+                </div>
+                <div class="sr-hud-tile">
+                    <div class="text-[9px] text-slate-400">SLOT PARKIR MOTOR</div>
+                    <div id="sr-hud-slot-motor" class="text-xs font-bold text-cyan-300">0 / 4</div>
+                </div>
+                <div class="sr-hud-tile">
+                    <div class="text-[9px] text-slate-400">MEKANIK / GOLD ALTA</div>
+                    <div id="sr-hud-mekanik-gold" class="text-xs font-bold text-amber-200 truncate">0/3 • 🪙 0</div>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <button type="button" onclick="tutupBukuShowroom()" class="sys-btn flex-1 py-2 px-3 rounded font-mono text-[11px] font-bold text-amber-200 border-amber-400/60">
+                    📒 Tutup Buku / Lanjut Hari Bisnis
+                </button>
+                <button type="button" onclick="jalaniMisiMakelarLepas()" class="sys-btn py-2 px-3 rounded font-mono text-[11px] font-bold text-emerald-200 border-emerald-400/60">
+                    🤝 Makelar Lepas (0 Modal)
+                </button>
+            </div>
+
+            <div class="subtab-bar pt-1">
+                <button type="button" id="sr-sub-btn-bursa" onclick="setShowroomSubTab('bursa')" class="subtab-btn active-subtab">Bursa</button>
+                <button type="button" id="sr-sub-btn-garasi" onclick="setShowroomSubTab('garasi')" class="subtab-btn">Garasi</button>
+                <button type="button" id="sr-sub-btn-bengkel" onclick="setShowroomSubTab('bengkel')" class="subtab-btn">Bengkel</button>
+                <button type="button" id="sr-sub-btn-lelang" onclick="setShowroomSubTab('lelang')" class="subtab-btn">Lelang</button>
+                <button type="button" id="sr-sub-btn-valuta" onclick="setShowroomSubTab('valuta')" class="subtab-btn">Valuta &amp; Log</button>
+            </div>
+        </div>
+
+        <div id="sr-pane-bursa" class="space-y-2.5"></div>
+        <div id="sr-pane-garasi" class="hidden space-y-2.5"></div>
+        <div id="sr-pane-bengkel" class="hidden space-y-2.5"></div>
+        <div id="sr-pane-lelang" class="hidden space-y-2.5"></div>
+        <div id="sr-pane-valuta" class="hidden space-y-2.5"></div>
+    </section>
+
+    <!-- ======================================================================
          BILAH NAVIGASI BAWAH (4 TAB UTAMA: KARAKTER, MENARA, PASAR, SISTEM)
          ====================================================================== -->
-    <nav aria-label="Navigasi Utama SISTEM - ALTA" class="bottom-dock fixed bottom-0 inset-x-0 z-30 px-2 pt-2">
+    <nav id="menara-bottom-dock" aria-label="Navigasi Utama SISTEM - ALTA" class="bottom-dock fixed bottom-0 inset-x-0 z-30 px-2 pt-2">
         <div class="max-w-[560px] mx-auto dock-grid-4 gap-1.5 font-mono text-[11px] sm:text-xs font-bold">
             <button type="button" id="nav-tab-status" onclick="switchView('status')" class="dock-tab active-tab py-2.5 px-1 rounded-lg text-center truncate">
                 Karakter
@@ -2225,6 +2474,86 @@
                 <button type="button" id="sc-btn-cancel" onclick="cancelSellConfirmation()" class="py-2 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 font-bold transition">Batal</button>
                 <button type="button" id="sc-btn-confirm" onclick="confirmPendingSell()" class="py-2 rounded font-bold bg-amber-500/25 hover:bg-amber-500/40 text-amber-200 border border-amber-400 transition">✓ Jual Sekarang</button>
             </div>
+        </div>
+    </div>
+
+    <!-- ======================================================================
+         MODAL: CHAT TAWAR HARGA SHOWROOM (100dvh MOBILE SAFE + NLP LOKAL)
+         ====================================================================== -->
+    <div id="modal-showroom-chat" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center sr-chat-modal-wrap">
+        <div class="sr-chat-shell font-mono">
+            <div class="px-3 py-2.5 border-b border-amber-500/35 bg-slate-950/90 shrink-0 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <div id="sr-chat-npc-title" class="text-xs sm:text-sm font-black text-amber-300 truncate">-</div>
+                        <div id="sr-chat-unit-subtitle" class="text-[10px] text-slate-400 truncate">-</div>
+                    </div>
+                    <button type="button" onclick="closeShowroomChatModal()" class="text-slate-400 hover:text-white text-base px-2 py-0.5 rounded border border-slate-700">✕</button>
+                </div>
+                <div class="flex items-center gap-2 text-[10px]">
+                    <span class="text-slate-400 shrink-0">Kesabaran:</span>
+                    <div class="sr-bar-track flex-1">
+                        <div id="sr-chat-patience-bar" class="sr-bar-fill bg-emerald-500" style="width: 100%;"></div>
+                    </div>
+                    <span id="sr-chat-patience-val" class="text-emerald-300 font-bold shrink-0">100%</span>
+                </div>
+            </div>
+
+            <div id="sr-chat-feed" class="sr-chat-feed"></div>
+
+            <!-- PANEL ESTIMASI UNTUNG / RUGI -->
+            <div id="sr-chat-margin-panel" class="px-3 py-2 border-t border-amber-500/35 bg-slate-950/95 shrink-0 space-y-1.5 text-[11px]">
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <div class="text-[9px] text-slate-400">TAWARAN NPC SAAT INI</div>
+                        <div id="sr-chat-npc-offer" class="font-black text-amber-200 text-xs sm:text-sm">Rp 0</div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-[9px] text-slate-400">TOTAL MODAL UNIT</div>
+                        <div id="sr-chat-total-modal" class="font-bold text-slate-300 text-xs">Rp 0</div>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[10px] text-slate-400 font-bold">ESTIMASI UNTUNG/RUGI:</span>
+                    <span id="sr-chat-margin-badge" class="px-2 py-0.5 rounded font-black text-[10px] border">+Rp 0 (0%)</span>
+                </div>
+            </div>
+
+            <!-- KONTROL NEGOSIASI (TAB CHAT NLP & TAB CEPAT + TERIMA/TOLAK) -->
+            <div class="px-3 py-2 border-t border-slate-800 bg-slate-950 shrink-0 space-y-2">
+                <div class="flex items-center gap-1.5">
+                    <button type="button" id="sr-chat-tab-chat" onclick="setShowroomChatTab('chat')" class="subtab-btn active-subtab py-1 text-[10px]">💬 Chat</button>
+                    <button type="button" id="sr-chat-tab-cepat" onclick="setShowroomChatTab('cepat')" class="subtab-btn py-1 text-[10px]">⚡ Cepat</button>
+                    <button type="button" id="sr-chat-accept-btn" onclick="acceptShowroomChatDeal()" class="py-1 px-2.5 rounded bg-emerald-950/90 border border-emerald-400 text-emerald-200 text-[10px] font-black shrink-0">✓ Terima Deal</button>
+                    <button type="button" id="sr-chat-reject-btn" onclick="rejectShowroomChatDeal()" class="py-1 px-2.5 rounded bg-rose-950/90 border border-rose-500/70 text-rose-200 text-[10px] font-bold shrink-0">Tolak</button>
+                </div>
+
+                <div id="sr-chat-pane-chat" class="flex items-center gap-1.5">
+                    <input id="sr-chat-input" type="text" placeholder="Ketik harga / argumen (mis: 15,6 jt pajak hidup)..." onkeydown="if(event.key==='Enter'){event.preventDefault();sendShowroomChatMessage();}" class="flex-1 min-w-0 bg-slate-900 border border-amber-500/40 rounded px-2.5 py-2 text-xs text-white placeholder-slate-500" />
+                    <button type="button" id="sr-chat-send-btn" onclick="sendShowroomChatMessage()" class="sys-btn px-3 py-2 rounded font-bold text-xs text-amber-200 border-amber-400/60 shrink-0">Kirim</button>
+                </div>
+
+                <div id="sr-chat-pane-cepat" class="hidden grid grid-cols-4 gap-1.5">
+                    <button type="button" onclick="applyQuickNegosiasiPct(-0.10)" class="py-2 rounded bg-rose-950/60 border border-rose-500/50 text-rose-200 text-[11px] font-bold">-10%</button>
+                    <button type="button" onclick="applyQuickNegosiasiPct(-0.05)" class="py-2 rounded bg-amber-950/60 border border-amber-500/50 text-amber-200 text-[11px] font-bold">-5%</button>
+                    <button type="button" onclick="applyQuickNegosiasiPct(0.05)" class="py-2 rounded bg-cyan-950/60 border border-cyan-500/50 text-cyan-200 text-[11px] font-bold">+5%</button>
+                    <button type="button" onclick="applyQuickNegosiasiPct(0.10)" class="py-2 rounded bg-emerald-950/60 border border-emerald-500/50 text-emerald-200 text-[11px] font-bold">+10%</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================================================
+         MODAL: LAPORAN LABA / RUGI HARIAN SHOWROOM (TUTUP BUKU)
+         ====================================================================== -->
+    <div id="modal-showroom-pnl" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-3">
+        <div class="status-frame rounded-xl w-full max-w-[440px] p-4 sm:p-5 space-y-3 font-mono text-xs">
+            <div class="flex items-center justify-between pb-2 border-b border-amber-500/40">
+                <span class="sys-title font-bold text-sm tracking-wider text-amber-300">📒 LAPORAN LABA / RUGI HARIAN</span>
+                <button type="button" onclick="closeModal('modal-showroom-pnl')" class="text-slate-400 hover:text-white text-base px-1">✕</button>
+            </div>
+            <div id="sr-pnl-body" class="space-y-2 text-[11px]"></div>
+            <button type="button" onclick="closeModal('modal-showroom-pnl')" class="sys-btn w-full py-2 rounded font-bold text-amber-200 border-amber-400/60">Lanjut Hari Bisnis Baru</button>
         </div>
     </div>
 
@@ -3167,6 +3496,11 @@
         let invFilter = 'all';
         function setInvFilter(f) { invFilter = f; renderCharsExtra(); }
         let worldState = null;
+        let appMode = 'menara';
+        let showroomSubTab = 'bursa';
+        let showroomChatTab = 'chat';
+        let showroomPausedAutoWave = false;
+        let showroomChatSession = null;
         let activeTab = 'status';
         let charSubTab = 'status';
         let dungeonSubTab = 'tower';
@@ -3278,6 +3612,14 @@
             }
             if (state.dailyLogin && state.dailyLogin.lastClaimDate) score += 15;
             if (state.bantuan && Array.isArray(state.bantuan.usedTodayIds)) score += state.bantuan.usedTodayIds.length * 10;
+            if (state.showroom && typeof state.showroom === 'object') {
+                const sr = state.showroom;
+                score += Math.max(0, (Number(sr.hariBisnis) || 1) - 1) * 35;
+                score += Math.max(0, Number(sr.reputasiXp) || 0);
+                score += (Array.isArray(sr.garasi) ? sr.garasi.length : 0) * 60;
+                score += (Array.isArray(sr.mekanikAktif) ? sr.mekanikAktif.length : 0) * 80;
+                score += (Array.isArray(sr.riwayatTransaksi) ? sr.riwayatTransaksi.length : 0) * 15;
+            }
             if (!isUntouchedDefaultStarter(state)) {
                 score += Math.max(0, (parseInt(state.seasonNumber, 10) || 1) - 1) * 500000;
                 if (state.seasonKey && state.seasonRecapDismissedKey === state.seasonKey) score += 2;
@@ -3292,6 +3634,15 @@
             const ev = state.event || {};
             const hasConsumables = p.consumables && typeof p.consumables === 'object' && Object.values(p.consumables).some(q => Number(q) > 0);
             const hasScrollBuff = state.scrollBuff && Array.isArray(state.scrollBuff.activeBuffs) && state.scrollBuff.activeBuffs.length > 0;
+            const sr = state.showroom || {};
+            const hasShowroomProgress = Number(sr.hariBisnis || 1) > 1
+                || (Number(sr.kasRp) !== undefined && Number(sr.kasRp) !== 25000000 && sr.kasRp !== undefined)
+                || (Number(sr.reputasiXp || 0) > 0)
+                || (Array.isArray(sr.garasi) && sr.garasi.length > 0)
+                || (Array.isArray(sr.mekanikAktif) && sr.mekanikAktif.length > 0)
+                || (Array.isArray(sr.riwayatTransaksi) && sr.riwayatTransaksi.length > 0)
+                || (Number(sr.slotMobilMax || 4) > 4)
+                || (Number(sr.slotMotorMax || 4) > 4);
             return !state.locked
                 && (Number(p.level) || 1) === 1
                 && (Number(p.exp) || 0) === 0
@@ -3308,7 +3659,8 @@
                 && !ev.goldClaimed && !ev.bantuanClaimed && !ev.shopCouponClaimed
                 && !ev.goldenCouponClaimed && !ev.goldenCouponUsed
                 && !(state.dailyLogin && state.dailyLogin.lastClaimDate)
-                && (!Array.isArray(state.redeemedHashes) || state.redeemedHashes.length === 0);
+                && (!Array.isArray(state.redeemedHashes) || state.redeemedHashes.length === 0)
+                && !hasShowroomProgress;
         }
 
         function readPersistentCandidates() {
@@ -3376,6 +3728,17 @@
                         const c = state.activeBattle.skillCds[k];
                         const rem = c && typeof c === 'object' ? (Number(c.remMs) || 0) : 0;
                         if (rem <= 0) delete state.activeBattle.skillCds[k];
+                    });
+                }
+            }
+            if (state.showroom && typeof state.showroom === 'object') {
+                if (Array.isArray(state.showroom.riwayatTransaksi) && state.showroom.riwayatTransaksi.length > 80) {
+                    state.showroom.riwayatTransaksi = state.showroom.riwayatTransaksi.slice(0, 80);
+                }
+                if (state.showroom.dailyExchangeCount && typeof state.showroom.dailyExchangeCount === 'object') {
+                    const todayK = getTodayDateKey(nowMs);
+                    Object.keys(state.showroom.dailyExchangeCount).forEach(k => {
+                        if (k !== todayK) delete state.showroom.dailyExchangeCount[k];
                     });
                 }
             }
@@ -4064,6 +4427,379 @@
             return { rotationKey: getBlackMarketRotationKey(nowMs), boughtCounts: {} };
         }
 
+        /* ==========================================================================
+           SHOWROOM AUTO LOT: KATALOG KENDARAAN, MEKANIK, SHIFT & MEMORI v13
+           ========================================================================== */
+        const SHOWROOM_GOLD_RATE_RP = 50000; // 1 Gold ALTA = Rp 50.000
+        const SHOWROOM_MAX_TO_ALTA_PER_DAY = 3;
+        const SHOWROOM_MAX_TO_SR_PER_DAY = 2;
+        const SHOWROOM_AUCTION_HOURS = [12, 16, 20];
+        const SHOWROOM_CASTES = [
+            { id: 'komuter', name: 'Komuter Harian', minFloor: 1, mult: 1.0, badgeColor: 'text-cyan-200 border-cyan-500/45 bg-cyan-950/60' },
+            { id: 'sport', name: 'Sport / Modifikasi', minFloor: 10, mult: 1.45, badgeColor: 'text-amber-200 border-amber-400/55 bg-amber-950/60' },
+            { id: 'klasik', name: 'Klasik Kolektor', minFloor: 25, mult: 1.9, badgeColor: 'text-purple-200 border-purple-400/60 bg-purple-950/70' },
+            { id: 'aether', name: 'Aether-Hybrid', minFloor: 50, mult: 2.5, badgeColor: 'text-emerald-200 border-emerald-400/65 bg-emerald-950/70' }
+        ];
+        const SHOWROOM_VEHICLE_CATALOG = [
+            // Komuter Harian (Lantai 1+)
+            { key: 'motor_beat', name: 'Honda Beat Deluxe 2022', jenis: 'motor', caste: 'komuter', basePrice: 12500000 },
+            { key: 'motor_vario', name: 'Vario 160 ABS 2023', jenis: 'motor', caste: 'komuter', basePrice: 19500000 },
+            { key: 'motor_nmax', name: 'Yamaha NMAX Turbo 2024', jenis: 'motor', caste: 'komuter', basePrice: 27000000 },
+            { key: 'mobil_brio', name: 'Honda Brio Satya E 2020', jenis: 'mobil', caste: 'komuter', basePrice: 118000000 },
+            { key: 'mobil_avanza', name: 'Toyota Avanza G 2019', jenis: 'mobil', caste: 'komuter', basePrice: 145000000 },
+            { key: 'mobil_agya', name: 'Agya GR Sport 2022', jenis: 'mobil', caste: 'komuter', basePrice: 132000000 },
+            // Sport / Modifikasi (Lantai 10+)
+            { key: 'motor_zx25r', name: 'Ninja ZX-25R Akrapovic', jenis: 'motor', caste: 'sport', basePrice: 88000000 },
+            { key: 'motor_vespa', name: 'Vespa Sprint S Ohlins Mod', jenis: 'motor', caste: 'sport', basePrice: 52000000 },
+            { key: 'mobil_civic_turbo', name: 'Civic Hatchback RS Turbo', jenis: 'mobil', caste: 'sport', basePrice: 345000000 },
+            { key: 'mobil_brz', name: 'Subaru BRZ Widebody Mod', jenis: 'mobil', caste: 'sport', basePrice: 480000000 },
+            // Klasik Kolektor (Lantai 25+)
+            { key: 'motor_rxking', name: 'RX-King Master 1997 NOS', jenis: 'motor', caste: 'klasik', basePrice: 58000000 },
+            { key: 'motor_nsr', name: 'Honda NSR 150 SP Repsol', jenis: 'motor', caste: 'klasik', basePrice: 135000000 },
+            { key: 'mobil_estilo', name: 'Honda Civic Estilo EG6 95', jenis: 'mobil', caste: 'klasik', basePrice: 275000000 },
+            { key: 'mobil_fj40', name: 'Land Cruiser Hardtop FJ40', jenis: 'mobil', caste: 'klasik', basePrice: 410000000 },
+            // Aether-Hybrid (Lantai 50+)
+            { key: 'motor_volt_aether', name: 'Volt-Blade Aether EV-R', jenis: 'motor', caste: 'aether', basePrice: 165000000 },
+            { key: 'mobil_chronos', name: 'Alta-E Chronos Hybrid GT', jenis: 'mobil', caste: 'aether', basePrice: 640000000 }
+        ];
+        const SHOWROOM_PAJAK_STATUSES = ['Pajak Hidup', 'Pajak Mati 1 Thn', 'Pajak Mati 2 Thn', 'Pajak Mati 3 Thn', 'Surat Sebelah'];
+        const SHOWROOM_DEFECT_POOL = [
+            { id: 'def_rem', name: 'Master Rem Bocor / Rem Blong', penaltyPct: 0.14, fixCost: 1100000 },
+            { id: 'def_rangka', name: 'Rangka Bekas Las / Chasis Miring', penaltyPct: 0.22, fixCost: 2400000 },
+            { id: 'def_ecu', name: 'Sensor ECU & Kelistrikan Error', penaltyPct: 0.16, fixCost: 1650000 },
+            { id: 'def_odo', name: 'Odometer Putaran (KM Asli Tinggi)', penaltyPct: 0.12, fixCost: 900000 },
+            { id: 'def_banjir', name: 'Karat Dalam Bekas Terendam Banjir', penaltyPct: 0.24, fixCost: 2900000 }
+        ];
+        const SHOWROOM_MECHANICS_CATALOG = [
+            { id: 'mek_budi', name: 'Bang Budi (Senior Mesin)', role: 'Spesialis Mesin & Kelistrikan', hireCost: 3500000, speedBonus: 0.20, partDiscount: 0.08, diagBonus: 0.15 },
+            { id: 'mek_raka', name: 'Raka Detailing (Bodi & Cat)', role: 'Spesialis Ketok & Oven Cat', hireCost: 4200000, speedBonus: 0.15, partDiscount: 0.14, diagBonus: 0.10 },
+            { id: 'mek_dimas', name: 'Dimas Scanner (Diagnostik Pro)', role: 'Spesialis Inspeksi & ECU', hireCost: 5000000, speedBonus: 0.12, partDiscount: 0.10, diagBonus: 0.28 },
+            { id: 'mek_surya', name: 'Koh Surya (Master Restorasi)', role: 'Spesialis Klasik & Aether-Hybrid', hireCost: 7500000, speedBonus: 0.28, partDiscount: 0.18, diagBonus: 0.22 }
+        ];
+        const SHOWROOM_PARKING_TIERS = [
+            { targetSlot: 6, minRating: 3.2, cost: 4000000 },
+            { targetSlot: 8, minRating: 3.6, cost: 8500000 },
+            { targetSlot: 10, minRating: 4.1, cost: 16000000 },
+            { targetSlot: 12, minRating: 4.6, cost: 28000000 }
+        ];
+
+        function getShowroomShift(nowMs = Date.now()) {
+            const h = new Date(nowMs).getHours();
+            if (h >= 6 && h < 12) {
+                return {
+                    id: 'pagi',
+                    label: '☀️ Shift Pagi — Inspeksi Teliti',
+                    window: '06:00–11:59',
+                    shortEffect: '+20% Akurasi Deteksi Cacat • Harga Buka Penjual Wajar',
+                    inspectBonus: 0.20,
+                    npcSpawnBonus: 0,
+                    buDiscountMin: 0,
+                    buDiscountMax: 0,
+                    repairCostMult: 1.0,
+                    repairTimeMult: 1.0
+                };
+            }
+            if (h >= 12 && h < 18) {
+                return {
+                    id: 'siang',
+                    label: '🔥 Shift Siang — Rush Hour',
+                    window: '12:00–17:59',
+                    shortEffect: '+35% Frekuensi Pembeli NPC & Sultan VIP',
+                    inspectBonus: 0,
+                    npcSpawnBonus: 0.35,
+                    buDiscountMin: 0,
+                    buDiscountMax: 0,
+                    repairCostMult: 1.0,
+                    repairTimeMult: 1.0
+                };
+            }
+            if (h >= 18) {
+                return {
+                    id: 'malam',
+                    label: '🌙 Shift Malam — Pasar BU',
+                    window: '18:00–23:59',
+                    shortEffect: 'Unit BU Diskon 15%–25% • Risiko Cacat Berat Lebih Tinggi',
+                    inspectBonus: 0,
+                    npcSpawnBonus: 0.10,
+                    buDiscountMin: 0.15,
+                    buDiscountMax: 0.25,
+                    repairCostMult: 1.0,
+                    repairTimeMult: 1.0
+                };
+            }
+            return {
+                id: 'dini',
+                label: '🛠️ Shift Dini Hari — Lembur Bengkel',
+                window: '00:00–05:59',
+                shortEffect: 'Biaya Bengkel -20% • Durasi Restorasi -25%',
+                inspectBonus: 0.05,
+                npcSpawnBonus: -0.10,
+                buDiscountMin: 0.05,
+                buDiscountMax: 0.12,
+                repairCostMult: 0.80,
+                repairTimeMult: 0.75
+            };
+        }
+
+        function createShowroomUnitId(prefix = 'unit') {
+            return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+        }
+
+        function createShowroomUnitFromTemplate(tpl, opts = {}) {
+            const nowMs = opts.nowMs || Date.now();
+            const shift = opts.shift || getShowroomShift(nowMs);
+            const avgMin = opts.forceGood ? 78 : (shift.id === 'malam' ? 46 : 56);
+            const avgSpan = opts.forceGood ? 18 : 36;
+            const mesin = Math.min(100, Math.max(30, Math.round(avgMin + Math.random() * avgSpan)));
+            const bodi = Math.min(100, Math.max(30, Math.round(avgMin + Math.random() * avgSpan)));
+            const kaki = Math.min(100, Math.max(30, Math.round(avgMin + Math.random() * avgSpan)));
+            const condAvg = (mesin + bodi + kaki) / 3;
+
+            let pajak = 'Pajak Hidup';
+            const pajakRoll = Math.random();
+            if (pajakRoll > 0.88) pajak = 'Surat Sebelah';
+            else if (pajakRoll > 0.78) pajak = 'Pajak Mati 3 Thn';
+            else if (pajakRoll > 0.66) pajak = 'Pajak Mati 2 Thn';
+            else if (pajakRoll > 0.50) pajak = 'Pajak Mati 1 Thn';
+
+            const defectChance = shift.id === 'malam' ? 0.85 : 0.65;
+            let numDefects = 0;
+            if (Math.random() < defectChance) {
+                numDefects = (shift.id === 'malam' && Math.random() < 0.55) || Math.random() < 0.25 ? 2 : 1;
+            }
+            const shuffledDefs = SHOWROOM_DEFECT_POOL.slice().sort(() => Math.random() - 0.5);
+            const hiddenDefects = shuffledDefs.slice(0, numDefects).map(d => ({
+                id: d.id,
+                name: d.name,
+                penaltyPct: d.penaltyPct,
+                fixCost: Math.round(d.fixCost * (tpl.jenis === 'mobil' ? 1.35 : 0.65) * (tpl.caste === 'aether' ? 1.3 : 1))
+            }));
+
+            const condFactor = 0.62 + (condAvg / 100) * 0.40;
+            const pajakPenalty = pajak === 'Pajak Hidup' ? 1.0 : (pajak === 'Surat Sebelah' ? 0.72 : 0.86);
+            const shiftDisc = shift.buDiscountMin > 0
+                ? (shift.buDiscountMin + Math.random() * (shift.buDiscountMax - shift.buDiscountMin))
+                : (shift.id === 'pagi' ? 0.04 : 0);
+            const isBuSeller = shift.id === 'malam' && shiftDisc >= 0.15;
+            const rawAsk = tpl.basePrice * condFactor * pajakPenalty * (1 - shiftDisc);
+            const askingPrice = Math.max(2500000, Math.round(rawAsk / 100000) * 100000);
+            const inspectCost = Math.max(120000, Math.round((tpl.basePrice * 0.0045) / 50000) * 50000);
+
+            return {
+                id: createShowroomUnitId(tpl.jenis === 'mobil' ? 'mbl' : 'mtr'),
+                templateKey: tpl.key,
+                name: tpl.name,
+                jenis: tpl.jenis,
+                caste: tpl.caste,
+                basePrice: tpl.basePrice,
+                askingPrice,
+                buyPrice: askingPrice,
+                totalModal: askingPrice,
+                inspectCost,
+                inspected: false,
+                revealedDefects: [],
+                mesin,
+                bodi,
+                kaki,
+                pajak,
+                hiddenDefects,
+                serviced: false,
+                isBuSeller,
+                buDiscountPct: Math.round(shiftDisc * 100),
+                restorasi: null,
+                acquiredAt: nowMs
+            };
+        }
+
+        function generateShowroomBursaHarian(highestFloor = 1, nowMs = Date.now()) {
+            const fl = Math.max(1, parseInt(highestFloor, 10) || 1);
+            const unlockedCastes = SHOWROOM_CASTES.filter(c => fl >= c.minFloor).map(c => c.id);
+            const pool = SHOWROOM_VEHICLE_CATALOG.filter(v => unlockedCastes.includes(v.caste));
+            const shift = getShowroomShift(nowMs);
+            const out = [];
+            for (let i = 0; i < 6; i++) {
+                const tpl = pool[Math.floor(Math.random() * pool.length)] || SHOWROOM_VEHICLE_CATALOG[0];
+                out.push(createShowroomUnitFromTemplate(tpl, { nowMs, shift }));
+            }
+            return out;
+        }
+
+        function createDefaultShowroomState(nowMs = Date.now(), highestFloor = 1) {
+            return {
+                kasRp: 25000000,
+                hariBisnis: 1,
+                rating: 3.0,
+                reputasiXp: 0,
+                slotMobilMax: 4,
+                slotMotorMax: 4,
+                mekanikAktif: [],
+                garasi: [],
+                bursaHarian: generateShowroomBursaHarian(highestFloor, nowMs),
+                riwayatTransaksi: [],
+                dailyExchangeCount: {},
+                lelangAktif: null,
+                lastAuctionSlotKey: '',
+                dailyStats: {
+                    hariBisnis: 1,
+                    revenue: 0,
+                    expense: 0,
+                    unitsSold: 0,
+                    unitsBought: 0,
+                    brokerageEarned: 0
+                },
+                lastTickAt: nowMs
+            };
+        }
+
+        function sanitizeShowroomUnit(u, nowMs = Date.now()) {
+            if (!u || typeof u !== 'object' || !u.name) return null;
+            const jenis = u.jenis === 'mobil' ? 'mobil' : 'motor';
+            const caste = SHOWROOM_CASTES.some(c => c.id === u.caste) ? u.caste : 'komuter';
+            const basePrice = Math.max(1000000, Math.round(Number(u.basePrice) || 15000000));
+            const askingPrice = Math.max(1000000, Math.round(Number(u.askingPrice || u.buyPrice || basePrice)));
+            const buyPrice = Math.max(0, Math.round(Number(u.buyPrice || askingPrice)));
+            const totalModal = Math.max(buyPrice, Math.round(Number(u.totalModal || buyPrice)));
+            const pajak = SHOWROOM_PAJAK_STATUSES.includes(u.pajak) ? u.pajak : 'Pajak Hidup';
+            const cleanDefects = Array.isArray(u.hiddenDefects)
+                ? u.hiddenDefects.filter(d => d && typeof d === 'object' && d.name).map(d => ({
+                    id: String(d.id || 'def_misc'),
+                    name: String(d.name),
+                    penaltyPct: Math.max(0.05, Math.min(0.4, Number(d.penaltyPct) || 0.12)),
+                    fixCost: Math.max(100000, Math.round(Number(d.fixCost) || 1000000))
+                }))
+                : [];
+            const cleanRevealed = Array.isArray(u.revealedDefects)
+                ? u.revealedDefects.filter(d => d && typeof d === 'object' && d.name).map(d => ({
+                    id: String(d.id || 'def_misc'),
+                    name: String(d.name),
+                    penaltyPct: Math.max(0.05, Math.min(0.4, Number(d.penaltyPct) || 0.12)),
+                    fixCost: Math.max(100000, Math.round(Number(d.fixCost) || 1000000))
+                }))
+                : [];
+            let restorasi = null;
+            if (u.restorasi && typeof u.restorasi === 'object' && Number(u.restorasi.finishAt) > 0) {
+                restorasi = {
+                    mode: String(u.restorasi.mode || 'full'),
+                    label: String(u.restorasi.label || 'Restorasi Bengkel'),
+                    startedAt: Number(u.restorasi.startedAt) || nowMs,
+                    finishAt: Number(u.restorasi.finishAt),
+                    repairCost: Math.max(0, Math.round(Number(u.restorasi.repairCost) || 0)),
+                    fixPajak: Boolean(u.restorasi.fixPajak),
+                    fixDefects: Boolean(u.restorasi.fixDefects),
+                    targetMesin: Math.min(100, Math.max(0, Math.round(Number(u.restorasi.targetMesin) || 100))),
+                    targetBodi: Math.min(100, Math.max(0, Math.round(Number(u.restorasi.targetBodi) || 100))),
+                    targetKaki: Math.min(100, Math.max(0, Math.round(Number(u.restorasi.targetKaki) || 100)))
+                };
+            }
+            return {
+                id: String(u.id || createShowroomUnitId(jenis)),
+                templateKey: String(u.templateKey || ''),
+                name: String(u.name),
+                jenis,
+                caste,
+                basePrice,
+                askingPrice,
+                buyPrice,
+                totalModal,
+                inspectCost: Math.max(50000, Math.round(Number(u.inspectCost) || 150000)),
+                inspected: Boolean(u.inspected),
+                revealedDefects: cleanRevealed,
+                mesin: Math.min(100, Math.max(0, Math.round(Number(u.mesin) || 60))),
+                bodi: Math.min(100, Math.max(0, Math.round(Number(u.bodi) || 60))),
+                kaki: Math.min(100, Math.max(0, Math.round(Number(u.kaki) || 60))),
+                pajak,
+                hiddenDefects: cleanDefects,
+                serviced: Boolean(u.serviced),
+                isBuSeller: Boolean(u.isBuSeller),
+                buDiscountPct: Math.max(0, Math.min(50, Math.round(Number(u.buDiscountPct) || 0))),
+                restorasi,
+                acquiredAt: Number(u.acquiredAt) || nowMs
+            };
+        }
+
+        function sanitizeShowroomState(rawSr, highestFloor = 1, nowMs = Date.now()) {
+            if (!rawSr || typeof rawSr !== 'object') {
+                return createDefaultShowroomState(nowMs, highestFloor);
+            }
+            const cleanMekanik = Array.isArray(rawSr.mekanikAktif)
+                ? rawSr.mekanikAktif.filter(id => SHOWROOM_MECHANICS_CATALOG.some(m => m.id === id)).slice(0, 3)
+                : [];
+            const cleanGarasi = Array.isArray(rawSr.garasi)
+                ? rawSr.garasi.map(u => sanitizeShowroomUnit(u, nowMs)).filter(Boolean)
+                : [];
+            let cleanBursa = Array.isArray(rawSr.bursaHarian)
+                ? rawSr.bursaHarian.map(u => sanitizeShowroomUnit(u, nowMs)).filter(Boolean).slice(0, 6)
+                : [];
+            if (cleanBursa.length === 0) {
+                cleanBursa = generateShowroomBursaHarian(highestFloor, nowMs);
+            }
+            const cleanHistory = Array.isArray(rawSr.riwayatTransaksi)
+                ? rawSr.riwayatTransaksi.filter(x => x && typeof x === 'object' && x.text).slice(0, 80).map(x => ({
+                    time: String(x.time || formatClock(nowMs)),
+                    hari: Math.max(1, parseInt(x.hari, 10) || 1),
+                    type: String(x.type || 'info'),
+                    deltaRp: Math.round(Number(x.deltaRp) || 0),
+                    deltaGold: Math.round(Number(x.deltaGold) || 0),
+                    text: String(x.text)
+                }))
+                : [];
+            const cleanExch = {};
+            const todayKey = getTodayDateKey(nowMs);
+            if (rawSr.dailyExchangeCount && typeof rawSr.dailyExchangeCount === 'object' && rawSr.dailyExchangeCount[todayKey]) {
+                const d = rawSr.dailyExchangeCount[todayKey];
+                cleanExch[todayKey] = {
+                    toAlta: Math.max(0, parseInt(d.toAlta, 10) || 0),
+                    toShowroom: Math.max(0, parseInt(d.toShowroom, 10) || 0)
+                };
+            }
+            let cleanLelang = null;
+            if (rawSr.lelangAktif && typeof rawSr.lelangAktif === 'object' && rawSr.lelangAktif.unit) {
+                const lUnit = sanitizeShowroomUnit(rawSr.lelangAktif.unit, nowMs);
+                if (lUnit && Number(rawSr.lelangAktif.endsAt) > nowMs) {
+                    cleanLelang = {
+                        slotKey: String(rawSr.lelangAktif.slotKey || ''),
+                        unit: lUnit,
+                        startPrice: Math.max(1000000, Math.round(Number(rawSr.lelangAktif.startPrice) || lUnit.askingPrice)),
+                        currentBid: Math.max(1000000, Math.round(Number(rawSr.lelangAktif.currentBid) || lUnit.askingPrice)),
+                        highestBidder: String(rawSr.lelangAktif.highestBidder || 'Belum Ada'),
+                        isPlayerLeading: Boolean(rawSr.lelangAktif.isPlayerLeading),
+                        rivals: Array.isArray(rawSr.lelangAktif.rivals) ? rawSr.lelangAktif.rivals.slice(0, 3) : ['Juragan Bambang', 'Sultan Reza', 'Makelar Hendra'],
+                        startedAt: Number(rawSr.lelangAktif.startedAt) || nowMs,
+                        endsAt: Number(rawSr.lelangAktif.endsAt),
+                        lastNpcBidAt: Number(rawSr.lelangAktif.lastNpcBidAt) || nowMs,
+                        finished: Boolean(rawSr.lelangAktif.finished),
+                        log: Array.isArray(rawSr.lelangAktif.log) ? rawSr.lelangAktif.log.slice(-12) : []
+                    };
+                }
+            }
+            const dsRaw = (rawSr.dailyStats && typeof rawSr.dailyStats === 'object') ? rawSr.dailyStats : {};
+            const hariBisnis = Math.max(1, parseInt(rawSr.hariBisnis, 10) || 1);
+            return {
+                kasRp: Number.isFinite(Number(rawSr.kasRp)) ? Math.max(0, Math.round(Number(rawSr.kasRp))) : 25000000,
+                hariBisnis,
+                rating: Number.isFinite(Number(rawSr.rating)) ? Math.min(5.0, Math.max(1.0, Math.round(Number(rawSr.rating) * 100) / 100)) : 3.0,
+                reputasiXp: Math.max(0, Math.round(Number(rawSr.reputasiXp) || 0)),
+                slotMobilMax: Math.min(12, Math.max(4, parseInt(rawSr.slotMobilMax, 10) || 4)),
+                slotMotorMax: Math.min(12, Math.max(4, parseInt(rawSr.slotMotorMax, 10) || 4)),
+                mekanikAktif: Array.from(new Set(cleanMekanik)),
+                garasi: cleanGarasi,
+                bursaHarian: cleanBursa,
+                riwayatTransaksi: cleanHistory,
+                dailyExchangeCount: cleanExch,
+                lelangAktif: cleanLelang,
+                lastAuctionSlotKey: typeof rawSr.lastAuctionSlotKey === 'string' ? rawSr.lastAuctionSlotKey : '',
+                dailyStats: {
+                    hariBisnis: Math.max(1, parseInt(dsRaw.hariBisnis, 10) || hariBisnis),
+                    revenue: Math.max(0, Math.round(Number(dsRaw.revenue) || 0)),
+                    expense: Math.max(0, Math.round(Number(dsRaw.expense) || 0)),
+                    unitsSold: Math.max(0, parseInt(dsRaw.unitsSold, 10) || 0),
+                    unitsBought: Math.max(0, parseInt(dsRaw.unitsBought, 10) || 0),
+                    brokerageEarned: Math.max(0, Math.round(Number(dsRaw.brokerageEarned) || 0))
+                },
+                lastTickAt: Number(rawSr.lastTickAt) || nowMs
+            };
+        }
+
         function createDefaultState() {
             const now = Date.now();
             const defaultJob = 'Warrior';
@@ -4105,6 +4841,7 @@
                 dailyLogin: createDefaultDailyLoginState(),
                 event: createDefaultEventState(now),
                 redeemedHashes: [],
+                showroom: createDefaultShowroomState(now, 1),
                 player: {
                     name: 'Atl',
                     age: '17 Tahun',
@@ -4606,6 +5343,7 @@
                 dailyLogin,
                 event,
                 redeemedHashes: sanitizeRedeemHashList(raw.redeemedHashes),
+                showroom: sanitizeShowroomState(raw.showroom, player.highestFloor, Date.now()),
                 player,
                 inhabitants,
                 activeBattle: validBattle,
@@ -4748,6 +5486,7 @@
                 processBatuanLifecycle(now);
                 processBantuanLifecycle(now);
                 processScrollBuffLifecycle(now);
+                processShowroomLifecycle(now);
                 processRealtimeRegen(worldState.player, now);
                 const initSt = computeStats(worldState.player);
                 wasDungeonSealed = initSt.isDungeonSealed;
@@ -4805,6 +5544,7 @@
                 processBatuanLifecycle(now);
                 processBantuanLifecycle(now);
                 processScrollBuffLifecycle(now);
+                processShowroomLifecycle(now);
                 processRealtimeRegen(worldState.player, now);
                 selectedFloor = worldState.player.unlockedFloor || 1;
                 writePersistentRaw(JSON.stringify(worldState), { forceOverwrite: true });
@@ -5270,6 +6010,7 @@
         let bantuanSaveAccumMs = 0;
         let bantuanCdSaveAccumMs = 0;
         function isBantuanTimeRunning() {
+            if (appMode !== 'menara') return false;
             const b = worldState && worldState.activeBattle;
             if (!b || b.finished) return false;
             if (typeof document !== 'undefined' && document.hidden) return false;
@@ -6067,6 +6808,24 @@
                 try { gain.disconnect(); } catch (e) {}
                 this.ambientNodes = null;
                 this.ambientZone = null;
+            },
+            playShowroom(kind = 'pop-chime') {
+                if (kind === 'cash-register') {
+                    this.playTone({ type: 'triangle', freq: 1046.5, freqEnd: 1318.5, dur: 0.09, gain: 0.44, filterType: 'lowpass', filterFreq: 2400 });
+                    return this.playTone({ type: 'square', freq: 1567.98, freqEnd: 2093.0, dur: 0.18, delay: 0.07, gain: 0.42, filterType: 'bandpass', filterFreq: 2200 });
+                }
+                if (kind === 'wrench-ratchet') {
+                    this.playTone({ type: 'sawtooth', freq: 320, freqEnd: 460, dur: 0.07, gain: 0.46, filterType: 'bandpass', filterFreq: 1400 });
+                    this.playTone({ type: 'square', freq: 480, freqEnd: 620, dur: 0.07, delay: 0.08, gain: 0.44, filterType: 'bandpass', filterFreq: 1600 });
+                    return this.playTone({ type: 'sawtooth', freq: 620, freqEnd: 880, dur: 0.09, delay: 0.16, gain: 0.48, filterType: 'lowpass', filterFreq: 1900 });
+                }
+                if (kind === 'auction-bell') {
+                    this.playTone({ type: 'triangle', freq: 880, freqEnd: 880, dur: 0.28, gain: 0.50, filterType: 'lowpass', filterFreq: 2400 });
+                    return this.playTone({ type: 'triangle', freq: 1318.5, freqEnd: 1174.6, dur: 0.34, delay: 0.05, gain: 0.45, filterType: 'bandpass', filterFreq: 2300 });
+                }
+                // 'pop-chime' default untuk chat bubble / pesan masuk
+                this.playTone({ type: 'triangle', freq: 587.33, freqEnd: 880.0, dur: 0.08, gain: 0.38, filterType: 'lowpass', filterFreq: 2100 });
+                return this.playTone({ type: 'triangle', freq: 880.0, freqEnd: 1174.66, dur: 0.10, delay: 0.05, gain: 0.36, filterType: 'lowpass', filterFreq: 2300 });
             }
         };
 
@@ -10041,17 +10800,22 @@
                 processBatuanLifecycle(now);
                 processBantuanLifecycle(now);
                 processScrollBuffLifecycle(now);
+                processShowroomLifecycle(now);
                 syncEventNotifDot();
                 selectedFloor = worldState.player.unlockedFloor || 1;
                 box.value = '';
                 addLog(`[CADANGAN] Progres dipulihkan dari kode cadangan (${restored.player.name}, Lv. ${worldState.player.level}).`, 'system');
                 flushSave({ userAction: true, forceOverwrite: true });
                 renderStatic();
-                if (activeTab === 'dungeon') renderDungeonView();
-                if (activeTab === 'toko') renderTokoView();
-                if (activeTab === 'chars') {
-                    if (systemSubTab === 'log') renderLogView();
-                    else renderCharsView();
+                if (appMode === 'showroom') {
+                    renderShowroomView();
+                } else {
+                    if (activeTab === 'dungeon') renderDungeonView();
+                    if (activeTab === 'toko') renderTokoView();
+                    if (activeTab === 'chars') {
+                        if (systemSubTab === 'log') renderLogView();
+                        else renderCharsView();
+                    }
                 }
                 maybeShowSeasonRecapModal();
                 showToast(`✓ Progres ${restored.player.name} dipulihkan!`);
@@ -12857,6 +13621,1517 @@
                 .replace(/"/g, '&quot;');
         }
 
+        /* ==========================================================================
+           SHOWROOM AUTO LOT ENGINE (DUAL-MODE, REAL-TIME CLOCK, WORKSHOP, LELANG, NLP, VALUTA)
+           ========================================================================== */
+        const SHOWROOM_NPC_PROFILES = [
+            {
+                id: 'keluarga',
+                name: 'Pak Hendro (Pembeli Keluarga)',
+                icon: '👨‍👩‍👧',
+                desc: 'Mengutamakan Pajak Hidup & kenyamanan kabin.',
+                openMultMin: 0.90,
+                openMultMax: 0.97,
+                maxMultMin: 1.06,
+                maxMultMax: 1.15,
+                startPatience: 88,
+                paysGoldRatio: 0
+            },
+            {
+                id: 'modif',
+                name: 'Reno (Anak Modif)',
+                icon: '🔥',
+                desc: 'Suka performa mesin & kaki-kaki, tidak terlalu rewel bodi.',
+                openMultMin: 0.91,
+                openMultMax: 0.99,
+                maxMultMin: 1.08,
+                maxMultMax: 1.18,
+                startPatience: 82,
+                paysGoldRatio: 0
+            },
+            {
+                id: 'tengkulak',
+                name: 'Koh Acong (Makelar Tengkulak)',
+                icon: '🕶️',
+                desc: 'Nawar sadis di awal, cepat hilang kesabaran jika kemahalan.',
+                openMultMin: 0.80,
+                openMultMax: 0.88,
+                maxMultMin: 0.98,
+                maxMultMax: 1.04,
+                startPatience: 68,
+                paysGoldRatio: 0
+            },
+            {
+                id: 'sultan',
+                name: 'Sultan Wijaya (Kolektor VIP)',
+                icon: '👑',
+                desc: 'Muncul saat Rating >= 4.0 & unit mulus >= 95%. Berani margin +30% s/d +50%!',
+                openMultMin: 1.22,
+                openMultMax: 1.32,
+                maxMultMin: 1.34,
+                maxMultMax: 1.50,
+                startPatience: 92,
+                paysGoldRatio: 0,
+                isVip: true
+            },
+            {
+                id: 'bu',
+                name: 'Mas Tono (Pemburu BU)',
+                icon: '⚡',
+                desc: 'Mencari unit miring dan transaksi cepat.',
+                openMultMin: 0.84,
+                openMultMax: 0.92,
+                maxMultMin: 1.00,
+                maxMultMax: 1.08,
+                startPatience: 76,
+                paysGoldRatio: 0
+            },
+            {
+                id: 'petualang',
+                name: 'Ksatria Vael (Petualang Menara)',
+                icon: '⚔️',
+                desc: 'Membayar kombinasi Rupiah + Gold ALTA (1 Gold = Rp 50.000).',
+                openMultMin: 0.96,
+                openMultMax: 1.05,
+                maxMultMin: 1.12,
+                maxMultMax: 1.24,
+                startPatience: 86,
+                paysGoldRatio: 0.14
+            }
+        ];
+
+        function formatRp(val) {
+            const n = Math.round(Number(val) || 0);
+            const abs = Math.abs(n).toLocaleString('id-ID');
+            return n < 0 ? `-Rp ${abs}` : `Rp ${abs}`;
+        }
+
+        function getShowroomUnitAvgCond(u) {
+            if (!u) return 0;
+            return Math.round(((Number(u.mesin) || 0) + (Number(u.bodi) || 0) + (Number(u.kaki) || 0)) / 3);
+        }
+
+        function getShowroomUnitMarketValue(u) {
+            if (!u) return 0;
+            const avg = getShowroomUnitAvgCond(u);
+            const condFactor = 0.62 + (avg / 100) * 0.56;
+            let pajakMult = 1.06;
+            if (u.pajak === 'Pajak Mati 1 Thn') pajakMult = 0.90;
+            else if (u.pajak === 'Pajak Mati 2 Thn') pajakMult = 0.84;
+            else if (u.pajak === 'Pajak Mati 3 Thn') pajakMult = 0.78;
+            else if (u.pajak === 'Surat Sebelah') pajakMult = 0.68;
+            const defectList = Array.isArray(u.hiddenDefects) ? u.hiddenDefects : [];
+            const defectPenalty = defectList.reduce((sum, d) => sum + (Number(d.penaltyPct) || 0.12), 0);
+            const cleanBonus = (defectList.length === 0 && avg >= 92 && u.pajak === 'Pajak Hidup') ? 1.06 : 1.0;
+            const val = u.basePrice * condFactor * pajakMult * Math.max(0.45, 1 - defectPenalty) * cleanBonus;
+            return Math.max(2000000, Math.round(val / 100000) * 100000);
+        }
+
+        function getShowroomActiveBonuses() {
+            const sr = worldState && worldState.showroom;
+            if (!sr || !Array.isArray(sr.mekanikAktif)) {
+                return { speedBonus: 0, partDiscount: 0, diagBonus: 0, names: [] };
+            }
+            let speedBonus = 0;
+            let partDiscount = 0;
+            let diagBonus = 0;
+            const names = [];
+            sr.mekanikAktif.forEach(id => {
+                const m = SHOWROOM_MECHANICS_CATALOG.find(x => x.id === id);
+                if (m) {
+                    speedBonus += m.speedBonus;
+                    partDiscount += m.partDiscount;
+                    diagBonus = Math.max(diagBonus, m.diagBonus);
+                    names.push(m.name);
+                }
+            });
+            return {
+                speedBonus: Math.min(0.55, speedBonus),
+                partDiscount: Math.min(0.42, partDiscount),
+                diagBonus: Math.min(0.45, diagBonus),
+                names
+            };
+        }
+
+        function logShowroomTx(type, text, deltaRp = 0, deltaGold = 0, nowMs = Date.now()) {
+            const sr = worldState && worldState.showroom;
+            if (!sr) return;
+            if (!Array.isArray(sr.riwayatTransaksi)) sr.riwayatTransaksi = [];
+            sr.riwayatTransaksi.unshift({
+                time: formatClock(nowMs),
+                hari: sr.hariBisnis || 1,
+                type,
+                deltaRp: Math.round(deltaRp),
+                deltaGold: Math.round(deltaGold),
+                text
+            });
+            if (sr.riwayatTransaksi.length > 80) sr.riwayatTransaksi.length = 80;
+        }
+
+        function switchAppMode(mode) {
+            if (mode !== 'menara' && mode !== 'showroom') return;
+            appMode = mode;
+            const btnM = document.getElementById('btn-mode-menara');
+            const btnS = document.getElementById('btn-mode-showroom');
+            if (btnM) {
+                btnM.classList.toggle('is-active', mode === 'menara');
+                btnM.classList.remove('is-active-sr');
+            }
+            if (btnS) {
+                btnS.classList.toggle('is-active-sr', mode === 'showroom');
+                btnS.classList.remove('is-active');
+            }
+
+            const srView = document.getElementById('view-showroom');
+            const dock = document.getElementById('menara-bottom-dock');
+            const menaraIds = ['view-status', 'view-dungeon', 'view-toko', 'view-chars'];
+
+            if (mode === 'showroom') {
+                if (isAutoWaveActive) {
+                    showroomPausedAutoWave = true;
+                    stopAutoWave();
+                }
+                if (typeof ALTA_SFX !== 'undefined') {
+                    ALTA_SFX.stopAmbient();
+                    ALTA_SFX.playUi('tab');
+                }
+                menaraIds.forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.classList.add('hidden');
+                });
+                if (dock) dock.classList.add('hidden');
+                if (srView) srView.classList.remove('hidden');
+                processShowroomLifecycle(Date.now());
+                renderShowroomView();
+            } else {
+                if (srView) srView.classList.add('hidden');
+                if (dock) dock.classList.remove('hidden');
+                switchView(activeTab);
+                if (showroomPausedAutoWave) {
+                    const shouldResume = worldState && worldState.activeBattle && !worldState.activeBattle.finished && activeTab === 'dungeon';
+                    showroomPausedAutoWave = false;
+                    if (shouldResume && !isAutoWaveActive) toggleAutoWave();
+                }
+            }
+        }
+
+        function setShowroomSubTab(key) {
+            const valid = ['bursa', 'garasi', 'bengkel', 'lelang', 'valuta'];
+            if (!valid.includes(key)) key = 'bursa';
+            showroomSubTab = key;
+            valid.forEach(k => {
+                const btn = document.getElementById(`sr-sub-btn-${k}`);
+                const pane = document.getElementById(`sr-pane-${k}`);
+                if (btn) btn.classList.toggle('active-subtab', k === key);
+                if (pane) pane.classList.toggle('hidden', k !== key);
+            });
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('tab');
+            renderShowroomView();
+        }
+
+        function getAuctionCountdownText(nowMs = Date.now()) {
+            const sr = worldState && worldState.showroom;
+            if (sr && sr.lelangAktif && !sr.lelangAktif.finished) {
+                const remSec = Math.max(0, Math.ceil((sr.lelangAktif.endsAt - nowMs) / 1000));
+                return `Lelang Kilat LIVE • Sisa ${remSec}s`;
+            }
+            const d = new Date(nowMs);
+            const curHour = d.getHours();
+            const curMin = d.getMinutes();
+            let nextH = SHOWROOM_AUCTION_HOURS.find(h => h > curHour || (h === curHour && curMin === 0));
+            let tomorrow = false;
+            if (nextH === undefined) {
+                nextH = SHOWROOM_AUCTION_HOURS[0];
+                tomorrow = true;
+            }
+            const target = new Date(nowMs);
+            if (tomorrow) target.setDate(target.getDate() + 1);
+            target.setHours(nextH, 0, 0, 0);
+            const diffSec = Math.max(0, Math.floor((target.getTime() - nowMs) / 1000));
+            const hh = String(Math.floor(diffSec / 3600)).padStart(2, '0');
+            const mm = String(Math.floor((diffSec % 3600) / 60)).padStart(2, '0');
+            const ss = String(diffSec % 60).padStart(2, '0');
+            return `Sesi berikutnya jam ${String(nextH).padStart(2, '0')}:00 (${hh}:${mm}:${ss})`;
+        }
+
+        function createFlashAuctionAt(nowMs = Date.now(), slotKey = '') {
+            const sr = worldState && worldState.showroom;
+            if (!sr) return null;
+            const fl = Math.max(1, parseInt(worldState.player && worldState.player.highestFloor, 10) || 1);
+            const unlockedCastes = SHOWROOM_CASTES.filter(c => fl >= c.minFloor).map(c => c.id);
+            const pool = SHOWROOM_VEHICLE_CATALOG.filter(v => unlockedCastes.includes(v.caste));
+            const tpl = pool[Math.floor(Math.random() * pool.length)] || SHOWROOM_VEHICLE_CATALOG[0];
+            const unit = createShowroomUnitFromTemplate(tpl, { nowMs, forceGood: true });
+            unit.askingPrice = Math.max(2000000, Math.round((unit.basePrice * 0.72) / 100000) * 100000);
+            unit.buyPrice = unit.askingPrice;
+            unit.totalModal = unit.askingPrice;
+            const rivals = ['Juragan Bambang', 'Sultan Reza', 'Makelar Hendra'];
+            const lelang = {
+                slotKey: slotKey || `${getTodayDateKey(nowMs)}-${new Date(nowMs).getHours()}`,
+                unit,
+                startPrice: unit.askingPrice,
+                currentBid: unit.askingPrice,
+                highestBidder: 'Harga Pembuka',
+                isPlayerLeading: false,
+                rivals,
+                startedAt: nowMs,
+                endsAt: nowMs + 60000,
+                lastNpcBidAt: nowMs,
+                finished: false,
+                log: [`[${formatClock(nowMs)}] Lelang Kilat 60 detik dibuka! 3 Rival NPC siap menawar.`]
+            };
+            sr.lelangAktif = lelang;
+            sr.lastAuctionSlotKey = lelang.slotKey;
+            logShowroomTx('auction', `Bursa Lelang Kilat dibuka: ${unit.name} (${formatRp(lelang.startPrice)}).`, 0, 0, nowMs);
+            if (appMode === 'showroom' && typeof ALTA_SFX !== 'undefined') {
+                ALTA_SFX.playShowroom('auction-bell');
+            }
+            return lelang;
+        }
+
+        function processShowroomLifecycle(nowMs = Date.now()) {
+            if (!worldState) return false;
+            if (!worldState.showroom || typeof worldState.showroom !== 'object') {
+                const fl = worldState.player ? worldState.player.highestFloor : 1;
+                worldState.showroom = createDefaultShowroomState(nowMs, fl);
+                return true;
+            }
+            const sr = worldState.showroom;
+            let changed = false;
+
+            // 1. Selesaikan antrean restorasi bengkel berbasis Date.now() (berjalan meski di Menara / offline)
+            if (Array.isArray(sr.garasi)) {
+                sr.garasi.forEach(u => {
+                    if (u && u.restorasi && nowMs >= Number(u.restorasi.finishAt)) {
+                        const job = u.restorasi;
+                        u.mesin = Math.max(u.mesin, Number(job.targetMesin) || u.mesin);
+                        u.bodi = Math.max(u.bodi, Number(job.targetBodi) || u.bodi);
+                        u.kaki = Math.max(u.kaki, Number(job.targetKaki) || u.kaki);
+                        if (job.fixPajak) u.pajak = 'Pajak Hidup';
+                        if (job.fixDefects) {
+                            u.hiddenDefects = [];
+                            u.revealedDefects = [];
+                        }
+                        if (job.mode === 'mesin' || job.mode === 'full') u.serviced = true;
+                        u.restorasi = null;
+                        changed = true;
+                        logShowroomTx('bengkel', `Restorasi selesai: ${u.name} (${job.label}).`, 0, 0, nowMs);
+                        if (appMode === 'showroom') {
+                            showToast(`🔧 Restorasi ${u.name} selesai!`);
+                            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playShowroom('wrench-ratchet');
+                        }
+                    }
+                });
+            }
+
+            // 2. Bursa Lelang Kilat otomatis pada jam 12:00, 16:00, dan 20:00
+            const d = new Date(nowMs);
+            const curHour = d.getHours();
+            if (SHOWROOM_AUCTION_HOURS.includes(curHour)) {
+                const slotKey = `${getTodayDateKey(nowMs)}-${curHour}`;
+                if (sr.lastAuctionSlotKey !== slotKey && !sr.lelangAktif) {
+                    createFlashAuctionAt(nowMs, slotKey);
+                    changed = true;
+                }
+            }
+
+            // 3. Tick Lelang Kilat aktif (bid NPC & penutupan otomatis 60 detik)
+            if (sr.lelangAktif && !sr.lelangAktif.finished) {
+                const lg = sr.lelangAktif;
+                if (nowMs >= lg.endsAt) {
+                    lg.finished = true;
+                    changed = true;
+                    const u = lg.unit;
+                    if (lg.isPlayerLeading) {
+                        const usedSlots = sr.garasi.filter(g => g.jenis === u.jenis).length;
+                        const maxSlots = u.jenis === 'mobil' ? sr.slotMobilMax : sr.slotMotorMax;
+                        if (sr.kasRp >= lg.currentBid && usedSlots < maxSlots) {
+                            sr.kasRp -= lg.currentBid;
+                            u.buyPrice = lg.currentBid;
+                            u.totalModal = lg.currentBid;
+                            u.acquiredAt = nowMs;
+                            sr.garasi.push(u);
+                            sr.dailyStats.expense += lg.currentBid;
+                            sr.dailyStats.unitsBought += 1;
+                            logShowroomTx('buy', `Menang Lelang Kilat: ${u.name} seharga ${formatRp(lg.currentBid)}.`, -lg.currentBid, 0, nowMs);
+                            if (appMode === 'showroom') {
+                                showToast(`🔨 MENANG LELANG! ${u.name} masuk garasi.`);
+                                if (typeof ALTA_SFX !== 'undefined') {
+                                    ALTA_SFX.playShowroom('auction-bell');
+                                    ALTA_SFX.playShowroom('cash-register');
+                                }
+                            }
+                        } else {
+                            logShowroomTx('auction', `Lelang ${u.name} dibatalkan (kas/slot tidak cukup saat ketok palu).`, 0, 0, nowMs);
+                            if (appMode === 'showroom') showToast('Slot/Kas tidak cukup saat lelang berakhir!', true);
+                        }
+                    } else {
+                        logShowroomTx('auction', `Lelang ${u.name} dimenangkan oleh ${lg.highestBidder} (${formatRp(lg.currentBid)}).`, 0, 0, nowMs);
+                        if (appMode === 'showroom') {
+                            showToast(`🔨 Lelang ditutup: dimenangkan ${lg.highestBidder}.`);
+                            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playShowroom('auction-bell');
+                        }
+                    }
+                    sr.lelangAktif = null;
+                } else if (nowMs - (lg.lastNpcBidAt || lg.startedAt) >= 4800) {
+                    lg.lastNpcBidAt = nowMs;
+                    const marketCap = Math.round(getShowroomUnitMarketValue(lg.unit) * 1.12);
+                    const step = Math.max(250000, Math.round((lg.unit.basePrice * 0.025) / 100000) * 100000);
+                    if (lg.currentBid + step <= marketCap && (!lg.isPlayerLeading || Math.random() < 0.72)) {
+                        const rival = lg.rivals[Math.floor(Math.random() * lg.rivals.length)] || 'Juragan Bambang';
+                        if (lg.highestBidder !== rival) {
+                            lg.currentBid += step;
+                            lg.highestBidder = rival;
+                            lg.isPlayerLeading = false;
+                            lg.log.push(`[${formatClock(nowMs)}] ${rival} menawar ${formatRp(lg.currentBid)}!`);
+                            if (lg.log.length > 12) lg.log.shift();
+                            changed = true;
+                        }
+                    }
+                }
+            }
+
+            sr.lastTickAt = nowMs;
+            return changed;
+        }
+
+        function bidShowroomAuction(stepRp) {
+            const sr = worldState && worldState.showroom;
+            if (!sr || !sr.lelangAktif || sr.lelangAktif.finished) {
+                showToast('Tidak ada lelang aktif saat ini.', true);
+                return false;
+            }
+            const lg = sr.lelangAktif;
+            const u = lg.unit;
+            const usedSlots = sr.garasi.filter(g => g.jenis === u.jenis).length;
+            const maxSlots = u.jenis === 'mobil' ? sr.slotMobilMax : sr.slotMotorMax;
+            if (usedSlots >= maxSlots) {
+                showToast(`Slot parkir ${u.jenis} penuh (${usedSlots}/${maxSlots})!`, true);
+                return false;
+            }
+            const nextBid = lg.highestBidder === 'Harga Pembuka' ? lg.currentBid : lg.currentBid + Math.max(250000, Math.round(stepRp));
+            if (sr.kasRp < nextBid) {
+                showToast(`Kas kurang untuk bid ${formatRp(nextBid)}!`, true);
+                return false;
+            }
+            lg.currentBid = nextBid;
+            lg.highestBidder = 'Showroom Anda';
+            lg.isPlayerLeading = true;
+            lg.log.push(`[${formatClock(Date.now())}] ANDA menawar ${formatRp(nextBid)}!`);
+            if (lg.log.length > 12) lg.log.shift();
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playShowroom('pop-chime');
+            flushSave({ userAction: true });
+            renderShowroomView();
+            return true;
+        }
+
+        function inspectShowroomUnit(unitId) {
+            const sr = worldState && worldState.showroom;
+            if (!sr) return false;
+            const u = sr.bursaHarian.find(x => x.id === unitId);
+            if (!u) return false;
+            if (u.inspected) {
+                showToast('Unit ini sudah diinspeksi.');
+                return false;
+            }
+            if (sr.kasRp < u.inspectCost) {
+                showToast(`Kas tidak cukup untuk inspeksi (${formatRp(u.inspectCost)})!`, true);
+                return false;
+            }
+            const shift = getShowroomShift(Date.now());
+            const bonuses = getShowroomActiveBonuses();
+            const accuracy = Math.min(0.99, 0.72 + shift.inspectBonus + bonuses.diagBonus);
+
+            sr.kasRp -= u.inspectCost;
+            sr.dailyStats.expense += u.inspectCost;
+            u.inspected = true;
+            u.revealedDefects = [];
+            (u.hiddenDefects || []).forEach(d => {
+                if (Math.random() <= accuracy) {
+                    u.revealedDefects.push({ ...d });
+                }
+            });
+            const accPct = Math.round(accuracy * 100);
+            logShowroomTx('inspect', `Inspeksi ${u.name} (Akurasi ${accPct}%): terdeteksi ${u.revealedDefects.length} cacat.`, -u.inspectCost);
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playShowroom('pop-chime');
+            showToast(`🔍 Inspeksi selesai (${accPct}%): ${u.revealedDefects.length} cacat terdeteksi!`);
+            flushSave({ userAction: true });
+            renderShowroomView();
+            return true;
+        }
+
+        function buyShowroomUnit(unitId) {
+            const sr = worldState && worldState.showroom;
+            if (!sr) return false;
+            const idx = sr.bursaHarian.findIndex(x => x.id === unitId);
+            if (idx === -1) return false;
+            const u = sr.bursaHarian[idx];
+            const usedSlots = sr.garasi.filter(g => g.jenis === u.jenis).length;
+            const maxSlots = u.jenis === 'mobil' ? sr.slotMobilMax : sr.slotMotorMax;
+            if (usedSlots >= maxSlots) {
+                showToast(`Slot parkir ${u.jenis} penuh (${usedSlots}/${maxSlots})!`, true);
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                return false;
+            }
+            if (sr.kasRp < u.askingPrice) {
+                showToast(`Kas kurang! Butuh ${formatRp(u.askingPrice)}.`, true);
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                return false;
+            }
+            sr.kasRp -= u.askingPrice;
+            sr.dailyStats.expense += u.askingPrice;
+            sr.dailyStats.unitsBought += 1;
+            u.buyPrice = u.askingPrice;
+            u.totalModal = u.askingPrice;
+            u.acquiredAt = Date.now();
+            sr.garasi.push(u);
+            sr.bursaHarian.splice(idx, 1);
+            logShowroomTx('buy', `Beli ${u.name} seharga ${formatRp(u.buyPrice)}.`, -u.buyPrice);
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playShowroom('cash-register');
+            showToast(`✓ ${u.name} masuk garasi!`);
+            flushSave({ userAction: true });
+            renderShowroomView();
+            return true;
+        }
+
+        function hireShowroomMechanic(mekId) {
+            const sr = worldState && worldState.showroom;
+            if (!sr) return false;
+            if (sr.mekanikAktif.includes(mekId)) {
+                showToast('Mekanik ini sudah bergabung di bengkel Anda.');
+                return false;
+            }
+            if (sr.mekanikAktif.length >= 3) {
+                showToast('Maksimal 3 mekanik aktif di bengkel!', true);
+                return false;
+            }
+            const mek = SHOWROOM_MECHANICS_CATALOG.find(m => m.id === mekId);
+            if (!mek) return false;
+            if (sr.kasRp < mek.hireCost) {
+                showToast(`Kas tidak cukup untuk kontrak ${mek.name} (${formatRp(mek.hireCost)}).`, true);
+                return false;
+            }
+            sr.kasRp -= mek.hireCost;
+            sr.dailyStats.expense += mek.hireCost;
+            sr.mekanikAktif.push(mek.id);
+            logShowroomTx('hire', `Rekrut mekanik ${mek.name}.`, -mek.hireCost);
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playShowroom('wrench-ratchet');
+            showToast(`✓ ${mek.name} bergabung ke Bengkel!`);
+            flushSave({ userAction: true });
+            renderShowroomView();
+            return true;
+        }
+
+        function fireShowroomMechanic(mekId) {
+            const sr = worldState && worldState.showroom;
+            if (!sr) return false;
+            sr.mekanikAktif = sr.mekanikAktif.filter(id => id !== mekId);
+            showToast('Mekanik diberhentikan dari bengkel.');
+            flushSave({ userAction: true });
+            renderShowroomView();
+            return true;
+        }
+
+        function getRestorationEstimate(unit, mode, nowMs = Date.now()) {
+            const shift = getShowroomShift(nowMs);
+            const bonuses = getShowroomActiveBonuses();
+            const multJenis = unit.jenis === 'mobil' ? 1.0 : 0.48;
+            const casteObj = SHOWROOM_CASTES.find(c => c.id === unit.caste) || SHOWROOM_CASTES[0];
+            const casteMult = casteObj.mult;
+
+            let rawCost = 0;
+            let rawSec = 10;
+            let label = 'Restorasi';
+            let targetMesin = unit.mesin;
+            let targetBodi = unit.bodi;
+            let targetKaki = unit.kaki;
+            let fixPajak = false;
+            let fixDefects = false;
+
+            if (mode === 'mesin') {
+                const miss = Math.max(0, 99 - unit.mesin);
+                rawCost = Math.max(400000, miss * 65000 * multJenis * casteMult);
+                rawSec = 14;
+                targetMesin = Math.max(unit.mesin, 99);
+                label = 'Servis Besar Mesin';
+            } else if (mode === 'bodi') {
+                const miss = Math.max(0, 99 - unit.bodi);
+                rawCost = Math.max(350000, miss * 58000 * multJenis * casteMult);
+                rawSec = 14;
+                targetBodi = Math.max(unit.bodi, 99);
+                label = 'Ketok & Oven Cat Bodi';
+            } else if (mode === 'kaki') {
+                const miss = Math.max(0, 99 - unit.kaki);
+                rawCost = Math.max(300000, miss * 52000 * multJenis * casteMult);
+                rawSec = 12;
+                targetKaki = Math.max(unit.kaki, 99);
+                label = 'Spooring & Kaki-kaki';
+            } else if (mode === 'pajak') {
+                rawCost = (unit.pajak === 'Surat Sebelah' ? 3500000 : 1400000) * multJenis;
+                rawSec = 15;
+                fixPajak = true;
+                label = 'Urus Pajak & Surat Lengkap';
+            } else if (mode === 'defects') {
+                const defSum = (unit.hiddenDefects || []).reduce((s, d) => s + (d.fixCost || 1000000), 0);
+                rawCost = Math.max(700000, defSum);
+                rawSec = 18;
+                fixDefects = true;
+                label = 'Perbaikan Cacat Tersembunyi';
+            } else {
+                const missM = Math.max(0, 99 - unit.mesin);
+                const missB = Math.max(0, 99 - unit.bodi);
+                const missK = Math.max(0, 99 - unit.kaki);
+                const statCost = (missM * 60000 + missB * 55000 + missK * 50000) * multJenis * casteMult;
+                const pajakCost = unit.pajak === 'Pajak Hidup' ? 0 : ((unit.pajak === 'Surat Sebelah' ? 3500000 : 1400000) * multJenis);
+                const defCost = (unit.hiddenDefects || []).reduce((s, d) => s + (d.fixCost || 1000000), 0);
+                rawCost = Math.max(900000, statCost + pajakCost + defCost);
+                rawSec = 26;
+                targetMesin = Math.max(unit.mesin, 99);
+                targetBodi = Math.max(unit.bodi, 99);
+                targetKaki = Math.max(unit.kaki, 99);
+                fixPajak = true;
+                fixDefects = true;
+                label = 'Full Restorasi Showroom';
+            }
+
+            const costFactor = Math.max(0.45, (1 - bonuses.partDiscount) * shift.repairCostMult);
+            const timeFactor = Math.max(0.35, (1 - bonuses.speedBonus) * shift.repairTimeMult);
+            const finalCost = Math.max(200000, Math.round((rawCost * costFactor) / 50000) * 50000);
+            const durMs = Math.max(4000, Math.round(rawSec * 1000 * timeFactor));
+            return { mode, label, cost: finalCost, durMs, targetMesin, targetBodi, targetKaki, fixPajak, fixDefects };
+        }
+
+        function startShowroomRestoration(unitId, mode) {
+            const sr = worldState && worldState.showroom;
+            if (!sr) return false;
+            const unit = sr.garasi.find(u => u.id === unitId);
+            if (!unit) return false;
+            if (unit.restorasi) {
+                showToast('Unit ini sedang dalam antrean bengkel!', true);
+                return false;
+            }
+            const now = Date.now();
+            const est = getRestorationEstimate(unit, mode, now);
+            if (sr.kasRp < est.cost) {
+                showToast(`Kas kurang! Biaya ${est.label}: ${formatRp(est.cost)}`, true);
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                return false;
+            }
+            sr.kasRp -= est.cost;
+            unit.totalModal += est.cost;
+            sr.dailyStats.expense += est.cost;
+            unit.restorasi = {
+                mode: est.mode,
+                label: est.label,
+                startedAt: now,
+                finishAt: now + est.durMs,
+                repairCost: est.cost,
+                fixPajak: est.fixPajak,
+                fixDefects: est.fixDefects,
+                targetMesin: est.targetMesin,
+                targetBodi: est.targetBodi,
+                targetKaki: est.targetKaki
+            };
+            logShowroomTx('bengkel', `Mulai ${est.label} untuk ${unit.name} (${formatRp(est.cost)}).`, -est.cost, 0, now);
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playShowroom('wrench-ratchet');
+            showToast(`🔧 ${est.label} dimulai (${Math.ceil(est.durMs / 1000)}s)! Modal unit naik.`);
+            flushSave({ userAction: true });
+            renderShowroomView();
+            return true;
+        }
+
+        function quickSellPengepul(unitId) {
+            const sr = worldState && worldState.showroom;
+            if (!sr) return false;
+            const idx = sr.garasi.findIndex(u => u.id === unitId);
+            if (idx === -1) return false;
+            const unit = sr.garasi[idx];
+            if (unit.restorasi) {
+                showToast('Tunggu restorasi bengkel selesai sebelum jual cepat!', true);
+                return false;
+            }
+            const payout = Math.round(unit.buyPrice * 0.65);
+            sr.kasRp += payout;
+            sr.dailyStats.revenue += payout;
+            sr.dailyStats.unitsSold += 1;
+            sr.garasi.splice(idx, 1);
+            logShowroomTx('sell', `Jual Cepat ke Pengepul (65%): ${unit.name} laku ${formatRp(payout)}.`, payout);
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playShowroom('cash-register');
+            showToast(`💸 Jual Cepat Pengepul: +${formatRp(payout)}`);
+            flushSave({ userAction: true });
+            renderShowroomView();
+            return true;
+        }
+
+        function jalaniMisiMakelarLepas() {
+            const sr = worldState && worldState.showroom;
+            if (!sr) return 0;
+            const komisi = Math.round((300000 + Math.random() * 200000) / 10000) * 10000;
+            sr.kasRp += komisi;
+            sr.reputasiXp += 8;
+            sr.dailyStats.brokerageEarned += komisi;
+            sr.dailyStats.revenue += komisi;
+            logShowroomTx('broker', `Misi Makelar Lepas berhasil! Komisi +${formatRp(komisi)}.`, komisi);
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playShowroom('cash-register');
+            showToast(`🤝 Komisi Makelar Lepas diterima: +${formatRp(komisi)}!`);
+            flushSave({ userAction: true });
+            renderShowroomView();
+            return komisi;
+        }
+
+        function upgradeShowroomParking(jenis) {
+            const sr = worldState && worldState.showroom;
+            if (!sr) return false;
+            const cur = jenis === 'mobil' ? sr.slotMobilMax : sr.slotMotorMax;
+            const nextTier = SHOWROOM_PARKING_TIERS.find(t => t.targetSlot > cur);
+            if (!nextTier) {
+                showToast(`Slot parkir ${jenis} sudah maksimal (12/12)!`);
+                return false;
+            }
+            if (sr.rating < nextTier.minRating) {
+                showToast(`Butuh Rating ⭐ ${nextTier.minRating.toFixed(1)} untuk ekspansi ke ${nextTier.targetSlot} slot!`, true);
+                return false;
+            }
+            if (sr.kasRp < nextTier.cost) {
+                showToast(`Kas kurang! Biaya ekspansi: ${formatRp(nextTier.cost)}`, true);
+                return false;
+            }
+            sr.kasRp -= nextTier.cost;
+            sr.dailyStats.expense += nextTier.cost;
+            if (jenis === 'mobil') sr.slotMobilMax = nextTier.targetSlot;
+            else sr.slotMotorMax = nextTier.targetSlot;
+            logShowroomTx('upgrade', `Ekspansi slot parkir ${jenis} menjadi ${nextTier.targetSlot}.`, -nextTier.cost);
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playShowroom('cash-register');
+            showToast(`🅿️ Slot ${jenis} ditingkatkan ke ${nextTier.targetSlot}!`);
+            flushSave({ userAction: true });
+            renderShowroomView();
+            return true;
+        }
+
+        function tutupBukuShowroom() {
+            const sr = worldState && worldState.showroom;
+            if (!sr) return false;
+            const now = Date.now();
+            const opsBase = 120000 + (sr.garasi.length * 25000);
+            const opsDeducted = Math.min(sr.kasRp, opsBase);
+            sr.kasRp -= opsDeducted;
+
+            const stats = sr.dailyStats || { revenue: 0, expense: 0, unitsSold: 0, unitsBought: 0, brokerageEarned: 0 };
+            const totalExpense = stats.expense + opsDeducted;
+            const netProfit = stats.revenue - totalExpense;
+            const prevDay = sr.hariBisnis;
+
+            sr.hariBisnis += 1;
+            const fl = Math.max(1, parseInt(worldState.player && worldState.player.highestFloor, 10) || 1);
+            sr.bursaHarian = generateShowroomBursaHarian(fl, now);
+            sr.dailyStats = {
+                hariBisnis: sr.hariBisnis,
+                revenue: 0,
+                expense: 0,
+                unitsSold: 0,
+                unitsBought: 0,
+                brokerageEarned: 0
+            };
+
+            logShowroomTx('day', `Tutup Buku Hari #${prevDay}: Laba/Rugi Bersih ${formatRp(netProfit)} (Ops -${formatRp(opsDeducted)}).`, -opsDeducted, 0, now);
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('unlock');
+
+            const body = document.getElementById('sr-pnl-body');
+            if (body) {
+                const netCls = netProfit >= 0 ? 'text-emerald-300' : 'text-rose-300';
+                body.innerHTML = `
+                    <div class="rounded bg-slate-950/90 border border-amber-500/35 p-3 space-y-1.5">
+                        <div class="flex justify-between"><span class="text-slate-400">Periode Ditutup</span><span class="text-amber-200 font-bold">Hari Bisnis #${prevDay} → #${sr.hariBisnis}</span></div>
+                        <div class="flex justify-between"><span class="text-slate-400">Unit Dibeli / Terjual</span><span class="text-white font-bold">${stats.unitsBought} / ${stats.unitsSold} unit</span></div>
+                        <div class="flex justify-between"><span class="text-slate-400">Komisi Makelar Lepas</span><span class="text-cyan-300 font-bold">+${formatRp(stats.brokerageEarned)}</span></div>
+                        <div class="flex justify-between"><span class="text-slate-400">Total Pemasukan</span><span class="text-emerald-300 font-bold">+${formatRp(stats.revenue)}</span></div>
+                        <div class="flex justify-between"><span class="text-slate-400">Belanja &amp; Bengkel</span><span class="text-rose-300 font-bold">-${formatRp(stats.expense)}</span></div>
+                        <div class="flex justify-between"><span class="text-slate-400">Operasional Showroom</span><span class="text-rose-300 font-bold">-${formatRp(opsDeducted)}</span></div>
+                        <div class="flex justify-between pt-1.5 border-t border-slate-800"><span class="text-amber-200 font-black">LABA / RUGI BERSIH</span><span class="${netCls} font-black">${formatRp(netProfit)}</span></div>
+                        <div class="flex justify-between"><span class="text-slate-400">Saldo Kas Baru</span><span class="text-emerald-300 font-bold">${formatRp(sr.kasRp)}</span></div>
+                    </div>
+                    <div class="text-[10px] text-slate-400">6 unit baru di Bursa Harian telah dirotasi sesuai level Menara (Lantai ${fl}) &amp; Shift real-time saat ini.</div>
+                `;
+            }
+            const modal = document.getElementById('modal-showroom-pnl');
+            if (modal) modal.classList.remove('hidden');
+
+            flushSave({ userAction: true, forceOverwrite: true });
+            renderShowroomView();
+            return true;
+        }
+
+        function getTodayExchangeRecord(nowMs = Date.now()) {
+            const sr = worldState && worldState.showroom;
+            if (!sr) return { toAlta: 0, toShowroom: 0 };
+            const key = getTodayDateKey(nowMs);
+            if (!sr.dailyExchangeCount || typeof sr.dailyExchangeCount !== 'object') sr.dailyExchangeCount = {};
+            if (!sr.dailyExchangeCount[key]) sr.dailyExchangeCount[key] = { toAlta: 0, toShowroom: 0 };
+            return sr.dailyExchangeCount[key];
+        }
+
+        function exchangeShowroomToAlta(pkgId) {
+            const sr = worldState && worldState.showroom;
+            const c = worldState && worldState.player;
+            if (!sr || !c) return false;
+            const rec = getTodayExchangeRecord(Date.now());
+            if (rec.toAlta >= SHOWROOM_MAX_TO_ALTA_PER_DAY) {
+                showToast(`Batas tukar Showroom → ALTA tercapai (${SHOWROOM_MAX_TO_ALTA_PER_DAY}x/hari).`, true);
+                return false;
+            }
+            if (pkgId === 'gold100') {
+                const cost = 5000000;
+                if (sr.kasRp < cost) {
+                    showToast(`Kas kurang! Butuh ${formatRp(cost)}.`, true);
+                    return false;
+                }
+                sr.kasRp -= cost;
+                c.gold = (Number(c.gold) || 0) + 100;
+                rec.toAlta += 1;
+                logShowroomTx('valuta', 'Bursa Valuta: Rp 5.000.000 → +100 Gold ALTA.', -cost, 100);
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playShowroom('cash-register');
+                showToast('💱 Berhasil menukar Rp 5.000.000 → +100 Gold ALTA!');
+            } else if (pkgId === 'coupon1') {
+                const cost = 50000000;
+                if (sr.kasRp < cost) {
+                    showToast(`Kas kurang! Butuh ${formatRp(cost)}.`, true);
+                    return false;
+                }
+                sr.kasRp -= cost;
+                if (!c.materials || typeof c.materials !== 'object') {
+                    c.materials = { elemShards: 0, appraisalLock: 0, couponScraps: 0, craftedCoupons: 0 };
+                }
+                c.materials.couponScraps = Math.min(99, (parseInt(c.materials.couponScraps, 10) || 0) + 1);
+                rec.toAlta += 1;
+                logShowroomTx('valuta', 'Bursa Valuta: Rp 50.000.000 → +1 Serpihan Kupon Emas.', -cost, 0);
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playShowroom('cash-register');
+                showToast('💱 Berhasil menukar Rp 50.000.000 → +1 Serpihan Kupon Emas!');
+            } else {
+                return false;
+            }
+            flushSave({ userAction: true, forceOverwrite: true });
+            renderShowroomView();
+            return true;
+        }
+
+        function exchangeAltaToShowroom() {
+            const sr = worldState && worldState.showroom;
+            const c = worldState && worldState.player;
+            if (!sr || !c) return false;
+            const rec = getTodayExchangeRecord(Date.now());
+            if (rec.toShowroom >= SHOWROOM_MAX_TO_SR_PER_DAY) {
+                showToast(`Batas tukar ALTA → Showroom tercapai (${SHOWROOM_MAX_TO_SR_PER_DAY}x/hari).`, true);
+                return false;
+            }
+            if ((Number(c.gold) || 0) < 100) {
+                showToast('Gold ALTA tidak cukup (butuh 100 Gold).', true);
+                return false;
+            }
+            c.gold -= 100;
+            sr.kasRp += 5000000;
+            rec.toShowroom += 1;
+            logShowroomTx('valuta', 'Bursa Valuta: 100 Gold ALTA → +Rp 5.000.000 Kas Showroom.', 5000000, -100);
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playShowroom('cash-register');
+            showToast('💱 Berhasil menukar 100 Gold ALTA → +Rp 5.000.000!');
+            flushSave({ userAction: true, forceOverwrite: true });
+            renderShowroomView();
+            return true;
+        }
+
+        /* ---------- PARSER NLP BAHASA INDONESIA LOKAL & MODAL CHAT TAWAR HARGA ---------- */
+        function parseIndonesianPriceTokens(text, currentAskRp = 0) {
+            const lower = String(text || '').toLowerCase();
+            // Deteksi perintah relatif ("tambah 500rb", "naik 1,5 jt", "turun 1jt", "kurang 500rb")
+            const relMatch = lower.match(/(tambah|naik|kurang|turun|potong|diskon)\s*(\d+(?:[.,]\d+)?)\s*(jt|juta|rb|ribu|k)?\b/);
+            if (relMatch) {
+                const dir = (relMatch[1] === 'tambah' || relMatch[1] === 'naik') ? 1 : -1;
+                let numStr = relMatch[2];
+                const unit = relMatch[3] || '';
+                if (/^\d{1,3}(?:\.\d{3})+$/.test(numStr)) numStr = numStr.replace(/\./g, '');
+                else numStr = numStr.replace(',', '.');
+                const val = parseFloat(numStr);
+                if (Number.isFinite(val) && val > 0) {
+                    let delta = val;
+                    if (unit === 'jt' || unit === 'juta') delta = val * 1000000;
+                    else if (unit === 'rb' || unit === 'ribu' || unit === 'k') delta = val * 1000;
+                    else if (val < 1000) delta = val * 1000000;
+                    return Math.max(500000, Math.round((currentAskRp + dir * delta) / 50000) * 50000);
+                }
+            }
+
+            // Deteksi angka jutaan ("15,6 jt", "16jt pas", "120 juta")
+            const jtMatch = lower.match(/(\d+(?:[.,]\d+)?)\s*(jt|juta)\b/);
+            if (jtMatch) {
+                const val = parseFloat(jtMatch[1].replace(',', '.'));
+                if (Number.isFinite(val) && val > 0) {
+                    return Math.round((val * 1000000) / 50000) * 50000;
+                }
+            }
+
+            // Deteksi format ribuan/jutaan bertitik ("15.600.000" atau "125.000.000")
+            const dotMoneyMatch = lower.match(/\b(\d{1,3}(?:\.\d{3}){2,3})\b/);
+            if (dotMoneyMatch) {
+                const val = parseInt(dotMoneyMatch[1].replace(/\./g, ''), 10);
+                if (Number.isFinite(val) && val >= 500000) return val;
+            }
+
+            // Deteksi ribuan ("500rb", "950 ribu") -> jika context harga unit besar, tangani bila relevan
+            const rbMatch = lower.match(/(\d+(?:[.,]\d+)?)\s*(rb|ribu|k)\b/);
+            if (rbMatch) {
+                const val = parseFloat(rbMatch[1].replace(',', '.'));
+                if (Number.isFinite(val) && val > 0) {
+                    return Math.round(val * 1000);
+                }
+            }
+
+            // Deteksi angka polos >= 500000
+            const rawDigits = lower.match(/\b(\d{6,10})\b/);
+            if (rawDigits) {
+                const val = parseInt(rawDigits[1], 10);
+                if (Number.isFinite(val) && val >= 500000) return val;
+            }
+
+            return null;
+        }
+
+        function parseShowroomNegotiationNLP(text, unit, session) {
+            const raw = String(text || '').trim();
+            const lower = raw.toLowerCase();
+            const curTarget = (session && (session.playerAskRp || session.npcOfferRp)) || unit.totalModal;
+            const offeredPrice = parseIndonesianPriceTokens(lower, curTarget);
+
+            const keywords = {
+                pajakHidup: /pajak\s*(hidup|panjang|aman|on|aktif)/i.test(lower),
+                mesinHalus: /mesin\s*(halus|sehat|mulus|enak|garing|prima)/i.test(lower),
+                baruServis: /(baru\s*servis|habis\s*servis|full\s*servis|tune\s*up)/i.test(lower),
+                catOri: /(cat\s*ori|bodi\s*mulus|orisinal|ori\s*pabrik)/i.test(lower),
+                noMinus: /(no\s*minus|tanpa\s*minus|siap\s*pakai|mulus\s*total)/i.test(lower),
+                bu: /\b(bu|butuh\s*uang|cepat\s*laku)\b/i.test(lower),
+                net: /\b(net|nett|pas|harga\s*pas|fix)\b/i.test(lower)
+            };
+
+            const lies = [];
+            const truths = [];
+            const avgCond = getShowroomUnitAvgCond(unit);
+            const hasDefects = Array.isArray(unit.hiddenDefects) && unit.hiddenDefects.length > 0;
+
+            if (keywords.pajakHidup) {
+                if (unit.pajak === 'Pajak Hidup') truths.push('Pajak Hidup terkonfirmasi');
+                else lies.push(`pajak aslinya "${unit.pajak}"`);
+            }
+            if (keywords.mesinHalus) {
+                if (unit.mesin >= 80) truths.push('Mesin sehat terkonfirmasi');
+                else lies.push(`kondisi mesin baru ${unit.mesin}%`);
+            }
+            if (keywords.baruServis) {
+                if (unit.serviced || (unit.mesin >= 88 && unit.kaki >= 85)) truths.push('Riwayat servis bagus');
+                else lies.push('unit belum diservis penuh di bengkel');
+            }
+            if (keywords.catOri) {
+                if (unit.bodi >= 85) truths.push('Bodi/cat terjaga rapi');
+                else lies.push(`kondisi bodi hanya ${unit.bodi}%`);
+            }
+            if (keywords.noMinus) {
+                if (!hasDefects && unit.pajak === 'Pajak Hidup' && avgCond >= 85) {
+                    truths.push('Unit benar-benar no minus');
+                } else {
+                    lies.push(hasDefects ? 'masih ada cacat tersembunyi' : `kondisi/pajak belum sempurna (${unit.pajak})`);
+                }
+            }
+
+            return { raw, offeredPrice, keywords, lies, truths };
+        }
+
+        function pickShowroomNpcForUnit(unit) {
+            const sr = worldState && worldState.showroom;
+            const shift = getShowroomShift(Date.now());
+            const avg = getShowroomUnitAvgCond(unit);
+            const isVipEligible = sr && sr.rating >= 4.0 && avg >= 95 && (!unit.hiddenDefects || unit.hiddenDefects.length === 0);
+
+            if (isVipEligible && Math.random() < (shift.id === 'siang' ? 0.55 : 0.35)) {
+                return SHOWROOM_NPC_PROFILES.find(n => n.id === 'sultan');
+            }
+            const pool = SHOWROOM_NPC_PROFILES.filter(n => n.id !== 'sultan');
+            if (unit.caste === 'sport' && Math.random() < 0.40) return pool.find(n => n.id === 'modif');
+            if (shift.id === 'siang' && Math.random() < 0.35) return pool.find(n => n.id === 'petualang');
+            return pool[Math.floor(Math.random() * pool.length)];
+        }
+
+        function openShowroomNegotiation(unitId) {
+            const sr = worldState && worldState.showroom;
+            if (!sr) return false;
+            const unit = sr.garasi.find(u => u.id === unitId);
+            if (!unit) return false;
+            if (unit.restorasi) {
+                showToast('Unit sedang direstorasi di bengkel!', true);
+                return false;
+            }
+            const npc = pickShowroomNpcForUnit(unit);
+            const marketVal = getShowroomUnitMarketValue(unit);
+            const openMult = npc.openMultMin + Math.random() * (npc.openMultMax - npc.openMultMin);
+            const maxMult = npc.maxMultMin + Math.random() * (npc.maxMultMax - npc.maxMultMin);
+            const totalOpenValue = Math.max(2000000, Math.round((marketVal * openMult) / 100000) * 100000);
+            const maxPayValue = Math.max(totalOpenValue + 500000, Math.round((marketVal * maxMult) / 100000) * 100000);
+
+            const goldBonus = npc.paysGoldRatio > 0
+                ? Math.max(5, Math.round((totalOpenValue * npc.paysGoldRatio) / SHOWROOM_GOLD_RATE_RP))
+                : 0;
+            const cashOfferRp = Math.max(1000000, totalOpenValue - goldBonus * SHOWROOM_GOLD_RATE_RP);
+
+            showroomChatSession = {
+                unitId: unit.id,
+                npc,
+                marketVal,
+                npcOfferRp: cashOfferRp,
+                npcGoldOffer: goldBonus,
+                maxTotalVal: maxPayValue,
+                playerAskRp: Math.round((marketVal * (npc.isVip ? 1.42 : 1.15)) / 100000) * 100000,
+                patience: npc.startPatience,
+                walkedOut: false,
+                messages: [
+                    {
+                        role: 'sys',
+                        text: `Pembeli datang: ${npc.icon} ${npc.name} — ${npc.desc}`
+                    },
+                    {
+                        role: 'npc',
+                        text: goldBonus > 0
+                            ? `Salam petualang! Untuk ${unit.name}, saya buka penawaran ${formatRp(cashOfferRp)} + 🪙 ${goldBonus} Gold ALTA (setara ${formatRp(totalOpenValue)}). Bagaimana?`
+                            : `Halo juragan, unit ${unit.name} ini saya buka tawar di ${formatRp(cashOfferRp)}. Cocok nggak?`
+                    }
+                ]
+            };
+
+            setShowroomChatTab('chat');
+            renderShowroomChatModal();
+            const modal = document.getElementById('modal-showroom-chat');
+            if (modal) modal.classList.remove('hidden');
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playShowroom('pop-chime');
+            return true;
+        }
+
+        function closeShowroomChatModal() {
+            const modal = document.getElementById('modal-showroom-chat');
+            if (modal) modal.classList.add('hidden');
+            showroomChatSession = null;
+        }
+
+        function setShowroomChatTab(tab) {
+            showroomChatTab = tab === 'cepat' ? 'cepat' : 'chat';
+            const btnC = document.getElementById('sr-chat-tab-chat');
+            const btnQ = document.getElementById('sr-chat-tab-cepat');
+            const paneC = document.getElementById('sr-chat-pane-chat');
+            const paneQ = document.getElementById('sr-chat-pane-cepat');
+            if (btnC) btnC.classList.toggle('active-subtab', showroomChatTab === 'chat');
+            if (btnQ) btnQ.classList.toggle('active-subtab', showroomChatTab === 'cepat');
+            if (paneC) paneC.classList.toggle('hidden', showroomChatTab !== 'chat');
+            if (paneQ) paneQ.classList.toggle('hidden', showroomChatTab !== 'cepat');
+        }
+
+        function renderShowroomChatModal() {
+            const s = showroomChatSession;
+            const sr = worldState && worldState.showroom;
+            if (!s || !sr) return;
+            const unit = sr.garasi.find(u => u.id === s.unitId);
+            if (!unit) return;
+
+            setText('sr-chat-npc-title', `${s.npc.icon} ${s.npc.name}`);
+            setText('sr-chat-unit-subtitle', `${unit.name} • Kondisi ${getShowroomUnitAvgCond(unit)}% • ${unit.pajak}`);
+
+            const pPct = Math.max(0, Math.min(100, Math.round(s.patience)));
+            const pBar = document.getElementById('sr-chat-patience-bar');
+            if (pBar) {
+                pBar.style.width = `${pPct}%`;
+                pBar.className = `sr-bar-fill ${pPct >= 55 ? 'bg-emerald-500' : (pPct >= 25 ? 'bg-amber-400' : 'bg-rose-500')}`;
+            }
+            setText('sr-chat-patience-val', `${pPct}%`);
+
+            const feed = document.getElementById('sr-chat-feed');
+            if (feed) {
+                feed.innerHTML = s.messages.map(m => {
+                    const cls = m.role === 'player' ? 'sr-bubble-player' : (m.role === 'sys' ? 'sr-bubble-sys' : 'sr-bubble-npc');
+                    return `<div class="sr-bubble ${cls}">${escapeHtml(m.text)}</div>`;
+                }).join('');
+                feed.scrollTop = feed.scrollHeight;
+            }
+
+            const goldValRp = (s.npcGoldOffer || 0) * SHOWROOM_GOLD_RATE_RP;
+            const totalOfferRp = s.npcOfferRp + goldValRp;
+            const profitRp = totalOfferRp - unit.totalModal;
+            const marginPct = unit.totalModal > 0 ? ((profitRp / unit.totalModal) * 100).toFixed(1) : '0.0';
+
+            setText('sr-chat-npc-offer', s.npcGoldOffer > 0
+                ? `${formatRp(s.npcOfferRp)} + 🪙${s.npcGoldOffer}`
+                : formatRp(s.npcOfferRp));
+            setText('sr-chat-total-modal', formatRp(unit.totalModal));
+
+            const badge = document.getElementById('sr-chat-margin-badge');
+            if (badge) {
+                if (profitRp >= 0) {
+                    badge.textContent = `+${formatRp(profitRp)} (Margin +${marginPct}%)`;
+                    badge.className = 'px-2 py-0.5 rounded font-black text-[10px] border bg-emerald-950/90 border-emerald-400 text-emerald-200';
+                } else {
+                    badge.textContent = `${formatRp(profitRp)} (Rugi ${marginPct}%)`;
+                    badge.className = 'px-2 py-0.5 rounded font-black text-[10px] border bg-rose-950/90 border-rose-400 text-rose-200';
+                }
+            }
+
+            const btnSend = document.getElementById('sr-chat-send-btn');
+            const btnAccept = document.getElementById('sr-chat-accept-btn');
+            if (btnSend) btnSend.disabled = s.walkedOut;
+            if (btnAccept) btnAccept.disabled = s.walkedOut;
+        }
+
+        function processNegotiationTurn(text, isQuickPct = false) {
+            const s = showroomChatSession;
+            const sr = worldState && worldState.showroom;
+            if (!s || !sr || s.walkedOut) return false;
+            const unit = sr.garasi.find(u => u.id === s.unitId);
+            if (!unit) return false;
+
+            const parsed = parseShowroomNegotiationNLP(text, unit, s);
+            s.messages.push({ role: 'player', text: parsed.raw });
+
+            // 1. Cek kebohongan fakta unit (NLP Fact-Check)
+            if (parsed.lies.length > 0) {
+                s.patience = Math.max(0, s.patience - 50);
+                const lieReason = parsed.lies.join(', ');
+                if (s.patience <= 0) {
+                    s.walkedOut = true;
+                    s.messages.push({
+                        role: 'npc',
+                        text: `Waduh, juragan jangan mengada-ada! Tadi saya cek sendiri ${lieReason}. Saya batalkan tawarannya, permisi! (WALK OUT)`
+                    });
+                    if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                    renderShowroomChatModal();
+                    return 'walkout';
+                }
+                s.npcOfferRp = Math.max(1000000, Math.round((s.npcOfferRp * 0.94) / 50000) * 50000);
+                s.messages.push({
+                    role: 'npc',
+                    text: `Jangan bohong bos, jelas-jelas ${lieReason}! Tawaran saya malah saya turunkan ke ${formatRp(s.npcOfferRp)}.`
+                });
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                renderShowroomChatModal();
+                return 'lie_penalty';
+            }
+
+            // 2. Hitung respon harga & argumen jujur
+            let targetTotalAsk = parsed.offeredPrice;
+            if (!targetTotalAsk && !isQuickPct) {
+                // Jika user hanya kirim argumen ("pajak hidup mesin halus") tanpa nominal
+                targetTotalAsk = Math.round((s.npcOfferRp + (s.npcGoldOffer * SHOWROOM_GOLD_RATE_RP)) * 1.05 / 50000) * 50000;
+            }
+            if (targetTotalAsk) s.playerAskRp = targetTotalAsk;
+
+            const curTotalOffer = s.npcOfferRp + (s.npcGoldOffer * SHOWROOM_GOLD_RATE_RP);
+            let boostCapBonus = parsed.truths.length * 0.025;
+            if (parsed.keywords.bu) boostCapBonus -= 0.02; // sinyal BU membuat pembeli merasa punya posisi tawar
+            const effectiveMax = Math.round(s.maxTotalVal * (1 + boostCapBonus));
+
+            if (targetTotalAsk <= curTotalOffer) {
+                // Pembeli langsung setuju harga lebih rendah/sama!
+                const newCash = Math.max(1000000, targetTotalAsk - (s.npcGoldOffer * SHOWROOM_GOLD_RATE_RP));
+                s.npcOfferRp = newCash;
+                s.messages.push({
+                    role: 'npc',
+                    text: `Deal bos! Harga ${formatRp(targetTotalAsk)} langsung saya ambil sekarang. Silakan tekan Terima Deal!`
+                });
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playShowroom('pop-chime');
+                renderShowroomChatModal();
+                return 'matched';
+            }
+
+            const overRatio = targetTotalAsk / Math.max(1, effectiveMax);
+            if (overRatio > 1.28) {
+                s.patience = Math.max(0, s.patience - (parsed.keywords.net ? 45 : 35));
+                if (s.patience <= 0) {
+                    s.walkedOut = true;
+                    s.messages.push({
+                        role: 'npc',
+                        text: `Kejauhan harganya bos (${formatRp(targetTotalAsk)}), kemahalan buat pasar sini. Saya cari unit lain saja! (WALK OUT)`
+                    });
+                    if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                    renderShowroomChatModal();
+                    return 'walkout';
+                }
+                const smallStep = Math.round((Math.min(effectiveMax, curTotalOffer + (effectiveMax - curTotalOffer) * 0.25)) / 50000) * 50000;
+                s.npcOfferRp = Math.max(s.npcOfferRp, smallStep - (s.npcGoldOffer * SHOWROOM_GOLD_RATE_RP));
+                s.messages.push({
+                    role: 'npc',
+                    text: `Waduh ${formatRp(targetTotalAsk)} terlalu tinggi bos! Mentok saya naikkan ke ${formatRp(s.npcOfferRp)}${s.npcGoldOffer ? ' + 🪙' + s.npcGoldOffer : ''}.`
+                });
+            } else {
+                const patienceCost = parsed.truths.length > 0 ? 6 : (parsed.keywords.net ? 18 : 12);
+                s.patience = Math.max(5, s.patience - patienceCost);
+                const goal = Math.min(effectiveMax, targetTotalAsk);
+                const nextTotal = Math.round((curTotalOffer + (goal - curTotalOffer) * (parsed.truths.length > 0 ? 0.65 : 0.48)) / 50000) * 50000;
+                s.npcOfferRp = Math.max(s.npcOfferRp, nextTotal - (s.npcGoldOffer * SHOWROOM_GOLD_RATE_RP));
+                const truthNote = parsed.truths.length > 0 ? `Memang ${parsed.truths.join(' & ')} sih. ` : '';
+                const buNote = parsed.keywords.bu ? 'Karena lagi BU juga, ' : '';
+                s.messages.push({
+                    role: 'npc',
+                    text: `${truthNote}${buNote}Oke saya naik ke ${formatRp(s.npcOfferRp)}${s.npcGoldOffer ? ' + 🪙' + s.npcGoldOffer + ' Gold' : ''}. Gimana?`
+                });
+            }
+
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playShowroom('pop-chime');
+            renderShowroomChatModal();
+            return 'countered';
+        }
+
+        function sendShowroomChatMessage() {
+            const inp = document.getElementById('sr-chat-input');
+            if (!inp) return;
+            const txt = String(inp.value || '').trim();
+            if (!txt) return;
+            inp.value = '';
+            processNegotiationTurn(txt, false);
+        }
+
+        function applyQuickNegosiasiPct(pct) {
+            const s = showroomChatSession;
+            if (!s || s.walkedOut) return false;
+            const curTotal = s.npcOfferRp + (s.npcGoldOffer * SHOWROOM_GOLD_RATE_RP);
+            const target = Math.max(1000000, Math.round((curTotal * (1 + pct)) / 50000) * 50000);
+            const sign = pct >= 0 ? `+${Math.round(pct * 100)}%` : `${Math.round(pct * 100)}%`;
+            return processNegotiationTurn(`Saya lepas di ${formatRp(target)} (${sign})`, true);
+        }
+
+        function acceptShowroomChatDeal() {
+            const s = showroomChatSession;
+            const sr = worldState && worldState.showroom;
+            if (!s || !sr || s.walkedOut) return false;
+            const idx = sr.garasi.findIndex(u => u.id === s.unitId);
+            if (idx === -1) return false;
+            const unit = sr.garasi[idx];
+
+            const cashGain = Math.max(0, Math.round(s.npcOfferRp));
+            const goldGain = Math.max(0, Math.round(s.npcGoldOffer || 0));
+            const totalValue = cashGain + (goldGain * SHOWROOM_GOLD_RATE_RP);
+            const netProfit = totalValue - unit.totalModal;
+
+            sr.kasRp += cashGain;
+            if (goldGain > 0 && worldState.player) {
+                worldState.player.gold = (Number(worldState.player.gold) || 0) + goldGain;
+            }
+            sr.dailyStats.revenue += cashGain;
+            sr.dailyStats.unitsSold += 1;
+            sr.garasi.splice(idx, 1);
+
+            const unfixedDefects = Array.isArray(unit.hiddenDefects) ? unit.hiddenDefects.length : 0;
+            if (unfixedDefects > 0) {
+                const penalty = Math.min(0.65, 0.35 + (unfixedDefects - 1) * 0.15);
+                sr.rating = Math.max(1.0, Math.round((sr.rating - penalty) * 100) / 100);
+                logShowroomTx('penalty', `PENALTI RATING (-${penalty.toFixed(2)}⭐): Pembeli komplain cacat tak diperbaiki pada ${unit.name}!`, cashGain, goldGain);
+                showToast(`⚠️ Unit terjual, tapi cacat tersembunyi ketahuan! Rating turun menjadi ⭐ ${sr.rating.toFixed(2)}`, true);
+            } else {
+                const repGain = s.npc.isVip ? 35 : 15;
+                const ratingBoost = s.npc.isVip ? 0.18 : 0.08;
+                sr.reputasiXp += repGain;
+                sr.rating = Math.min(5.0, Math.round((sr.rating + ratingBoost) * 100) / 100);
+                logShowroomTx('sell', `TERJUAL ke ${s.npc.name}: ${unit.name} (${formatRp(cashGain)}${goldGain ? ' + 🪙' + goldGain : ''}, Laba ${formatRp(netProfit)}).`, cashGain, goldGain);
+                showToast(`🤝 DEAL! ${unit.name} terjual (+${formatRp(cashGain)}${goldGain ? ' + 🪙' + goldGain : ''})`);
+            }
+
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playShowroom('cash-register');
+            closeShowroomChatModal();
+            flushSave({ userAction: true, forceOverwrite: true });
+            renderShowroomView();
+            return true;
+        }
+
+        function rejectShowroomChatDeal() {
+            closeShowroomChatModal();
+            showToast('Negosiasi dibatalkan.');
+        }
+
+        function renderShowroomHudOnly(nowMs = Date.now()) {
+            const sr = worldState && worldState.showroom;
+            if (!sr) return;
+            const shift = getShowroomShift(nowMs);
+            setText('sr-hud-clock', formatClock(nowMs));
+            setText('sr-hud-shift-badge', shift.label);
+            setText('sr-hud-shift-desc', shift.window);
+            setText('sr-hud-kas', formatRp(sr.kasRp));
+            setText('sr-hud-hari', `Hari #${sr.hariBisnis}`);
+            setText('sr-hud-rating', `⭐ ${Number(sr.rating).toFixed(2)} (${sr.reputasiXp} XP)`);
+            const mobilCount = sr.garasi.filter(u => u.jenis === 'mobil').length;
+            const motorCount = sr.garasi.filter(u => u.jenis === 'motor').length;
+            setText('sr-hud-slot-mobil', `${mobilCount} / ${sr.slotMobilMax}`);
+            setText('sr-hud-slot-motor', `${motorCount} / ${sr.slotMotorMax}`);
+            const gold = worldState.player ? Number(worldState.player.gold || 0) : 0;
+            setText('sr-hud-mekanik-gold', `${sr.mekanikAktif.length}/3 • 🪙 ${gold.toLocaleString('id-ID')}`);
+        }
+
+        function renderShowroomView() {
+            const sr = worldState && worldState.showroom;
+            if (!sr) return;
+            const now = Date.now();
+            renderShowroomHudOnly(now);
+
+            const shift = getShowroomShift(now);
+            const fl = Math.max(1, parseInt(worldState.player && worldState.player.highestFloor, 10) || 1);
+
+            if (showroomSubTab === 'bursa') {
+                const pane = document.getElementById('sr-pane-bursa');
+                if (pane) {
+                    const cards = sr.bursaHarian.map(u => {
+                        const cObj = SHOWROOM_CASTES.find(c => c.id === u.caste) || SHOWROOM_CASTES[0];
+                        const avg = getShowroomUnitAvgCond(u);
+                        const defectInfo = !u.inspected
+                            ? '<span class="text-slate-400">Belum diinspeksi mekanik</span>'
+                            : (u.revealedDefects.length > 0
+                                ? `<span class="text-rose-300 font-bold">⚠️ ${u.revealedDefects.map(d => escapeHtml(d.name)).join(', ')}</span>`
+                                : '<span class="text-emerald-300 font-bold">✓ Bersih (Tidak ada cacat terdeteksi)</span>');
+                        return `
+                            <div class="sr-card font-mono text-xs space-y-2">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div class="min-w-0">
+                                        <div class="font-bold text-white text-sm truncate">${u.jenis === 'mobil' ? '🚗' : '🏍️'} ${escapeHtml(u.name)}</div>
+                                        <div class="flex flex-wrap items-center gap-1 mt-1">
+                                            <span class="sr-tag border ${cObj.badgeColor}">${cObj.name}</span>
+                                            <span class="sr-tag border border-slate-700 bg-slate-900 text-slate-300">${u.pajak}</span>
+                                            ${u.isBuSeller ? `<span class="sr-tag border border-amber-400/70 bg-amber-950 text-amber-200">🔥 BU -${u.buDiscountPct}%</span>` : ''}
+                                        </div>
+                                    </div>
+                                    <div class="text-right shrink-0">
+                                        <div class="text-[10px] text-slate-400">HARGA BUKA</div>
+                                        <div class="font-black text-amber-300">${formatRp(u.askingPrice)}</div>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-3 gap-1.5 text-[10px] bg-slate-950/80 p-2 rounded border border-slate-800">
+                                    <div>Mesin: <strong class="text-cyan-300">${u.mesin}%</strong></div>
+                                    <div>Bodi: <strong class="text-amber-300">${u.bodi}%</strong></div>
+                                    <div>Kaki: <strong class="text-emerald-300">${u.kaki}%</strong> (Avg ${avg}%)</div>
+                                </div>
+                                <div class="text-[10px]">🔍 Diagnostik: ${defectInfo}</div>
+                                <div class="grid grid-cols-2 gap-2 pt-1">
+                                    <button type="button" onclick="inspectShowroomUnit('${u.id}')" ${u.inspected ? 'disabled' : ''} class="py-1.5 px-2 rounded border border-cyan-500/50 bg-cyan-950/50 text-cyan-200 text-[11px] font-bold ${u.inspected ? 'opacity-45 cursor-not-allowed' : ''}">
+                                        🔍 ${u.inspected ? 'Sudah Inspeksi' : 'Inspeksi (' + formatRp(u.inspectCost) + ')'}
+                                    </button>
+                                    <button type="button" onclick="buyShowroomUnit('${u.id}')" class="py-1.5 px-2 rounded border border-emerald-400/70 bg-emerald-950/60 text-emerald-200 text-[11px] font-black">
+                                        💳 Beli Unit
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                    const html = `
+                        <div class="sr-card-emerald font-mono text-[10px] text-emerald-200 flex flex-wrap justify-between gap-1">
+                            <span>${shift.label}: ${shift.shortEffect}</span>
+                            <span class="text-amber-200">Kasta Menara: Lantai ${fl}</span>
+                        </div>
+                        ${cards || '<div class="sr-card font-mono text-xs text-slate-400 text-center py-6">Stok Bursa Harian hari ini habis. Tekan "Tutup Buku / Lanjut Hari Bisnis" untuk merotasi 6 unit baru!</div>'}
+                    `;
+                    setHtmlIfChanged(pane, html);
+                }
+            } else if (showroomSubTab === 'garasi') {
+                const pane = document.getElementById('sr-pane-garasi');
+                if (pane) {
+                    const nextMobil = SHOWROOM_PARKING_TIERS.find(t => t.targetSlot > sr.slotMobilMax);
+                    const nextMotor = SHOWROOM_PARKING_TIERS.find(t => t.targetSlot > sr.slotMotorMax);
+                    const unitCards = sr.garasi.map(u => {
+                        const avg = getShowroomUnitAvgCond(u);
+                        const estVal = getShowroomUnitMarketValue(u);
+                        const restRem = u.restorasi ? Math.max(0, Math.ceil((u.restorasi.finishAt - now) / 1000)) : 0;
+                        return `
+                            <div class="sr-card font-mono text-xs space-y-2">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div class="min-w-0">
+                                        <div class="font-bold text-white text-sm truncate">${u.jenis === 'mobil' ? '🚗' : '🏍️'} ${escapeHtml(u.name)}</div>
+                                        <div class="text-[10px] text-slate-400">${u.pajak} • Cacat: ${u.hiddenDefects.length > 0 ? '<span class="text-rose-300">' + u.hiddenDefects.length + ' (Berisiko Penalti Rating!)</span>' : '<span class="text-emerald-300">Nol Cacat</span>'}</div>
+                                    </div>
+                                    <div class="text-right shrink-0">
+                                        <div class="text-[9px] text-slate-400">TOTAL MODAL</div>
+                                        <div class="font-black text-amber-200">${formatRp(u.totalModal)}</div>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-3 gap-1.5 text-[10px] bg-slate-950/80 p-2 rounded border border-slate-800">
+                                    <div>Mesin: <strong class="text-cyan-300">${u.mesin}%</strong></div>
+                                    <div>Bodi: <strong class="text-amber-300">${u.bodi}%</strong></div>
+                                    <div>Kaki: <strong class="text-emerald-300">${u.kaki}%</strong> (${avg}%)</div>
+                                </div>
+                                ${u.restorasi
+                                    ? `<div class="rounded bg-amber-950/50 border border-amber-400/60 p-2 text-[10px] text-amber-200 font-bold">🔧 Sedang ${escapeHtml(u.restorasi.label)} — Selesai dalam ${restRem}s</div>`
+                                    : `<div class="flex justify-between text-[10px] text-slate-300">
+                                            <span>Estimasi Nilai Pasar: <strong class="text-emerald-300">${formatRp(estVal)}</strong></span>
+                                            <span>Pengepul (65%): <strong class="text-amber-200">${formatRp(Math.round(u.buyPrice * 0.65))}</strong></span>
+                                       </div>
+                                       <div class="grid grid-cols-2 gap-2">
+                                            <button type="button" onclick="openShowroomNegotiation('${u.id}')" class="py-1.5 px-2 rounded border border-emerald-400 bg-emerald-950/70 text-emerald-200 text-[11px] font-black">💬 Jual &amp; Tawar Harga</button>
+                                            <button type="button" onclick="quickSellPengepul('${u.id}')" class="py-1.5 px-2 rounded border border-amber-500/50 bg-amber-950/50 text-amber-200 text-[11px] font-bold">💸 Pengepul (65%)</button>
+                                       </div>`
+                                }
+                            </div>
+                        `;
+                    }).join('');
+                    const expandBar = `
+                        <div class="sr-card font-mono text-[10px] space-y-2">
+                            <div class="font-bold text-amber-300">🅿️ EKSPANSI KAPASITAS SHOWROOM (Maks 12 Mobil &amp; 12 Motor)</div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <button type="button" onclick="upgradeShowroomParking('mobil')" ${!nextMobil ? 'disabled' : ''} class="py-1.5 px-2 rounded border border-cyan-500/45 bg-cyan-950/40 text-cyan-200 font-bold">
+                                    ${nextMobil ? `+2 Slot Mobil (${sr.slotMobilMax}→${nextMobil.targetSlot}) • ⭐${nextMobil.minRating} • ${formatRp(nextMobil.cost)}` : 'Slot Mobil Maksimal (12/12)'}
+                                </button>
+                                <button type="button" onclick="upgradeShowroomParking('motor')" ${!nextMotor ? 'disabled' : ''} class="py-1.5 px-2 rounded border border-cyan-500/45 bg-cyan-950/40 text-cyan-200 font-bold">
+                                    ${nextMotor ? `+2 Slot Motor (${sr.slotMotorMax}→${nextMotor.targetSlot}) • ⭐${nextMotor.minRating} • ${formatRp(nextMotor.cost)}` : 'Slot Motor Maksimal (12/12)'}
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                    setHtmlIfChanged(pane, expandBar + (unitCards || '<div class="sr-card font-mono text-xs text-slate-400 text-center py-6">Garasi kosong. Beli unit di tab Bursa atau menangkan Lelang Kilat!</div>'));
+                }
+            } else if (showroomSubTab === 'bengkel') {
+                const pane = document.getElementById('sr-pane-bengkel');
+                if (pane) {
+                    const bonuses = getShowroomActiveBonuses();
+                    const mekCards = SHOWROOM_MECHANICS_CATALOG.map(m => {
+                        const hired = sr.mekanikAktif.includes(m.id);
+                        return `
+                            <div class="rounded bg-slate-950/85 border ${hired ? 'border-emerald-400/60' : 'border-slate-800'} p-2 flex items-center justify-between gap-2">
+                                <div class="min-w-0">
+                                    <div class="font-bold text-white text-[11px] truncate">${escapeHtml(m.name)}</div>
+                                    <div class="text-[9px] text-slate-400">Speed +${Math.round(m.speedBonus * 100)}% • Part -${Math.round(m.partDiscount * 100)}% • Diag +${Math.round(m.diagBonus * 100)}%</div>
+                                </div>
+                                ${hired
+                                    ? `<button type="button" onclick="fireShowroomMechanic('${m.id}')" class="px-2 py-1 rounded bg-rose-950/70 border border-rose-500/50 text-rose-200 text-[10px] font-bold shrink-0">Pecat</button>`
+                                    : `<button type="button" onclick="hireShowroomMechanic('${m.id}')" class="px-2 py-1 rounded bg-emerald-950/70 border border-emerald-400/60 text-emerald-200 text-[10px] font-bold shrink-0">Rekrut (${formatRp(m.hireCost)})</button>`
+                                }
+                            </div>
+                        `;
+                    }).join('');
+                    const repairCards = sr.garasi.map(u => {
+                        if (u.restorasi) {
+                            const rem = Math.max(0, Math.ceil((u.restorasi.finishAt - now) / 1000));
+                            return `<div class="sr-card font-mono text-xs"><div class="font-bold text-amber-300">${escapeHtml(u.name)}</div><div class="text-[11px] text-emerald-300 mt-1">🔧 Proses ${escapeHtml(u.restorasi.label)} — Sisa ${rem} detik...</div></div>`;
+                        }
+                        const estFull = getRestorationEstimate(u, 'full', now);
+                        const estMesin = getRestorationEstimate(u, 'mesin', now);
+                        const estBodi = getRestorationEstimate(u, 'bodi', now);
+                        const estPajak = getRestorationEstimate(u, 'pajak', now);
+                        const estDef = getRestorationEstimate(u, 'defects', now);
+                        return `
+                            <div class="sr-card font-mono text-xs space-y-2">
+                                <div class="flex justify-between items-center">
+                                    <span class="font-bold text-white">${escapeHtml(u.name)}</span>
+                                    <span class="text-[10px] text-amber-200">Modal: ${formatRp(u.totalModal)}</span>
+                                </div>
+                                <div class="grid grid-cols-2 gap-1.5 text-[10px]">
+                                    <button type="button" onclick="startShowroomRestoration('${u.id}','mesin')" class="py-1.5 px-2 rounded bg-slate-900 border border-cyan-500/40 text-cyan-200 font-bold">Mesin (${u.mesin}%): ${formatRp(estMesin.cost)}</button>
+                                    <button type="button" onclick="startShowroomRestoration('${u.id}','bodi')" class="py-1.5 px-2 rounded bg-slate-900 border border-amber-500/40 text-amber-200 font-bold">Bodi (${u.bodi}%): ${formatRp(estBodi.cost)}</button>
+                                    <button type="button" onclick="startShowroomRestoration('${u.id}','pajak')" ${u.pajak === 'Pajak Hidup' ? 'disabled' : ''} class="py-1.5 px-2 rounded bg-slate-900 border border-emerald-500/40 text-emerald-200 font-bold ${u.pajak === 'Pajak Hidup' ? 'opacity-45' : ''}">Pajak: ${u.pajak === 'Pajak Hidup' ? 'Hidup' : formatRp(estPajak.cost)}</button>
+                                    <button type="button" onclick="startShowroomRestoration('${u.id}','defects')" ${u.hiddenDefects.length === 0 ? 'disabled' : ''} class="py-1.5 px-2 rounded bg-slate-900 border border-rose-500/40 text-rose-200 font-bold ${u.hiddenDefects.length === 0 ? 'opacity-45' : ''}">Basmi Cacat (${u.hiddenDefects.length}): ${u.hiddenDefects.length === 0 ? 'Bersih' : formatRp(estDef.cost)}</button>
+                                </div>
+                                <button type="button" onclick="startShowroomRestoration('${u.id}','full')" class="w-full py-1.5 px-2 rounded bg-emerald-950/75 border border-emerald-400 text-emerald-200 text-[11px] font-black">
+                                    🛠️ FULL RESTORASI (${formatRp(estFull.cost)} • ${Math.ceil(estFull.durMs / 1000)}s)
+                                </button>
+                            </div>
+                        `;
+                    }).join('');
+                    const html = `
+                        <div class="sr-card font-mono text-xs space-y-2">
+                            <div class="flex justify-between items-center">
+                                <span class="font-bold text-amber-300">👨‍🔧 TIM MEKANIK BENGKEL (${sr.mekanikAktif.length}/3)</span>
+                                <span class="text-[9px] text-emerald-300">Speed +${Math.round(bonuses.speedBonus * 100)}% • Part -${Math.round(bonuses.partDiscount * 100)}%</span>
+                            </div>
+                            <div class="space-y-1.5">${mekCards}</div>
+                        </div>
+                        ${repairCards || '<div class="sr-card font-mono text-xs text-slate-400 text-center py-5">Belum ada kendaraan di garasi untuk direstorasi.</div>'}
+                    `;
+                    setHtmlIfChanged(pane, html);
+                }
+            } else if (showroomSubTab === 'lelang') {
+                const pane = document.getElementById('sr-pane-lelang');
+                if (pane) {
+                    const lg = sr.lelangAktif;
+                    const countdownText = getAuctionCountdownText(now);
+                    if (lg && !lg.finished) {
+                        const remSec = Math.max(0, Math.ceil((lg.endsAt - now) / 1000));
+                        const u = lg.unit;
+                        const html = `
+                            <div class="sr-card font-mono text-xs space-y-2.5 border-amber-400">
+                                <div class="flex justify-between items-center pb-1.5 border-b border-amber-500/35">
+                                    <span class="font-black text-amber-300">🔨 BURSA LELANG KILAT (LIVE)</span>
+                                    <span class="px-2 py-0.5 rounded bg-rose-950 border border-rose-400 text-rose-200 font-black">⏱ ${remSec}s</span>
+                                </div>
+                                <div class="text-sm font-bold text-white">${u.jenis === 'mobil' ? '🚗' : '🏍️'} ${escapeHtml(u.name)}</div>
+                                <div class="text-[10px] text-slate-300">Mesin ${u.mesin}% • Bodi ${u.bodi}% • Kaki ${u.kaki}% • ${u.pajak}</div>
+                                <div class="rounded bg-slate-950 p-2.5 border border-slate-800 flex justify-between items-center">
+                                    <div>
+                                        <div class="text-[9px] text-slate-400">BID TERTINGGI SAAT INI</div>
+                                        <div class="text-base font-black text-emerald-300">${formatRp(lg.currentBid)}</div>
+                                    </div>
+                                    <div class="text-right">
+                                        <div class="text-[9px] text-slate-400">PEMIMPIN BID</div>
+                                        <div class="font-bold ${lg.isPlayerLeading ? 'text-amber-300' : 'text-cyan-300'}">${escapeHtml(lg.highestBidder)}</div>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-3 gap-1.5">
+                                    <button type="button" onclick="bidShowroomAuction(500000)" class="py-2 rounded bg-amber-950/70 border border-amber-400/60 text-amber-200 font-bold text-[10px]">+Rp 500rb</button>
+                                    <button type="button" onclick="bidShowroomAuction(2000000)" class="py-2 rounded bg-amber-950/70 border border-amber-400/60 text-amber-200 font-bold text-[10px]">+Rp 2jt</button>
+                                    <button type="button" onclick="bidShowroomAuction(5000000)" class="py-2 rounded bg-emerald-950/70 border border-emerald-400 text-emerald-200 font-black text-[10px]">+Rp 5jt</button>
+                                </div>
+                                <div class="max-h-28 overflow-y-auto space-y-1 text-[10px] text-slate-300 bg-slate-950/70 p-2 rounded border border-slate-800">
+                                    ${lg.log.slice().reverse().map(line => `<div>${escapeHtml(line)}</div>`).join('')}
+                                </div>
+                            </div>
+                        `;
+                        setHtmlIfChanged(pane, html);
+                    } else {
+                        const html = `
+                            <div class="sr-card font-mono text-xs space-y-2 text-center py-4">
+                                <div class="font-black text-amber-300 text-sm">🔨 BURSA LELANG KILAT HARIAN</div>
+                                <div class="text-[11px] text-slate-300">Jadwal Otomatis Real-Time: <strong>12:00</strong>, <strong>16:00</strong>, &amp; <strong>20:00</strong> (Durasi 60 detik vs 3 Rival NPC).</div>
+                                <div class="inline-block px-3 py-1 rounded bg-slate-950 border border-cyan-500/40 text-cyan-300 font-bold text-[11px]">⏱ ${escapeHtml(countdownText)}</div>
+                            </div>
+                        `;
+                        setHtmlIfChanged(pane, html);
+                    }
+                }
+            } else if (showroomSubTab === 'valuta') {
+                const pane = document.getElementById('sr-pane-valuta');
+                if (pane) {
+                    const rec = getTodayExchangeRecord(now);
+                    const c = worldState.player || {};
+                    const gold = Number(c.gold || 0);
+                    const scraps = (c.materials && c.materials.couponScraps) || 0;
+                    const logsHtml = sr.riwayatTransaksi.slice(0, 20).map(item => `
+                        <div class="flex justify-between gap-2 py-1 border-b border-slate-800/80 text-[10px]">
+                            <span class="text-slate-300">[H${item.hari} ${item.time}] ${escapeHtml(item.text)}</span>
+                        </div>
+                    `).join('');
+                    const html = `
+                        <div class="sr-card font-mono text-xs space-y-2.5">
+                            <div class="flex justify-between items-center border-b border-amber-500/30 pb-1.5">
+                                <span class="font-black text-amber-300">💱 BURSA VALUTA AETHER</span>
+                                <span class="text-[10px] text-cyan-300">Kurs: 1 Gold ALTA = Rp 50.000</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2 text-[10px] bg-slate-950/80 p-2 rounded border border-slate-800">
+                                <div>Gold ALTA: <strong class="text-amber-300">🪙 ${gold.toLocaleString('id-ID')}</strong></div>
+                                <div>Serpihan Kupon: <strong class="text-emerald-300">🎟️ ${scraps}</strong></div>
+                            </div>
+                            <div class="space-y-1.5 text-[10px]">
+                                <div class="text-slate-400 font-bold">Showroom → ALTA (Limit Hari Ini: ${rec.toAlta}/${SHOWROOM_MAX_TO_ALTA_PER_DAY})</div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                                    <button type="button" onclick="exchangeShowroomToAlta('gold100')" class="py-2 px-2 rounded bg-amber-950/60 border border-amber-400/60 text-amber-200 font-bold">Rp 5.000.000 → +100 Gold ALTA</button>
+                                    <button type="button" onclick="exchangeShowroomToAlta('coupon1')" class="py-2 px-2 rounded bg-purple-950/70 border border-purple-400/60 text-purple-200 font-bold">Rp 50.000.000 → +1 Serpihan Kupon</button>
+                                </div>
+                            </div>
+                            <div class="space-y-1.5 text-[10px] pt-1">
+                                <div class="text-slate-400 font-bold">ALTA → Showroom (Limit Hari Ini: ${rec.toShowroom}/${SHOWROOM_MAX_TO_SR_PER_DAY})</div>
+                                <button type="button" onclick="exchangeAltaToShowroom()" class="w-full py-2 px-2 rounded bg-emerald-950/70 border border-emerald-400/60 text-emerald-200 font-bold">🪙 100 Gold ALTA → +Rp 5.000.000 Kas Showroom</button>
+                            </div>
+                        </div>
+                        <div class="sr-card font-mono text-xs space-y-1.5">
+                            <div class="font-bold text-amber-300">📜 RIWAYAT TRANSAKSI SHOWROOM</div>
+                            <div class="max-h-56 overflow-y-auto">${logsHtml || '<div class="text-[10px] text-slate-500">Belum ada transaksi showroom.</div>'}</div>
+                        </div>
+                    `;
+                    setHtmlIfChanged(pane, html);
+                }
+            }
+        }
+
         let lastTickSaveAt = 0;
         let lastIdleUiAt = 0;
         let lastHpTimerSec = -1;
@@ -12870,7 +15145,21 @@
             const batuanChanged = processBatuanLifecycle(now);
             const bantuanChanged = processBantuanLifecycle(now);
             const scrollChanged = processScrollBuffLifecycle(now);
+            const showroomChanged = processShowroomLifecycle(now);
             const regenChanged = processRealtimeRegen(char, now);
+
+            if (appMode === 'showroom') {
+                if (showroomChanged) flushSave();
+                if (showroomChanged || now - lastIdleUiAt >= 1000) {
+                    lastIdleUiAt = now;
+                    renderShowroomHudOnly(now);
+                    if (showroomChanged || showroomSubTab === 'lelang' || (showroomSubTab === 'garasi' && worldState.showroom.garasi.some(u => u.restorasi)) || (showroomSubTab === 'bengkel' && worldState.showroom.garasi.some(u => u.restorasi))) {
+                        renderShowroomView();
+                    }
+                }
+                return;
+            }
+
             if (seasonChanged) {
                 flushSave({ forceOverwrite: !isUntouchedDefaultStarter(worldState) });
                 renderStatic();
@@ -12878,7 +15167,7 @@
                 if (activeTab === 'toko') renderTokoView();
                 if (activeTab === 'chars') renderCharsView();
                 maybeShowSeasonRecapModal();
-            } else if (eventChanged || batuanChanged || scrollChanged) {
+            } else if (eventChanged || batuanChanged || scrollChanged || showroomChanged) {
                 flushSave();
                 syncEventNotifDot();
                 if (activeTab === 'toko') renderTokoView();
@@ -12913,6 +15202,7 @@
             setDungeonSubTab('tower');
             setMarketSubTab('shop');
             setSystemSubTab('guild');
+            setShowroomSubTab('bursa');
             renderStatic();
             syncEventNotifDot();
             syncAudioUI();
