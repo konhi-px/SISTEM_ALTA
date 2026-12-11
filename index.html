@@ -3667,8 +3667,45 @@
             'BUFF_INCOME',
             'BUFF_LUCK',
             'BUFF_HP',
+            'PASSIVE_HP',
+            'BUFF_MP',
+            'PASSIVE_MP',
+            'BUFF_ATK',
+            'PASSIVE_ATK',
+            'BUFF_DEF',
+            'PASSIVE_DEF',
+            'BUFF_SPD',
+            'PASSIVE_SPD',
+            'BUFF_CRIT',
+            'PASSIVE_CRIT',
+            'BUFF_ALL_STATS',
+            'PASSIVE_ALL_STATS',
             'SKILL_ACTIVE',
             'SKILL_PASSIVE'
+        ];
+        const DYNAMIC_STAT_EFFECT_TYPES = [
+            'BUFF_HP', 'PASSIVE_HP',
+            'BUFF_MP', 'PASSIVE_MP',
+            'BUFF_ATK', 'PASSIVE_ATK',
+            'BUFF_DEF', 'PASSIVE_DEF',
+            'BUFF_SPD', 'PASSIVE_SPD',
+            'BUFF_CRIT', 'PASSIVE_CRIT',
+            'BUFF_ALL_STATS', 'PASSIVE_ALL_STATS',
+            'BUFF_INCOME', 'BUFF_LUCK',
+            'SKILL_PASSIVE'
+        ];
+        const DYNAMIC_TIMED_BUFF_TYPES = [
+            'BUFF_INCOME',
+            'BUFF_LUCK',
+            'BUFF_HP',
+            'BUFF_MP',
+            'RESTORE_ENERGY',
+            'BUFF_ATK',
+            'BUFF_DEF',
+            'BUFF_SPD',
+            'BUFF_CRIT',
+            'BUFF_ALL_STATS',
+            'SKILL_ACTIVE_SURGE'
         ];
 
         let remoteCatalogItems = [];
@@ -3723,9 +3760,20 @@
             };
         }
 
+        function isDynamicEntryPassive(entry) {
+            if (!entry || typeof entry !== 'object') return false;
+            const t = String(entry.effectType || '').toUpperCase();
+            if (t === 'SKILL_PASSIVE' || t.startsWith('PASSIVE_')) return true;
+            const actDur = Math.max(0, Number(entry.activeDurationSec !== undefined ? entry.activeDurationSec : entry.durationSec) || 0);
+            const cdDur = Math.max(0, Number(entry.cooldownSec) || 0);
+            if (DYNAMIC_STAT_EFFECT_TYPES.includes(t) && actDur === 0 && cdDur === 0) return true;
+            return false;
+        }
+
         function isDynamicSkillActivatable(entry) {
             if (!entry || typeof entry !== 'object') return false;
-            return entry.effectType !== 'SKILL_PASSIVE' && entry.effectType !== 'NONE';
+            if (entry.effectType === 'NONE') return false;
+            return !isDynamicEntryPassive(entry);
         }
 
         function formatCatalogDurationCountdown(totalSec) {
@@ -3884,7 +3932,7 @@
                     const effectType = String(b.effectType || '').trim().toUpperCase();
                     const effectValue = Number(b.effectValue);
                     const activeUntil = Number(b.activeUntil !== undefined ? b.activeUntil : b.expiresAt) || 0;
-                    if (!id || !['BUFF_INCOME', 'BUFF_LUCK', 'BUFF_HP', 'SKILL_ACTIVE_SURGE'].includes(effectType)) return;
+                    if (!id || !DYNAMIC_TIMED_BUFF_TYPES.includes(effectType)) return;
                     if (!Number.isFinite(effectValue) || effectValue <= 0 || activeUntil <= 0) return;
                     const key = id.toLowerCase();
                     if (seenBuffs.has(key)) return;
@@ -3947,6 +3995,96 @@
             return null;
         }
 
+        function applyDynamicEffectModifier(out, effectType, val) {
+            if (!out || !Number.isFinite(val) || val <= 0) return;
+            switch (String(effectType || '').toUpperCase()) {
+                case 'BUFF_INCOME':
+                    out.incomeBonusPct += val;
+                    break;
+                case 'BUFF_LUCK':
+                    out.luckBonusPct += val;
+                    break;
+                case 'BUFF_HP':
+                case 'PASSIVE_HP':
+                    out.hpBonusPct += val;
+                    break;
+                case 'BUFF_MP':
+                case 'PASSIVE_MP':
+                case 'RESTORE_ENERGY':
+                    out.mpBonusPct += val;
+                    break;
+                case 'BUFF_ATK':
+                case 'PASSIVE_ATK':
+                    out.atkBonusPct += val;
+                    break;
+                case 'BUFF_DEF':
+                case 'PASSIVE_DEF':
+                    out.defBonusPct += val;
+                    break;
+                case 'BUFF_SPD':
+                case 'PASSIVE_SPD':
+                    out.spdBonusPct += val;
+                    break;
+                case 'BUFF_CRIT':
+                case 'PASSIVE_CRIT':
+                    out.critBonusPct += val;
+                    break;
+                case 'BUFF_ALL_STATS':
+                case 'PASSIVE_ALL_STATS':
+                    out.hpBonusPct += val;
+                    out.mpBonusPct += val;
+                    out.atkBonusPct += val;
+                    out.defBonusPct += val;
+                    out.spdBonusPct += val;
+                    break;
+                case 'SKILL_ACTIVE_SURGE':
+                case 'SKILL_ACTIVE':
+                    out.surgeStatPct += val;
+                    break;
+                case 'SKILL_PASSIVE':
+                    out.incomeBonusPct += val;
+                    out.luckBonusPct += val;
+                    out.passiveStatPct += val;
+                    break;
+            }
+        }
+
+        function formatDynamicBuffShortEffect(effectType, val) {
+            const v = Number(val) || 0;
+            switch (String(effectType || '').toUpperCase()) {
+                case 'BUFF_HP':
+                case 'PASSIVE_HP':
+                    return `+${v}% Max HP & HP`;
+                case 'BUFF_MP':
+                case 'PASSIVE_MP':
+                case 'RESTORE_ENERGY':
+                    return `+${v}% Max MP/Energi`;
+                case 'BUFF_ATK':
+                case 'PASSIVE_ATK':
+                    return `+${v}% ATK`;
+                case 'BUFF_DEF':
+                case 'PASSIVE_DEF':
+                    return `+${v}% DEF`;
+                case 'BUFF_SPD':
+                case 'PASSIVE_SPD':
+                    return `+${v}% SPD`;
+                case 'BUFF_CRIT':
+                case 'PASSIVE_CRIT':
+                    return `+${v}% Crit Rate`;
+                case 'BUFF_ALL_STATS':
+                case 'PASSIVE_ALL_STATS':
+                    return `+${v}% All Stats (HP/MP/ATK/DEF/SPD)`;
+                case 'BUFF_INCOME':
+                    return `+${v}% Laba & Gold`;
+                case 'BUFF_LUCK':
+                    return `+${v}% Luck & Drop`;
+                case 'SKILL_PASSIVE':
+                    return `+${v}% All Stat, Gold, Luck & Laba`;
+                default:
+                    return `+${v}% Surge All Stat`;
+            }
+        }
+
         function getDynamicCatalogModifiers(nowMs = Date.now(), stateOverride = null) {
             const stObj = stateOverride || (typeof worldState !== 'undefined' ? worldState : null);
             const dc = stObj && stObj.dynamicCatalog;
@@ -3954,9 +4092,15 @@
                 incomeBonusPct: 0,
                 luckBonusPct: 0,
                 hpBonusPct: 0,
+                mpBonusPct: 0,
+                atkBonusPct: 0,
+                defBonusPct: 0,
+                spdBonusPct: 0,
+                critBonusPct: 0,
                 passiveStatPct: 0,
                 surgeStatPct: 0,
-                activeBuffs: []
+                activeBuffs: [],
+                passiveSources: []
             };
             if (!dc || typeof dc !== 'object') return out;
 
@@ -3967,15 +4111,7 @@
                     const val = Math.max(0, Number(b.effectValue) || 0);
                     if (val <= 0) return;
                     const remMs = Math.max(0, until - nowMs);
-                    if (b.effectType === 'BUFF_INCOME') {
-                        out.incomeBonusPct += val;
-                    } else if (b.effectType === 'BUFF_LUCK') {
-                        out.luckBonusPct += val;
-                    } else if (b.effectType === 'BUFF_HP') {
-                        out.hpBonusPct += val;
-                    } else if (b.effectType === 'SKILL_ACTIVE_SURGE') {
-                        out.surgeStatPct += val;
-                    }
+                    applyDynamicEffectModifier(out, b.effectType, val);
                     out.activeBuffs.push({
                         id: b.id,
                         name: b.name || b.id,
@@ -3989,14 +4125,31 @@
                 });
             }
 
+            const seenPassiveIds = new Set();
+            const collectPassive = (entry) => {
+                if (!entry || !entry.id || !isDynamicEntryPassive(entry)) return;
+                const key = String(entry.id).toLowerCase();
+                if (seenPassiveIds.has(key)) return;
+                const val = Math.max(0, Number(entry.effectValue) || 0);
+                if (val <= 0) return;
+                seenPassiveIds.add(key);
+                applyDynamicEffectModifier(out, entry.effectType, val);
+                out.passiveSources.push({
+                    id: entry.id,
+                    name: entry.name || entry.id,
+                    icon: entry.icon || '✨',
+                    effectType: entry.effectType,
+                    effectValue: val
+                });
+            };
+
             if (Array.isArray(dc.skills)) {
-                dc.skills.forEach(sk => {
-                    if (!sk || sk.effectType !== 'SKILL_PASSIVE') return;
-                    const val = Math.max(0, Number(sk.effectValue) || 0);
-                    if (val <= 0) return;
-                    out.incomeBonusPct += val;
-                    out.luckBonusPct += val;
-                    out.passiveStatPct += val;
+                dc.skills.forEach(sk => collectPassive(sk));
+            }
+            if (Array.isArray(dc.items)) {
+                dc.items.forEach(it => {
+                    if (!it || (parseInt(it.qty, 10) || 0) <= 0) return;
+                    collectPassive(it);
                 });
             }
 
@@ -4013,23 +4166,46 @@
             const val = Number(entry.effectValue) || 0;
             const actDur = Math.max(0, Number(entry.activeDurationSec !== undefined ? entry.activeDurationSec : entry.durationSec) || 0);
             const cdDur = Math.max(0, Number(entry.cooldownSec) || 0);
+            const isPassive = isDynamicEntryPassive(entry);
             const timingParts = [];
             if (actDur > 0) timingParts.push(`Aktif ${formatCatalogDurationCountdown(actDur)}`);
             if (cdDur > 0) timingParts.push(`CD ${formatCatalogDurationCountdown(cdDur)}`);
             const timingTxt = timingParts.length > 0 ? ` (${timingParts.join(' • ')})` : '';
+            const pasPrefix = isPassive ? 'Pasif ' : '';
             switch (entry.effectType) {
                 case 'RESTORE_ENERGY':
-                    return `Pulih +${Math.min(100, Math.max(0, val))}% HP & MP${cdDur > 0 ? ` (CD ${formatCatalogDurationCountdown(cdDur)})` : ''}`;
+                    return actDur > 0
+                        ? `Pulih +${Math.min(100, Math.max(0, val))}% HP/MP & +${val}% Max MP${timingTxt}`
+                        : `Pulih +${Math.min(100, Math.max(0, val))}% HP & MP${cdDur > 0 ? ` (CD ${formatCatalogDurationCountdown(cdDur)})` : ''}`;
                 case 'ADD_RP':
                     return `+${formatRp(Math.round(val))} Kas Showroom${cdDur > 0 ? ` (CD ${formatCatalogDurationCountdown(cdDur)})` : ''}`;
                 case 'ADD_GOLD':
                     return `+${Math.round(val).toLocaleString('id-ID')} Gold ALTA${cdDur > 0 ? ` (CD ${formatCatalogDurationCountdown(cdDur)})` : ''}`;
                 case 'BUFF_HP':
-                    return `+${val}% Max HP & HP${timingTxt}`;
+                case 'PASSIVE_HP':
+                    return `${pasPrefix}+${val}% Max HP & HP${isPassive ? '' : timingTxt}`;
+                case 'BUFF_MP':
+                case 'PASSIVE_MP':
+                    return isPassive ? `Pasif +${val}% Max MP/Energi` : `+${val}% Max MP & Pulih MP${timingTxt}`;
+                case 'BUFF_ATK':
+                case 'PASSIVE_ATK':
+                    return `${pasPrefix}+${val}% ATK (Serangan)${isPassive ? '' : timingTxt}`;
+                case 'BUFF_DEF':
+                case 'PASSIVE_DEF':
+                    return `${pasPrefix}+${val}% DEF (Pertahanan)${isPassive ? '' : timingTxt}`;
+                case 'BUFF_SPD':
+                case 'PASSIVE_SPD':
+                    return `${pasPrefix}+${val}% SPD (Kecepatan)${isPassive ? '' : timingTxt}`;
+                case 'BUFF_CRIT':
+                case 'PASSIVE_CRIT':
+                    return `${pasPrefix}+${val}% Peluang Critical${isPassive ? '' : timingTxt}`;
+                case 'BUFF_ALL_STATS':
+                case 'PASSIVE_ALL_STATS':
+                    return `${pasPrefix}+${val}% All Stats (HP/MP/ATK/DEF/SPD)${isPassive ? '' : timingTxt}`;
                 case 'BUFF_INCOME':
-                    return `+${val}% Laba & Gold${timingTxt}`;
+                    return `${pasPrefix}+${val}% Laba & Gold${isPassive ? '' : timingTxt}`;
                 case 'BUFF_LUCK':
-                    return `+${val}% Luck & Drop${timingTxt}`;
+                    return `${pasPrefix}+${val}% Luck & Drop${isPassive ? '' : timingTxt}`;
                 case 'SKILL_ACTIVE':
                     return `Aktif +${val}% Stat / Power ${val}${timingTxt}`;
                 case 'SKILL_PASSIVE':
@@ -9001,7 +9177,7 @@
 
             const dynMods = (!opts.ignoreDynamicCatalog && typeof getDynamicCatalogModifiers === 'function')
                 ? getDynamicCatalogModifiers(Date.now(), opts.state || null)
-                : { incomeBonusPct: 0, luckBonusPct: 0, hpBonusPct: 0, passiveStatPct: 0, surgeStatPct: 0, activeBuffs: [] };
+                : { incomeBonusPct: 0, luckBonusPct: 0, hpBonusPct: 0, mpBonusPct: 0, atkBonusPct: 0, defBonusPct: 0, spdBonusPct: 0, critBonusPct: 0, passiveStatPct: 0, surgeStatPct: 0, activeBuffs: [], passiveSources: [] };
             if (dynMods.incomeBonusPct > 0) {
                 goldMultBonus += dynMods.incomeBonusPct / 100;
             }
@@ -9009,6 +9185,18 @@
                 dropRateBonus += dynMods.luckBonusPct / 100;
                 critRateBonus += Math.round(dynMods.luckBonusPct * 0.25 * 10) / 10;
                 bantuanMult.luk += dynMods.luckBonusPct / 100;
+            }
+            if (dynMods.atkBonusPct > 0) {
+                bantuanMult.atk += dynMods.atkBonusPct / 100;
+            }
+            if (dynMods.defBonusPct > 0) {
+                bantuanMult.def += dynMods.defBonusPct / 100;
+            }
+            if (dynMods.spdBonusPct > 0) {
+                bantuanMult.agi += dynMods.spdBonusPct / 100;
+            }
+            if (dynMods.critBonusPct > 0) {
+                critRateBonus += dynMods.critBonusPct;
             }
             if (dynMods.passiveStatPct > 0) {
                 STAT_KEYS.forEach(k => { bantuanMult[k] += dynMods.passiveStatPct / 100; });
@@ -9077,7 +9265,9 @@
             const baseMaxHp = Math.max(50, Math.round((60 + buffedVit * 14 + char.level * 12) * Math.max(0.25, 1 + maxHpMultBonus)) + Math.round(maxHpFlat));
             const dynHpMult = dynMods.hpBonusPct > 0 ? (1 + dynMods.hpBonusPct / 100) : 1;
             const maxHp = Math.max(50, Math.round(baseMaxHp * dynHpMult));
-            const maxMp = Math.max(30, Math.round((40 + buffedInt * 12 + char.level * 8) * Math.max(0.25, 1 + maxMpMultBonus)) + Math.round(maxMpFlat));
+            const baseMaxMp = Math.max(30, Math.round((40 + buffedInt * 12 + char.level * 8) * Math.max(0.25, 1 + maxMpMultBonus)) + Math.round(maxMpFlat));
+            const dynMpMult = dynMods.mpBonusPct > 0 ? (1 + dynMods.mpBonusPct / 100) : 1;
+            const maxMp = Math.max(30, Math.round(baseMaxMp * dynMpMult));
 
             const curHp = Math.min(maxHp, Math.max(0, Number(char.hp) ?? maxHp));
             const hpRatio = curHp / maxHp;
@@ -9549,7 +9739,7 @@
                     ? `<span class="px-1.5 py-0.5 rounded bg-emerald-950/90 border border-emerald-400/70 text-emerald-200 text-[10px] font-bold shrink-0">⚡ ${formatCatalogDurationCountdown(actRemSec)}</span>`
                     : '';
                 const rightBtn = !isActivatable
-                    ? `<span class="text-[10px] text-emerald-300 font-bold shrink-0">${dsk.effectType === 'SKILL_PASSIVE' ? 'PASIF AKTIF' : 'TERDAFTAR'}</span>`
+                    ? `<span class="text-[10px] text-emerald-300 font-bold shrink-0">${isDynamicEntryPassive(dsk) ? 'PASIF AKTIF ✓' : 'TERDAFTAR'}</span>`
                     : `<div class="flex items-center gap-1 shrink-0">${actBadge}<button type="button" onclick="activateDynamicSkill(decodeURIComponent('${encId}'))" ${cdRemSec > 0 ? 'disabled' : ''} class="sys-btn px-2 py-0.5 rounded text-[11px] ${cdRemSec > 0 ? 'text-amber-300 border-amber-500/40' : 'text-cyan-200 border-cyan-400/60'} shrink-0">${cdRemSec > 0 ? `⏳ CD ${formatCatalogDurationCountdown(cdRemSec)}` : 'Aktifkan'}</button></div>`;
                 return `
                     <div class="flex items-start sm:items-center justify-between gap-2 bg-slate-950/85 border ${actRemSec > 0 ? 'border-emerald-400/70' : 'border-cyan-500/30'} rounded px-2.5 py-2">
@@ -9641,13 +9831,7 @@
                     setText('status-buff-title', `${db.icon} BUFF KATALOG: ${db.name.toUpperCase()}`);
                     setText('status-buff-timer', formatHms(dbRem));
                     setText('status-buff-desc', stDynBuffs.map(x => {
-                        const effLabel = x.effectType === 'BUFF_HP'
-                            ? `+${x.effectValue}% Max HP`
-                            : x.effectType === 'BUFF_INCOME'
-                                ? `+${x.effectValue}% Laba/Gold`
-                                : x.effectType === 'BUFF_LUCK'
-                                    ? `+${x.effectValue}% Luck/Drop`
-                                    : `+${x.effectValue}% Surge`;
+                        const effLabel = formatDynamicBuffShortEffect(x.effectType, x.effectValue);
                         return `${x.icon} ${x.name}: ${effLabel} (${formatCatalogDurationCountdown(Math.ceil(x.remainingMs / 1000))})`;
                     }).join(' • '));
                 } else if (!stStone && stBuffs.length === 0 && stScrolls.length > 0) {
@@ -13091,23 +13275,22 @@
                 showToast(noneMsg);
                 return { ok: false, msg: 'Item koleksi tidak bisa diaktifkan.' };
             }
-            if (entry.effectType === 'SKILL_PASSIVE') {
-                const passMsg = `${entry.icon} ${entry.name} adalah Skill Pasif yang selalu aktif.`;
+            if (isDynamicEntryPassive(entry)) {
+                const passMsg = `${entry.icon} ${entry.name} adalah Pasif Permanen yang aktif otomatis selama dimiliki.`;
                 showToast(passMsg, false);
-                return { ok: false, msg: 'Skill pasif selalu aktif.' };
+                return { ok: false, msg: 'Efek pasif selalu aktif otomatis.' };
             }
 
             const actDurSec = Math.max(0, Number(entry.activeDurationSec !== undefined ? entry.activeDurationSec : entry.durationSec) || 0);
             const cdSec = Math.max(0, Number(entry.cooldownSec) || 0);
             const val = Number(entry.effectValue) || 0;
-            const newActiveUntil = actDurSec > 0 ? (now + actDurSec * 1000) : 0;
             const newCooldownUntil = cdSec > 0 ? (now + cdSec * 1000) : 0;
 
             let msg = '';
             let battleDmg = 0;
 
-            const upsertBuff = (buffId, buffType, buffVal, buffName) => {
-                if (newActiveUntil <= now) return;
+            const upsertTimedBuff = (buffId, buffType, buffVal, buffName, durSecOverride) => {
+                const until = now + Math.max(1, durSecOverride) * 1000;
                 const existingIdx = dc.buffs.findIndex(b => b && String(b.id).toLowerCase() === String(buffId).toLowerCase());
                 const buffObj = {
                     id: buffId,
@@ -13116,27 +13299,35 @@
                     effectType: buffType,
                     effectValue: Math.max(1, buffVal),
                     startedAt: now,
-                    activeUntil: newActiveUntil,
-                    expiresAt: newActiveUntil
+                    activeUntil: until,
+                    expiresAt: until
                 };
                 if (existingIdx >= 0) dc.buffs[existingIdx] = buffObj;
                 else dc.buffs.push(buffObj);
+                return until;
             };
 
             if (entry.effectType === 'RESTORE_ENERGY') {
-                const st = computeStats(c);
+                const beforeSt = computeStats(c);
+                let targetSt = beforeSt;
+                if (actDurSec > 0) {
+                    upsertTimedBuff(entry.id, 'RESTORE_ENERGY', val, entry.name, actDurSec);
+                    targetSt = computeStats(c);
+                }
                 const pct = Math.min(100, Math.max(1, val)) / 100;
-                const hpGain = Math.max(1, Math.round(st.maxHp * pct));
-                const mpGain = Math.max(1, Number((st.maxMp * pct).toFixed(2)));
+                const hpGain = Math.max(1, Math.round(targetSt.maxHp * pct));
+                const mpGain = Math.max(1, Number((targetSt.maxMp * pct).toFixed(2)));
                 const prevHp = Number(c.hp) || 0;
                 const prevMp = Number(c.mp) || 0;
-                c.hp = Math.min(st.maxHp, prevHp + hpGain);
-                c.mp = Math.min(st.maxMp, Number((prevMp + mpGain).toFixed(2)));
-                if (c.exhausted && c.mp >= Math.ceil(st.maxMp * 0.25)) c.exhausted = false;
+                c.hp = Math.min(targetSt.maxHp, prevHp + hpGain);
+                c.mp = Math.min(targetSt.maxMp, Number((prevMp + mpGain).toFixed(2)));
+                if (c.exhausted && c.mp >= Math.ceil(targetSt.maxMp * 0.25)) c.exhausted = false;
                 if (pct >= 1) c.exhausted = false;
                 const actHp = Math.max(0, Math.round(c.hp - prevHp));
                 const actMp = Math.max(0, Number((c.mp - prevMp).toFixed(2)));
-                msg = `${entry.icon} ${entry.name} memulihkan +${actHp} HP & +${actMp} MP!`;
+                msg = actDurSec > 0
+                    ? `${entry.icon} ${entry.name} memulihkan +${actHp} HP & +${actMp} MP serta +${val}% Max MP (${formatCatalogDurationCountdown(actDurSec)})!`
+                    : `${entry.icon} ${entry.name} memulihkan +${actHp} HP & +${actMp} MP!`;
             } else if (entry.effectType === 'ADD_RP') {
                 const rpGain = Math.max(0, Math.round(val));
                 sr.kasRp = Math.max(0, Math.round(Number(sr.kasRp) || 0) + rpGain);
@@ -13150,22 +13341,10 @@
                 msg = `${entry.icon} ${entry.name} menambahkan +${actGold.toLocaleString('id-ID')} Gold ALTA!`;
             } else if (entry.effectType === 'BUFF_HP') {
                 const effDurSec = Math.max(1, actDurSec || 10);
-                const hpBuffUntil = now + effDurSec * 1000;
                 const prevHp = Math.max(0, Number(c.hp) || 0);
                 const existingIdx = dc.buffs.findIndex(b => b && String(b.id).toLowerCase() === String(entry.id).toLowerCase());
                 const hadActiveHpBuff = existingIdx >= 0 && Number(dc.buffs[existingIdx].activeUntil || dc.buffs[existingIdx].expiresAt || 0) > now;
-                const buffObj = {
-                    id: entry.id,
-                    name: entry.name,
-                    icon: entry.icon,
-                    effectType: 'BUFF_HP',
-                    effectValue: Math.max(1, val),
-                    startedAt: now,
-                    activeUntil: hpBuffUntil,
-                    expiresAt: hpBuffUntil
-                };
-                if (existingIdx >= 0) dc.buffs[existingIdx] = buffObj;
-                else dc.buffs.push(buffObj);
+                upsertTimedBuff(entry.id, 'BUFF_HP', val, entry.name, effDurSec);
                 const afterSt = computeStats(c);
                 if (!hadActiveHpBuff) {
                     const boostedHp = Math.max(1, Math.round(prevHp * (1 + Math.max(1, val) / 100)));
@@ -13175,43 +13354,48 @@
                 }
                 if (c.hp >= afterSt.sealThresholdHp) wasDungeonSealed = false;
                 msg = `${entry.icon} ${entry.name} aktif! Max HP & HP +${val}% (${afterSt.maxHp} HP) selama ${formatCatalogDurationCountdown(effDurSec)}${cdSec > 0 ? ` • CD ${formatCatalogDurationCountdown(cdSec)}` : ''}.`;
-            } else if (entry.effectType === 'BUFF_INCOME' || entry.effectType === 'BUFF_LUCK') {
+            } else if (entry.effectType === 'BUFF_MP') {
                 const effDurSec = Math.max(1, actDurSec || 60);
-                const timedUntil = now + effDurSec * 1000;
+                const beforeSt = computeStats(c);
+                const prevMp = Math.max(0, Number(c.mp) || 0);
+                upsertTimedBuff(entry.id, 'BUFF_MP', val, entry.name, effDurSec);
+                const afterSt = computeStats(c);
+                const mpGain = Math.max(1, Number((beforeSt.maxMp * (Math.max(1, val) / 100)).toFixed(2)));
+                c.mp = Math.min(afterSt.maxMp, Number((prevMp + mpGain).toFixed(2)));
+                if (c.exhausted && c.mp >= Math.ceil(afterSt.maxMp * 0.25)) c.exhausted = false;
+                msg = `${entry.icon} ${entry.name} aktif! Max MP +${val}% (${formatMpVal(afterSt.maxMp)} MP) & pulih +${formatMpVal(mpGain)} MP selama ${formatCatalogDurationCountdown(effDurSec)}${cdSec > 0 ? ` • CD ${formatCatalogDurationCountdown(cdSec)}` : ''}.`;
+            } else if (entry.effectType === 'BUFF_ALL_STATS') {
+                const effDurSec = Math.max(1, actDurSec || 60);
+                const beforeSt = computeStats(c);
+                const prevHp = Math.max(0, Number(c.hp) || 0);
+                const prevMp = Math.max(0, Number(c.mp) || 0);
                 const existingIdx = dc.buffs.findIndex(b => b && String(b.id).toLowerCase() === String(entry.id).toLowerCase());
-                const buffObj = {
-                    id: entry.id,
-                    name: entry.name,
-                    icon: entry.icon,
-                    effectType: entry.effectType,
-                    effectValue: Math.max(1, val),
-                    startedAt: now,
-                    activeUntil: timedUntil,
-                    expiresAt: timedUntil
-                };
-                if (existingIdx >= 0) dc.buffs[existingIdx] = buffObj;
-                else dc.buffs.push(buffObj);
-                msg = entry.effectType === 'BUFF_INCOME'
-                    ? `${entry.icon} ${entry.name} aktif! +${val}% Laba Showroom & Gold Menara (${formatCatalogDurationCountdown(effDurSec)}).`
-                    : `${entry.icon} ${entry.name} aktif! +${val}% Luck & Drop Rate (${formatCatalogDurationCountdown(effDurSec)}).`;
+                const hadActiveAllBuff = existingIdx >= 0 && Number(dc.buffs[existingIdx].activeUntil || dc.buffs[existingIdx].expiresAt || 0) > now;
+                upsertTimedBuff(entry.id, 'BUFF_ALL_STATS', val, entry.name, effDurSec);
+                const afterSt = computeStats(c);
+                if (!hadActiveAllBuff) {
+                    const boostedHp = Math.max(1, Math.round(prevHp * (1 + Math.max(1, val) / 100)));
+                    c.hp = Math.min(afterSt.maxHp, boostedHp);
+                    const mpGain = Math.max(1, Number((beforeSt.maxMp * (Math.max(1, val) / 100)).toFixed(2)));
+                    c.mp = Math.min(afterSt.maxMp, Number((prevMp + mpGain).toFixed(2)));
+                } else {
+                    c.hp = Math.min(afterSt.maxHp, prevHp);
+                    c.mp = Math.min(afterSt.maxMp, prevMp);
+                }
+                if (c.hp >= afterSt.sealThresholdHp) wasDungeonSealed = false;
+                if (c.exhausted && c.mp >= Math.ceil(afterSt.maxMp * 0.25)) c.exhausted = false;
+                msg = `${entry.icon} ${entry.name} aktif! All Stats (HP/MP/ATK/DEF/SPD) +${val}% selama ${formatCatalogDurationCountdown(effDurSec)}${cdSec > 0 ? ` • CD ${formatCatalogDurationCountdown(cdSec)}` : ''}.`;
+            } else if (['BUFF_INCOME', 'BUFF_LUCK', 'BUFF_ATK', 'BUFF_DEF', 'BUFF_SPD', 'BUFF_CRIT'].includes(entry.effectType)) {
+                const effDurSec = Math.max(1, actDurSec || 60);
+                upsertTimedBuff(entry.id, entry.effectType, val, entry.name, effDurSec);
+                const shortEff = formatDynamicBuffShortEffect(entry.effectType, val);
+                msg = `${entry.icon} ${entry.name} aktif! ${shortEff} selama ${formatCatalogDurationCountdown(effDurSec)}${cdSec > 0 ? ` • CD ${formatCatalogDurationCountdown(cdSec)}` : ''}.`;
             } else if (entry.effectType === 'SKILL_ACTIVE') {
                 const pwr = Math.max(1, val || 10);
                 const surgeDurSec = actDurSec > 0 ? actDurSec : 30;
-                const surgeUntil = now + surgeDurSec * 1000;
                 const surgeId = `__skill_surge_${entry.id}`;
-                const surgeIdx = dc.buffs.findIndex(b => b && String(b.id).toLowerCase() === String(surgeId).toLowerCase());
-                const surgeObj = {
-                    id: surgeId,
-                    name: `${entry.name}`,
-                    icon: entry.icon,
-                    effectType: 'SKILL_ACTIVE_SURGE',
-                    effectValue: Math.min(500, Math.max(1, Math.round(pwr))),
-                    startedAt: now,
-                    activeUntil: surgeUntil,
-                    expiresAt: surgeUntil
-                };
-                if (surgeIdx >= 0) dc.buffs[surgeIdx] = surgeObj;
-                else dc.buffs.push(surgeObj);
+                const effVal = Math.min(500, Math.max(1, Math.round(pwr)));
+                upsertTimedBuff(surgeId, 'SKILL_ACTIVE_SURGE', effVal, entry.name, surgeDurSec);
 
                 if (opts.inBattle && worldState.activeBattle && !worldState.activeBattle.finished) {
                     const b = worldState.activeBattle;
@@ -13221,7 +13405,7 @@
                     battleDmg = Math.max(10, Math.round(offStat * (1 + pwr / 100) + pwr * 4));
                     m.hp = Math.max(0, m.hp - battleDmg);
                     b.hitStreak = (b.hitStreak || 0) + 1;
-                    msg = `${entry.icon} [${entry.name}] menghantam ${m.name}: -${battleDmg} HP & +${surgeObj.effectValue}% All Stat (${formatCatalogDurationCountdown(surgeDurSec)})!`;
+                    msg = `${entry.icon} [${entry.name}] menghantam ${m.name}: -${battleDmg} HP & +${effVal}% All Stat (${formatCatalogDurationCountdown(surgeDurSec)})!`;
                 } else {
                     const st = computeStats(c);
                     const recPct = Math.min(100, Math.max(5, Math.round(pwr / 2))) / 100;
@@ -13230,7 +13414,7 @@
                     c.hp = Math.min(st.maxHp, (Number(c.hp) || 0) + hpGain);
                     c.mp = Math.min(st.maxMp, Number(((Number(c.mp) || 0) + mpGain).toFixed(2)));
                     if (c.exhausted && c.mp >= Math.ceil(st.maxMp * 0.25)) c.exhausted = false;
-                    msg = `${entry.icon} ${entry.name} diaktifkan! +${surgeObj.effectValue}% All Stat (${formatCatalogDurationCountdown(surgeDurSec)}) & pulih HP/MP${cdSec > 0 ? ` • CD ${formatCatalogDurationCountdown(cdSec)}` : ''}.`;
+                    msg = `${entry.icon} ${entry.name} diaktifkan! +${effVal}% All Stat (${formatCatalogDurationCountdown(surgeDurSec)}) & pulih HP/MP${cdSec > 0 ? ` • CD ${formatCatalogDurationCountdown(cdSec)}` : ''}.`;
                 }
             } else {
                 showToast(`${entry.icon} Efek tidak dikenali.`, true);
@@ -13353,7 +13537,7 @@
                 dc.buffs.forEach(b => {
                     const until = Number(b && (b.activeUntil !== undefined ? b.activeUntil : b.expiresAt)) || 0;
                     if (!b || until <= nowMs) {
-                        if (b && b.effectType === 'BUFF_HP') expiredHpBuff = true;
+                        if (b && ['BUFF_HP', 'BUFF_MP', 'BUFF_ALL_STATS', 'RESTORE_ENERGY'].includes(b.effectType)) expiredHpBuff = true;
                         if (b && b.name) {
                             addLog(`[KATALOG] Durasi buff ${b.icon || '✨'} ${b.name} telah berakhir.`, 'system');
                         }
@@ -13406,6 +13590,10 @@
                 const normalSt = computeStats(worldState.player);
                 if (Number(worldState.player.hp) > normalSt.maxHp) {
                     worldState.player.hp = normalSt.maxHp;
+                    if (expiredHpBuff || changed) changed = true;
+                }
+                if (Number(worldState.player.mp) > normalSt.maxMp) {
+                    worldState.player.mp = normalSt.maxMp;
                     if (expiredHpBuff || changed) changed = true;
                 }
             }
@@ -14370,14 +14558,18 @@
                 const encId = encodeURIComponent(pt.id);
                 const effTxt = formatDynamicCatalogEffectLabel(pt);
                 const couponBadge = (pt.currency === 'GOLD' && couponOn) ? priceTagHtml(pt.price) : '';
+                const isPassive = isDynamicEntryPassive(pt);
                 const cdRemSec = Math.max(0, Math.ceil((getDynamicEntryCooldownUntil(dcState, pt.id) - now) / 1000));
                 const actRemSec = Math.max(0, Math.ceil((getDynamicEntryActiveUntil(dcState, pt.id) - now) / 1000));
                 const actTag = actRemSec > 0 ? ` <span class="px-1 py-0.2 rounded text-[9px] font-bold bg-emerald-950 border border-emerald-400/70 text-emerald-200">⚡ ${formatCatalogDurationCountdown(actRemSec)}</span>` : '';
                 const useLbl = cdRemSec > 0 ? `⏳ CD ${formatCatalogDurationCountdown(cdRemSec)}` : 'Gunakan';
+                const topAction = isPassive
+                    ? (ownedQty > 0 ? '<span class="text-[10px] text-emerald-300 font-bold text-right shrink-0">PASIF AKTIF ✓</span>' : '')
+                    : btn(useLbl, `useDynamicCatalogEntry(decodeURIComponent('${encId}'))`, ownedQty > 0 && pt.effectType !== 'NONE' && cdRemSec <= 0);
                 return row(
                     `${escapeHtml(pt.icon)} ${escapeHtml(pt.name)} <span class="px-1 py-0.2 rounded text-[9px] font-bold border ${rarCls}">${escapeHtml(pt.rarity)}</span>${actTag} <span class="text-slate-400 font-normal">(punya ${ownedQty})</span>`,
                     `${escapeHtml(pt.description || effTxt)}${pt.description ? ` • <span class="text-cyan-300">${escapeHtml(effTxt)}</span>` : ''}${couponBadge}`,
-                    `<div class="flex flex-col gap-1">${btn(useLbl, `useDynamicCatalogEntry(decodeURIComponent('${encId}'))`, ownedQty > 0 && pt.effectType !== 'NONE' && cdRemSec <= 0)}${renderDynShopBuyBtn(pt)}</div>`
+                    `<div class="flex flex-col gap-1">${topAction}${renderDynShopBuyBtn(pt)}</div>`
                 );
             }).join('');
 
@@ -14392,7 +14584,7 @@
                 const actionHtml = owned
                     ? (isDynamicSkillActivatable(sk)
                         ? `<div class="flex flex-col items-end gap-1"><span class="text-[10px] text-emerald-300 font-bold shrink-0">DIMILIKI ✓</span>${btn(cdRemSec > 0 ? `⏳ CD ${formatCatalogDurationCountdown(cdRemSec)}` : 'Aktifkan', `activateDynamicSkill(decodeURIComponent('${encId}'))`, cdRemSec <= 0)}</div>`
-                        : '<span class="text-[10px] text-emerald-300 font-bold shrink-0">DIMILIKI ✓</span>')
+                        : `<span class="text-[10px] text-emerald-300 font-bold shrink-0">${isDynamicEntryPassive(sk) ? 'PASIF AKTIF ✓' : 'DIMILIKI ✓'}</span>`)
                     : renderDynShopBuyBtn(sk);
                 const couponBadge = (!owned && sk.currency === 'GOLD' && couponOn) ? priceTagHtml(sk.price) : '';
                 return row(
@@ -14409,12 +14601,15 @@
                 const effTxt = formatDynamicCatalogEffectLabel(it);
                 const encId = encodeURIComponent(it.id);
                 const couponBadge = (it.currency === 'GOLD' && couponOn) ? priceTagHtml(it.price) : '';
+                const isPassive = isDynamicEntryPassive(it);
                 const cdRemSec = Math.max(0, Math.ceil((getDynamicEntryCooldownUntil(dcState, it.id) - now) / 1000));
                 const actRemSec = Math.max(0, Math.ceil((getDynamicEntryActiveUntil(dcState, it.id) - now) / 1000));
                 const actTag = actRemSec > 0 ? ` <span class="px-1 py-0.2 rounded text-[9px] font-bold bg-emerald-950 border border-emerald-400/70 text-emerald-200">⚡ ${formatCatalogDurationCountdown(actRemSec)}</span>` : '';
-                const useBtn = it.effectType !== 'NONE'
-                    ? btn(cdRemSec > 0 ? `⏳ CD ${formatCatalogDurationCountdown(cdRemSec)}` : 'Gunakan', `useDynamicCatalogEntry(decodeURIComponent('${encId}'))`, ownedQty > 0 && cdRemSec <= 0)
-                    : '';
+                const useBtn = isPassive
+                    ? (ownedQty > 0 ? '<span class="text-[10px] text-emerald-300 font-bold text-right shrink-0">PASIF AKTIF ✓</span>' : '')
+                    : (it.effectType !== 'NONE'
+                        ? btn(cdRemSec > 0 ? `⏳ CD ${formatCatalogDurationCountdown(cdRemSec)}` : 'Gunakan', `useDynamicCatalogEntry(decodeURIComponent('${encId}'))`, ownedQty > 0 && cdRemSec <= 0)
+                        : '');
                 return row(
                     `${escapeHtml(it.icon)} ${escapeHtml(it.name)} <span class="px-1 py-0.2 rounded text-[9px] font-bold border ${rarCls}">${escapeHtml(it.rarity)}</span>${actTag} <span class="text-slate-400 font-normal">(punya ${ownedQty})</span>`,
                     `${escapeHtml(it.description || effTxt)}${it.description ? ` • <span class="text-cyan-300">${escapeHtml(effTxt)}</span>` : ''}${couponBadge}`,
@@ -15029,13 +15224,7 @@
                             const until = Number(db && (db.activeUntil !== undefined ? db.activeUntil : db.expiresAt)) || 0;
                             if (!db || until <= nowInv) return;
                             const remSec = Math.max(1, Math.ceil((until - nowInv) / 1000));
-                            const bDesc = db.effectType === 'BUFF_HP'
-                                ? `+${db.effectValue}% Max HP & HP`
-                                : db.effectType === 'BUFF_INCOME'
-                                    ? `+${db.effectValue}% Laba Showroom & Gold`
-                                    : db.effectType === 'BUFF_LUCK'
-                                        ? `+${db.effectValue}% Luck & Drop`
-                                        : `+${db.effectValue}% Surge All Stat`;
+                            const bDesc = formatDynamicBuffShortEffect(db.effectType, db.effectValue);
                             inv.push(row(`${escapeHtml(db.icon || '✨')} ${escapeHtml(db.name || db.id)} <span class="text-emerald-300 text-[10px]">AKTIF</span>`, `${bDesc} • Sisa ${formatCatalogDurationCountdown(remSec)}`, `<span class="text-[10px] text-cyan-300 font-bold shrink-0">⚡ ${formatCatalogDurationCountdown(remSec)}</span>`));
                         });
                     }
@@ -15046,10 +15235,13 @@
                             const rarCls = getDynamicRarityBadgeClass(di.rarity);
                             const effTxt = formatDynamicCatalogEffectLabel(di);
                             const encId = encodeURIComponent(di.id);
+                            const isPassive = isDynamicEntryPassive(di);
                             const cdRemSec = Math.max(0, Math.ceil((getDynamicEntryCooldownUntil(dcStateInv, di.id) - nowInv) / 1000));
-                            const actBtn = di.effectType !== 'NONE'
-                                ? btn(cdRemSec > 0 ? `⏳ CD ${formatCatalogDurationCountdown(cdRemSec)}` : 'Gunakan', `useDynamicCatalogEntry(decodeURIComponent('${encId}'))`, q > 0 && cdRemSec <= 0)
-                                : `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold border ${rarCls} shrink-0">${escapeHtml(di.rarity || 'ITEM')}</span>`;
+                            const actBtn = isPassive
+                                ? '<span class="text-[10px] text-emerald-300 font-bold shrink-0">PASIF AKTIF ✓</span>'
+                                : (di.effectType !== 'NONE'
+                                    ? btn(cdRemSec > 0 ? `⏳ CD ${formatCatalogDurationCountdown(cdRemSec)}` : 'Gunakan', `useDynamicCatalogEntry(decodeURIComponent('${encId}'))`, q > 0 && cdRemSec <= 0)
+                                    : `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold border ${rarCls} shrink-0">${escapeHtml(di.rarity || 'ITEM')}</span>`);
                             inv.push(row(`${escapeHtml(di.icon || '📦')} ${escapeHtml(di.name || di.id)} ×${q} <span class="px-1 py-0.2 rounded text-[9px] font-bold border ${rarCls}">${escapeHtml(di.rarity || 'COMMON')}</span>`, `${escapeHtml(di.description || effTxt)}${di.description ? ` • ${escapeHtml(effTxt)}` : ''}`, actBtn));
                         });
                     }
@@ -18259,13 +18451,24 @@
                     if (!rawItem || typeof rawItem !== 'object') continue;
                     const sigRaw = String(rawItem.sig ?? '').trim();
                     if (!sigRaw) continue;
-                    if (!Number.isFinite(Number(rawItem.activeDurationSec)) || Number(rawItem.activeDurationSec) < 0) continue;
-                    if (!Number.isFinite(Number(rawItem.cooldownSec)) || Number(rawItem.cooldownSec) < 0) continue;
+
+                    const hasV2Timing = (rawItem.activeDurationSec !== undefined || rawItem.cooldownSec !== undefined);
+                    let rawPayload = '';
+                    if (hasV2Timing) {
+                        if (rawItem.activeDurationSec === undefined || rawItem.cooldownSec === undefined) continue;
+                        if (!Number.isFinite(Number(rawItem.activeDurationSec)) || Number(rawItem.activeDurationSec) < 0) continue;
+                        if (!Number.isFinite(Number(rawItem.cooldownSec)) || Number(rawItem.cooldownSec) < 0) continue;
+                        rawPayload = `CATALOG|${rawItem.id}|${rawItem.category}|${rawItem.name}|${rawItem.inShop ? 1 : 0}|${rawItem.currency}|${rawItem.price}|${rawItem.effectType}|${rawItem.effectValue}|${rawItem.activeDurationSec}|${rawItem.cooldownSec}`;
+                    } else if (rawItem.durationSec !== undefined) {
+                        if (!Number.isFinite(Number(rawItem.durationSec)) || Number(rawItem.durationSec) < 0) continue;
+                        rawPayload = `CATALOG|${rawItem.id}|${rawItem.category}|${rawItem.name}|${rawItem.inShop ? 1 : 0}|${rawItem.currency}|${rawItem.price}|${rawItem.effectType}|${rawItem.effectValue}|${rawItem.durationSec}`;
+                    } else {
+                        continue;
+                    }
 
                     const norm = normalizeDynamicCatalogEntry(rawItem);
                     if (!norm) continue;
 
-                    const rawPayload = `CATALOG|${rawItem.id}|${rawItem.category}|${rawItem.name}|${rawItem.inShop ? 1 : 0}|${rawItem.currency}|${rawItem.price}|${rawItem.effectType}|${rawItem.effectValue}|${rawItem.activeDurationSec}|${rawItem.cooldownSec}`;
                     const normSigB64Url = sigRaw.replace(/\+/g, '-').replace(/\//g, '_');
                     const rawSigBytes = decodeBase64UrlToBytes(normSigB64Url);
                     const sigBytes = normalizeEcdsaP256SignatureBytes(rawSigBytes);
@@ -19093,6 +19296,7 @@
                 syncEventNotifDot();
                 updateRealtimeVitals();
                 if (hasDynTimers || dynCatalogChanged) {
+                    if (activeTab === 'status') renderStatic();
                     if (activeTab === 'chars') renderCharsView();
                     if (activeTab === 'toko') renderTokoView();
                     if (activeTab === 'dungeon') renderDungeonView();
