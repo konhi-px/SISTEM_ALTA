@@ -32,6 +32,17 @@
       "reason": "Uji coba",
       "sig": "oLve2EMD3ghQKE_SdJyhxiUdJfCmKIHJExCaV7bP99WhRJG8OjVJcgh6LUOogPvBY-ZpwFW4McAag_MzroKkFA",
       "createdAt": 1796972790319
+    },
+    {
+      "nonce": "ZQEAWQ",
+      "mode": "DEDUCT",
+      "gold": 0,
+      "rp": 0,
+      "itemCode": "Relik Jiwa ALTA",
+      "itemQty": 1,
+      "reason": "Pelanggaran sistem.",
+      "sig": "_JuW_QxsCjyQFcQGCKFuPJqc7RXTOZj9RtEiAGAqeGCDRSEO4C0HjznGNiKn7uj8OCuGcoMxv2NJUFNPRIFroQ",
+      "createdAt": 1796980323236
     }
   ],
   "ALTA-DBKUCS": [
