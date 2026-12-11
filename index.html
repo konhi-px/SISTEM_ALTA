@@ -4090,6 +4090,10 @@
                 if (helpRedeemedLocks.length > 0) {
                     userPillar.helpRedeemedLocks = helpRedeemedLocks;
                 }
+                const redeemedOnlineGifts = sanitizeOnlineGiftNonceList(s.redeemedOnlineGifts).slice().sort();
+                if (redeemedOnlineGifts.length > 0) {
+                    userPillar.redeemedOnlineGifts = redeemedOnlineGifts;
+                }
                 if (isValidAltaAccountId(s.accountId)) {
                     userPillar.accountId = normalizeAltaAccountId(s.accountId);
                 }
@@ -4685,6 +4689,7 @@
                 && !(state.dailyLogin && state.dailyLogin.lastClaimDate)
                 && (!Array.isArray(state.redeemedHashes) || state.redeemedHashes.length === 0)
                 && (!Array.isArray(state.helpRedeemedLocks) || state.helpRedeemedLocks.length === 0)
+                && (!Array.isArray(state.redeemedOnlineGifts) || state.redeemedOnlineGifts.length === 0)
                 && !sanitizeAccountLock(state.accountLock)
                 && !(Number(state.lastAdminUnlockAt) > 0)
                 && !hasShowroomProgress;
@@ -5872,6 +5877,7 @@
                 event: createDefaultEventState(now),
                 redeemedHashes: [],
                 helpRedeemedLocks: [],
+                redeemedOnlineGifts: [],
                 accountLock: null,
                 lastAdminUnlockAt: 0,
                 altaChainSeal: null,
@@ -6398,6 +6404,7 @@
                 event,
                 redeemedHashes: sanitizeRedeemHashList(raw.redeemedHashes),
                 helpRedeemedLocks: sanitizeRedeemHashList(raw.helpRedeemedLocks),
+                redeemedOnlineGifts: sanitizeOnlineGiftNonceList(raw.redeemedOnlineGifts),
                 accountLock: sanitizeAccountLock(raw.accountLock),
                 lastAdminUnlockAt: Math.max(0, Number(raw.lastAdminUnlockAt) || 0),
                 altaChainSeal,
@@ -6602,6 +6609,10 @@
                 bestState.helpRedeemedLocks = sanitizeRedeemHashList(
                     (Array.isArray(worldState && worldState.helpRedeemedLocks) ? worldState.helpRedeemedLocks : [])
                         .concat(Array.isArray(bestState.helpRedeemedLocks) ? bestState.helpRedeemedLocks : [])
+                );
+                bestState.redeemedOnlineGifts = sanitizeOnlineGiftNonceList(
+                    (Array.isArray(worldState && worldState.redeemedOnlineGifts) ? worldState.redeemedOnlineGifts : [])
+                        .concat(Array.isArray(bestState.redeemedOnlineGifts) ? bestState.redeemedOnlineGifts : [])
                 );
                 const curAccLock = sanitizeAccountLock(worldState && worldState.accountLock);
                 const curUnlockAt = Math.max(0, Number(worldState && worldState.lastAdminUnlockAt) || 0);
@@ -11971,6 +11982,14 @@
                     (Array.isArray(worldState && worldState.redeemedHashes) ? worldState.redeemedHashes : [])
                         .concat(Array.isArray(restored.redeemedHashes) ? restored.redeemedHashes : [])
                 );
+                restored.helpRedeemedLocks = sanitizeRedeemHashList(
+                    (Array.isArray(worldState && worldState.helpRedeemedLocks) ? worldState.helpRedeemedLocks : [])
+                        .concat(Array.isArray(restored.helpRedeemedLocks) ? restored.helpRedeemedLocks : [])
+                );
+                restored.redeemedOnlineGifts = sanitizeOnlineGiftNonceList(
+                    (Array.isArray(worldState && worldState.redeemedOnlineGifts) ? worldState.redeemedOnlineGifts : [])
+                        .concat(Array.isArray(restored.redeemedOnlineGifts) ? restored.redeemedOnlineGifts : [])
+                );
                 // Amankan progres saat ini ke slot cadangan sebelum ditimpa
                 try {
                     const cur = window.localStorage.getItem(STORAGE_KEY);
@@ -12018,6 +12037,20 @@
             list.forEach(h => {
                 const norm = String(h == null ? '' : h).trim().toLowerCase();
                 if (/^[a-f0-9]{64}$/.test(norm) && !seen.has(norm)) {
+                    seen.add(norm);
+                    out.push(norm);
+                }
+            });
+            return out;
+        }
+
+        function sanitizeOnlineGiftNonceList(list) {
+            if (!Array.isArray(list)) return [];
+            const seen = new Set();
+            const out = [];
+            list.forEach(item => {
+                const norm = String(item == null ? '' : item).trim();
+                if (norm && norm.length <= 128 && !seen.has(norm)) {
                     seen.add(norm);
                     out.push(norm);
                 }
@@ -15504,6 +15537,112 @@
             throw new Error('Web Crypto SHA-256 tidak tersedia.');
         }
 
+        function applyHelpGiftRewardToState({ sr, c, goldAmt, uangRpAmt, itemCodeRaw, qtyAmt }) {
+            const normItemCode = String(itemCodeRaw || 'NONE').trim().toUpperCase();
+            const rewardParts = [];
+            let deltaRp = 0;
+            let deltaGold = 0;
+
+            if (goldAmt > 0) {
+                const prevGold = Math.max(0, parseInt(c.gold, 10) || 0);
+                c.gold = Math.min(GOLD_CAP, prevGold + goldAmt);
+                deltaGold = Math.max(0, c.gold - prevGold);
+                rewardParts.push(`+${goldAmt.toLocaleString('id-ID')} Gold ALTA`);
+            }
+            if (uangRpAmt > 0) {
+                sr.kasRp = Math.max(0, Math.round(Number(sr.kasRp) || 0) + uangRpAmt);
+                deltaRp = uangRpAmt;
+                rewardParts.push(`+${formatRp(uangRpAmt)} Kas Showroom`);
+            }
+
+            if (normItemCode !== 'NONE' && qtyAmt > 0) {
+                const ensureMaterials = () => {
+                    if (!c.materials || typeof c.materials !== 'object') {
+                        c.materials = { elemShards: 0, appraisalLock: 0, couponScraps: 0, craftedCoupons: 0 };
+                    }
+                };
+
+                if (normItemCode === 'KUPON_EMAS') {
+                    ensureMaterials();
+                    c.materials.couponScraps = Math.min(99, Math.max(0, parseInt(c.materials.couponScraps, 10) || 0) + qtyAmt);
+                    rewardParts.push(`+${qtyAmt.toLocaleString('id-ID')} Serpihan Kupon Emas`);
+                } else if (normItemCode === 'POIN_WARISAN') {
+                    c.legacyMarks = Math.max(0, (parseInt(c.legacyMarks, 10) || 0) + qtyAmt);
+                    rewardParts.push(`+${qtyAmt.toLocaleString('id-ID')} Poin Warisan`);
+                } else if (normItemCode === 'SLOT_MOBIL') {
+                    sr.slotMobilMax = Math.min(30, Math.max(4, (parseInt(sr.slotMobilMax, 10) || 4) + qtyAmt));
+                    rewardParts.push(`+${qtyAmt} Slot Mobil`);
+                } else if (normItemCode === 'SLOT_MOTOR') {
+                    sr.slotMotorMax = Math.min(30, Math.max(4, (parseInt(sr.slotMotorMax, 10) || 4) + qtyAmt));
+                    rewardParts.push(`+${qtyAmt} Slot Motor`);
+                } else if (normItemCode === 'SCROLL_PETIR') {
+                    if (!c.consumables || typeof c.consumables !== 'object') c.consumables = {};
+                    c.consumables.scroll_badai_petir = Math.min(99, Math.max(0, parseInt(c.consumables.scroll_badai_petir, 10) || 0) + qtyAmt);
+                    rewardParts.push(`+${qtyAmt}x Sihir Scroll - Badai Petir`);
+                } else {
+                    const lowerItem = String(itemCodeRaw || '').trim().toLowerCase();
+                    const scrollMatch = EXCLUSIVE_SCROLL_CATALOG.find(sc => sc.id.toLowerCase() === lowerItem || sc.name.toLowerCase() === lowerItem);
+                    const potAlias = { hp: 'hp', potion_hp: 'hp', mp: 'mp', potion_mp: 'mp', o2: 'o2', potion_o2: 'o2', elixir: 'elixir', potion_elixir: 'elixir' }[lowerItem];
+                    const matAlias = {
+                        elemshards: ['elemShards', 'Serpihan Elemen Murni', 999],
+                        serpihan_elemen: ['elemShards', 'Serpihan Elemen Murni', 999],
+                        appraisallock: ['appraisalLock', 'Katalis Kunci Appraisal', 99],
+                        katalis_appraisal: ['appraisalLock', 'Katalis Kunci Appraisal', 99],
+                        craftedcoupons: ['craftedCoupons', 'Kupon Emas Rakitan', 99],
+                        kupon_emas_rakitan: ['craftedCoupons', 'Kupon Emas Rakitan', 99]
+                    }[lowerItem];
+                    const catMatch = ITEM_CATALOG.find(it => it.id.toLowerCase() === lowerItem || it.name.toLowerCase() === lowerItem);
+
+                    if (scrollMatch) {
+                        if (!c.consumables || typeof c.consumables !== 'object') c.consumables = {};
+                        c.consumables[scrollMatch.id] = Math.min(99, Math.max(0, parseInt(c.consumables[scrollMatch.id], 10) || 0) + qtyAmt);
+                        rewardParts.push(`+${qtyAmt}x ${scrollMatch.name}`);
+                    } else if (potAlias) {
+                        if (!c.potions || typeof c.potions !== 'object') c.potions = { hp: 0, mp: 0, o2: 0, elixir: 0 };
+                        c.potions[potAlias] = Math.min(POTION_CAP, Math.max(0, parseInt(c.potions[potAlias], 10) || 0) + qtyAmt);
+                        const potLabel = { hp: 'Potion HP', mp: 'Potion MP', o2: 'Potion O2', elixir: 'Elixir Pemurni' }[potAlias];
+                        rewardParts.push(`+${qtyAmt}x ${potLabel}`);
+                    } else if (matAlias) {
+                        ensureMaterials();
+                        const [mKey, mLabel, mCap] = matAlias;
+                        c.materials[mKey] = Math.min(mCap, Math.max(0, parseInt(c.materials[mKey], 10) || 0) + qtyAmt);
+                        rewardParts.push(`+${qtyAmt}x ${mLabel}`);
+                    } else if (lowerItem === 'sealed' || lowerItem === 'artefak_tersegel') {
+                        c.sealed = Math.max(0, (parseInt(c.sealed, 10) || 0) + qtyAmt);
+                        rewardParts.push(`+${qtyAmt}x Artefak Tersegel`);
+                    } else if (catMatch) {
+                        if (!Array.isArray(c.items)) c.items = [];
+                        if (!c.items.includes(catMatch.id)) {
+                            c.items.push(catMatch.id);
+                        }
+                        if (qtyAmt > 1) {
+                            if (!Array.isArray(c.customInventory)) c.customInventory = [];
+                            const existing = c.customInventory.find(x => x && (String(x.id).toLowerCase() === lowerItem || String(x.name).toLowerCase() === lowerItem));
+                            if (existing) existing.qty = Math.min(999999, (parseInt(existing.qty, 10) || 0) + (qtyAmt - 1));
+                            else c.customInventory.push({ id: catMatch.id, name: `${catMatch.name} (Cadangan)`, qty: qtyAmt - 1 });
+                        }
+                        rewardParts.push(`+${qtyAmt}x ${catMatch.name}`);
+                    } else {
+                        if (!Array.isArray(c.customInventory)) c.customInventory = [];
+                        const existing = c.customInventory.find(x => x && (String(x.id).toLowerCase() === lowerItem || String(x.name).toLowerCase() === lowerItem));
+                        const displayName = existing && existing.name ? existing.name : formatCustomHelpItemName(itemCodeRaw);
+                        if (existing) {
+                            existing.qty = Math.min(999999, (parseInt(existing.qty, 10) || 0) + qtyAmt);
+                        } else {
+                            c.customInventory.push({
+                                id: itemCodeRaw,
+                                name: displayName,
+                                qty: Math.min(999999, qtyAmt)
+                            });
+                        }
+                        rewardParts.push(`+${qtyAmt}x ${displayName}`);
+                    }
+                }
+            }
+
+            return { rewardParts, deltaRp, deltaGold };
+        }
+
         async function redeemAdminHelpCode(rawCode) {
             const cleanCode = String(rawCode || '').replace(/\s+/g, '').trim();
             if (!cleanCode) {
@@ -15702,110 +15841,17 @@
             const goldAmt = Math.floor(goldRaw);
             const uangRpAmt = Math.round(uangRpRaw);
             const qtyAmt = Math.floor(itemQtyRaw);
-            const normItemCode = itemCodeRaw.toUpperCase();
 
             const snapshot = JSON.stringify(worldState);
             try {
-                const rewardParts = [];
-                let deltaRp = 0;
-                let deltaGold = 0;
-
-                if (goldAmt > 0) {
-                    const prevGold = Math.max(0, parseInt(c.gold, 10) || 0);
-                    c.gold = Math.min(GOLD_CAP, prevGold + goldAmt);
-                    deltaGold = Math.max(0, c.gold - prevGold);
-                    rewardParts.push(`+${goldAmt.toLocaleString('id-ID')} Gold ALTA`);
-                }
-                if (uangRpAmt > 0) {
-                    sr.kasRp = Math.max(0, Math.round(Number(sr.kasRp) || 0) + uangRpAmt);
-                    deltaRp = uangRpAmt;
-                    rewardParts.push(`+${formatRp(uangRpAmt)} Kas Showroom`);
-                }
-
-                if (normItemCode !== 'NONE' && qtyAmt > 0) {
-                    const ensureMaterials = () => {
-                        if (!c.materials || typeof c.materials !== 'object') {
-                            c.materials = { elemShards: 0, appraisalLock: 0, couponScraps: 0, craftedCoupons: 0 };
-                        }
-                    };
-
-                    if (normItemCode === 'KUPON_EMAS') {
-                        ensureMaterials();
-                        c.materials.couponScraps = Math.min(99, Math.max(0, parseInt(c.materials.couponScraps, 10) || 0) + qtyAmt);
-                        rewardParts.push(`+${qtyAmt.toLocaleString('id-ID')} Serpihan Kupon Emas`);
-                    } else if (normItemCode === 'POIN_WARISAN') {
-                        c.legacyMarks = Math.max(0, (parseInt(c.legacyMarks, 10) || 0) + qtyAmt);
-                        rewardParts.push(`+${qtyAmt.toLocaleString('id-ID')} Poin Warisan`);
-                    } else if (normItemCode === 'SLOT_MOBIL') {
-                        sr.slotMobilMax = Math.min(30, Math.max(4, (parseInt(sr.slotMobilMax, 10) || 4) + qtyAmt));
-                        rewardParts.push(`+${qtyAmt} Slot Mobil`);
-                    } else if (normItemCode === 'SLOT_MOTOR') {
-                        sr.slotMotorMax = Math.min(30, Math.max(4, (parseInt(sr.slotMotorMax, 10) || 4) + qtyAmt));
-                        rewardParts.push(`+${qtyAmt} Slot Motor`);
-                    } else if (normItemCode === 'SCROLL_PETIR') {
-                        if (!c.consumables || typeof c.consumables !== 'object') c.consumables = {};
-                        c.consumables.scroll_badai_petir = Math.min(99, Math.max(0, parseInt(c.consumables.scroll_badai_petir, 10) || 0) + qtyAmt);
-                        rewardParts.push(`+${qtyAmt}x Sihir Scroll - Badai Petir`);
-                    } else {
-                        const lowerItem = itemCodeRaw.toLowerCase();
-                        const scrollMatch = EXCLUSIVE_SCROLL_CATALOG.find(sc => sc.id.toLowerCase() === lowerItem || sc.name.toLowerCase() === lowerItem);
-                        const potAlias = { hp: 'hp', potion_hp: 'hp', mp: 'mp', potion_mp: 'mp', o2: 'o2', potion_o2: 'o2', elixir: 'elixir', potion_elixir: 'elixir' }[lowerItem];
-                        const matAlias = {
-                            elemshards: ['elemShards', 'Serpihan Elemen Murni', 999],
-                            serpihan_elemen: ['elemShards', 'Serpihan Elemen Murni', 999],
-                            appraisallock: ['appraisalLock', 'Katalis Kunci Appraisal', 99],
-                            katalis_appraisal: ['appraisalLock', 'Katalis Kunci Appraisal', 99],
-                            craftedcoupons: ['craftedCoupons', 'Kupon Emas Rakitan', 99],
-                            kupon_emas_rakitan: ['craftedCoupons', 'Kupon Emas Rakitan', 99]
-                        }[lowerItem];
-                        const catMatch = ITEM_CATALOG.find(it => it.id.toLowerCase() === lowerItem || it.name.toLowerCase() === lowerItem);
-
-                        if (scrollMatch) {
-                            if (!c.consumables || typeof c.consumables !== 'object') c.consumables = {};
-                            c.consumables[scrollMatch.id] = Math.min(99, Math.max(0, parseInt(c.consumables[scrollMatch.id], 10) || 0) + qtyAmt);
-                            rewardParts.push(`+${qtyAmt}x ${scrollMatch.name}`);
-                        } else if (potAlias) {
-                            if (!c.potions || typeof c.potions !== 'object') c.potions = { hp: 0, mp: 0, o2: 0, elixir: 0 };
-                            c.potions[potAlias] = Math.min(POTION_CAP, Math.max(0, parseInt(c.potions[potAlias], 10) || 0) + qtyAmt);
-                            const potLabel = { hp: 'Potion HP', mp: 'Potion MP', o2: 'Potion O2', elixir: 'Elixir Pemurni' }[potAlias];
-                            rewardParts.push(`+${qtyAmt}x ${potLabel}`);
-                        } else if (matAlias) {
-                            ensureMaterials();
-                            const [mKey, mLabel, mCap] = matAlias;
-                            c.materials[mKey] = Math.min(mCap, Math.max(0, parseInt(c.materials[mKey], 10) || 0) + qtyAmt);
-                            rewardParts.push(`+${qtyAmt}x ${mLabel}`);
-                        } else if (lowerItem === 'sealed' || lowerItem === 'artefak_tersegel') {
-                            c.sealed = Math.max(0, (parseInt(c.sealed, 10) || 0) + qtyAmt);
-                            rewardParts.push(`+${qtyAmt}x Artefak Tersegel`);
-                        } else if (catMatch) {
-                            if (!Array.isArray(c.items)) c.items = [];
-                            if (!c.items.includes(catMatch.id)) {
-                                c.items.push(catMatch.id);
-                            }
-                            if (qtyAmt > 1) {
-                                if (!Array.isArray(c.customInventory)) c.customInventory = [];
-                                const existing = c.customInventory.find(x => x && (String(x.id).toLowerCase() === lowerItem || String(x.name).toLowerCase() === lowerItem));
-                                if (existing) existing.qty = Math.min(999999, (parseInt(existing.qty, 10) || 0) + (qtyAmt - 1));
-                                else c.customInventory.push({ id: catMatch.id, name: `${catMatch.name} (Cadangan)`, qty: qtyAmt - 1 });
-                            }
-                            rewardParts.push(`+${qtyAmt}x ${catMatch.name}`);
-                        } else {
-                            if (!Array.isArray(c.customInventory)) c.customInventory = [];
-                            const existing = c.customInventory.find(x => x && (String(x.id).toLowerCase() === lowerItem || String(x.name).toLowerCase() === lowerItem));
-                            const displayName = existing && existing.name ? existing.name : formatCustomHelpItemName(itemCodeRaw);
-                            if (existing) {
-                                existing.qty = Math.min(999999, (parseInt(existing.qty, 10) || 0) + qtyAmt);
-                            } else {
-                                c.customInventory.push({
-                                    id: itemCodeRaw,
-                                    name: displayName,
-                                    qty: Math.min(999999, qtyAmt)
-                                });
-                            }
-                            rewardParts.push(`+${qtyAmt}x ${displayName}`);
-                        }
-                    }
-                }
+                const { rewardParts, deltaRp, deltaGold } = applyHelpGiftRewardToState({
+                    sr,
+                    c,
+                    goldAmt,
+                    uangRpAmt,
+                    itemCodeRaw,
+                    qtyAmt
+                });
 
                 if (rewardParts.length === 0) {
                     if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
@@ -16094,6 +16140,170 @@
             } finally {
                 if (timer) clearTimeout(timer);
                 remoteBanlistCheckInProgress = false;
+            }
+        }
+
+        let remoteOnlineGiftsCheckInProgress = false;
+        async function checkRemoteOnlineGifts() {
+            if (remoteOnlineGiftsCheckInProgress || typeof fetch !== 'function' || !worldState || !worldState.player) return false;
+            if (typeof crypto === 'undefined' || !crypto || !crypto.subtle || typeof crypto.subtle.verify !== 'function') return false;
+            const accId = ensureSyncAccountId();
+            if (!accId) return false;
+
+            remoteOnlineGiftsCheckInProgress = true;
+            const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 3000) : null;
+
+            try {
+                const resp = await fetch(`./gifts.json?t=${Date.now()}`, {
+                    cache: 'no-store',
+                    signal: ctrl ? ctrl.signal : undefined
+                });
+                if (!resp || !resp.ok) return false;
+                const data = await resp.json();
+                if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
+
+                let giftList = data[accId];
+                if (!Array.isArray(giftList)) {
+                    const matchedKey = Object.keys(data).find(k => normalizeAltaAccountId(k) === accId);
+                    if (matchedKey) giftList = data[matchedKey];
+                }
+                if (!Array.isArray(giftList) || giftList.length === 0) return false;
+
+                if (!worldState.showroom || typeof worldState.showroom !== 'object') {
+                    const fl = Math.max(1, parseInt(worldState.player.highestFloor, 10) || 1);
+                    worldState.showroom = createDefaultShowroomState(Date.now(), fl);
+                }
+
+                if (!Array.isArray(worldState.helpRedeemedLocks)) worldState.helpRedeemedLocks = [];
+                if (!Array.isArray(worldState.redeemedOnlineGifts)) worldState.redeemedOnlineGifts = [];
+
+                const claimedLockSet = new Set(sanitizeRedeemHashList(
+                    worldState.helpRedeemedLocks.concat(Array.isArray(worldState.showroom.helpRedeemedLocks) ? worldState.showroom.helpRedeemedLocks : [])
+                ));
+                const claimedOnlineSet = new Set(sanitizeOnlineGiftNonceList(worldState.redeemedOnlineGifts));
+                const publicKey = await getAdminEcdsaPublicKey();
+
+                const verifiedGifts = [];
+                for (const item of giftList) {
+                    if (!item || typeof item !== 'object') continue;
+                    const nonce = String(item.nonce ?? '').trim();
+                    const sigRaw = String(item.sig ?? '').trim();
+                    if (!nonce || !sigRaw) continue;
+
+                    const goldStr = (item.gold !== undefined && item.gold !== null && String(item.gold).trim() !== '') ? String(item.gold).trim() : '0';
+                    const rpStr = (item.rp !== undefined && item.rp !== null && String(item.rp).trim() !== '') ? String(item.rp).trim() : '0';
+                    const itemCodeStr = String(item.itemCode || 'NONE').trim() || 'NONE';
+                    const itemQtyStr = (item.itemQty !== undefined && item.itemQty !== null && String(item.itemQty).trim() !== '') ? String(item.itemQty).trim() : '0';
+
+                    const goldRaw = Number(goldStr);
+                    const uangRpRaw = Number(rpStr);
+                    const itemQtyRaw = Number(itemQtyStr);
+                    if (!Number.isFinite(goldRaw) || goldRaw < 0
+                        || !Number.isFinite(uangRpRaw) || uangRpRaw < 0
+                        || !Number.isFinite(itemQtyRaw) || itemQtyRaw < 0) {
+                        continue;
+                    }
+
+                    const lockHashHex = await sha256HelpRedeemHex(`${accId}|${nonce}`);
+                    if (claimedOnlineSet.has(nonce) || claimedOnlineSet.has(lockHashHex) || claimedLockSet.has(lockHashHex)) {
+                        continue;
+                    }
+
+                    const normSigB64Url = sigRaw.replace(/\+/g, '-').replace(/\//g, '_');
+                    const rawSigBytes = decodeBase64UrlToBytes(normSigB64Url);
+                    const sigBytes = normalizeEcdsaP256SignatureBytes(rawSigBytes);
+                    if (!sigBytes) continue;
+
+                    const rawPayload = `${accId}|${nonce}|${goldStr}|${rpStr}|${itemCodeStr}|${itemQtyStr}`;
+                    const isSigValid = await crypto.subtle.verify(
+                        { name: 'ECDSA', hash: 'SHA-256' },
+                        publicKey,
+                        sigBytes,
+                        new TextEncoder().encode(rawPayload)
+                    );
+                    if (!isSigValid) continue;
+
+                    claimedOnlineSet.add(nonce);
+                    claimedLockSet.add(lockHashHex);
+                    verifiedGifts.push({
+                        nonce,
+                        lockHashHex,
+                        goldAmt: Math.floor(goldRaw),
+                        uangRpAmt: Math.round(uangRpRaw),
+                        itemCodeRaw: itemCodeStr,
+                        qtyAmt: Math.floor(itemQtyRaw)
+                    });
+                }
+
+                if (verifiedGifts.length === 0) return false;
+
+                const batchSnapshot = JSON.stringify(worldState);
+                try {
+                    const sr = worldState.showroom;
+                    const c = worldState.player;
+                    const claimedSummaries = [];
+                    const newOnlineNonces = [];
+                    const newLockHashes = [];
+
+                    for (const gift of verifiedGifts) {
+                        const { rewardParts, deltaRp, deltaGold } = applyHelpGiftRewardToState({
+                            sr,
+                            c,
+                            goldAmt: gift.goldAmt,
+                            uangRpAmt: gift.uangRpAmt,
+                            itemCodeRaw: gift.itemCodeRaw,
+                            qtyAmt: gift.qtyAmt
+                        });
+                        if (rewardParts.length === 0) continue;
+
+                        newOnlineNonces.push(gift.nonce);
+                        newLockHashes.push(gift.lockHashHex);
+                        const summary = rewardParts.join(', ');
+                        claimedSummaries.push(summary);
+                        logShowroomTx('bantuan', `Hadiah Online Admin (${gift.nonce}): ${summary}.`, deltaRp, deltaGold);
+                        addLog(`[HADIAH ONLINE] ${c.name} (${accId}) menerima kiriman Admin: ${summary}.`, 'system');
+                    }
+
+                    if (claimedSummaries.length === 0) return false;
+
+                    worldState.redeemedOnlineGifts = sanitizeOnlineGiftNonceList(worldState.redeemedOnlineGifts.concat(newOnlineNonces));
+                    worldState.helpRedeemedLocks = sanitizeRedeemHashList(worldState.helpRedeemedLocks.concat(newLockHashes));
+                    userTouchedState = true;
+
+                    const saveRes = flushSaveStrict({
+                        userAction: true,
+                        forceOverwrite: true,
+                        pillar: 'online_gifts',
+                        reason: 'Penerimaan Hadiah Online Admin (ECDSA)'
+                    });
+                    if (!saveRes.ok) {
+                        throw new Error(saveRes.reason || 'Gagal menyimpan hadiah online ke Memori Sistem v13.');
+                    }
+                    if (saveRes.sealPromise) {
+                        const sealOut = await saveRes.sealPromise;
+                        if (sealOut && sealOut.ok === false) {
+                            throw new Error(sealOut.reason || 'Gagal menyegel hadiah online melalui ALTA-Chain.');
+                        }
+                    }
+
+                    if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('unlock');
+                    syncHelpRedeemUIs();
+                    renderShowroomHudOnly();
+                    if (typeof renderStatic === 'function') renderStatic();
+                    if (typeof renderTokoView === 'function') renderTokoView();
+                    if (typeof renderCharsView === 'function') renderCharsView();
+                    showToast(`🎁 Hadiah online dari Admin telah masuk ke akun: ${claimedSummaries.join(' • ')}`);
+                    return true;
+                } catch (applyErr) {
+                    try { worldState = JSON.parse(batchSnapshot); } catch (e) {}
+                    return false;
+                }
+            } catch (e) {
+                return false;
+            } finally {
+                if (timer) clearTimeout(timer);
+                remoteOnlineGiftsCheckInProgress = false;
             }
         }
 
@@ -16881,6 +17091,7 @@
                     .then(() => {
                         syncAccountLockStateAndOverlay({ allowAutoExpireSave: true });
                         checkRemoteBanlist();
+                        checkRemoteOnlineGifts();
                     });
             } else {
                 hydrateFromIndexedDB()
@@ -16888,6 +17099,7 @@
                     .then(() => {
                         syncAccountLockStateAndOverlay({ allowAutoExpireSave: true });
                         checkRemoteBanlist();
+                        checkRemoteOnlineGifts();
                     });
             }
 
@@ -16901,6 +17113,7 @@
             setInterval(runRealtimeTick, 250);
             setInterval(tickAccountLockMonitor, 1000);
             setInterval(() => { checkRemoteBanlist(); }, 20000);
+            setInterval(() => { checkRemoteOnlineGifts(); }, 20000);
 
             // Sinkronisasi instan saat tab/layar ponsel dibuka kembali
             document.addEventListener('visibilitychange', () => {
