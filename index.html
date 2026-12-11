@@ -2100,6 +2100,22 @@
                     </div>
                     <div id="redeem-status-msg" class="font-mono text-[11px] text-slate-400 min-h-[1rem] leading-snug"></div>
                 </div>
+
+                <div class="section-box gold-panel rounded-lg p-3.5 space-y-3 font-mono">
+                    <div class="flex items-center justify-between gap-2 text-[11px] bg-slate-950/75 border border-amber-400/25 rounded px-2.5 py-1.5">
+                        <div class="truncate text-slate-300">ID Akun: <strong id="sys-help-account-id" class="text-amber-300 select-all">-</strong></div>
+                        <button type="button" id="sys-help-copy-id-btn" onclick="copyAltaAccountId()" class="px-2 py-0.5 rounded border border-amber-400/50 bg-amber-500/15 text-amber-200 text-[10px] font-bold shrink-0 hover:bg-amber-500/30 transition">Salin</button>
+                    </div>
+                    <div class="pb-1.5 gold-divider">
+                        <h3 class="text-xs font-bold text-amber-300 tracking-widest">REDEEM KODE</h3>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <input type="text" id="sys-help-code-input" spellcheck="false" autocomplete="off" autocapitalize="none" autocorrect="off" oninput="this.value=this.value.replace(/\s+/g,'')" onkeydown="if(event.key==='Enter'){event.preventDefault();submitHelpRedeem('system');}" class="sys-input flex-1 min-w-0 rounded px-3 py-2 font-mono text-xs border-amber-400/40" placeholder="Tempel kode...">
+                        <button type="button" id="sys-help-paste-btn" onclick="pasteHelpRedeemCode('sys-help-code-input','sys-help-status-msg')" class="sys-btn px-3 py-2 rounded font-mono text-xs font-bold text-amber-200 border-amber-400/50 shrink-0">Tempel</button>
+                    </div>
+                    <button type="button" id="sys-help-claim-btn" onclick="submitHelpRedeem('system')" class="w-full py-2.5 px-4 rounded font-mono text-xs font-black tracking-wider bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 border border-amber-200/80 shadow-md hover:brightness-110 active:scale-[0.99] transition">Klaim</button>
+                    <div id="sys-help-status-msg" class="font-mono text-[11px] text-slate-400 min-h-[1rem] leading-snug"></div>
+                </div>
             </div>
         </div>
     </section>
@@ -2175,16 +2191,16 @@
             <div class="section-box gold-panel rounded-lg p-4 space-y-3 font-mono">
                 <div class="flex items-center justify-between gap-2 text-[11px] bg-slate-950/75 border border-amber-400/25 rounded px-2.5 py-1.5">
                     <div class="truncate text-slate-300">ID Akun: <strong id="sr-help-account-id" class="text-amber-300 select-all">-</strong></div>
-                    <button type="button" id="sr-help-copy-id-btn" onclick="copyShowroomAccountId()" class="px-2 py-0.5 rounded border border-amber-400/50 bg-amber-500/15 text-amber-200 text-[10px] font-bold shrink-0 hover:bg-amber-500/30 transition">Salin</button>
+                    <button type="button" id="sr-help-copy-id-btn" onclick="copyAltaAccountId()" class="px-2 py-0.5 rounded border border-amber-400/50 bg-amber-500/15 text-amber-200 text-[10px] font-bold shrink-0 hover:bg-amber-500/30 transition">Salin</button>
                 </div>
                 <div class="pb-1.5 gold-divider">
                     <h3 class="text-xs font-bold text-amber-300 tracking-widest">REDEEM KODE</h3>
                 </div>
                 <div class="flex items-center gap-2">
-                    <input type="text" id="sr-help-code-input" spellcheck="false" autocomplete="off" autocapitalize="none" autocorrect="off" oninput="this.value=this.value.replace(/\s+/g,'')" onkeydown="if(event.key==='Enter'){event.preventDefault();claimShowroomHelpCode();}" class="sys-input flex-1 min-w-0 rounded px-3 py-2 font-mono text-xs border-amber-400/40" placeholder="Tempel kode...">
-                    <button type="button" id="sr-help-paste-btn" onclick="pasteShowroomHelpCode()" class="sys-btn px-3 py-2 rounded font-mono text-xs font-bold text-amber-200 border-amber-400/50 shrink-0">Tempel</button>
+                    <input type="text" id="sr-help-code-input" spellcheck="false" autocomplete="off" autocapitalize="none" autocorrect="off" oninput="this.value=this.value.replace(/\s+/g,'')" onkeydown="if(event.key==='Enter'){event.preventDefault();submitHelpRedeem('showroom');}" class="sys-input flex-1 min-w-0 rounded px-3 py-2 font-mono text-xs border-amber-400/40" placeholder="Tempel kode...">
+                    <button type="button" id="sr-help-paste-btn" onclick="pasteHelpRedeemCode('sr-help-code-input','sr-help-status-msg')" class="sys-btn px-3 py-2 rounded font-mono text-xs font-bold text-amber-200 border-amber-400/50 shrink-0">Tempel</button>
                 </div>
-                <button type="button" id="sr-help-claim-btn" onclick="claimShowroomHelpCode()" class="w-full py-2.5 px-4 rounded font-mono text-xs font-black tracking-wider bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 border border-amber-200/80 shadow-md hover:brightness-110 active:scale-[0.99] transition">Klaim</button>
+                <button type="button" id="sr-help-claim-btn" onclick="submitHelpRedeem('showroom')" class="w-full py-2.5 px-4 rounded font-mono text-xs font-black tracking-wider bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 border border-amber-200/80 shadow-md hover:brightness-110 active:scale-[0.99] transition">Klaim</button>
                 <div id="sr-help-status-msg" class="font-mono text-[11px] text-slate-400 min-h-[1rem] leading-snug"></div>
             </div>
         </div>
@@ -3889,9 +3905,9 @@
                     showroomRep: Math.max(0, parseInt(sr.reputasiXp, 10) || 0),
                     redeemedLocks: Array.isArray(s.redeemedHashes) ? s.redeemedHashes.slice().map(x => String(x)) : []
                 };
-                const helpRedeemedLocks = Array.isArray(sr.helpRedeemedLocks)
-                    ? Array.from(new Set(sr.helpRedeemedLocks.map(x => String(x).trim().toLowerCase()).filter(Boolean))).sort()
-                    : [];
+                const mergedHelpLocks = (Array.isArray(s.helpRedeemedLocks) ? s.helpRedeemedLocks : [])
+                    .concat(Array.isArray(sr.helpRedeemedLocks) ? sr.helpRedeemedLocks : []);
+                const helpRedeemedLocks = Array.from(new Set(mergedHelpLocks.map(x => String(x).trim().toLowerCase()).filter(Boolean))).sort();
                 if (helpRedeemedLocks.length > 0) {
                     userPillar.helpRedeemedLocks = helpRedeemedLocks;
                 }
@@ -4471,6 +4487,7 @@
                 && !ev.goldenCouponClaimed && !ev.goldenCouponUsed
                 && !(state.dailyLogin && state.dailyLogin.lastClaimDate)
                 && (!Array.isArray(state.redeemedHashes) || state.redeemedHashes.length === 0)
+                && (!Array.isArray(state.helpRedeemedLocks) || state.helpRedeemedLocks.length === 0)
                 && !hasShowroomProgress;
         }
 
@@ -5655,6 +5672,7 @@
                 dailyLogin: createDefaultDailyLoginState(),
                 event: createDefaultEventState(now),
                 redeemedHashes: [],
+                helpRedeemedLocks: [],
                 altaChainSeal: null,
                 showroom: createDefaultShowroomState(now, 1),
                 player: {
@@ -6178,6 +6196,7 @@
                 dailyLogin,
                 event,
                 redeemedHashes: sanitizeRedeemHashList(raw.redeemedHashes),
+                helpRedeemedLocks: sanitizeRedeemHashList(raw.helpRedeemedLocks),
                 altaChainSeal,
                 showroom: sanitizeShowroomState(raw.showroom, player.highestFloor, Date.now()),
                 player,
@@ -6587,6 +6606,7 @@
                 setText('sys-memory-footprint', getMemoryFootprintText());
                 if (typeof syncAudioUI === 'function') syncAudioUI();
                 if (typeof renderCheckpointStatus === 'function') renderCheckpointStatus();
+                if (typeof syncHelpRedeemUIs === 'function') syncHelpRedeemUIs();
                 const btnImp = document.getElementById('btn-import-backup');
                 if (btnImp) {
                     clearTimeout(importArmTimer);
@@ -15409,14 +15429,19 @@
             return worldState.accountId;
         }
 
-        function renderShowroomBantuanMeta() {
-            const el = document.getElementById('sr-help-account-id');
-            if (!el) return;
-            const accId = ensureSyncAccountId();
-            el.textContent = accId || '-';
+        function syncHelpRedeemUIs() {
+            const accId = ensureSyncAccountId() || '-';
+            const srEl = document.getElementById('sr-help-account-id');
+            if (srEl) srEl.textContent = accId;
+            const sysEl = document.getElementById('sys-help-account-id');
+            if (sysEl) sysEl.textContent = accId;
         }
 
-        async function copyShowroomAccountId() {
+        function renderShowroomBantuanMeta() {
+            syncHelpRedeemUIs();
+        }
+
+        async function copyAltaAccountId() {
             const accId = ensureSyncAccountId();
             if (!accId) return false;
             const ok = await copyTextWithFallback(accId);
@@ -15428,29 +15453,12 @@
             return ok;
         }
 
-        async function pasteShowroomHelpCode() {
-            const input = document.getElementById('sr-help-code-input');
-            if (!input) return false;
-            try {
-                if (navigator.clipboard && window.isSecureContext && navigator.clipboard.readText) {
-                    const clip = await navigator.clipboard.readText();
-                    const cleaned = String(clip || '').replace(/\s+/g, '').trim();
-                    if (cleaned) {
-                        input.value = cleaned;
-                        setShowroomHelpStatus('', 'info');
-                        return true;
-                    }
-                    setShowroomHelpStatus('Clipboard kosong.', 'warn');
-                    return false;
-                }
-            } catch (e) {}
-            input.focus();
-            setShowroomHelpStatus('Tempel kode manual ke kolom di atas.', 'info');
-            return false;
+        async function copyShowroomAccountId() {
+            return copyAltaAccountId();
         }
 
-        function setShowroomHelpStatus(text, tone = 'info') {
-            const el = document.getElementById('sr-help-status-msg');
+        function setHelpRedeemStatusOn(statusId, text, tone = 'info') {
+            const el = document.getElementById(statusId);
             if (!el) return;
             el.textContent = text || '';
             if (tone === 'success') {
@@ -15460,6 +15468,35 @@
             } else {
                 el.className = 'font-mono text-[11px] text-slate-400 min-h-[1rem] leading-snug';
             }
+        }
+
+        function setShowroomHelpStatus(text, tone = 'info') {
+            setHelpRedeemStatusOn('sr-help-status-msg', text, tone);
+        }
+
+        async function pasteHelpRedeemCode(inputId = 'sr-help-code-input', statusId = 'sr-help-status-msg') {
+            const input = document.getElementById(inputId);
+            if (!input) return false;
+            try {
+                if (navigator.clipboard && window.isSecureContext && navigator.clipboard.readText) {
+                    const clip = await navigator.clipboard.readText();
+                    const cleaned = String(clip || '').replace(/\s+/g, '').trim();
+                    if (cleaned) {
+                        input.value = cleaned;
+                        setHelpRedeemStatusOn(statusId, '', 'info');
+                        return true;
+                    }
+                    setHelpRedeemStatusOn(statusId, 'Clipboard kosong.', 'warn');
+                    return false;
+                }
+            } catch (e) {}
+            input.focus();
+            setHelpRedeemStatusOn(statusId, 'Tempel kode manual ke kolom di atas.', 'info');
+            return false;
+        }
+
+        async function pasteShowroomHelpCode() {
+            return pasteHelpRedeemCode('sr-help-code-input', 'sr-help-status-msg');
         }
 
         function decodeBase64ToBytes(b64) {
@@ -15547,9 +15584,178 @@
             throw new Error('Web Crypto SHA-256 tidak tersedia.');
         }
 
-        async function claimShowroomHelpCode() {
-            const input = document.getElementById('sr-help-code-input');
-            const btn = document.getElementById('sr-help-claim-btn');
+        async function redeemAdminHelpCode(rawCode) {
+            const cleanCode = String(rawCode || '').replace(/\s+/g, '').trim();
+            if (!cleanCode) {
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                return { ok: false, tone: 'error', message: 'Masukkan kode terlebih dahulu.' };
+            }
+
+            if (!worldState || !worldState.player) {
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                return { ok: false, tone: 'error', message: 'Data Memori Sistem v13 belum siap.' };
+            }
+            if (!worldState.showroom || typeof worldState.showroom !== 'object') {
+                const fl = Math.max(1, parseInt(worldState.player.highestFloor, 10) || 1);
+                worldState.showroom = createDefaultShowroomState(Date.now(), fl);
+            }
+
+            const sr = worldState.showroom;
+            const c = worldState.player;
+            const accId = ensureSyncAccountId();
+            syncHelpRedeemUIs();
+
+            const HELP_PACKAGE_SPEC = {
+                P1: { kasRp: 25000000, ratingAdd: 0.5 },
+                P2: { kasRp: 100000000, slotMobil: 1, slotMotor: 1 },
+                P3: { gold: 500, couponScraps: 2 },
+                P4: { kasRp: 250000000, gold: 1000, setRating: 5.0 }
+            };
+
+            const parts = cleanCode.split('-');
+            const prefix = parts[0] ? parts[0].toUpperCase() : '';
+            const paketId = parts[1] ? parts[1].toUpperCase() : '';
+            const nonce = parts[2] || '';
+            const signatureBase64Url = parts.slice(3).join('-');
+            const pkg = Object.prototype.hasOwnProperty.call(HELP_PACKAGE_SPEC, paketId)
+                ? HELP_PACKAGE_SPEC[paketId]
+                : null;
+
+            if (parts.length < 4 || prefix !== 'ALTA' || !pkg || !nonce || !signatureBase64Url) {
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                return { ok: false, tone: 'error', message: 'Kode tidak valid atau bukan untuk ID Akun ini.' };
+            }
+
+            const rawSigBytes = decodeBase64UrlToBytes(signatureBase64Url);
+            const sigBytes = normalizeEcdsaP256SignatureBytes(rawSigBytes);
+            if (!sigBytes) {
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                return { ok: false, tone: 'error', message: 'Kode tidak valid atau bukan untuk ID Akun ini.' };
+            }
+
+            const payloadStr = `${accId}|${paketId}|${nonce}`;
+            const publicKey = await getAdminEcdsaPublicKey();
+            const isSigValid = await crypto.subtle.verify(
+                { name: 'ECDSA', hash: 'SHA-256' },
+                publicKey,
+                sigBytes,
+                new TextEncoder().encode(payloadStr)
+            );
+
+            if (!isSigValid) {
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                return { ok: false, tone: 'error', message: 'Kode tidak valid atau bukan untuk ID Akun ini.' };
+            }
+
+            const lockKeyRaw = `${paketId}-${nonce}`;
+            const lockHashHex = await sha256HelpRedeemHex(lockKeyRaw);
+            if (!Array.isArray(worldState.helpRedeemedLocks)) worldState.helpRedeemedLocks = [];
+            const legacyLocks = Array.isArray(sr.helpRedeemedLocks) ? sr.helpRedeemedLocks : [];
+
+            if (worldState.helpRedeemedLocks.includes(lockHashHex) || legacyLocks.includes(lockHashHex)) {
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                return { ok: false, tone: 'warn', message: 'Kode ini sudah pernah diklaim secara permanen.' };
+            }
+
+            const snapshot = JSON.stringify(worldState);
+            try {
+                const rewardParts = [];
+                let deltaRp = 0;
+                let deltaGold = 0;
+
+                if (Number(pkg.kasRp) > 0) {
+                    const addRp = Math.round(Number(pkg.kasRp));
+                    sr.kasRp = Math.max(0, Math.round(Number(sr.kasRp) || 0) + addRp);
+                    deltaRp = addRp;
+                    rewardParts.push(`+${formatRp(addRp)} Kas Showroom`);
+                }
+                if (Number(pkg.ratingAdd) > 0) {
+                    sr.rating = Math.min(5.0, Math.round(((Number(sr.rating) || 3.0) + Number(pkg.ratingAdd)) * 100) / 100);
+                    rewardParts.push(`+${Number(pkg.ratingAdd).toFixed(1)} Rating`);
+                }
+                if (Number(pkg.setRating) > 0) {
+                    sr.rating = Math.min(5.0, Math.max(1.0, Math.round(Number(pkg.setRating) * 100) / 100));
+                    rewardParts.push(`Rating ${sr.rating.toFixed(1)}`);
+                }
+                if (Number(pkg.slotMobil) > 0) {
+                    const addMobil = Math.floor(Number(pkg.slotMobil));
+                    sr.slotMobilMax = Math.min(30, Math.max(4, (parseInt(sr.slotMobilMax, 10) || 4) + addMobil));
+                    rewardParts.push(`+${addMobil} Slot Mobil`);
+                }
+                if (Number(pkg.slotMotor) > 0) {
+                    const addMotor = Math.floor(Number(pkg.slotMotor));
+                    sr.slotMotorMax = Math.min(30, Math.max(4, (parseInt(sr.slotMotorMax, 10) || 4) + addMotor));
+                    rewardParts.push(`+${addMotor} Slot Motor`);
+                }
+                if (Number(pkg.gold) > 0) {
+                    const addGold = Math.floor(Number(pkg.gold));
+                    c.gold = Math.max(0, (Number(c.gold) || 0) + addGold);
+                    deltaGold = addGold;
+                    rewardParts.push(`+${addGold.toLocaleString('id-ID')} Gold ALTA`);
+                }
+                if (Number(pkg.couponScraps) > 0) {
+                    const addScraps = Math.floor(Number(pkg.couponScraps));
+                    if (!c.materials || typeof c.materials !== 'object') {
+                        c.materials = { elemShards: 0, appraisalLock: 0, couponScraps: 0, craftedCoupons: 0 };
+                    }
+                    c.materials.couponScraps = Math.min(99, Math.max(0, parseInt(c.materials.couponScraps, 10) || 0) + addScraps);
+                    rewardParts.push(`+${addScraps} Serpihan Kupon Emas`);
+                }
+
+                worldState.helpRedeemedLocks = sanitizeRedeemHashList(worldState.helpRedeemedLocks.concat([lockHashHex]));
+                const summary = rewardParts.join(', ');
+                userTouchedState = true;
+                logShowroomTx('bantuan', `Klaim Bantuan (${paketId}): ${summary}.`, deltaRp, deltaGold);
+                addLog(`[BANTUAN GLOBAL] ${c.name} (${accId}) mengklaim ${paketId}: ${summary}.`, 'system');
+
+                const saveRes = flushSaveStrict({
+                    userAction: true,
+                    forceOverwrite: true,
+                    pillar: 'global_bantuan',
+                    reason: 'Klaim Kode Bantuan Global (ECDSA)'
+                });
+                if (!saveRes.ok) {
+                    throw new Error(saveRes.reason || 'Gagal menyimpan data Memori Sistem v13.');
+                }
+                if (saveRes.sealPromise) {
+                    const sealOut = await saveRes.sealPromise;
+                    if (sealOut && sealOut.ok === false) {
+                        throw new Error(sealOut.reason || 'Gagal menyegel data melalui ALTA-Chain.');
+                    }
+                }
+
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('unlock');
+                syncHelpRedeemUIs();
+                renderShowroomHudOnly();
+                if (typeof renderStatic === 'function') renderStatic();
+                if (typeof renderTokoView === 'function') renderTokoView();
+                if (typeof renderCharsView === 'function') renderCharsView();
+                return {
+                    ok: true,
+                    tone: 'success',
+                    paketId,
+                    summary,
+                    message: `Berhasil diklaim (${paketId}): ${summary}`
+                };
+            } catch (applyErr) {
+                try { worldState = JSON.parse(snapshot); } catch (e) {}
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                return {
+                    ok: false,
+                    tone: 'error',
+                    message: (applyErr && applyErr.message) ? applyErr.message : 'Gagal memproses kode.'
+                };
+            }
+        }
+
+        async function submitHelpRedeem(source = 'showroom') {
+            const isSystem = source === 'system';
+            const inputId = isSystem ? 'sys-help-code-input' : 'sr-help-code-input';
+            const btnId = isSystem ? 'sys-help-claim-btn' : 'sr-help-claim-btn';
+            const statusId = isSystem ? 'sys-help-status-msg' : 'sr-help-status-msg';
+
+            const input = document.getElementById(inputId);
+            const btn = document.getElementById(btnId);
             if (srHelpClaimInProgress) return false;
             srHelpClaimInProgress = true;
             if (btn) btn.disabled = true;
@@ -15559,167 +15765,22 @@
                 const cleanCode = String(rawVal || '').replace(/\s+/g, '').trim();
                 if (input && input.value !== cleanCode) input.value = cleanCode;
 
-                if (!cleanCode) {
-                    setShowroomHelpStatus('Masukkan kode terlebih dahulu.', 'error');
-                    if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
-                    return false;
-                }
-
-                const sr = worldState && worldState.showroom;
-                const c = worldState && worldState.player;
-                if (!sr || !c) {
-                    setShowroomHelpStatus('Data Showroom belum siap.', 'error');
-                    if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
-                    return false;
-                }
-
-                const accId = ensureSyncAccountId();
-                renderShowroomBantuanMeta();
-
-                const HELP_PACKAGE_SPEC = {
-                    P1: { kasRp: 25000000, ratingAdd: 0.5 },
-                    P2: { kasRp: 100000000, slotMobil: 1, slotMotor: 1 },
-                    P3: { gold: 500, craftedCoupons: 2 },
-                    P4: { kasRp: 250000000, gold: 1000, setRating: 5.0 }
-                };
-
-                const parts = cleanCode.split('-');
-                const prefix = parts[0] ? parts[0].toUpperCase() : '';
-                const paketId = parts[1] ? parts[1].toUpperCase() : '';
-                const nonce = parts[2] || '';
-                const signatureBase64Url = parts.slice(3).join('-');
-                const pkg = Object.prototype.hasOwnProperty.call(HELP_PACKAGE_SPEC, paketId)
-                    ? HELP_PACKAGE_SPEC[paketId]
-                    : null;
-
-                if (parts.length < 4 || prefix !== 'ALTA' || !pkg || !nonce || !signatureBase64Url) {
-                    setShowroomHelpStatus('Kode tidak valid atau bukan untuk ID Akun ini.', 'error');
-                    if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
-                    return false;
-                }
-
-                const rawSigBytes = decodeBase64UrlToBytes(signatureBase64Url);
-                const sigBytes = normalizeEcdsaP256SignatureBytes(rawSigBytes);
-                if (!sigBytes) {
-                    setShowroomHelpStatus('Kode tidak valid atau bukan untuk ID Akun ini.', 'error');
-                    if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
-                    return false;
-                }
-
-                const payloadStr = `${accId}|${paketId}|${nonce}`;
-                const publicKey = await getAdminEcdsaPublicKey();
-                const isSigValid = await crypto.subtle.verify(
-                    { name: 'ECDSA', hash: 'SHA-256' },
-                    publicKey,
-                    sigBytes,
-                    new TextEncoder().encode(payloadStr)
-                );
-
-                if (!isSigValid) {
-                    setShowroomHelpStatus('Kode tidak valid atau bukan untuk ID Akun ini.', 'error');
-                    if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
-                    return false;
-                }
-
-                const lockKeyRaw = `${paketId}-${nonce}`;
-                const lockHashHex = await sha256HelpRedeemHex(lockKeyRaw);
-                if (!Array.isArray(sr.helpRedeemedLocks)) sr.helpRedeemedLocks = [];
-
-                if (sr.helpRedeemedLocks.includes(lockHashHex)) {
-                    setShowroomHelpStatus('Kode ini sudah pernah diklaim secara permanen.', 'warn');
-                    if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
-                    return false;
-                }
-
-                const snapshot = JSON.stringify(worldState);
-                try {
-                    const rewardParts = [];
-                    let deltaRp = 0;
-                    let deltaGold = 0;
-
-                    if (Number(pkg.kasRp) > 0) {
-                        const addRp = Math.round(Number(pkg.kasRp));
-                        sr.kasRp = Math.max(0, Math.round(Number(sr.kasRp) || 0) + addRp);
-                        deltaRp = addRp;
-                        rewardParts.push(`+${formatRp(addRp)} Kas Showroom`);
-                    }
-                    if (Number(pkg.ratingAdd) > 0) {
-                        sr.rating = Math.min(5.0, Math.round(((Number(sr.rating) || 3.0) + Number(pkg.ratingAdd)) * 100) / 100);
-                        rewardParts.push(`+${Number(pkg.ratingAdd).toFixed(1)} Rating`);
-                    }
-                    if (Number(pkg.setRating) > 0) {
-                        sr.rating = Math.min(5.0, Math.max(1.0, Math.round(Number(pkg.setRating) * 100) / 100));
-                        rewardParts.push(`Rating ${sr.rating.toFixed(1)}`);
-                    }
-                    if (Number(pkg.slotMobil) > 0) {
-                        const addMobil = Math.floor(Number(pkg.slotMobil));
-                        sr.slotMobilMax = Math.min(30, Math.max(4, (parseInt(sr.slotMobilMax, 10) || 4) + addMobil));
-                        rewardParts.push(`+${addMobil} Slot Mobil`);
-                    }
-                    if (Number(pkg.slotMotor) > 0) {
-                        const addMotor = Math.floor(Number(pkg.slotMotor));
-                        sr.slotMotorMax = Math.min(30, Math.max(4, (parseInt(sr.slotMotorMax, 10) || 4) + addMotor));
-                        rewardParts.push(`+${addMotor} Slot Motor`);
-                    }
-                    if (Number(pkg.gold) > 0) {
-                        const addGold = Math.floor(Number(pkg.gold));
-                        c.gold = Math.max(0, (Number(c.gold) || 0) + addGold);
-                        deltaGold = addGold;
-                        rewardParts.push(`+${addGold.toLocaleString('id-ID')} Gold ALTA`);
-                    }
-                    if (Number(pkg.craftedCoupons) > 0) {
-                        const addCoupons = Math.floor(Number(pkg.craftedCoupons));
-                        if (!c.materials || typeof c.materials !== 'object') {
-                            c.materials = { elemShards: 0, appraisalLock: 0, couponScraps: 0, craftedCoupons: 0 };
-                        }
-                        c.materials.craftedCoupons = Math.min(99, Math.max(0, parseInt(c.materials.craftedCoupons, 10) || 0) + addCoupons);
-                        rewardParts.push(`+${addCoupons} Kupon Emas`);
-                    }
-
-                    sr.helpRedeemedLocks = sanitizeRedeemHashList(sr.helpRedeemedLocks.concat([lockHashHex]));
-                    const summary = rewardParts.join(', ');
-                    userTouchedState = true;
-                    logShowroomTx('bantuan', `Klaim Bantuan (${paketId}): ${summary}.`, deltaRp, deltaGold);
-                    addLog(`[SHOWROOM BANTUAN] ${c.name} (${accId}) mengklaim ${paketId}: ${summary}.`, 'system');
-
-                    const saveRes = flushSaveStrict({
-                        userAction: true,
-                        forceOverwrite: true,
-                        pillar: 'showroom_bantuan',
-                        reason: 'Klaim Kode Bantuan Showroom (ECDSA)'
-                    });
-                    if (!saveRes.ok) {
-                        throw new Error(saveRes.reason || 'Gagal menyimpan data Memori Sistem v13.');
-                    }
-                    if (saveRes.sealPromise) {
-                        const sealOut = await saveRes.sealPromise;
-                        if (sealOut && sealOut.ok === false) {
-                            throw new Error(sealOut.reason || 'Gagal menyegel data melalui ALTA-Chain.');
-                        }
-                    }
-
-                    if (input) input.value = '';
-                    setShowroomHelpStatus(`Berhasil diklaim (${paketId}): ${summary}`, 'success');
-                    if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('unlock');
-                    renderShowroomHudOnly();
-                    if (typeof renderStatic === 'function') renderStatic();
-                    if (typeof renderTokoView === 'function') renderTokoView();
-                    if (typeof renderCharsView === 'function') renderCharsView();
-                    return true;
-                } catch (applyErr) {
-                    try { worldState = JSON.parse(snapshot); } catch (e) {}
-                    setShowroomHelpStatus((applyErr && applyErr.message) ? applyErr.message : 'Gagal memproses kode.', 'error');
-                    if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
-                    return false;
-                }
+                const res = await redeemAdminHelpCode(cleanCode);
+                setHelpRedeemStatusOn(statusId, res.message, res.tone);
+                if (res.ok && input) input.value = '';
+                return Boolean(res.ok);
             } catch (err) {
-                setShowroomHelpStatus((err && err.message) ? err.message : 'Gagal memvalidasi kode.', 'error');
+                setHelpRedeemStatusOn(statusId, (err && err.message) ? err.message : 'Gagal memvalidasi kode.', 'error');
                 if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
                 return false;
             } finally {
                 srHelpClaimInProgress = false;
                 if (btn) btn.disabled = false;
             }
+        }
+
+        async function claimShowroomHelpCode() {
+            return submitHelpRedeem('showroom');
         }
 
         /* ---------- PARSER NLP BAHASA INDONESIA LOKAL & MODAL CHAT TAWAR HARGA ---------- */
