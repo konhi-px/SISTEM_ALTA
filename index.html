@@ -1084,9 +1084,10 @@
             max-width: 560px;
             margin: 0 auto 0.5rem auto;
             display: flex;
+            flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
-            gap: 0.5rem;
+            gap: 0.45rem;
             padding: 0.45rem 0.65rem;
             border-radius: 0.75rem;
             background: linear-gradient(160deg, rgba(16, 13, 8, 0.96), rgba(8, 7, 5, 0.98));
@@ -1533,9 +1534,10 @@
     <!-- SAKELAR DUAL-MODE HEADER (MENARA RPG <-> SHOWROOM AUTO LOT) -->
     <div id="alta-dual-mode-bar" class="dual-mode-bar">
         <div class="dual-mode-brand truncate">SISTEM // ALTA</div>
-        <div class="dual-mode-switch-group shrink-0">
+        <div class="dual-mode-switch-group shrink-0 flex-wrap">
             <button type="button" id="btn-mode-menara" onclick="switchAppMode('menara')" class="dual-mode-btn is-active">[ ⚔️ MENARA ]</button>
             <button type="button" id="btn-mode-showroom" onclick="switchAppMode('showroom')" class="dual-mode-btn">[ 🏢 SHOWROOM ]</button>
+            <button type="button" id="btn-mode-kv-live" onclick="window.AltaSocial && window.AltaSocial.open('shop')" class="dual-mode-btn">[ 🌐 LIVE <span data-alta-kv-badge class="hidden alta-social-count-pill">0</span> ]</button>
         </div>
     </div>
 
@@ -2184,6 +2186,10 @@
             </div>
 
             <p class="font-mono text-[11px] text-slate-300 leading-snug">Gold didapat dengan menyelesaikan Lantai Menara atau Hadiah Event. Belanja, jual aset (-10%), racik kebutuhan, atau buru artefak langka di Pasar Gelap.</p>
+            <div class="grid grid-cols-2 gap-1.5 font-mono text-[11px]">
+                <button type="button" onclick="window.AltaSocial && window.AltaSocial.open('shop')" class="sys-btn py-2 px-2 rounded font-bold text-amber-200 border-amber-400/50">🛒 Toko Terbatas</button>
+                <button type="button" onclick="window.AltaSocial && window.AltaSocial.open('market')" class="sys-btn py-2 px-2 rounded font-bold text-cyan-200 border-cyan-400/50">🏛️ Marketplace 1:1</button>
+            </div>
             <div id="tk-pane-shop" class="space-y-3 font-mono text-xs"></div>
             <div id="tk-pane-sell" class="hidden space-y-3 font-mono text-xs"></div>
             <div id="tk-pane-alchemy" class="hidden space-y-3 font-mono text-xs"></div>
@@ -2711,6 +2717,7 @@
                 <button type="button" onclick="closeModal('modal-event')" class="text-slate-400 hover:text-white font-mono text-base px-1">✕</button>
             </div>
             <div id="event-modal-body" class="space-y-3"></div>
+            <button type="button" onclick="closeModal('modal-event'); window.AltaSocial && window.AltaSocial.open('events')" class="sys-btn w-full py-2 rounded font-bold text-xs tracking-wider text-amber-200 border-amber-400/60">📣 Event Live Server</button>
             <button type="button" onclick="closeModal('modal-event')" class="sys-btn w-full py-2 rounded font-bold text-xs tracking-wider">Tutup</button>
         </div>
     </div>
@@ -7266,6 +7273,14 @@
                 lockSource: (raw.lockSource === 'ONLINE' || raw.lockSource === 'OFFLINE') ? raw.lockSource : null,
                 lastAdminUnlockAt: Math.max(0, Number(raw.lastAdminUnlockAt) || 0),
                 altaChainSeal,
+                altaSocial: (raw.altaSocial && typeof raw.altaSocial === 'object')
+                    ? {
+                        claimedTxIds: Array.isArray(raw.altaSocial.claimedTxIds)
+                            ? Array.from(new Set(raw.altaSocial.claimedTxIds.map(x => String(x || '')).filter(Boolean))).slice(-250)
+                            : [],
+                        updatedAt: Number(raw.altaSocial.updatedAt) || Date.now()
+                    }
+                    : { claimedTxIds: [], updatedAt: Date.now() },
                 showroom: sanitizeShowroomState(raw.showroom, player.highestFloor, Date.now()),
                 player,
                 inhabitants,
@@ -19889,6 +19904,9 @@
                         checkRemoteOnlineGifts();
                         checkRemoteSeizures();
                         checkRemoteCatalog();
+                        if (window.AltaSocial && typeof window.AltaSocial.init === 'function') {
+                            window.AltaSocial.init();
+                        }
                     });
             } else {
                 hydrateFromIndexedDB()
@@ -19900,6 +19918,9 @@
                         checkRemoteOnlineGifts();
                         checkRemoteSeizures();
                         checkRemoteCatalog();
+                        if (window.AltaSocial && typeof window.AltaSocial.init === 'function') {
+                            window.AltaSocial.init();
+                        }
                     });
             }
 
@@ -20799,6 +20820,18 @@
                 refreshSocialState(false);
             }, 3000);
         }
+
+        window.getAltaSocialHostBridge = function () {
+            return {
+                worldState: typeof worldState !== 'undefined' ? worldState : null,
+                ITEM_CATALOG: typeof ITEM_CATALOG !== 'undefined' ? ITEM_CATALOG : [],
+                EXCLUSIVE_SCROLL_CATALOG: typeof EXCLUSIVE_SCROLL_CATALOG !== 'undefined' ? EXCLUSIVE_SCROLL_CATALOG : [],
+                GOLD_CAP: typeof GOLD_CAP !== 'undefined' ? GOLD_CAP : 999999,
+                POTION_CAP: typeof POTION_CAP !== 'undefined' ? POTION_CAP : 99,
+                markUserTouched: function () { userTouchedState = true; }
+            };
+        };
     </script>
+    <script src="./alta-social.js"></script>
 </body>
 </html>

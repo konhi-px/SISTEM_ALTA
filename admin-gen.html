@@ -269,7 +269,9 @@
         <header class="topbar">
             <div class="brand">SISTEM - ALTA · Live-Ops</div>
             <nav class="nav-links" aria-label="Navigasi Panel Admin">
-                <button type="button" class="nav-link active" onclick="scrollToSection('sec-release')">Konfigurasi Social</button>
+                <button type="button" class="nav-link active" onclick="scrollToSection('sec-kv-events')">Event Live</button>
+                <button type="button" class="nav-link" onclick="scrollToSection('sec-kv-shop')">Toko Terbatas</button>
+                <button type="button" class="nav-link" onclick="scrollToSection('sec-release')">Konfigurasi Social</button>
                 <button type="button" class="nav-link" onclick="scrollToSection('sec-moderation')">Moderasi Social Ban</button>
                 <button type="button" class="nav-link" onclick="scrollToSection('sec-lobbies')">Kontrol Lobby</button>
             </nav>
@@ -313,10 +315,213 @@
             </div>
 
             <div id="auth-active-box" class="hidden actions-row" style="justify-content: space-between;">
-                <span class="status-text status-ok">Sesi Admin aktif di memori browser. Anda dapat menutup paksa lobby, memperbarui release.json, dan menerapkan pembekuan sosial.</span>
+                <span class="status-text status-ok">Sesi Admin aktif di memori browser. Anda dapat mengelola Event Live, Toko Terbatas, Lobby, dan release.json.</span>
                 <button type="button" class="btn" onclick="logoutAdmin()">Keluar Sesi</button>
             </div>
+
+            <div id="auth-static-box" class="hidden">
+                <div class="grid-2" style="align-items: end;">
+                    <div>
+                        <label class="field-label" for="inp-worker-token">Token / Kunci Otorisasi Admin Live-Ops (Hanya di Memori Browser)</label>
+                        <input type="password" id="inp-worker-token" placeholder="Masukkan token otorisasi admin (min. 6 karakter)..." autocomplete="off">
+                    </div>
+                    <div class="actions-row">
+                        <button type="button" class="btn btn-primary" onclick="unlockStaticAdminSession()">Aktifkan Sesi Admin</button>
+                    </div>
+                </div>
+            </div>
             <div id="auth-msg" class="status-text" style="margin-top: 10px;"></div>
+        </section>
+
+        <!-- MODUL KV 1: MANAJEMEN EVENT LIVE (event:<id>) -->
+        <section class="panel" id="sec-kv-events">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title">Manajemen Event Live (Cloudflare Workers KV)</h2>
+                    <p class="panel-sub">Buat, edit, aktif/nonaktifkan, dan hapus event di key <span class="mono">event:&lt;id&gt;</span>.</p>
+                </div>
+                <div class="actions-row">
+                    <button type="button" class="btn" onclick="refreshKvEvents()">Segarkan Event</button>
+                </div>
+            </div>
+
+            <div class="grid-3">
+                <div>
+                    <label class="field-label" for="kv-ev-id">ID Event (Otomatis jika kosong)</label>
+                    <input type="text" id="kv-ev-id" class="mono" placeholder="EVT_FESTIVAL_ALTA">
+                </div>
+                <div>
+                    <label class="field-label" for="kv-ev-title">Judul Event</label>
+                    <input type="text" id="kv-ev-title" placeholder="Festival Kilau Menara">
+                </div>
+                <div class="toggle-row" style="margin-top: 18px;">
+                    <div class="toggle-meta">
+                        <strong>Status Aktif</strong>
+                        <span>Tampilkan sebagai Event Aktif</span>
+                    </div>
+                    <input type="checkbox" id="kv-ev-active" class="switch" checked>
+                </div>
+            </div>
+
+            <div class="grid-2" style="margin-top: 12px;">
+                <div>
+                    <label class="field-label" for="kv-ev-desc">Deskripsi Event</label>
+                    <input type="text" id="kv-ev-desc" placeholder="Tantangan berburu boss lantai 50+ dengan hadiah komunitas.">
+                </div>
+                <div>
+                    <label class="field-label" for="kv-ev-reward">Keterangan Hadiah (Opsional)</label>
+                    <input type="text" id="kv-ev-reward" placeholder="Item Eksklusif &amp; Gelar Musiman">
+                </div>
+            </div>
+
+            <div class="actions-row" style="margin-top: 14px;">
+                <button type="button" class="btn btn-primary" data-kv-admin-btn onclick="saveKvEvent()">Simpan / Publikasikan Event</button>
+                <button type="button" class="btn" onclick="resetKvEventForm()">Bersihkan Form</button>
+            </div>
+            <div id="kv-ev-msg" class="status-text" style="margin-top: 10px;"></div>
+
+            <div class="divider"></div>
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID Event</th>
+                            <th>Judul</th>
+                            <th>Status</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="kv-events-tbody">
+                        <tr><td colspan="4" class="status-text">Memuat daftar event dari Cloudflare Workers...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- MODUL KV 2: MANAJEMEN TOKO TERBATAS (shop:item:<id>) -->
+        <section class="panel" id="sec-kv-shop">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title">Manajemen Toko Terbatas Global (shop:item:&lt;id&gt;)</h2>
+                    <p class="panel-sub">Tambah item baru, atur harga Gold 1:1, restock stok global, atau hapus item.</p>
+                </div>
+                <div class="actions-row">
+                    <button type="button" class="btn" onclick="refreshKvShopItems()">Segarkan Toko</button>
+                </div>
+            </div>
+
+            <div class="grid-3">
+                <div>
+                    <label class="field-label" for="kv-shop-id">ID Item</label>
+                    <input type="text" id="kv-shop-id" class="mono" placeholder="POTION_SURYA_LTD">
+                </div>
+                <div>
+                    <label class="field-label" for="kv-shop-name">Nama Item</label>
+                    <input type="text" id="kv-shop-name" placeholder="Elixir Surya Terbatas">
+                </div>
+                <div>
+                    <label class="field-label" for="kv-shop-icon">Ikon Emoji</label>
+                    <input type="text" id="kv-shop-icon" value="🧪" maxlength="8">
+                </div>
+            </div>
+
+            <div class="grid-3" style="margin-top: 12px;">
+                <div>
+                    <label class="field-label" for="kv-shop-category">Kategori</label>
+                    <select id="kv-shop-category">
+                        <option value="POTION">POTION</option>
+                        <option value="ITEM">ITEM</option>
+                        <option value="SKILL">SKILL</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="field-label" for="kv-shop-rarity">Rarity</label>
+                    <select id="kv-shop-rarity">
+                        <option value="COMMON">COMMON</option>
+                        <option value="UNCOMMON">UNCOMMON</option>
+                        <option value="RARE">RARE</option>
+                        <option value="EPIC" selected>EPIC</option>
+                        <option value="LEGENDARY">LEGENDARY</option>
+                        <option value="MYTHIC">MYTHIC</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="field-label" for="kv-shop-price">Harga (Gold ALTA)</label>
+                    <input type="number" id="kv-shop-price" min="1" max="999999" value="250">
+                </div>
+            </div>
+
+            <div class="grid-3" style="margin-top: 12px;">
+                <div>
+                    <label class="field-label" for="kv-shop-stock">Stok Global Tersedia</label>
+                    <input type="number" id="kv-shop-stock" min="0" max="99999" value="10">
+                </div>
+                <div>
+                    <label class="field-label" for="kv-shop-effect">Efek In-Game (Opsional)</label>
+                    <select id="kv-shop-effect">
+                        <option value="NONE">NONE (Koleksi / Item)</option>
+                        <option value="RESTORE_ENERGY">RESTORE_ENERGY (Pulih HP &amp; MP %)</option>
+                        <option value="BUFF_HP">BUFF_HP (+% Max HP &amp; HP)</option>
+                        <option value="BUFF_MP">BUFF_MP (+% Max MP &amp; MP)</option>
+                        <option value="BUFF_ATK">BUFF_ATK (+% ATK)</option>
+                        <option value="BUFF_DEF">BUFF_DEF (+% DEF)</option>
+                        <option value="BUFF_SPD">BUFF_SPD (+% SPD)</option>
+                        <option value="BUFF_CRIT">BUFF_CRIT (+% Crit Rate)</option>
+                        <option value="BUFF_ALL_STATS">BUFF_ALL_STATS (+% All Stats)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="field-label" for="kv-shop-effval">Nilai Efek (% / Angka)</label>
+                    <input type="number" id="kv-shop-effval" min="0" max="1000" value="50">
+                </div>
+            </div>
+
+            <div class="grid-3" style="margin-top: 12px;">
+                <div>
+                    <label class="field-label" for="kv-shop-dur">Durasi Aktif (Detik, 0=Instan/Pasif)</label>
+                    <input type="number" id="kv-shop-dur" min="0" max="86400" value="0">
+                </div>
+                <div>
+                    <label class="field-label" for="kv-shop-cd">Cooldown (Detik)</label>
+                    <input type="number" id="kv-shop-cd" min="0" max="604800" value="0">
+                </div>
+                <div class="toggle-row" style="margin-top: 18px;">
+                    <div class="toggle-meta">
+                        <strong>Tampil di Toko</strong>
+                        <span>Aktifkan di Toko Terbatas</span>
+                    </div>
+                    <input type="checkbox" id="kv-shop-active" class="switch" checked>
+                </div>
+            </div>
+
+            <div style="margin-top: 12px;">
+                <label class="field-label" for="kv-shop-desc">Deskripsi Item</label>
+                <input type="text" id="kv-shop-desc" placeholder="Memulihkan energi karakter di Menara secara instan.">
+            </div>
+
+            <div class="actions-row" style="margin-top: 14px;">
+                <button type="button" class="btn btn-primary" data-kv-admin-btn onclick="saveKvShopItem()">Simpan Item Toko Terbatas</button>
+                <button type="button" class="btn" onclick="resetKvShopForm()">Bersihkan Form</button>
+            </div>
+            <div id="kv-shop-msg" class="status-text" style="margin-top: 10px;"></div>
+
+            <div class="divider"></div>
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Item</th>
+                            <th>Harga</th>
+                            <th>Stok</th>
+                            <th>Status</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="kv-shop-tbody">
+                        <tr><td colspan="5" class="status-text">Memuat daftar toko terbatas...</td></tr>
+                    </tbody>
+                </table>
+            </div>
         </section>
 
         <!-- MODUL 1: SOCIAL & LOBBY LIVE-OPS (release.json) -->
@@ -530,7 +735,22 @@
     </div>
 
     <script>
+        const WORKER_KV_BASE = 'https://alta-social-backend.opguwehmc.workers.dev';
         let adminSessionToken = '';
+        let workerAdminToken = '';
+        let cachedKvEvents = [];
+        let cachedKvShopItems = [];
+
+        function isWorkerAdminAuthorized() {
+            return Boolean(adminSessionToken || workerAdminToken);
+        }
+
+        function syncKvAdminButtons() {
+            const unlocked = isWorkerAdminAuthorized();
+            document.querySelectorAll('[data-kv-admin-btn]').forEach(btn => {
+                btn.disabled = !unlocked;
+            });
+        }
 
         function scrollToSection(id) {
             const el = document.getElementById(id);
@@ -550,39 +770,69 @@
             const bootBox = document.getElementById('auth-bootstrap-box');
             const loginBox = document.getElementById('auth-login-box');
             const activeBox = document.getElementById('auth-active-box');
+            const staticBox = document.getElementById('auth-static-box');
             try {
                 const headers = adminSessionToken ? { Authorization: 'Bearer ' + adminSessionToken } : {};
                 const resp = await fetch('./api/v1/admin/status', { headers, cache: 'no-store' });
                 if (!resp.ok) throw new Error('HTTP ' + resp.status);
                 const data = await resp.json();
                 if (data.authenticated) {
-                    sub.textContent = 'Terautentikasi ke server ALTA.';
+                    sub.textContent = 'Terautentikasi ke server ALTA & Cloudflare Workers Live-Ops.';
                     stateLbl.textContent = 'Terhubung · Admin';
                     stateLbl.className = 'mono status-text status-ok';
                     bootBox.classList.add('hidden');
                     loginBox.classList.add('hidden');
+                    staticBox.classList.add('hidden');
                     activeBox.classList.remove('hidden');
                     refreshAdminLobbies();
                 } else if (!data.configured) {
                     sub.textContent = 'Belum ada passcode admin di server. Tetapkan passcode pertama kali.';
                     stateLbl.textContent = 'Perlu Setup Awal';
+                    stateLbl.className = 'mono status-text';
                     bootBox.classList.remove('hidden');
                     loginBox.classList.add('hidden');
+                    staticBox.classList.add('hidden');
                     activeBox.classList.add('hidden');
                 } else {
-                    sub.textContent = 'Masukkan passcode admin server untuk mengontrol Live-Ops dan lobby aktif.';
+                    sub.textContent = 'Masukkan passcode admin server untuk mengontrol Live-Ops, Event, Toko Terbatas, dan Lobby.';
                     stateLbl.textContent = 'Terkunci';
+                    stateLbl.className = 'mono status-text';
                     bootBox.classList.add('hidden');
                     loginBox.classList.remove('hidden');
+                    staticBox.classList.add('hidden');
                     activeBox.classList.add('hidden');
                 }
             } catch (e) {
-                sub.textContent = 'Server backend tidak terjangkau (Mode Generator JSON Statis tetap berfungsi penuh).';
-                stateLbl.textContent = 'Mode Statis';
                 bootBox.classList.add('hidden');
                 loginBox.classList.add('hidden');
-                activeBox.classList.add('hidden');
+                if (workerAdminToken) {
+                    sub.textContent = 'Sesi Admin Cloudflare Workers aktif di memori browser.';
+                    stateLbl.textContent = 'Terhubung · Live-Ops';
+                    stateLbl.className = 'mono status-text status-ok';
+                    staticBox.classList.add('hidden');
+                    activeBox.classList.remove('hidden');
+                } else {
+                    sub.textContent = 'Mode GitHub Pages / Statis: masukkan token otorisasi admin untuk mengelola Event Live & Toko Terbatas.';
+                    stateLbl.textContent = 'Terkunci (Statis)';
+                    stateLbl.className = 'mono status-text';
+                    staticBox.classList.remove('hidden');
+                    activeBox.classList.add('hidden');
+                }
             }
+            syncKvAdminButtons();
+        }
+
+        function unlockStaticAdminSession() {
+            const inp = document.getElementById('inp-worker-token');
+            const val = String(inp ? inp.value : '').trim();
+            if (val.length < 6) {
+                setMsg('auth-msg', 'Token otorisasi admin minimal 6 karakter.', true);
+                return;
+            }
+            workerAdminToken = val;
+            if (inp) inp.value = '';
+            setMsg('auth-msg', 'Sesi Admin Live-Ops aktif di memori browser.');
+            checkAdminStatus();
         }
 
         async function bootstrapAdminPasscode() {
@@ -631,6 +881,7 @@
 
         function logoutAdmin() {
             adminSessionToken = '';
+            workerAdminToken = '';
             setMsg('auth-msg', 'Sesi admin ditutup.');
             checkAdminStatus();
         }
@@ -910,11 +1161,369 @@
             URL.revokeObjectURL(url);
         }
 
+        // ---------- CLOUDFLARE WORKERS KV HELPERS (EVENT LIVE & TOKO TERBATAS) ----------
+        function getWorkerHeaders(hasBody) {
+            const h = {};
+            if (hasBody) h['Content-Type'] = 'application/json';
+            const tok = workerAdminToken || adminSessionToken;
+            if (tok) h['Authorization'] = 'Bearer ' + tok;
+            return h;
+        }
+
+        async function workerKvGet(key) {
+            const resp = await fetch(`${WORKER_KV_BASE}/get?key=${encodeURIComponent(key)}`, { cache: 'no-store' });
+            const json = await resp.json();
+            if (!resp.ok) throw new Error((json && json.message) || 'HTTP ' + resp.status);
+            return json && Object.prototype.hasOwnProperty.call(json, 'value') ? json.value : json;
+        }
+
+        async function workerKvSet(key, value) {
+            const resp = await fetch(`${WORKER_KV_BASE}/set`, {
+                method: 'POST',
+                headers: getWorkerHeaders(true),
+                body: JSON.stringify({ key, value })
+            });
+            const json = await resp.json();
+            if (!resp.ok) throw new Error((json && json.message) || 'HTTP ' + resp.status);
+            return json;
+        }
+
+        async function workerKvDelete(key) {
+            const resp = await fetch(`${WORKER_KV_BASE}/delete`, {
+                method: 'POST',
+                headers: getWorkerHeaders(true),
+                body: JSON.stringify({ key })
+            });
+            const json = await resp.json();
+            if (!resp.ok) throw new Error((json && json.message) || 'HTTP ' + resp.status);
+            return json;
+        }
+
+        async function workerKvList(prefix) {
+            const resp = await fetch(`${WORKER_KV_BASE}/list?prefix=${encodeURIComponent(prefix)}`, { cache: 'no-store' });
+            const json = await resp.json();
+            if (!resp.ok) throw new Error((json && json.message) || 'HTTP ' + resp.status);
+            const raw = (json && Array.isArray(json.keys)) ? json.keys : [];
+            return raw.map(k => (typeof k === 'string' ? k : (k && k.name ? String(k.name) : ''))).filter(Boolean);
+        }
+
+        // EVENT LIVE CRUD
+        async function refreshKvEvents() {
+            const tbody = document.getElementById('kv-events-tbody');
+            try {
+                const keys = await workerKvList('event:');
+                const loaded = await Promise.all(keys.map(async k => ({ key: k, val: await workerKvGet(k).catch(() => null) })));
+                cachedKvEvents = loaded
+                    .filter(x => x.val && typeof x.val === 'object')
+                    .map(x => ({ key: x.key, ...x.val }))
+                    .sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
+
+                if (cachedKvEvents.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" class="status-text">Belum ada event di Cloudflare Workers KV.</td></tr>';
+                    return;
+                }
+                const unlocked = isWorkerAdminAuthorized();
+                tbody.innerHTML = cachedKvEvents.map(ev => {
+                    const isAct = ev.active !== false;
+                    const eid = escapeHtml(ev.id || ev.key.replace(/^event:/, ''));
+                    return `
+                        <tr>
+                            <td class="mono">${eid}</td>
+                            <td>
+                                <strong>${escapeHtml(ev.title || '-')}</strong>
+                                <div class="status-text">${escapeHtml(ev.description || '')}</div>
+                            </td>
+                            <td class="mono ${isAct ? 'status-ok' : 'status-text'}">${isAct ? 'AKTIF' : 'NONAKTIF'}</td>
+                            <td>
+                                <div class="actions-row">
+                                    <button type="button" class="btn" data-ev-edit="${eid}">Edit</button>
+                                    <button type="button" class="btn ${isAct ? '' : 'btn-emerald'}" data-kv-admin-btn ${unlocked ? '' : 'disabled'} data-ev-toggle="${eid}">${isAct ? 'Nonaktifkan' : 'Aktifkan'}</button>
+                                    <button type="button" class="btn btn-danger" data-kv-admin-btn ${unlocked ? '' : 'disabled'} data-ev-del="${eid}">Hapus</button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+                tbody.querySelectorAll('[data-ev-edit]').forEach(b => b.addEventListener('click', () => editKvEvent(b.getAttribute('data-ev-edit'))));
+                tbody.querySelectorAll('[data-ev-toggle]').forEach(b => b.addEventListener('click', () => toggleKvEventActive(b.getAttribute('data-ev-toggle'))));
+                tbody.querySelectorAll('[data-ev-del]').forEach(b => b.addEventListener('click', () => deleteKvEvent(b.getAttribute('data-ev-del'))));
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="4" class="status-text status-err">Gagal memuat event: ${escapeHtml(err.message)}</td></tr>`;
+            }
+        }
+
+        function resetKvEventForm() {
+            document.getElementById('kv-ev-id').value = '';
+            document.getElementById('kv-ev-title').value = '';
+            document.getElementById('kv-ev-desc').value = '';
+            document.getElementById('kv-ev-reward').value = '';
+            document.getElementById('kv-ev-active').checked = true;
+        }
+
+        function editKvEvent(id) {
+            const ev = cachedKvEvents.find(x => (x.id || x.key.replace(/^event:/, '')) === id);
+            if (!ev) return;
+            document.getElementById('kv-ev-id').value = ev.id || id;
+            document.getElementById('kv-ev-title').value = ev.title || '';
+            document.getElementById('kv-ev-desc').value = ev.description || '';
+            document.getElementById('kv-ev-reward').value = ev.rewardText || '';
+            document.getElementById('kv-ev-active').checked = ev.active !== false;
+            scrollToSection('sec-kv-events');
+        }
+
+        async function saveKvEvent() {
+            if (!isWorkerAdminAuthorized()) {
+                setMsg('kv-ev-msg', 'Masuk sebagai Admin terlebih dahulu di panel Otorisasi.', true);
+                return;
+            }
+            const rawId = String(document.getElementById('kv-ev-id').value || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '_');
+            const id = rawId || ('EVT_' + Date.now().toString(36).toUpperCase());
+            const title = String(document.getElementById('kv-ev-title').value || '').trim();
+            const description = String(document.getElementById('kv-ev-desc').value || '').trim();
+            const rewardText = String(document.getElementById('kv-ev-reward').value || '').trim();
+            const active = document.getElementById('kv-ev-active').checked;
+            if (!title) {
+                setMsg('kv-ev-msg', 'Judul event wajib diisi.', true);
+                return;
+            }
+            const existing = cachedKvEvents.find(x => (x.id || x.key.replace(/^event:/, '')) === id);
+            const now = Date.now();
+            try {
+                await workerKvSet(`event:${id}`, {
+                    id,
+                    title,
+                    description,
+                    rewardText,
+                    active,
+                    createdAt: existing ? (existing.createdAt || now) : now,
+                    updatedAt: now
+                });
+                setMsg('kv-ev-msg', `Event ${id} berhasil disimpan ke Cloudflare Workers KV.`);
+                resetKvEventForm();
+                await refreshKvEvents();
+            } catch (err) {
+                setMsg('kv-ev-msg', 'Gagal menyimpan event: ' + err.message, true);
+            }
+        }
+
+        async function toggleKvEventActive(id) {
+            if (!isWorkerAdminAuthorized()) {
+                setMsg('kv-ev-msg', 'Masuk sebagai Admin terlebih dahulu.', true);
+                return;
+            }
+            const ev = cachedKvEvents.find(x => (x.id || x.key.replace(/^event:/, '')) === id);
+            if (!ev) return;
+            try {
+                const nextActive = !(ev.active !== false);
+                await workerKvSet(`event:${id}`, {
+                    id,
+                    title: ev.title || id,
+                    description: ev.description || '',
+                    rewardText: ev.rewardText || '',
+                    active: nextActive,
+                    createdAt: ev.createdAt || Date.now(),
+                    updatedAt: Date.now()
+                });
+                setMsg('kv-ev-msg', `Status event ${id} diubah ke ${nextActive ? 'AKTIF' : 'NONAKTIF'}.`);
+                await refreshKvEvents();
+            } catch (err) {
+                setMsg('kv-ev-msg', 'Gagal mengubah status event: ' + err.message, true);
+            }
+        }
+
+        async function deleteKvEvent(id) {
+            if (!isWorkerAdminAuthorized()) {
+                setMsg('kv-ev-msg', 'Masuk sebagai Admin terlebih dahulu.', true);
+                return;
+            }
+            try {
+                await workerKvDelete(`event:${id}`);
+                setMsg('kv-ev-msg', `Event ${id} dihapus dari KV.`);
+                await refreshKvEvents();
+            } catch (err) {
+                setMsg('kv-ev-msg', 'Gagal menghapus event: ' + err.message, true);
+            }
+        }
+
+        // TOKO TERBATAS CRUD & RESTOCK
+        async function refreshKvShopItems() {
+            const tbody = document.getElementById('kv-shop-tbody');
+            try {
+                const keys = await workerKvList('shop:item:');
+                const loaded = await Promise.all(keys.map(async k => ({ key: k, val: await workerKvGet(k).catch(() => null) })));
+                cachedKvShopItems = loaded
+                    .filter(x => x.val && typeof x.val === 'object')
+                    .map(x => ({ key: x.key, ...x.val }))
+                    .sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
+
+                if (cachedKvShopItems.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="status-text">Belum ada item di Toko Terbatas KV.</td></tr>';
+                    return;
+                }
+                const unlocked = isWorkerAdminAuthorized();
+                tbody.innerHTML = cachedKvShopItems.map(it => {
+                    const iid = escapeHtml(it.id || it.key.replace(/^shop:item:/, ''));
+                    const stock = Math.max(0, parseInt(it.stock, 10) || 0);
+                    const price = Math.max(0, Math.floor(Number(it.price) || 0));
+                    const isAct = it.active !== false;
+                    return `
+                        <tr>
+                            <td>
+                                <strong>${escapeHtml(it.icon || '🎁')} ${escapeHtml(it.name || iid)}</strong>
+                                <div class="mono status-text">${iid} · ${escapeHtml(it.category || 'ITEM')} · ${escapeHtml(it.rarity || 'COMMON')}</div>
+                            </td>
+                            <td class="mono">${price.toLocaleString('id-ID')} 🪙</td>
+                            <td class="mono ${stock > 0 ? 'status-ok' : 'status-err'}">${stock}</td>
+                            <td class="mono">${isAct ? 'AKTIF' : 'NONAKTIF'}</td>
+                            <td>
+                                <div class="actions-row">
+                                    <button type="button" class="btn" data-shop-edit="${iid}">Edit</button>
+                                    <button type="button" class="btn btn-emerald" data-kv-admin-btn ${unlocked ? '' : 'disabled'} data-shop-restock="${iid}">+5 Stok</button>
+                                    <button type="button" class="btn btn-danger" data-kv-admin-btn ${unlocked ? '' : 'disabled'} data-shop-del="${iid}">Hapus</button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+                tbody.querySelectorAll('[data-shop-edit]').forEach(b => b.addEventListener('click', () => editKvShopItem(b.getAttribute('data-shop-edit'))));
+                tbody.querySelectorAll('[data-shop-restock]').forEach(b => b.addEventListener('click', () => restockKvShopItem(b.getAttribute('data-shop-restock'), 5)));
+                tbody.querySelectorAll('[data-shop-del]').forEach(b => b.addEventListener('click', () => deleteKvShopItem(b.getAttribute('data-shop-del'))));
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="5" class="status-text status-err">Gagal memuat Toko Terbatas: ${escapeHtml(err.message)}</td></tr>`;
+            }
+        }
+
+        function resetKvShopForm() {
+            document.getElementById('kv-shop-id').value = '';
+            document.getElementById('kv-shop-name').value = '';
+            document.getElementById('kv-shop-icon').value = '🧪';
+            document.getElementById('kv-shop-category').value = 'POTION';
+            document.getElementById('kv-shop-rarity').value = 'EPIC';
+            document.getElementById('kv-shop-price').value = '250';
+            document.getElementById('kv-shop-stock').value = '10';
+            document.getElementById('kv-shop-effect').value = 'NONE';
+            document.getElementById('kv-shop-effval').value = '50';
+            document.getElementById('kv-shop-dur').value = '0';
+            document.getElementById('kv-shop-cd').value = '0';
+            document.getElementById('kv-shop-desc').value = '';
+            document.getElementById('kv-shop-active').checked = true;
+        }
+
+        function editKvShopItem(id) {
+            const it = cachedKvShopItems.find(x => (x.id || x.key.replace(/^shop:item:/, '')) === id);
+            if (!it) return;
+            document.getElementById('kv-shop-id').value = it.id || id;
+            document.getElementById('kv-shop-name').value = it.name || '';
+            document.getElementById('kv-shop-icon').value = it.icon || '🎁';
+            document.getElementById('kv-shop-category').value = it.category || 'ITEM';
+            document.getElementById('kv-shop-rarity').value = it.rarity || 'EPIC';
+            document.getElementById('kv-shop-price').value = Math.max(1, parseInt(it.price, 10) || 1);
+            document.getElementById('kv-shop-stock').value = Math.max(0, parseInt(it.stock, 10) || 0);
+            document.getElementById('kv-shop-effect').value = it.effectType || 'NONE';
+            document.getElementById('kv-shop-effval').value = Math.max(0, Number(it.effectValue) || 0);
+            document.getElementById('kv-shop-dur').value = Math.max(0, Number(it.activeDurationSec) || 0);
+            document.getElementById('kv-shop-cd').value = Math.max(0, Number(it.cooldownSec) || 0);
+            document.getElementById('kv-shop-desc').value = it.description || '';
+            document.getElementById('kv-shop-active').checked = it.active !== false;
+            scrollToSection('sec-kv-shop');
+        }
+
+        async function saveKvShopItem() {
+            if (!isWorkerAdminAuthorized()) {
+                setMsg('kv-shop-msg', 'Masuk sebagai Admin terlebih dahulu di panel Otorisasi.', true);
+                return;
+            }
+            const rawId = String(document.getElementById('kv-shop-id').value || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '_');
+            const id = rawId || ('LTD_' + Date.now().toString(36).toUpperCase());
+            const name = String(document.getElementById('kv-shop-name').value || '').trim();
+            const icon = String(document.getElementById('kv-shop-icon').value || '🎁').trim() || '🎁';
+            const category = document.getElementById('kv-shop-category').value;
+            const rarity = document.getElementById('kv-shop-rarity').value;
+            const price = Math.max(1, Math.min(999999, parseInt(document.getElementById('kv-shop-price').value, 10) || 0));
+            const stock = Math.max(0, Math.min(99999, parseInt(document.getElementById('kv-shop-stock').value, 10) || 0));
+            const effectType = document.getElementById('kv-shop-effect').value;
+            const effectValue = Math.max(0, Number(document.getElementById('kv-shop-effval').value) || 0);
+            const activeDurationSec = Math.max(0, Number(document.getElementById('kv-shop-dur').value) || 0);
+            const cooldownSec = Math.max(0, Number(document.getElementById('kv-shop-cd').value) || 0);
+            const description = String(document.getElementById('kv-shop-desc').value || '').trim();
+            const active = document.getElementById('kv-shop-active').checked;
+
+            if (!name) {
+                setMsg('kv-shop-msg', 'Nama item wajib diisi.', true);
+                return;
+            }
+            try {
+                await workerKvSet(`shop:item:${id}`, {
+                    id,
+                    name,
+                    icon,
+                    category,
+                    rarity,
+                    price,
+                    stock,
+                    maxStock: stock,
+                    effectType,
+                    effectValue,
+                    activeDurationSec,
+                    cooldownSec,
+                    description,
+                    active,
+                    updatedAt: Date.now()
+                });
+                setMsg('kv-shop-msg', `Item ${name} (${id}) disimpan ke Toko Terbatas (Stok: ${stock}).`);
+                resetKvShopForm();
+                await refreshKvShopItems();
+            } catch (err) {
+                setMsg('kv-shop-msg', 'Gagal menyimpan item: ' + err.message, true);
+            }
+        }
+
+        async function restockKvShopItem(id, addQty) {
+            if (!isWorkerAdminAuthorized()) {
+                setMsg('kv-shop-msg', 'Masuk sebagai Admin terlebih dahulu.', true);
+                return;
+            }
+            try {
+                const latest = await workerKvGet(`shop:item:${id}`);
+                if (!latest || typeof latest !== 'object') {
+                    setMsg('kv-shop-msg', 'Item tidak ditemukan di KV.', true);
+                    return;
+                }
+                const nextStock = Math.max(0, (parseInt(latest.stock, 10) || 0) + (parseInt(addQty, 10) || 0));
+                await workerKvSet(`shop:item:${id}`, {
+                    ...latest,
+                    stock: nextStock,
+                    maxStock: Math.max(nextStock, parseInt(latest.maxStock, 10) || 0),
+                    updatedAt: Date.now()
+                });
+                setMsg('kv-shop-msg', `Restock ${latest.name || id} berhasil! Stok sekarang: ${nextStock}.`);
+                await refreshKvShopItems();
+            } catch (err) {
+                setMsg('kv-shop-msg', 'Gagal restock item: ' + err.message, true);
+            }
+        }
+
+        async function deleteKvShopItem(id) {
+            if (!isWorkerAdminAuthorized()) {
+                setMsg('kv-shop-msg', 'Masuk sebagai Admin terlebih dahulu.', true);
+                return;
+            }
+            try {
+                await workerKvDelete(`shop:item:${id}`);
+                setMsg('kv-shop-msg', `Item ${id} dihapus dari Toko Terbatas.`);
+                await refreshKvShopItems();
+            } catch (err) {
+                setMsg('kv-shop-msg', 'Gagal menghapus item: ' + err.message, true);
+            }
+        }
+
         window.addEventListener('DOMContentLoaded', () => {
             loadCurrentRelease();
             renderReleaseOutput();
             renderSeizureOutput();
             checkAdminStatus();
+            refreshKvEvents();
+            refreshKvShopItems();
         });
     </script>
 </body>
