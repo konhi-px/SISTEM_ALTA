@@ -21,17 +21,6 @@
       "reason": "Uji coba",
       "sig": "TjDX642xcZEQ1hzFqDxtcKgT-DTFmo8wa_6x1pAGp_alG7cSTUMQaUec7cLSZ4Pdv-8wJap9EVCPCsR1-R1qKg",
       "createdAt": 1796972730146
-    },
-    {
-      "nonce": "LENS8Z",
-      "mode": "DEDUCT",
-      "gold": -1,
-      "rp": -1,
-      "itemCode": "NONE",
-      "itemQty": 0,
-      "reason": "Uji coba",
-      "sig": "oLve2EMD3ghQKE_SdJyhxiUdJfCmKIHJExCaV7bP99WhRJG8OjVJcgh6LUOogPvBY-ZpwFW4McAag_MzroKkFA",
-      "createdAt": 1796972790319
     }
   ]
 }
