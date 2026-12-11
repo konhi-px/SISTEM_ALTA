@@ -1,6 +1,6 @@
 {
-  "version": 5,
-  "updatedAt": 1796977546614,
+  "version": 6,
+  "updatedAt": 1796977569959,
   "items": [
     {
       "id": "POTION_NAGA_MERAH",
@@ -10,13 +10,14 @@
       "rarity": "MYTHIC",
       "inShop": true,
       "currency": "GOLD",
-      "price": 1,
-      "effectType": "RESTORE_ENERGY",
+      "price": 2,
+      "effectType": "",
       "effectValue": 100,
-      "durationSec": 0,
+      "activeDurationSec": 0,
+      "cooldownSec": 0,
       "description": "Memulihkan MP 100%",
-      "sig": "2LMxRvqgs-37Z1vNwuuN1xJywJV0JkAyzDF6BSTgGBiXuacSBsx4f1goGiYLRUBYdmm1zYtuStHi7MTTDEve8w",
-      "updatedAt": 1796973977679
+      "sig": "1N3aIpvDYkwAB5zOm7_Or-5f1XSQnbwytLdl9Xfaug0luwMJji5Rbug2NUJtnuDvIId94AujiD1HI8NvIICmjw",
+      "updatedAt": 1796977568425
     },
     {
       "id": "ITEM_KING",
