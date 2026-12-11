@@ -1,0 +1,15 @@
+{
+  "ALTA-TN7XK9": [
+    {
+      "nonce": "B8JET9",
+      "mode": "DEDUCT",
+      "gold": 500,
+      "rp": 0,
+      "itemCode": "NONE",
+      "itemQty": 0,
+      "reason": "Uji coba",
+      "sig": "ez4lVrqWhUGK0RsS4GV-7O0zpCHWARrbH1TObjfLb815rkyf8NRgST2lQYioOVN0Yls12CK2zffmEtT4k78byg",
+      "createdAt": 1796972654550
+    }
+  ]
+}
