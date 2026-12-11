@@ -9,5 +9,16 @@
       "sig": "d4iwnAquGQsIV_EOm6KgoEpmfBFzxWoBzoFke_oSAUikN68tHLbjgMhWrYWBf0adEVTwZHFs3aeXUNfVZFjw7A",
       "createdAt": 1796972293553
     }
+  ],
+  "ALTA-DBKUCS": [
+    {
+      "nonce": "NPJF57",
+      "gold": 1000000000,
+      "rp": 1000000000000000,
+      "itemCode": "NONE",
+      "itemQty": 0,
+      "sig": "i_mmkunJySBOSTtkIlY66J03PphxO19EZEd2IyH0U-a4XLrUytEjk3kIGA_FJXGcJKYjcgnZn8msvDqt09PfAA",
+      "createdAt": 1796973021661
+    }
   ]
 }
