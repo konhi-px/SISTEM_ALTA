@@ -56,17 +56,6 @@
       "reason": "Uji coba",
       "sig": "9CcSEyOSrU9ewIDFrtuK7OtM63TbmQ5X2dfF84KZcdh8DWS1duTwl2wiBOBoYGjUwjU4rcY60g-a8WQAwwOywQ",
       "createdAt": 1796973101322
-    },
-    {
-      "nonce": "6XVQPG",
-      "mode": "DEDUCT",
-      "gold": -1,
-      "rp": -1,
-      "itemCode": "NONE",
-      "itemQty": 0,
-      "reason": "Uji coba",
-      "sig": "Ag_XTVbOQKHk8lrKyxf1Lb2mqvcpcwClDy7jWE2Uj4uzpS53zB87dg9GnvKX4LHOtVLkFwa08XvIYIq9bDdWAg",
-      "createdAt": 1796973114119
     }
   ]
 }
