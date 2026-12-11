@@ -28,6 +28,15 @@
       "itemQty": 1,
       "sig": "IqKNOYSeZGqV1zxb1FO_8xfKTg-r9OhT8DRQjDQJcxyk0zs4RCS0sw41b8B0igEliVunTXzNHLo7ES1jxBfwNQ",
       "createdAt": 1796973216701
+    },
+    {
+      "nonce": "JC37Z8",
+      "gold": 1000,
+      "rp": 0,
+      "itemCode": "SCROLL_PETIR",
+      "itemQty": 1,
+      "sig": "M_mP2Kjn0UfzvEc1AbT11hgOsBvGUu0SbHb9r1DgUeXI-8p1ti9dWJIUzRs1H_pMkn6uLN2fv1e3AfHMLthXYQ",
+      "createdAt": 1796973259484
     }
   ]
 }
