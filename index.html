@@ -2089,18 +2089,6 @@
                     </div>
                 </div>
 
-                <div class="section-box gold-panel rounded-lg p-3.5 space-y-2.5">
-                    <div class="flex items-center justify-between pb-1.5 gold-divider">
-                        <span class="font-mono text-[11px] font-bold text-amber-300 tracking-widest">🎟️ KODE REDEEM</span>
-                        <span class="font-mono text-[10px] text-amber-200/75">1x Permanen</span>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <input type="text" id="redeem-code-input" spellcheck="false" autocomplete="off" autocapitalize="characters" oninput="formatRedeemCodeInput(this)" onblur="this.value=normalizeRedeemCode(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();claimRedeemCode();}" class="sys-input flex-1 min-w-0 rounded px-2.5 py-2 font-mono text-xs border-amber-400/35 uppercase" placeholder="Masukkan kode...">
-                        <button type="button" id="redeem-claim-btn" onclick="claimRedeemCode()" class="sys-btn px-4 py-2 rounded font-mono text-xs font-bold text-amber-200 border-amber-400/60 shrink-0">Klaim</button>
-                    </div>
-                    <div id="redeem-status-msg" class="font-mono text-[11px] text-slate-400 min-h-[1rem] leading-snug"></div>
-                </div>
-
                 <div class="section-box gold-panel rounded-lg p-3.5 space-y-3 font-mono">
                     <div class="flex items-center justify-between gap-2 text-[11px] bg-slate-950/75 border border-amber-400/25 rounded px-2.5 py-1.5">
                         <div class="truncate text-slate-300">ID Akun: <strong id="sys-help-account-id" class="text-amber-300 select-all">-</strong></div>
@@ -2622,7 +2610,6 @@
         const LEGACY_KEYS = ['SISTEM_ALTA_CANON_V5', 'SISTEM_ALTA_CANON_V4'];
         const SHOP_COUPON_STORAGE_KEY = 'SISTEM_ALTA_SHOP_COUPON_V1';
         const GOLDEN_COUPON_LOCK_KEY = 'SISTEM_ALTA_GOLDEN_COUPON_LOCK_V1';
-        const REDEEM_PERM_LOCK_KEY = 'ALTA_REDEEM_PERM_LOCK_V13';
         const EXCLUSIVE_SCROLL_CATALOG = [
             {
                 id: 'scroll_badai_petir',
@@ -2639,12 +2626,6 @@
                 shortDesc: '+500 ATK langsung ke serangan (durasi hanya berkurang saat bertempur)'
             }
         ];
-        const REDEEM_VAULT = {
-            '5b40171489659251097e7790fc2f1892e2183a72546fe1df283d07865db9149c': {
-                items: [{ id: 'scroll_badai_petir', qty: 1 }],
-                labelHadiah: '1x Sihir Scroll - Badai Petir (ATK +500 • 2 Menit • Sekali Pakai)'
-            }
-        };
         const ADMIN_PUBLIC_KEY_SPKI = 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEAKsNkeGYgcsJDVZ1vFiTtofHhYZMFtoBjqp9Zbc+EGJ7cp/u/hGfw1JUqa+8xH0avqI3/+nZ09pF1EikHAvU5w==';
         const IDB_ACCOUNT_KEY_ID = '__alta_account_id__';
         const ACCOUNT_ID_CHARSET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -6364,9 +6345,6 @@
             }
 
             worldState = loaded;
-            if (Array.isArray(worldState.redeemedHashes) && worldState.redeemedHashes.length > 0) {
-                writeRedeemPermLockHashes(worldState.redeemedHashes);
-            }
             if (higherSchemaBlocked) {
                 addLog(`[PERINGATAN] Save berasal dari versi skema lebih baru (v${blockedSchemaVer}); penulisan otomatis diblokir agar data tidak tertimpa.`, 'system');
             } else if (migrationAborted) {
@@ -6425,13 +6403,10 @@
 
             if (bestState && (!userTouchedState || isUntouchedDefaultStarter(worldState))) {
                 if (worldState && worldState.event) writePersistentCouponLock(worldState.event);
-                const mergedHashes = getMergedRedeemHashes(
-                    worldState && worldState.redeemedHashes,
-                    bestState.redeemedHashes,
-                    readRedeemPermLockHashes()
+                bestState.redeemedHashes = sanitizeRedeemHashList(
+                    (Array.isArray(worldState && worldState.redeemedHashes) ? worldState.redeemedHashes : [])
+                        .concat(Array.isArray(bestState.redeemedHashes) ? bestState.redeemedHashes : [])
                 );
-                bestState.redeemedHashes = mergedHashes;
-                writeRedeemPermLockHashes(mergedHashes);
                 worldState = bestState;
                 const now = Date.now();
                 checkAndApplySeasonRollover(now);
@@ -11783,13 +11758,10 @@
                 idbPutRecord({ id: IDB_ACCOUNT_KEY_ID, accountId: restored.accountId });
                 delete restored.backupIntegrity;
                 restored.altaChainSeal = prevDeviceSeal;
-                const mergedRedeemedHashes = getMergedRedeemHashes(
-                    worldState && worldState.redeemedHashes,
-                    readRedeemPermLockHashes(),
-                    restored.redeemedHashes
+                restored.redeemedHashes = sanitizeRedeemHashList(
+                    (Array.isArray(worldState && worldState.redeemedHashes) ? worldState.redeemedHashes : [])
+                        .concat(Array.isArray(restored.redeemedHashes) ? restored.redeemedHashes : [])
                 );
-                restored.redeemedHashes = mergedRedeemedHashes;
-                writeRedeemPermLockHashes(mergedRedeemedHashes);
                 // Amankan progres saat ini ke slot cadangan sebelum ditimpa
                 try {
                     const cur = window.localStorage.getItem(STORAGE_KEY);
@@ -11830,32 +11802,6 @@
             }
         }
 
-        /* ---------- SISTEM REDEEM v13.3 (SHA-256 + PENGUNCI 1x PERMANEN) ---------- */
-        let redeemClaimInProgress = false;
-
-        function normalizeRedeemCode(rawCode) {
-            return String(rawCode == null ? '' : rawCode)
-                .trim()
-                .replace(/\s+/g, ' ')
-                .toUpperCase();
-        }
-
-        function formatRedeemCodeInput(el) {
-            if (!el) return;
-            const start = el.selectionStart;
-            const cleaned = String(el.value || '')
-                .toUpperCase()
-                .replace(/^\s+/, '')
-                .replace(/\s{2,}/g, ' ');
-            if (el.value !== cleaned) {
-                el.value = cleaned;
-                if (typeof start === 'number' && typeof el.setSelectionRange === 'function') {
-                    const nextPos = Math.min(cleaned.length, start);
-                    el.setSelectionRange(nextPos, nextPos);
-                }
-            }
-        }
-
         function sanitizeRedeemHashList(list) {
             if (!Array.isArray(list)) return [];
             const seen = new Set();
@@ -11868,296 +11814,6 @@
                 }
             });
             return out;
-        }
-
-        function readRedeemPermLockHashes() {
-            try {
-                if (typeof window === 'undefined' || !window.localStorage) return [];
-                const raw = window.localStorage.getItem(REDEEM_PERM_LOCK_KEY);
-                if (!raw) return [];
-                return sanitizeRedeemHashList(JSON.parse(raw));
-            } catch (e) {
-                return [];
-            }
-        }
-
-        function writeRedeemPermLockHashes(hashes) {
-            const clean = sanitizeRedeemHashList(hashes);
-            try {
-                if (typeof window !== 'undefined' && window.localStorage) {
-                    return safeLocalStorageSet(REDEEM_PERM_LOCK_KEY, JSON.stringify(clean));
-                }
-            } catch (e) {}
-            return false;
-        }
-
-        function getMergedRedeemHashes(...lists) {
-            const combined = [];
-            lists.forEach(arr => {
-                if (Array.isArray(arr)) combined.push(...arr);
-            });
-            return sanitizeRedeemHashList(combined);
-        }
-
-        function isRedeemHashClaimed(hashHex) {
-            const norm = String(hashHex || '').trim().toLowerCase();
-            if (!/^[a-f0-9]{64}$/.test(norm)) return false;
-            const stateHashes = sanitizeRedeemHashList(worldState && worldState.redeemedHashes);
-            if (stateHashes.includes(norm)) return true;
-            const lockHashes = readRedeemPermLockHashes();
-            return lockHashes.includes(norm);
-        }
-
-        async function sha256RedeemHex(normalizedCode) {
-            if (typeof crypto === 'undefined' || !crypto.subtle || typeof crypto.subtle.digest !== 'function') {
-                throw new Error('Web Crypto API (SHA-256) tidak tersedia di browser ini.');
-            }
-            const encoded = new TextEncoder().encode(normalizedCode);
-            const digestBuffer = await crypto.subtle.digest('SHA-256', encoded);
-            return Array.from(new Uint8Array(digestBuffer))
-                .map(b => b.toString(16).padStart(2, '0'))
-                .join('');
-        }
-
-        function setRedeemStatusMsg(text, tone = 'neutral') {
-            const msgEl = document.getElementById('redeem-status-msg');
-            if (!msgEl) return;
-            msgEl.textContent = text || '';
-            if (tone === 'success') {
-                msgEl.className = 'font-mono text-[11px] text-emerald-300 font-bold min-h-[1rem] leading-snug';
-            } else if (tone === 'warn') {
-                msgEl.className = 'font-mono text-[11px] text-amber-300 font-bold min-h-[1rem] leading-snug';
-            } else if (tone === 'error') {
-                msgEl.className = 'font-mono text-[11px] text-rose-400 font-bold min-h-[1rem] leading-snug';
-            } else {
-                msgEl.className = 'font-mono text-[11px] text-slate-400 min-h-[1rem] leading-snug';
-            }
-        }
-
-        function applyRedeemReward(rewardObj, opts = {}) {
-            if (!worldState || !worldState.player) {
-                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
-                return { ok: false, error: 'Data karakter tidak ditemukan.' };
-            }
-            if (!rewardObj || typeof rewardObj !== 'object' || Array.isArray(rewardObj)) {
-                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
-                return { ok: false, error: 'Struktur hadiah redeem tidak valid.' };
-            }
-
-            const snapshot = JSON.stringify(worldState);
-            let prevLockRaw = null;
-            try {
-                if (typeof window !== 'undefined' && window.localStorage) {
-                    prevLockRaw = window.localStorage.getItem(REDEEM_PERM_LOCK_KEY);
-                }
-            } catch (e) {}
-
-            try {
-                const c = worldState.player;
-                const parts = [];
-
-                if (rewardObj.gold !== undefined && rewardObj.gold !== null) {
-                    const goldAmt = Math.floor(Number(rewardObj.gold));
-                    if (!Number.isFinite(goldAmt) || goldAmt < 0) throw new Error('Nilai Gold hadiah tidak valid.');
-                    if (goldAmt > 0) {
-                        const prevGold = Math.max(0, parseInt(c.gold, 10) || 0);
-                        c.gold = Math.min(GOLD_CAP, prevGold + goldAmt);
-                        const gained = c.gold - prevGold;
-                        parts.push(`+${gained.toLocaleString('id-ID')} Gold`);
-                    }
-                }
-
-                if (rewardObj.couponShard !== undefined && rewardObj.couponShard !== null) {
-                    const shardAmt = Math.floor(Number(rewardObj.couponShard));
-                    if (!Number.isFinite(shardAmt) || shardAmt < 0) throw new Error('Nilai Serpihan Kupon Emas tidak valid.');
-                    if (shardAmt > 0) {
-                        if (!c.materials || typeof c.materials !== 'object') {
-                            c.materials = { elemShards: 0, appraisalLock: 0, couponScraps: 0, craftedCoupons: 0 };
-                        }
-                        const prevShards = Math.max(0, parseInt(c.materials.couponScraps, 10) || 0);
-                        c.materials.couponScraps = Math.min(99, prevShards + shardAmt);
-                        parts.push(`+${shardAmt} Serpihan Kupon Emas`);
-                    }
-                }
-
-                if (rewardObj.legacyMarks !== undefined && rewardObj.legacyMarks !== null) {
-                    const legacyAmt = Math.floor(Number(rewardObj.legacyMarks));
-                    if (!Number.isFinite(legacyAmt) || legacyAmt < 0) throw new Error('Nilai Poin Warisan tidak valid.');
-                    if (legacyAmt > 0) {
-                        c.legacyMarks = Math.max(0, (parseInt(c.legacyMarks, 10) || 0) + legacyAmt);
-                        parts.push(`+${legacyAmt} Poin Warisan`);
-                    }
-                }
-
-                if (rewardObj.items !== undefined && rewardObj.items !== null) {
-                    if (!Array.isArray(rewardObj.items)) throw new Error('Format daftar item redeem tidak valid.');
-                    const potNames = { hp: 'Potion HP', mp: 'Potion MP', o2: 'Potion Oksigen Prima', elixir: 'Elixir Pemurni' };
-                    const matNames = {
-                        elemShards: 'Serpihan Elemen Murni',
-                        appraisalLock: 'Katalis Kunci Appraisal',
-                        couponScraps: 'Serpihan Kupon Emas',
-                        craftedCoupons: 'Kupon Emas Rakitan'
-                    };
-                    rewardObj.items.forEach(entry => {
-                        if (!entry || typeof entry !== 'object') throw new Error('Entri item redeem tidak valid.');
-                        const itemId = String(entry.id || '').trim();
-                        const qty = Math.floor(Number(entry.qty));
-                        if (!itemId || !Number.isFinite(qty) || qty <= 0) {
-                            throw new Error('ID atau jumlah item redeem tidak valid.');
-                        }
-                        if (['hp', 'mp', 'o2', 'elixir'].includes(itemId)) {
-                            if (!c.potions || typeof c.potions !== 'object') {
-                                c.potions = { hp: 0, mp: 0, o2: 0, elixir: 0 };
-                            }
-                            c.potions[itemId] = Math.min(POTION_CAP, Math.max(0, parseInt(c.potions[itemId], 10) || 0) + qty);
-                            parts.push(`${potNames[itemId] || itemId} ×${qty}`);
-                        } else if (itemId === 'couponShard') {
-                            if (!c.materials || typeof c.materials !== 'object') {
-                                c.materials = { elemShards: 0, appraisalLock: 0, couponScraps: 0, craftedCoupons: 0 };
-                            }
-                            c.materials.couponScraps = Math.min(99, Math.max(0, parseInt(c.materials.couponScraps, 10) || 0) + qty);
-                            parts.push(`Serpihan Kupon Emas ×${qty}`);
-                        } else if (['elemShards', 'appraisalLock', 'couponScraps', 'craftedCoupons'].includes(itemId)) {
-                            if (!c.materials || typeof c.materials !== 'object') {
-                                c.materials = { elemShards: 0, appraisalLock: 0, couponScraps: 0, craftedCoupons: 0 };
-                            }
-                            const cap = itemId === 'elemShards' ? 999 : (itemId === 'craftedCoupons' ? 9 : 99);
-                            c.materials[itemId] = Math.min(cap, Math.max(0, parseInt(c.materials[itemId], 10) || 0) + qty);
-                            parts.push(`${matNames[itemId] || itemId} ×${qty}`);
-                        } else if (itemId === 'sealed') {
-                            c.sealed = Math.max(0, (parseInt(c.sealed, 10) || 0) + qty);
-                            parts.push(`Artefak Tersegel ×${qty}`);
-                        } else {
-                            const scrollItem = EXCLUSIVE_SCROLL_CATALOG.find(sc => sc.id === itemId);
-                            if (scrollItem) {
-                                if (!c.consumables || typeof c.consumables !== 'object') c.consumables = {};
-                                c.consumables[scrollItem.id] = Math.min(99, Math.max(0, parseInt(c.consumables[scrollItem.id], 10) || 0) + qty);
-                                parts.push(`${qty}x ${scrollItem.name}`);
-                            } else {
-                                const catItem = ITEM_CATALOG.find(it => it.id === itemId);
-                                if (!catItem) throw new Error(`Item "${itemId}" tidak dikenali.`);
-                                if (!Array.isArray(c.items)) c.items = [];
-                                if (!c.items.includes(catItem.id)) {
-                                    c.items.push(catItem.id);
-                                }
-                                parts.push(qty > 1 ? `${catItem.name} ×${qty}` : catItem.name);
-                            }
-                        }
-                    });
-                }
-
-                if (parts.length === 0) {
-                    throw new Error('Tidak ada hadiah valid yang dapat diberikan.');
-                }
-
-                if (opts && opts.redeemHash) {
-                    worldState.redeemedHashes = getMergedRedeemHashes(worldState.redeemedHashes, [opts.redeemHash]);
-                }
-
-                const customLabel = (typeof rewardObj.labelHadiah === 'string' && rewardObj.labelHadiah.trim())
-                    ? rewardObj.labelHadiah.trim()
-                    : '';
-                const summaryText = customLabel || parts.join(', ');
-                userTouchedState = true;
-                addLog(`[REDEEM] ${c.name} mengklaim hadiah kode redeem: ${summaryText}.`, 'system');
-
-                const saveRes = flushSaveStrict({ userAction: true, forceOverwrite: true });
-                if (!saveRes.ok) {
-                    throw new Error(saveRes.reason || 'Gagal menyimpan data Memori Sistem v13.');
-                }
-
-                if (opts && opts.redeemHash) {
-                    writeRedeemPermLockHashes(getMergedRedeemHashes(worldState.redeemedHashes, readRedeemPermLockHashes()));
-                }
-
-                if (typeof renderStatic === 'function') renderStatic();
-                if (typeof renderTokoView === 'function') renderTokoView();
-                if (typeof renderCharsView === 'function') renderCharsView();
-                setText('sys-memory-footprint', getMemoryFootprintText());
-                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('unlock');
-
-                return { ok: true, summary: summaryText, parts };
-            } catch (err) {
-                try { worldState = JSON.parse(snapshot); } catch (e) {}
-                try {
-                    if (typeof window !== 'undefined' && window.localStorage) {
-                        if (prevLockRaw === null) window.localStorage.removeItem(REDEEM_PERM_LOCK_KEY);
-                        else window.localStorage.setItem(REDEEM_PERM_LOCK_KEY, prevLockRaw);
-                    }
-                } catch (e) {}
-                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
-                return { ok: false, error: (err && err.message) ? err.message : 'Gagal memproses hadiah redeem.' };
-            }
-        }
-
-        async function claimRedeemCode() {
-            const input = document.getElementById('redeem-code-input');
-            const btn = document.getElementById('redeem-claim-btn');
-            if (redeemClaimInProgress) return false;
-            redeemClaimInProgress = true;
-            if (btn) btn.disabled = true;
-
-            try {
-                const rawVal = input ? input.value : '';
-                const normalized = normalizeRedeemCode(rawVal);
-                if (input && input.value !== normalized) input.value = normalized;
-
-                if (!normalized) {
-                    setRedeemStatusMsg('Masukkan kode redeem terlebih dahulu.', 'error');
-                    if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
-                    return false;
-                }
-
-                const hashHex = await sha256RedeemHex(normalized);
-
-                if (isRedeemHashClaimed(hashHex)) {
-                    setRedeemStatusMsg('Kode ini sudah pernah diklaim secara permanen!', 'warn');
-                    if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
-                    showToast('Kode ini sudah pernah diklaim secara permanen!', true);
-                    return false;
-                }
-
-                const rewardObj = Object.prototype.hasOwnProperty.call(REDEEM_VAULT, hashHex)
-                    ? REDEEM_VAULT[hashHex]
-                    : null;
-                if (!rewardObj) {
-                    setRedeemStatusMsg('Kode redeem tidak valid atau tidak terdaftar.', 'error');
-                    if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
-                    return false;
-                }
-
-                const res = applyRedeemReward(rewardObj, { redeemHash: hashHex });
-                if (!res.ok) {
-                    setRedeemStatusMsg(res.error || 'Gagal mengklaim kode redeem.', 'error');
-                    return false;
-                }
-
-                if (input) input.value = '';
-                setRedeemStatusMsg(`✓ Berhasil diklaim! Hadiah: ${res.summary}`, 'success');
-                showToast(`🎟️ Redeem berhasil! ${res.summary}`);
-                return true;
-            } catch (err) {
-                setRedeemStatusMsg((err && err.message) ? err.message : 'Terjadi kesalahan saat memvalidasi kode.', 'error');
-                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
-                return false;
-            } finally {
-                redeemClaimInProgress = false;
-                if (btn) btn.disabled = false;
-            }
-        }
-
-        if (typeof window !== 'undefined') {
-            window.ALTA_GEN_HASH = async function ALTA_GEN_HASH(plainCode) {
-                const normalized = normalizeRedeemCode(plainCode);
-                if (!normalized) {
-                    console.warn('[ALTA_GEN_HASH] Masukkan kode teks yang valid, contoh: ALTA_GEN_HASH("ALTA2026")');
-                    return '';
-                }
-                const hash = await sha256RedeemHex(normalized);
-                const snippet = `'${hash}': { gold: 0, couponShard: 0, legacyMarks: 0, items: [] }, // ${normalized}`;
-                console.log(`[ALTA_GEN_HASH] Kode: "${normalized}"\nSHA-256: ${hash}\nTempel ke REDEEM_VAULT:\n${snippet}`);
-                return hash;
-            };
         }
 
         /* ---------- RESET LEVEL → 1 (HANYA TERSEDIA DI LV. MAX) ---------- */
