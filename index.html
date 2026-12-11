@@ -1369,6 +1369,84 @@
             opacity: 0.55;
             cursor: not-allowed;
         }
+        .asset-seizure-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 9985;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            overflow-y: auto;
+            pointer-events: auto;
+            background:
+                radial-gradient(circle at 50% 15%, rgba(244, 63, 94, 0.22), transparent 58%),
+                rgba(8, 3, 6, 0.94);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        .asset-seizure-overlay.hidden {
+            display: none !important;
+        }
+        .asset-seizure-card {
+            width: 100%;
+            max-width: 460px;
+            max-height: 90dvh;
+            overflow-y: auto;
+            border-radius: 14px;
+            padding: 1.25rem;
+            background: linear-gradient(180deg, rgba(32, 7, 13, 0.98) 0%, rgba(10, 4, 8, 0.99) 100%);
+            border: 1px solid rgba(244, 63, 94, 0.78);
+            box-shadow: 0 0 38px rgba(244, 63, 94, 0.28), 0 24px 64px rgba(0, 0, 0, 0.9);
+        }
+        .asset-seizure-kicker {
+            font-size: 10px;
+            letter-spacing: 0.22em;
+            color: #fda4af;
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+        .asset-seizure-title {
+            font-family: 'Orbitron', 'Rajdhani', sans-serif;
+            font-size: 1.15rem;
+            line-height: 1.3;
+            font-weight: 900;
+            letter-spacing: 0.08em;
+            color: #fecdd3;
+            text-shadow: 0 0 18px rgba(244, 63, 94, 0.45);
+        }
+        .asset-seizure-reason-box {
+            background: rgba(69, 10, 10, 0.45);
+            border: 1px solid rgba(251, 113, 133, 0.48);
+            border-radius: 8px;
+            padding: 0.75rem;
+        }
+        .asset-seizure-details-box {
+            background: rgba(15, 6, 10, 0.86);
+            border: 1px solid rgba(244, 63, 94, 0.35);
+            border-radius: 8px;
+            padding: 0.75rem;
+        }
+        .asset-seizure-ack-btn {
+            width: 100%;
+            padding: 0.65rem 1rem;
+            border-radius: 6px;
+            font-family: 'JetBrains Mono', ui-monospace, monospace;
+            font-size: 12px;
+            font-weight: 900;
+            letter-spacing: 0.08em;
+            color: #fff1f2;
+            background: linear-gradient(90deg, #be123c 0%, #e11d48 100%);
+            border: 1px solid rgba(253, 164, 175, 0.72);
+            box-shadow: 0 4px 16px rgba(225, 29, 72, 0.34);
+            transition: filter 0.15s ease, transform 0.1s ease;
+        }
+        .asset-seizure-ack-btn:hover {
+            filter: brightness(1.08);
+        }
+        .asset-seizure-ack-btn:active {
+            transform: scale(0.99);
+        }
     </style>
     <style id="tw-compiled">*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.inset-0{inset:0}.inset-x-0{left:0;right:0}.bottom-0{bottom:0}.left-1\/2{left:50%}.top-0{top:0}.top-16{top:4rem}.top-4{top:1rem}.z-10{z-index:10}.z-30{z-index:30}.z-50{z-index:50}.col-span-3{grid-column:span 3/span 3}.col-span-4{grid-column:span 4/span 4}.col-span-8{grid-column:span 8/span 8}.col-span-9{grid-column:span 9/span 9}.mx-auto{margin-left:auto;margin-right:auto}.mb-0\.5{margin-bottom:.125rem}.mb-1\.5{margin-bottom:.375rem}.mb-2\.5{margin-bottom:.625rem}.mb-3{margin-bottom:.75rem}.mt-0\.5{margin-top:.125rem}.block{display:block}.flex{display:flex}.grid{display:grid}.hidden{display:none}.h-1{height:.25rem}.h-1\.5{height:.375rem}.h-2{height:.5rem}.h-2\.5{height:.625rem}.h-28{height:7rem}.h-5{height:1.25rem}.h-full{height:100%}.max-h-44{max-height:11rem}.max-h-\[55dvh\]{max-height:55dvh}.max-h-\[88dvh\]{max-height:88dvh}.w-16{width:4rem}.w-5{width:1.25rem}.w-\[2px\]{width:2px}.w-\[92\%\]{width:92%}.w-full{width:100%}.min-w-0{min-width:0}.max-w-\[440px\]{max-width:440px}.max-w-\[460px\]{max-width:460px}.max-w-\[500px\]{max-width:500px}.max-w-\[560px\]{max-width:560px}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.-translate-x-1\/2{--tw-translate-x:-50%}.-translate-x-1\/2,.transform{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@keyframes pulse{50%{opacity:.5}}.animate-pulse{animation:pulse 2s cubic-bezier(.4,0,.6,1) infinite}.cursor-not-allowed{cursor:not-allowed}.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr))}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.grid-cols-6{grid-template-columns:repeat(6,minmax(0,1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.justify-start{justify-content:flex-start}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:.25rem}.gap-1\.5{gap:.375rem}.gap-2{gap:.5rem}.space-y-0\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.125rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.125rem*var(--tw-space-y-reverse))}.space-y-1>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.25rem*var(--tw-space-y-reverse))}.space-y-1\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.375rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.375rem*var(--tw-space-y-reverse))}.space-y-2>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.5rem*var(--tw-space-y-reverse))}.space-y-2\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.625rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.625rem*var(--tw-space-y-reverse))}.space-y-3>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.75rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.75rem*var(--tw-space-y-reverse))}.space-y-3\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.875rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.875rem*var(--tw-space-y-reverse))}.space-y-4>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem*var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.break-words{overflow-wrap:break-word}.rounded{border-radius:.25rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:.5rem}.rounded-xl{border-radius:.75rem}.border{border-width:1px}.border-2{border-width:2px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-amber-400{--tw-border-opacity:1;border-color:rgb(251 191 36/var(--tw-border-opacity,1))}.border-amber-400\/40{border-color:rgba(251,191,36,.4)}.border-amber-400\/50{border-color:rgba(251,191,36,.5)}.border-amber-400\/60{border-color:rgba(251,191,36,.6)}.border-amber-400\/70{border-color:rgba(251,191,36,.7)}.border-amber-400\/75{border-color:rgba(251,191,36,.75)}.border-amber-400\/80{border-color:rgba(251,191,36,.8)}.border-amber-500\/35{border-color:rgba(245,158,11,.35)}.border-amber-500\/40{border-color:rgba(245,158,11,.4)}.border-amber-500\/45{border-color:rgba(245,158,11,.45)}.border-amber-500\/50{border-color:rgba(245,158,11,.5)}.border-current{border-color:currentColor}.border-cyan-400{--tw-border-opacity:1;border-color:rgb(34 211 238/var(--tw-border-opacity,1))}.border-cyan-400\/60{border-color:rgba(34,211,238,.6)}.border-cyan-500\/30{border-color:rgba(6,182,212,.3)}.border-cyan-500\/40{border-color:rgba(6,182,212,.4)}.border-cyan-500\/45{border-color:rgba(6,182,212,.45)}.border-cyan-500\/50{border-color:rgba(6,182,212,.5)}.border-emerald-400{--tw-border-opacity:1;border-color:rgb(52 211 153/var(--tw-border-opacity,1))}.border-emerald-400\/70{border-color:rgba(52,211,153,.7)}.border-emerald-500\/30{border-color:rgba(16,185,129,.3)}.border-emerald-500\/40{border-color:rgba(16,185,129,.4)}.border-emerald-500\/50{border-color:rgba(16,185,129,.5)}.border-purple-400{--tw-border-opacity:1;border-color:rgb(192 132 252/var(--tw-border-opacity,1))}.border-purple-500\/35{border-color:rgba(168,85,247,.35)}.border-purple-500\/50{border-color:rgba(168,85,247,.5)}.border-rose-400{--tw-border-opacity:1;border-color:rgb(251 113 133/var(--tw-border-opacity,1))}.border-rose-500{--tw-border-opacity:1;border-color:rgb(244 63 94/var(--tw-border-opacity,1))}.border-rose-500\/30{border-color:rgba(244,63,94,.3)}.border-rose-500\/40{border-color:rgba(244,63,94,.4)}.border-rose-500\/45{border-color:rgba(244,63,94,.45)}.border-rose-500\/50{border-color:rgba(244,63,94,.5)}.border-rose-500\/60{border-color:rgba(244,63,94,.6)}.border-rose-500\/65{border-color:rgba(244,63,94,.65)}.border-rose-500\/70{border-color:rgba(244,63,94,.7)}.border-rose-500\/75{border-color:rgba(244,63,94,.75)}.border-slate-700{--tw-border-opacity:1;border-color:rgb(51 65 85/var(--tw-border-opacity,1))}.border-slate-800{--tw-border-opacity:1;border-color:rgb(30 41 59/var(--tw-border-opacity,1))}.border-slate-800\/70{border-color:rgba(30,41,59,.7)}.border-slate-800\/80{border-color:rgba(30,41,59,.8)}.border-slate-800\/90{border-color:rgba(30,41,59,.9)}.border-slate-900{--tw-border-opacity:1;border-color:rgb(15 23 42/var(--tw-border-opacity,1))}.border-white\/15{border-color:hsla(0,0%,100%,.15)}.bg-amber-300\/85{background-color:rgba(252,211,77,.85)}.bg-amber-400{--tw-bg-opacity:1;background-color:rgb(251 191 36/var(--tw-bg-opacity,1))}.bg-amber-500\/15{background-color:rgba(245,158,11,.15)}.bg-amber-500\/20{background-color:rgba(245,158,11,.2)}.bg-amber-500\/25{background-color:rgba(245,158,11,.25)}.bg-amber-950{--tw-bg-opacity:1;background-color:rgb(69 26 3/var(--tw-bg-opacity,1))}.bg-amber-950\/20{background-color:rgba(69,26,3,.2)}.bg-amber-950\/35{background-color:rgba(69,26,3,.35)}.bg-amber-950\/40{background-color:rgba(69,26,3,.4)}.bg-amber-950\/80{background-color:rgba(69,26,3,.8)}.bg-amber-950\/85{background-color:rgba(69,26,3,.85)}.bg-amber-950\/90{background-color:rgba(69,26,3,.9)}.bg-amber-950\/95{background-color:rgba(69,26,3,.95)}.bg-black\/55{background-color:rgba(0,0,0,.55)}.bg-black\/60{background-color:rgba(0,0,0,.6)}.bg-black\/85{background-color:rgba(0,0,0,.85)}.bg-cyan-500{--tw-bg-opacity:1;background-color:rgb(6 182 212/var(--tw-bg-opacity,1))}.bg-cyan-500\/25{background-color:rgba(6,182,212,.25)}.bg-cyan-950{--tw-bg-opacity:1;background-color:rgb(8 51 68/var(--tw-bg-opacity,1))}.bg-cyan-950\/25{background-color:rgba(8,51,68,.25)}.bg-cyan-950\/40{background-color:rgba(8,51,68,.4)}.bg-cyan-950\/45{background-color:rgba(8,51,68,.45)}.bg-cyan-950\/60{background-color:rgba(8,51,68,.6)}.bg-cyan-950\/65{background-color:rgba(8,51,68,.65)}.bg-cyan-950\/90{background-color:rgba(8,51,68,.9)}.bg-emerald-500{--tw-bg-opacity:1;background-color:rgb(16 185 129/var(--tw-bg-opacity,1))}.bg-emerald-950{--tw-bg-opacity:1;background-color:rgb(2 44 34/var(--tw-bg-opacity,1))}.bg-emerald-950\/30{background-color:rgba(2,44,34,.3)}.bg-emerald-950\/40{background-color:rgba(2,44,34,.4)}.bg-emerald-950\/90{background-color:rgba(2,44,34,.9)}.bg-emerald-950\/95{background-color:rgba(2,44,34,.95)}.bg-purple-950{--tw-bg-opacity:1;background-color:rgb(59 7 100/var(--tw-bg-opacity,1))}.bg-rose-600\/25{background-color:rgba(225,29,72,.25)}.bg-rose-600\/40{background-color:rgba(225,29,72,.4)}.bg-rose-900{--tw-bg-opacity:1;background-color:rgb(136 19 55/var(--tw-bg-opacity,1))}.bg-rose-950{--tw-bg-opacity:1;background-color:rgb(76 5 25/var(--tw-bg-opacity,1))}.bg-rose-950\/40{background-color:rgba(76,5,25,.4)}.bg-rose-950\/60{background-color:rgba(76,5,25,.6)}.bg-rose-950\/80{background-color:rgba(76,5,25,.8)}.bg-rose-950\/90{background-color:rgba(76,5,25,.9)}.bg-rose-950\/95{background-color:rgba(76,5,25,.95)}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42/var(--tw-bg-opacity,1))}.bg-slate-950{--tw-bg-opacity:1;background-color:rgb(2 6 23/var(--tw-bg-opacity,1))}.bg-slate-950\/40{background-color:rgba(2,6,23,.4)}.bg-slate-950\/45{background-color:rgba(2,6,23,.45)}.bg-slate-950\/80{background-color:rgba(2,6,23,.8)}.bg-slate-950\/85{background-color:rgba(2,6,23,.85)}.bg-slate-950\/90{background-color:rgba(2,6,23,.9)}.bg-slate-950\/95{background-color:rgba(2,6,23,.95)}.bg-gradient-to-r{background-image:linear-gradient(to right,var(--tw-gradient-stops))}.from-amber-400{--tw-gradient-from:#fbbf24 var(--tw-gradient-from-position);--tw-gradient-to:rgba(251,191,36,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.from-blue-600{--tw-gradient-from:#2563eb var(--tw-gradient-from-position);--tw-gradient-to:rgba(37,99,235,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.from-cyan-500{--tw-gradient-from:#06b6d4 var(--tw-gradient-from-position);--tw-gradient-to:rgba(6,182,212,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.from-purple-700{--tw-gradient-from:#7e22ce var(--tw-gradient-from-position);--tw-gradient-to:rgba(126,34,206,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.from-rose-600{--tw-gradient-from:#e11d48 var(--tw-gradient-from-position);--tw-gradient-to:rgba(225,29,72,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.from-rose-700{--tw-gradient-from:#be123c var(--tw-gradient-from-position);--tw-gradient-to:rgba(190,18,60,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.via-amber-400{--tw-gradient-to:rgba(251,191,36,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),#fbbf24 var(--tw-gradient-via-position),var(--tw-gradient-to)}.via-cyan-500{--tw-gradient-to:rgba(6,182,212,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),#06b6d4 var(--tw-gradient-via-position),var(--tw-gradient-to)}.via-emerald-500{--tw-gradient-to:rgba(16,185,129,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),#10b981 var(--tw-gradient-via-position),var(--tw-gradient-to)}.to-amber-300{--tw-gradient-to:#fcd34d var(--tw-gradient-to-position)}.to-cyan-300{--tw-gradient-to:#67e8f9 var(--tw-gradient-to-position)}.to-emerald-400{--tw-gradient-to:#34d399 var(--tw-gradient-to-position)}.to-fuchsia-400{--tw-gradient-to:#e879f9 var(--tw-gradient-to-position)}.to-rose-400{--tw-gradient-to:#fb7185 var(--tw-gradient-to-position)}.to-rose-500{--tw-gradient-to:#f43f5e var(--tw-gradient-to-position)}.to-sky-300{--tw-gradient-to:#7dd3fc var(--tw-gradient-to-position)}.p-1\.5{padding:.375rem}.p-2{padding:.5rem}.p-2\.5{padding:.625rem}.p-3{padding:.75rem}.p-3\.5{padding:.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.px-0\.5{padding-left:.125rem;padding-right:.125rem}.px-1{padding-left:.25rem;padding-right:.25rem}.px-1\.5{padding-left:.375rem;padding-right:.375rem}.px-2{padding-left:.5rem;padding-right:.5rem}.px-2\.5{padding-left:.625rem;padding-right:.625rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-3\.5{padding-left:.875rem;padding-right:.875rem}.px-4{padding-left:1rem;padding-right:1rem}.py-0\.5{padding-top:.125rem;padding-bottom:.125rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-2\.5{padding-top:.625rem;padding-bottom:.625rem}.py-3{padding-top:.75rem;padding-bottom:.75rem}.py-8{padding-top:2rem;padding-bottom:2rem}.pb-1{padding-bottom:.25rem}.pb-1\.5{padding-bottom:.375rem}.pb-2{padding-bottom:.5rem}.pb-2\.5{padding-bottom:.625rem}.pb-3{padding-bottom:.75rem}.pr-1{padding-right:.25rem}.pt-0\.5{padding-top:.125rem}.pt-1{padding-top:.25rem}.pt-1\.5{padding-top:.375rem}.pt-2{padding-top:.5rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.font-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-\[9px\]{font-size:9px}.text-base{font-size:1rem;line-height:1.5rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:.75rem;line-height:1rem}.font-black{font-weight:900}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-normal{font-weight:400}.leading-none{line-height:1}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.tracking-\[0\.24em\]{letter-spacing:.24em}.tracking-wider{letter-spacing:.05em}.tracking-widest{letter-spacing:.1em}.text-amber-100{--tw-text-opacity:1;color:rgb(254 243 199/var(--tw-text-opacity,1))}.text-amber-100\/90{color:hsla(48,96%,89%,.9)}.text-amber-200{--tw-text-opacity:1;color:rgb(253 230 138/var(--tw-text-opacity,1))}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77/var(--tw-text-opacity,1))}.text-amber-400{--tw-text-opacity:1;color:rgb(251 191 36/var(--tw-text-opacity,1))}.text-cyan-200{--tw-text-opacity:1;color:rgb(165 243 252/var(--tw-text-opacity,1))}.text-cyan-300{--tw-text-opacity:1;color:rgb(103 232 249/var(--tw-text-opacity,1))}.text-cyan-400{--tw-text-opacity:1;color:rgb(34 211 238/var(--tw-text-opacity,1))}.text-emerald-200{--tw-text-opacity:1;color:rgb(167 243 208/var(--tw-text-opacity,1))}.text-emerald-300{--tw-text-opacity:1;color:rgb(110 231 183/var(--tw-text-opacity,1))}.text-emerald-400{--tw-text-opacity:1;color:rgb(52 211 153/var(--tw-text-opacity,1))}.text-purple-200{--tw-text-opacity:1;color:rgb(233 213 255/var(--tw-text-opacity,1))}.text-purple-300{--tw-text-opacity:1;color:rgb(216 180 254/var(--tw-text-opacity,1))}.text-rose-100{--tw-text-opacity:1;color:rgb(255 228 230/var(--tw-text-opacity,1))}.text-rose-200{--tw-text-opacity:1;color:rgb(254 205 211/var(--tw-text-opacity,1))}.text-rose-200\/90{color:rgba(254,205,211,.9)}.text-rose-300{--tw-text-opacity:1;color:rgb(253 164 175/var(--tw-text-opacity,1))}.text-rose-400{--tw-text-opacity:1;color:rgb(251 113 133/var(--tw-text-opacity,1))}.text-slate-200{--tw-text-opacity:1;color:rgb(226 232 240/var(--tw-text-opacity,1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225/var(--tw-text-opacity,1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184/var(--tw-text-opacity,1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139/var(--tw-text-opacity,1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.opacity-45{opacity:.45}.opacity-60{opacity:.6}.shadow-\[0_0_15px_rgba\(245\2c 158\2c 11\2c 0\.2\)\]{--tw-shadow:0 0 15px rgba(245,158,11,.2);--tw-shadow-colored:0 0 15px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-\[0_0_18px_rgba\(245\2c 158\2c 11\2c 0\.25\)\]{--tw-shadow:0 0 18px rgba(245,158,11,.25);--tw-shadow-colored:0 0 18px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-\[0_0_24px_rgba\(245\2c 158\2c 11\2c 0\.28\)\]{--tw-shadow:0 0 24px rgba(245,158,11,.28);--tw-shadow-colored:0 0 24px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-\[0_0_25px_rgba\(255\2c 30\2c 66\2c 0\.45\)\]{--tw-shadow:0 0 25px rgba(255,30,66,.45);--tw-shadow-colored:0 0 25px var(--tw-shadow-color)}.shadow-\[0_0_25px_rgba\(255\2c 30\2c 66\2c 0\.45\)\],.shadow-xl{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgba(0,0,0,.1),0 8px 10px -6px rgba(0,0,0,.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color),0 8px 10px -6px var(--tw-shadow-color)}.outline{outline-style:solid}.blur{--tw-blur:blur(8px)}.blur,.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-blur-md{--tw-backdrop-blur:blur(12px)}.backdrop-blur-md,.backdrop-blur-sm{-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px)}.backdrop-filter{-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-opacity{transition-property:opacity;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.duration-100{transition-duration:.1s}.duration-200{transition-duration:.2s}.duration-300{transition-duration:.3s}.duration-500{transition-duration:.5s}.ease-linear{transition-timing-function:linear}.hover\:border-cyan-500\/60:hover{border-color:rgba(6,182,212,.6)}.hover\:bg-amber-500\/30:hover{background-color:rgba(245,158,11,.3)}.hover\:bg-amber-500\/40:hover{background-color:rgba(245,158,11,.4)}.hover\:bg-cyan-900\/50:hover{background-color:rgba(22,78,99,.5)}.hover\:bg-rose-600\/40:hover{background-color:rgba(225,29,72,.4)}.hover\:bg-slate-800:hover{--tw-bg-opacity:1;background-color:rgb(30 41 59/var(--tw-bg-opacity,1))}.hover\:bg-slate-900:hover{--tw-bg-opacity:1;background-color:rgb(15 23 42/var(--tw-bg-opacity,1))}.hover\:text-rose-400:hover{--tw-text-opacity:1;color:rgb(251 113 133/var(--tw-text-opacity,1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}@media (min-width:640px){.sm\:ml-1\.5{margin-left:.375rem}.sm\:inline{display:inline}.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.sm\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.sm\:items-center{align-items:center}.sm\:p-5{padding:1.25rem}.sm\:px-4{padding-left:1rem;padding-right:1rem}.sm\:text-2xl{font-size:1.5rem;line-height:2rem}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}.sm\:text-sm{font-size:.875rem;line-height:1.25rem}.sm\:text-xs{font-size:.75rem;line-height:1rem}}</style>
 </head>
@@ -2759,6 +2837,28 @@
         </div>
     </div>
 
+    <!-- MODAL PERINGATAN KERAS: PENYITAAN / PENARIKAN ASET OLEH ADMIN ALTA -->
+    <div id="modal-asset-seizure" class="asset-seizure-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="seizure-modal-title">
+        <div class="asset-seizure-card space-y-3 font-mono">
+            <div class="text-center space-y-1.5 border-b border-rose-500/40 pb-3">
+                <div class="asset-seizure-kicker">SISTEM // PENEGAKAN ALTA</div>
+                <h2 id="seizure-modal-title" class="asset-seizure-title">ASET DISITA OLEH ADMIN ALTA</h2>
+            </div>
+
+            <div class="asset-seizure-reason-box space-y-1">
+                <div class="text-[10px] tracking-widest text-rose-300 font-bold">ALASAN PENYITAAN</div>
+                <p id="seizure-modal-reason" class="text-xs text-rose-100 leading-relaxed break-words">-</p>
+            </div>
+
+            <div class="asset-seizure-details-box space-y-1.5">
+                <div class="text-[10px] tracking-widest text-rose-300 font-bold">RINCIAN ASET YANG DITARIK</div>
+                <div id="seizure-modal-details" class="text-xs text-slate-200 space-y-1 leading-relaxed break-words">-</div>
+            </div>
+
+            <button type="button" id="seizure-modal-ack-btn" onclick="closeAssetSeizureModal()" class="asset-seizure-ack-btn">Mengerti</button>
+        </div>
+    </div>
+
     <script>
         /* ==========================================================================
            1. HUKUM KANON DUNIA ALTA (KONSTANTA, LEVEL MAX 120 & MENARA 35 GELOMBANG)
@@ -4094,6 +4194,10 @@
                 if (redeemedOnlineGifts.length > 0) {
                     userPillar.redeemedOnlineGifts = redeemedOnlineGifts;
                 }
+                const processedSeizures = sanitizeOnlineGiftNonceList(s.processedSeizures).slice().sort();
+                if (processedSeizures.length > 0) {
+                    userPillar.processedSeizures = processedSeizures;
+                }
                 if (isValidAltaAccountId(s.accountId)) {
                     userPillar.accountId = normalizeAltaAccountId(s.accountId);
                 }
@@ -4690,6 +4794,7 @@
                 && (!Array.isArray(state.redeemedHashes) || state.redeemedHashes.length === 0)
                 && (!Array.isArray(state.helpRedeemedLocks) || state.helpRedeemedLocks.length === 0)
                 && (!Array.isArray(state.redeemedOnlineGifts) || state.redeemedOnlineGifts.length === 0)
+                && (!Array.isArray(state.processedSeizures) || state.processedSeizures.length === 0)
                 && !sanitizeAccountLock(state.accountLock)
                 && !(Number(state.lastAdminUnlockAt) > 0)
                 && !hasShowroomProgress;
@@ -5878,6 +5983,7 @@
                 redeemedHashes: [],
                 helpRedeemedLocks: [],
                 redeemedOnlineGifts: [],
+                processedSeizures: [],
                 accountLock: null,
                 lastAdminUnlockAt: 0,
                 altaChainSeal: null,
@@ -6405,6 +6511,7 @@
                 redeemedHashes: sanitizeRedeemHashList(raw.redeemedHashes),
                 helpRedeemedLocks: sanitizeRedeemHashList(raw.helpRedeemedLocks),
                 redeemedOnlineGifts: sanitizeOnlineGiftNonceList(raw.redeemedOnlineGifts),
+                processedSeizures: sanitizeOnlineGiftNonceList(raw.processedSeizures),
                 accountLock: sanitizeAccountLock(raw.accountLock),
                 lastAdminUnlockAt: Math.max(0, Number(raw.lastAdminUnlockAt) || 0),
                 altaChainSeal,
@@ -6613,6 +6720,10 @@
                 bestState.redeemedOnlineGifts = sanitizeOnlineGiftNonceList(
                     (Array.isArray(worldState && worldState.redeemedOnlineGifts) ? worldState.redeemedOnlineGifts : [])
                         .concat(Array.isArray(bestState.redeemedOnlineGifts) ? bestState.redeemedOnlineGifts : [])
+                );
+                bestState.processedSeizures = sanitizeOnlineGiftNonceList(
+                    (Array.isArray(worldState && worldState.processedSeizures) ? worldState.processedSeizures : [])
+                        .concat(Array.isArray(bestState.processedSeizures) ? bestState.processedSeizures : [])
                 );
                 const curAccLock = sanitizeAccountLock(worldState && worldState.accountLock);
                 const curUnlockAt = Math.max(0, Number(worldState && worldState.lastAdminUnlockAt) || 0);
@@ -11990,6 +12101,10 @@
                     (Array.isArray(worldState && worldState.redeemedOnlineGifts) ? worldState.redeemedOnlineGifts : [])
                         .concat(Array.isArray(restored.redeemedOnlineGifts) ? restored.redeemedOnlineGifts : [])
                 );
+                restored.processedSeizures = sanitizeOnlineGiftNonceList(
+                    (Array.isArray(worldState && worldState.processedSeizures) ? worldState.processedSeizures : [])
+                        .concat(Array.isArray(restored.processedSeizures) ? restored.processedSeizures : [])
+                );
                 // Amankan progres saat ini ke slot cadangan sebelum ditimpa
                 try {
                     const cur = window.localStorage.getItem(STORAGE_KEY);
@@ -15643,6 +15758,273 @@
             return { rewardParts, deltaRp, deltaGold };
         }
 
+        function showAssetSeizureModal({ reason, details }) {
+            const modal = document.getElementById('modal-asset-seizure');
+            const reasonEl = document.getElementById('seizure-modal-reason');
+            const detailsEl = document.getElementById('seizure-modal-details');
+            if (reasonEl) {
+                reasonEl.textContent = String(reason || '').trim() || 'Pelanggaran sistem / terdeteksi penyalahgunaan.';
+            }
+            if (detailsEl) {
+                const list = Array.isArray(details) ? details.filter(Boolean) : [String(details || '')].filter(Boolean);
+                if (list.length > 0) {
+                    detailsEl.innerHTML = list.map(line => `<div class="text-rose-200">• ${escapeHtml(String(line))}</div>`).join('');
+                } else {
+                    detailsEl.innerHTML = '<div class="text-rose-200">• Penertiban aset oleh Admin ALTA telah dieksekusi.</div>';
+                }
+            }
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeAssetSeizureModal() {
+            const modal = document.getElementById('modal-asset-seizure');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function applyAdminSeizureToState({ sr, c, mode, goldRaw, uangRpRaw, itemCodeRaw, itemQtyRaw }) {
+            const normMode = String(mode || '').trim().toUpperCase();
+            const seizeParts = [];
+            let deltaRp = 0;
+            let deltaGold = 0;
+
+            if (normMode === 'WIPE_ALL') {
+                const prevGold = Math.max(0, parseInt(c.gold, 10) || 0);
+                c.gold = 0;
+                deltaGold = -prevGold;
+                seizeParts.push(prevGold > 0
+                    ? `Seluruh Gold ALTA disita (-${prevGold.toLocaleString('id-ID')} → 0)`
+                    : 'Gold ALTA dikosongkan (→ 0)');
+
+                const prevRp = Math.max(0, Math.round(Number(sr.kasRp) || 0));
+                sr.kasRp = 0;
+                deltaRp = -prevRp;
+                seizeParts.push(prevRp > 0
+                    ? `Seluruh Kas Showroom disita (-${formatRp(prevRp)} → Rp 0)`
+                    : 'Kas Showroom dikosongkan (→ Rp 0)');
+
+                c.items = [];
+                c.equip = { weapon: null, artifact: null };
+                c.fused = {};
+                c.aetherMutations = {};
+                c.consumables = {};
+                c.potions = { hp: 0, mp: 0, o2: 0, elixir: 0 };
+                c.materials = { elemShards: 0, appraisalLock: 0, couponScraps: 0, craftedCoupons: 0 };
+                c.customInventory = [];
+                c.sealed = 0;
+                c.legacyMarks = 0;
+                if (Array.isArray(c.buildPresets)) {
+                    c.buildPresets = c.buildPresets.map(pr => (pr && typeof pr === 'object') ? { ...pr, weapon: null, artifact: null } : pr);
+                }
+                seizeParts.push('Seluruh item inventaris, kupon, & scroll disita (→ 0)');
+                return { seizeParts, deltaRp, deltaGold };
+            }
+
+            if (normMode !== 'DEDUCT') {
+                return { seizeParts, deltaRp, deltaGold };
+            }
+
+            if (goldRaw === -1) {
+                const prevGold = Math.max(0, parseInt(c.gold, 10) || 0);
+                c.gold = 0;
+                deltaGold = -prevGold;
+                seizeParts.push(prevGold > 0
+                    ? `-${prevGold.toLocaleString('id-ID')} Gold ALTA (→ 0)`
+                    : 'Gold ALTA dikosongkan (→ 0)');
+            } else if (goldRaw > 0) {
+                const prevGold = Math.max(0, parseInt(c.gold, 10) || 0);
+                const amt = Math.floor(goldRaw);
+                c.gold = Math.max(0, prevGold - amt);
+                const removed = prevGold - c.gold;
+                deltaGold = -removed;
+                seizeParts.push(`-${removed.toLocaleString('id-ID')} Gold ALTA`);
+            }
+
+            if (uangRpRaw === -1) {
+                const prevRp = Math.max(0, Math.round(Number(sr.kasRp) || 0));
+                sr.kasRp = 0;
+                deltaRp = -prevRp;
+                seizeParts.push(prevRp > 0
+                    ? `-${formatRp(prevRp)} Kas Showroom (→ Rp 0)`
+                    : 'Kas Showroom dikosongkan (→ Rp 0)');
+            } else if (uangRpRaw > 0) {
+                const prevRp = Math.max(0, Math.round(Number(sr.kasRp) || 0));
+                const amt = Math.round(uangRpRaw);
+                sr.kasRp = Math.max(0, prevRp - amt);
+                const removed = prevRp - sr.kasRp;
+                deltaRp = -removed;
+                seizeParts.push(`-${formatRp(removed)} Kas Showroom`);
+            }
+
+            const normItemCode = String(itemCodeRaw || 'NONE').trim().toUpperCase();
+            const isWipeItem = itemQtyRaw === -1;
+            const qtyAmt = Math.floor(itemQtyRaw);
+
+            if (normItemCode !== 'NONE' && (isWipeItem || qtyAmt > 0)) {
+                const deductInt = (curVal, minFloor = 0) => {
+                    const cur = Math.max(minFloor, parseInt(curVal, 10) || 0);
+                    if (isWipeItem) return { next: minFloor, removed: cur - minFloor };
+                    const next = Math.max(minFloor, cur - qtyAmt);
+                    return { next, removed: cur - next };
+                };
+
+                if (normItemCode === 'KUPON_EMAS') {
+                    if (!c.materials || typeof c.materials !== 'object') c.materials = { elemShards: 0, appraisalLock: 0, couponScraps: 0, craftedCoupons: 0 };
+                    const res = deductInt(c.materials.couponScraps, 0);
+                    c.materials.couponScraps = res.next;
+                    seizeParts.push(isWipeItem
+                        ? `Serpihan Kupon Emas dikosongkan (-${res.removed} → 0)`
+                        : `-${res.removed.toLocaleString('id-ID')} Serpihan Kupon Emas`);
+                } else if (normItemCode === 'POIN_WARISAN') {
+                    const res = deductInt(c.legacyMarks, 0);
+                    c.legacyMarks = res.next;
+                    seizeParts.push(isWipeItem
+                        ? `Poin Warisan dikosongkan (-${res.removed} → 0)`
+                        : `-${res.removed.toLocaleString('id-ID')} Poin Warisan`);
+                } else if (normItemCode === 'SLOT_MOBIL') {
+                    const res = deductInt(sr.slotMobilMax || 4, 4);
+                    sr.slotMobilMax = res.next;
+                    seizeParts.push(`-${res.removed} Slot Mobil`);
+                } else if (normItemCode === 'SLOT_MOTOR') {
+                    const res = deductInt(sr.slotMotorMax || 4, 4);
+                    sr.slotMotorMax = res.next;
+                    seizeParts.push(`-${res.removed} Slot Motor`);
+                } else if (normItemCode === 'SCROLL_PETIR') {
+                    if (!c.consumables || typeof c.consumables !== 'object') c.consumables = {};
+                    const res = deductInt(c.consumables.scroll_badai_petir, 0);
+                    if (res.next <= 0) delete c.consumables.scroll_badai_petir;
+                    else c.consumables.scroll_badai_petir = res.next;
+                    seizeParts.push(isWipeItem
+                        ? `Sihir Scroll - Badai Petir dikosongkan (-${res.removed} → 0)`
+                        : `-${res.removed}x Sihir Scroll - Badai Petir`);
+                } else {
+                    const lowerItem = String(itemCodeRaw || '').trim().toLowerCase();
+                    const scrollMatch = EXCLUSIVE_SCROLL_CATALOG.find(sc => sc.id.toLowerCase() === lowerItem || sc.name.toLowerCase() === lowerItem);
+                    const potAlias = { hp: 'hp', potion_hp: 'hp', mp: 'mp', potion_mp: 'mp', o2: 'o2', potion_o2: 'o2', elixir: 'elixir', potion_elixir: 'elixir' }[lowerItem];
+                    const matAlias = {
+                        elemshards: ['elemShards', 'Serpihan Elemen Murni'],
+                        serpihan_elemen: ['elemShards', 'Serpihan Elemen Murni'],
+                        appraisallock: ['appraisalLock', 'Katalis Kunci Appraisal'],
+                        katalis_appraisal: ['appraisalLock', 'Katalis Kunci Appraisal'],
+                        craftedcoupons: ['craftedCoupons', 'Kupon Emas Rakitan'],
+                        kupon_emas_rakitan: ['craftedCoupons', 'Kupon Emas Rakitan']
+                    }[lowerItem];
+                    const catMatch = ITEM_CATALOG.find(it => it.id.toLowerCase() === lowerItem || it.name.toLowerCase() === lowerItem);
+
+                    if (scrollMatch) {
+                        if (!c.consumables || typeof c.consumables !== 'object') c.consumables = {};
+                        const res = deductInt(c.consumables[scrollMatch.id], 0);
+                        if (res.next <= 0) delete c.consumables[scrollMatch.id];
+                        else c.consumables[scrollMatch.id] = res.next;
+                        seizeParts.push(isWipeItem
+                            ? `${scrollMatch.name} dikosongkan (-${res.removed} → 0)`
+                            : `-${res.removed}x ${scrollMatch.name}`);
+                    } else if (potAlias) {
+                        if (!c.potions || typeof c.potions !== 'object') c.potions = { hp: 0, mp: 0, o2: 0, elixir: 0 };
+                        const res = deductInt(c.potions[potAlias], 0);
+                        c.potions[potAlias] = res.next;
+                        const potLabel = { hp: 'Potion HP', mp: 'Potion MP', o2: 'Potion O2', elixir: 'Elixir Pemurni' }[potAlias];
+                        seizeParts.push(isWipeItem
+                            ? `${potLabel} dikosongkan (-${res.removed} → 0)`
+                            : `-${res.removed}x ${potLabel}`);
+                    } else if (matAlias) {
+                        if (!c.materials || typeof c.materials !== 'object') c.materials = { elemShards: 0, appraisalLock: 0, couponScraps: 0, craftedCoupons: 0 };
+                        const [mKey, mLabel] = matAlias;
+                        const res = deductInt(c.materials[mKey], 0);
+                        c.materials[mKey] = res.next;
+                        seizeParts.push(isWipeItem
+                            ? `${mLabel} dikosongkan (-${res.removed} → 0)`
+                            : `-${res.removed}x ${mLabel}`);
+                    } else if (lowerItem === 'sealed' || lowerItem === 'artefak_tersegel') {
+                        const res = deductInt(c.sealed, 0);
+                        c.sealed = res.next;
+                        seizeParts.push(isWipeItem
+                            ? `Artefak Tersegel dikosongkan (-${res.removed} → 0)`
+                            : `-${res.removed}x Artefak Tersegel`);
+                    } else if (catMatch) {
+                        let removedCount = 0;
+                        if (!Array.isArray(c.items)) c.items = [];
+                        if (!Array.isArray(c.customInventory)) c.customInventory = [];
+                        const matchCustomIdx = c.customInventory.findIndex(x => x && (String(x.id).toLowerCase() === lowerItem || String(x.name).toLowerCase() === lowerItem));
+
+                        const removeCatalogSlot = () => {
+                            if (c.items.includes(catMatch.id)) {
+                                c.items = c.items.filter(id => id !== catMatch.id);
+                                if (c.equip) {
+                                    if (c.equip.weapon === catMatch.id) c.equip.weapon = null;
+                                    if (c.equip.artifact === catMatch.id) c.equip.artifact = null;
+                                }
+                                if (c.fused && c.fused[catMatch.id]) delete c.fused[catMatch.id];
+                                if (c.aetherMutations && c.aetherMutations[catMatch.id]) delete c.aetherMutations[catMatch.id];
+                                if (Array.isArray(c.buildPresets)) {
+                                    c.buildPresets = c.buildPresets.map(pr => (pr && typeof pr === 'object')
+                                        ? {
+                                            ...pr,
+                                            weapon: pr.weapon === catMatch.id ? null : pr.weapon,
+                                            artifact: pr.artifact === catMatch.id ? null : pr.artifact
+                                        }
+                                        : pr);
+                                }
+                                return 1;
+                            }
+                            return 0;
+                        };
+
+                        if (isWipeItem) {
+                            if (matchCustomIdx >= 0) {
+                                removedCount += Math.max(0, parseInt(c.customInventory[matchCustomIdx].qty, 10) || 0);
+                                c.customInventory.splice(matchCustomIdx, 1);
+                            }
+                            removedCount += removeCatalogSlot();
+                        } else {
+                            let remaining = qtyAmt;
+                            if (matchCustomIdx >= 0 && remaining > 0) {
+                                const curStack = Math.max(0, parseInt(c.customInventory[matchCustomIdx].qty, 10) || 0);
+                                const take = Math.min(curStack, remaining);
+                                removedCount += take;
+                                remaining -= take;
+                                const left = curStack - take;
+                                if (left <= 0) c.customInventory.splice(matchCustomIdx, 1);
+                                else c.customInventory[matchCustomIdx].qty = left;
+                            }
+                            if (remaining > 0) {
+                                removedCount += removeCatalogSlot();
+                            }
+                        }
+                        seizeParts.push(isWipeItem
+                            ? `${catMatch.name} disita (-${removedCount} → 0)`
+                            : `-${removedCount}x ${catMatch.name}`);
+                    } else {
+                        if (!Array.isArray(c.customInventory)) c.customInventory = [];
+                        let removedCount = 0;
+                        let displayName = formatCustomHelpItemName(itemCodeRaw);
+                        const idx = c.customInventory.findIndex(x => x && (String(x.id).toLowerCase() === lowerItem || String(x.name).toLowerCase() === lowerItem));
+                        if (idx >= 0) {
+                            const entry = c.customInventory[idx];
+                            if (entry.name) displayName = entry.name;
+                            const cur = Math.max(0, parseInt(entry.qty, 10) || 0);
+                            if (isWipeItem) {
+                                removedCount = cur;
+                                c.customInventory.splice(idx, 1);
+                            } else {
+                                removedCount = Math.min(cur, qtyAmt);
+                                const left = cur - removedCount;
+                                if (left <= 0) c.customInventory.splice(idx, 1);
+                                else entry.qty = left;
+                            }
+                        }
+                        seizeParts.push(isWipeItem
+                            ? `${displayName} disita (-${removedCount} → 0)`
+                            : `-${removedCount}x ${displayName}`);
+                    }
+                }
+            }
+
+            if (seizeParts.length === 0) {
+                seizeParts.push('Penertiban akun oleh Admin ALTA dijalankan.');
+            }
+            return { seizeParts, deltaRp, deltaGold };
+        }
+
         async function redeemAdminHelpCode(rawCode) {
             const cleanCode = String(rawCode || '').replace(/\s+/g, '').trim();
             if (!cleanCode) {
@@ -15702,6 +16084,109 @@
             if (!isSigValid) {
                 if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
                 return { ok: false, tone: 'error', message: 'Kode tidak valid atau rusak.' };
+            }
+
+            if (rawPayload.startsWith('SEIZE|')) {
+                const seizePartsRaw = rawPayload.split('|');
+                if (seizePartsRaw.length < 9) {
+                    if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                    return { ok: false, tone: 'error', message: 'Kode tidak valid atau rusak.' };
+                }
+                const seizeTargetId = normalizeAltaAccountId(seizePartsRaw[1]);
+                const seizeNonce = String(seizePartsRaw[2] || '').trim();
+                const seizeMode = String(seizePartsRaw[3] || '').trim().toUpperCase();
+                const seizeGold = Number(seizePartsRaw[4]);
+                const seizeRp = Number(seizePartsRaw[5]);
+                const seizeItemCode = String(seizePartsRaw[6] || 'NONE').trim() || 'NONE';
+                const seizeItemQty = Number(seizePartsRaw[7]);
+                const seizeReason = seizePartsRaw.slice(8).join('|').trim() || 'Pelanggaran sistem / terdeteksi cheat.';
+
+                if (!seizeTargetId || !seizeNonce) {
+                    if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                    return { ok: false, tone: 'error', message: 'Kode tidak valid atau rusak.' };
+                }
+                if (seizeTargetId !== accId) {
+                    if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                    return { ok: false, tone: 'error', message: 'ID Akun tidak cocok dengan kode ini.' };
+                }
+                if (!['WIPE_ALL', 'DEDUCT'].includes(seizeMode)
+                    || !Number.isFinite(seizeGold) || (seizeGold < 0 && seizeGold !== -1)
+                    || !Number.isFinite(seizeRp) || (seizeRp < 0 && seizeRp !== -1)
+                    || !Number.isFinite(seizeItemQty) || (seizeItemQty < 0 && seizeItemQty !== -1)) {
+                    if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                    return { ok: false, tone: 'error', message: 'Kode tidak valid atau rusak.' };
+                }
+
+                if (!Array.isArray(worldState.helpRedeemedLocks)) worldState.helpRedeemedLocks = [];
+                if (!Array.isArray(worldState.processedSeizures)) worldState.processedSeizures = [];
+                const seizeLockHash = await sha256HelpRedeemHex(`${accId}|${seizeNonce}`);
+                const legacySeizeLocks = Array.isArray(sr.helpRedeemedLocks) ? sr.helpRedeemedLocks : [];
+                if (worldState.processedSeizures.includes(seizeNonce)
+                    || worldState.processedSeizures.includes(seizeLockHash)
+                    || worldState.helpRedeemedLocks.includes(seizeLockHash)
+                    || legacySeizeLocks.includes(seizeLockHash)) {
+                    if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                    return { ok: false, tone: 'warn', message: 'Kode ini sudah pernah digunakan.' };
+                }
+
+                const seizeSnapshot = JSON.stringify(worldState);
+                try {
+                    const { seizeParts, deltaRp, deltaGold } = applyAdminSeizureToState({
+                        sr,
+                        c,
+                        mode: seizeMode,
+                        goldRaw: seizeGold,
+                        uangRpRaw: seizeRp,
+                        itemCodeRaw: seizeItemCode,
+                        itemQtyRaw: seizeItemQty
+                    });
+                    const summary = seizeParts.join(', ');
+                    worldState.processedSeizures = sanitizeOnlineGiftNonceList(worldState.processedSeizures.concat([seizeNonce]));
+                    worldState.helpRedeemedLocks = sanitizeRedeemHashList(worldState.helpRedeemedLocks.concat([seizeLockHash]));
+                    userTouchedState = true;
+                    logShowroomTx('bantuan', `Penyitaan Aset Admin (${seizeNonce}): ${summary}. Alasan: ${seizeReason}`, deltaRp, deltaGold);
+                    addLog(`[SITAAN ADMIN] ${c.name} (${accId}) disita oleh Admin ALTA (${seizeMode}): ${summary}. Alasan: ${seizeReason}`, 'system');
+
+                    const saveRes = flushSaveStrict({
+                        userAction: true,
+                        forceOverwrite: true,
+                        pillar: 'admin_seizure',
+                        reason: `Penarikan Aset Admin (${seizeMode})`
+                    });
+                    if (!saveRes.ok) {
+                        throw new Error(saveRes.reason || 'Gagal menyimpan penyitaan aset ke Memori Sistem v13.');
+                    }
+                    if (saveRes.sealPromise) {
+                        const sealOut = await saveRes.sealPromise;
+                        if (sealOut && sealOut.ok === false) {
+                            throw new Error(sealOut.reason || 'Gagal menyegel penyitaan aset melalui ALTA-Chain.');
+                        }
+                    }
+
+                    if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                    syncHelpRedeemUIs();
+                    renderShowroomHudOnly();
+                    if (typeof renderStatic === 'function') renderStatic();
+                    if (typeof renderTokoView === 'function') renderTokoView();
+                    if (typeof renderCharsView === 'function') renderCharsView();
+                    showAssetSeizureModal({ reason: seizeReason, details: seizeParts });
+                    showToast(`⚠️ ASET DISITA ADMIN: ${seizeReason} (${summary})`, true);
+                    return {
+                        ok: true,
+                        tone: 'warn',
+                        mode: seizeMode,
+                        summary,
+                        message: `Penyitaan aset diproses (${seizeMode}): ${summary}`
+                    };
+                } catch (seizeErr) {
+                    try { worldState = JSON.parse(seizeSnapshot); } catch (e) {}
+                    if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                    return {
+                        ok: false,
+                        tone: 'error',
+                        message: (seizeErr && seizeErr.message) ? seizeErr.message : 'Gagal memproses perintah penyitaan aset.'
+                    };
+                }
             }
 
             const parts = rawPayload.split('|');
@@ -16304,6 +16789,177 @@
             } finally {
                 if (timer) clearTimeout(timer);
                 remoteOnlineGiftsCheckInProgress = false;
+            }
+        }
+
+        let remoteSeizuresCheckInProgress = false;
+        async function checkRemoteSeizures() {
+            if (remoteSeizuresCheckInProgress || typeof fetch !== 'function' || !worldState || !worldState.player) return false;
+            if (typeof crypto === 'undefined' || !crypto || !crypto.subtle || typeof crypto.subtle.verify !== 'function') return false;
+            const accId = ensureSyncAccountId();
+            if (!accId) return false;
+
+            remoteSeizuresCheckInProgress = true;
+            const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 3000) : null;
+
+            try {
+                const resp = await fetch(`./seizures.json?t=${Date.now()}`, {
+                    cache: 'no-store',
+                    signal: ctrl ? ctrl.signal : undefined
+                });
+                if (!resp || !resp.ok) return false;
+                const data = await resp.json();
+                if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
+
+                let seizureList = data[accId];
+                if (!Array.isArray(seizureList)) {
+                    const matchedKey = Object.keys(data).find(k => normalizeAltaAccountId(k) === accId);
+                    if (matchedKey) seizureList = data[matchedKey];
+                }
+                if (!Array.isArray(seizureList) || seizureList.length === 0) return false;
+
+                if (!worldState.showroom || typeof worldState.showroom !== 'object') {
+                    const fl = Math.max(1, parseInt(worldState.player.highestFloor, 10) || 1);
+                    worldState.showroom = createDefaultShowroomState(Date.now(), fl);
+                }
+
+                if (!Array.isArray(worldState.helpRedeemedLocks)) worldState.helpRedeemedLocks = [];
+                if (!Array.isArray(worldState.processedSeizures)) worldState.processedSeizures = [];
+
+                const claimedLockSet = new Set(sanitizeRedeemHashList(
+                    worldState.helpRedeemedLocks.concat(Array.isArray(worldState.showroom.helpRedeemedLocks) ? worldState.showroom.helpRedeemedLocks : [])
+                ));
+                const processedSeizureSet = new Set(sanitizeOnlineGiftNonceList(worldState.processedSeizures));
+                const publicKey = await getAdminEcdsaPublicKey();
+
+                const verifiedSeizures = [];
+                for (const item of seizureList) {
+                    if (!item || typeof item !== 'object') continue;
+                    const nonce = String(item.nonce ?? '').trim();
+                    const sigRaw = String(item.sig ?? '').trim();
+                    const modeStr = String(item.mode ?? '').trim();
+                    const modeNorm = modeStr.toUpperCase();
+                    if (!nonce || !sigRaw || !['WIPE_ALL', 'DEDUCT'].includes(modeNorm)) continue;
+
+                    const goldStr = (item.gold !== undefined && item.gold !== null && String(item.gold).trim() !== '') ? String(item.gold).trim() : '0';
+                    const rpStr = (item.rp !== undefined && item.rp !== null && String(item.rp).trim() !== '') ? String(item.rp).trim() : '0';
+                    const itemCodeStr = String(item.itemCode || 'NONE').trim() || 'NONE';
+                    const itemQtyStr = (item.itemQty !== undefined && item.itemQty !== null && String(item.itemQty).trim() !== '') ? String(item.itemQty).trim() : '0';
+                    const reasonRaw = (item.reason !== undefined && item.reason !== null) ? String(item.reason) : '';
+
+                    const goldRaw = Number(goldStr);
+                    const uangRpRaw = Number(rpStr);
+                    const itemQtyRaw = Number(itemQtyStr);
+                    if (!Number.isFinite(goldRaw) || (goldRaw < 0 && goldRaw !== -1)
+                        || !Number.isFinite(uangRpRaw) || (uangRpRaw < 0 && uangRpRaw !== -1)
+                        || !Number.isFinite(itemQtyRaw) || (itemQtyRaw < 0 && itemQtyRaw !== -1)) {
+                        continue;
+                    }
+
+                    const lockHashHex = await sha256HelpRedeemHex(`${accId}|${nonce}`);
+                    if (processedSeizureSet.has(nonce) || processedSeizureSet.has(lockHashHex) || claimedLockSet.has(lockHashHex)) {
+                        continue;
+                    }
+
+                    const normSigB64Url = sigRaw.replace(/\+/g, '-').replace(/\//g, '_');
+                    const rawSigBytes = decodeBase64UrlToBytes(normSigB64Url);
+                    const sigBytes = normalizeEcdsaP256SignatureBytes(rawSigBytes);
+                    if (!sigBytes) continue;
+
+                    const rawPayload = `SEIZE|${accId}|${nonce}|${modeStr}|${goldStr}|${rpStr}|${itemCodeStr}|${itemQtyStr}|${reasonRaw}`;
+                    const isSigValid = await crypto.subtle.verify(
+                        { name: 'ECDSA', hash: 'SHA-256' },
+                        publicKey,
+                        sigBytes,
+                        new TextEncoder().encode(rawPayload)
+                    );
+                    if (!isSigValid) continue;
+
+                    processedSeizureSet.add(nonce);
+                    claimedLockSet.add(lockHashHex);
+                    verifiedSeizures.push({
+                        nonce,
+                        lockHashHex,
+                        mode: modeNorm,
+                        goldRaw,
+                        uangRpRaw,
+                        itemCodeRaw: itemCodeStr,
+                        itemQtyRaw,
+                        reason: reasonRaw.trim() || 'Pelanggaran sistem / terdeteksi cheat.'
+                    });
+                }
+
+                if (verifiedSeizures.length === 0) return false;
+
+                const batchSnapshot = JSON.stringify(worldState);
+                try {
+                    const sr = worldState.showroom;
+                    const c = worldState.player;
+                    const allDetails = [];
+                    const reasons = [];
+                    const newNonces = [];
+                    const newLockHashes = [];
+
+                    for (const cmd of verifiedSeizures) {
+                        const { seizeParts, deltaRp, deltaGold } = applyAdminSeizureToState({
+                            sr,
+                            c,
+                            mode: cmd.mode,
+                            goldRaw: cmd.goldRaw,
+                            uangRpRaw: cmd.uangRpRaw,
+                            itemCodeRaw: cmd.itemCodeRaw,
+                            itemQtyRaw: cmd.itemQtyRaw
+                        });
+                        newNonces.push(cmd.nonce);
+                        newLockHashes.push(cmd.lockHashHex);
+                        seizeParts.forEach(p => allDetails.push(p));
+                        if (!reasons.includes(cmd.reason)) reasons.push(cmd.reason);
+                        const summary = seizeParts.join(', ');
+                        logShowroomTx('bantuan', `Penyitaan Aset Admin (${cmd.nonce}): ${summary}. Alasan: ${cmd.reason}`, deltaRp, deltaGold);
+                        addLog(`[SITAAN ADMIN] ${c.name} (${accId}) disita oleh Admin ALTA (${cmd.mode}): ${summary}. Alasan: ${cmd.reason}`, 'system');
+                    }
+
+                    worldState.processedSeizures = sanitizeOnlineGiftNonceList(worldState.processedSeizures.concat(newNonces));
+                    worldState.helpRedeemedLocks = sanitizeRedeemHashList(worldState.helpRedeemedLocks.concat(newLockHashes));
+                    userTouchedState = true;
+
+                    const saveRes = flushSaveStrict({
+                        userAction: true,
+                        forceOverwrite: true,
+                        pillar: 'admin_seizure',
+                        reason: 'Eksekusi Penyitaan Aset Online (ECDSA)'
+                    });
+                    if (!saveRes.ok) {
+                        throw new Error(saveRes.reason || 'Gagal menyimpan penyitaan aset ke Memori Sistem v13.');
+                    }
+                    if (saveRes.sealPromise) {
+                        const sealOut = await saveRes.sealPromise;
+                        if (sealOut && sealOut.ok === false) {
+                            throw new Error(sealOut.reason || 'Gagal menyegel penyitaan aset melalui ALTA-Chain.');
+                        }
+                    }
+
+                    if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                    syncHelpRedeemUIs();
+                    renderShowroomHudOnly();
+                    if (typeof renderStatic === 'function') renderStatic();
+                    if (typeof renderTokoView === 'function') renderTokoView();
+                    if (typeof renderCharsView === 'function') renderCharsView();
+
+                    const combinedReason = reasons.join(' | ');
+                    showAssetSeizureModal({ reason: combinedReason, details: allDetails });
+                    showToast(`⚠️ ASET DISITA ADMIN: ${combinedReason} (${allDetails.join(', ')})`, true);
+                    return true;
+                } catch (applyErr) {
+                    try { worldState = JSON.parse(batchSnapshot); } catch (e) {}
+                    return false;
+                }
+            } catch (e) {
+                return false;
+            } finally {
+                if (timer) clearTimeout(timer);
+                remoteSeizuresCheckInProgress = false;
             }
         }
 
@@ -17092,6 +17748,7 @@
                         syncAccountLockStateAndOverlay({ allowAutoExpireSave: true });
                         checkRemoteBanlist();
                         checkRemoteOnlineGifts();
+                        checkRemoteSeizures();
                     });
             } else {
                 hydrateFromIndexedDB()
@@ -17100,6 +17757,7 @@
                         syncAccountLockStateAndOverlay({ allowAutoExpireSave: true });
                         checkRemoteBanlist();
                         checkRemoteOnlineGifts();
+                        checkRemoteSeizures();
                     });
             }
 
@@ -17114,6 +17772,7 @@
             setInterval(tickAccountLockMonitor, 1000);
             setInterval(() => { checkRemoteBanlist(); }, 20000);
             setInterval(() => { checkRemoteOnlineGifts(); }, 20000);
+            setInterval(() => { checkRemoteSeizures(); }, 20000);
 
             // Sinkronisasi instan saat tab/layar ponsel dibuka kembali
             document.addEventListener('visibilitychange', () => {
