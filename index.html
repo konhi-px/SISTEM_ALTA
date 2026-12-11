@@ -4205,6 +4205,10 @@
                 if (cleanAccLock) {
                     userPillar.accountLock = cleanAccLock;
                 }
+                const cleanLockSource = (s.lockSource === 'ONLINE' || s.lockSource === 'OFFLINE') ? s.lockSource : null;
+                if (cleanLockSource) {
+                    userPillar.lockSource = cleanLockSource;
+                }
                 const adminUnlockAt = Math.max(0, Number(s.lastAdminUnlockAt) || 0);
                 if (adminUnlockAt > 0) {
                     userPillar.lastAdminUnlockAt = adminUnlockAt;
@@ -4796,6 +4800,7 @@
                 && (!Array.isArray(state.redeemedOnlineGifts) || state.redeemedOnlineGifts.length === 0)
                 && (!Array.isArray(state.processedSeizures) || state.processedSeizures.length === 0)
                 && !sanitizeAccountLock(state.accountLock)
+                && !state.lockSource
                 && !(Number(state.lastAdminUnlockAt) > 0)
                 && !hasShowroomProgress;
         }
@@ -5985,6 +5990,7 @@
                 redeemedOnlineGifts: [],
                 processedSeizures: [],
                 accountLock: null,
+                lockSource: null,
                 lastAdminUnlockAt: 0,
                 altaChainSeal: null,
                 showroom: createDefaultShowroomState(now, 1),
@@ -6513,6 +6519,7 @@
                 redeemedOnlineGifts: sanitizeOnlineGiftNonceList(raw.redeemedOnlineGifts),
                 processedSeizures: sanitizeOnlineGiftNonceList(raw.processedSeizures),
                 accountLock: sanitizeAccountLock(raw.accountLock),
+                lockSource: (raw.lockSource === 'ONLINE' || raw.lockSource === 'OFFLINE') ? raw.lockSource : null,
                 lastAdminUnlockAt: Math.max(0, Number(raw.lastAdminUnlockAt) || 0),
                 altaChainSeal,
                 showroom: sanitizeShowroomState(raw.showroom, player.highestFloor, Date.now()),
@@ -6732,8 +6739,12 @@
                 if (curAccLock && (!bestState.accountLock || (curAccLock.updatedAt || 0) >= (bestState.accountLock.updatedAt || 0))) {
                     if (!(bestState.lastAdminUnlockAt > (curAccLock.updatedAt || 0))) {
                         bestState.accountLock = curAccLock;
+                        bestState.lockSource = (worldState && (worldState.lockSource === 'ONLINE' || worldState.lockSource === 'OFFLINE'))
+                            ? worldState.lockSource
+                            : bestState.lockSource || null;
                     }
                 }
+                if (!bestState.accountLock) bestState.lockSource = null;
                 worldState = bestState;
                 const now = Date.now();
                 checkAndApplySeasonRollover(now);
@@ -16242,6 +16253,7 @@
                             reason: reasonMsg,
                             updatedAt: nowMs
                         };
+                        worldState.lockSource = 'OFFLINE';
                         if (typeof stopAutoWave === 'function') stopAutoWave();
                         statusMsg = `Akun dibekukan sementara (${durMin} menit) oleh Admin ALTA.`;
                         logMsg = `[ADMIN KONTROL] Akun ${accId} dibekukan sementara (${durMin} menit): ${reasonMsg}`;
@@ -16254,11 +16266,13 @@
                             reason: reasonMsg,
                             updatedAt: nowMs
                         };
+                        worldState.lockSource = 'OFFLINE';
                         if (typeof stopAutoWave === 'function') stopAutoWave();
                         statusMsg = 'Akun dikunci permanen oleh Admin ALTA.';
                         logMsg = `[ADMIN KONTROL] Akun ${accId} dikunci permanen: ${reasonMsg}`;
                     } else {
                         worldState.accountLock = null;
+                        worldState.lockSource = null;
                         worldState.lastAdminUnlockAt = nowMs;
                         statusMsg = 'Akun telah dibuka kembali oleh Admin ALTA.';
                         logMsg = `[ADMIN KONTROL] Akun ${accId} dibuka kembali oleh Admin ALTA.`;
@@ -16468,6 +16482,7 @@
 
             if (lock && !lock.permanent && nowMs >= lock.until) {
                 worldState.accountLock = null;
+                worldState.lockSource = null;
                 userTouchedState = true;
                 addLog('[ADMIN KONTROL] Masa kunci sementara akun telah berakhir. Akses bermain dipulihkan.', 'system');
                 if (modal) modal.classList.add('hidden');
@@ -16548,6 +16563,52 @@
         }
 
         let remoteBanlistCheckInProgress = false;
+        async function unlockOnlineBanlistLock(reasonLog = '[BANLIST] Kunci online akun telah dicabut. Akses bermain dibuka kembali.') {
+            const curLock = sanitizeAccountLock(worldState && worldState.accountLock);
+            if (!curLock || worldState.lockSource === 'OFFLINE') {
+                return false;
+            }
+            const unlockSnapshot = JSON.stringify({
+                accountLock: worldState.accountLock,
+                lockSource: worldState.lockSource
+            });
+            try {
+                worldState.accountLock = null;
+                worldState.lockSource = null;
+                userTouchedState = true;
+                addLog(reasonLog, 'system');
+                syncAccountLockStateAndOverlay({ skipSave: true });
+
+                const saveRes = flushSaveStrict({
+                    userAction: true,
+                    forceOverwrite: true,
+                    pillar: 'remote_banlist_unlock',
+                    reason: 'Sinkronisasi Buka Kunci Online Banlist ALTA'
+                });
+                if (!saveRes.ok) {
+                    throw new Error(saveRes.reason || 'Gagal menyimpan buka kunci ke Memori Sistem v13.');
+                }
+                if (saveRes.sealPromise) {
+                    const sealOut = await saveRes.sealPromise;
+                    if (sealOut && sealOut.ok === false) {
+                        throw new Error(sealOut.reason || 'Gagal menyegel buka kunci melalui ALTA-Chain.');
+                    }
+                }
+                syncAccountLockStateAndOverlay({ skipSave: true });
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('unlock');
+                showToast('✓ Akun Anda telah dibuka kembali secara online! Selamat bermain.');
+                return true;
+            } catch (e) {
+                try {
+                    const prev = JSON.parse(unlockSnapshot);
+                    worldState.accountLock = prev.accountLock;
+                    worldState.lockSource = prev.lockSource;
+                    syncAccountLockStateAndOverlay({ skipSave: true });
+                } catch (err) {}
+                return false;
+            }
+        }
+
         async function checkRemoteBanlist() {
             if (remoteBanlistCheckInProgress || typeof fetch !== 'function' || !worldState) return false;
             const accId = ensureSyncAccountId();
@@ -16562,7 +16623,7 @@
                     cache: 'no-store',
                     signal: ctrl ? ctrl.signal : undefined
                 });
-                if (!resp || !resp.ok) return false;
+                if (!resp || !resp.ok || resp.status !== 200) return false;
                 const data = await resp.json();
                 if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
 
@@ -16571,24 +16632,43 @@
                     const matchedKey = Object.keys(data).find(k => normalizeAltaAccountId(k) === accId);
                     if (matchedKey) entry = data[matchedKey];
                 }
-                if (!entry || typeof entry !== 'object' || entry.locked === false) return false;
+
+                const curLock = sanitizeAccountLock(worldState.accountLock);
+                const nowMs = Date.now();
+
+                if (!entry || typeof entry !== 'object' || entry.locked !== true) {
+                    if (curLock && worldState.lockSource !== 'OFFLINE') {
+                        return await unlockOnlineBanlistLock(`[BANLIST] Akun ${accId} dibuka otomatis karena tidak lagi terdaftar terkunci di banlist.json.`);
+                    }
+                    return false;
+                }
 
                 const entryUpdatedAt = Math.max(0, Number(entry.updatedAt) || 0);
                 const lastUnlockAt = Math.max(0, Number(worldState.lastAdminUnlockAt) || 0);
-                if (lastUnlockAt > entryUpdatedAt) return false;
+                if (lastUnlockAt > entryUpdatedAt) {
+                    if (curLock && worldState.lockSource !== 'OFFLINE') {
+                        return await unlockOnlineBanlistLock(`[BANLIST] Kunci online akun ${accId} dilepas karena sudah dibuka Admin.`);
+                    }
+                    return false;
+                }
 
                 const isPerm = Boolean(entry.permanent);
                 const untilTs = isPerm ? 0 : Math.max(0, Number(entry.until) || 0);
-                const nowMs = Date.now();
-                if (!isPerm && untilTs > 0 && nowMs >= untilTs) return false;
+                const isLockStillActive = isPerm || (nowMs < untilTs);
+                if (!isLockStillActive) {
+                    if (curLock && worldState.lockSource !== 'OFFLINE') {
+                        return await unlockOnlineBanlistLock(`[BANLIST] Masa kunci sementara online akun ${accId} berakhir di banlist.json.`);
+                    }
+                    return false;
+                }
 
                 const fallbackReason = isPerm
                     ? 'Akun dikunci permanen oleh Admin ALTA.'
                     : 'Akun dibekukan sementara oleh Admin ALTA.';
                 const normalizedReason = String(entry.reason || fallbackReason).trim() || fallbackReason;
 
-                const curLock = sanitizeAccountLock(worldState.accountLock);
                 if (curLock
+                    && worldState.lockSource === 'ONLINE'
                     && curLock.permanent === isPerm
                     && curLock.until === untilTs
                     && curLock.reason === normalizedReason
@@ -16604,6 +16684,7 @@
                     reason: normalizedReason,
                     updatedAt: entryUpdatedAt || nowMs
                 };
+                worldState.lockSource = 'ONLINE';
                 if (typeof stopAutoWave === 'function') stopAutoWave();
                 userTouchedState = true;
                 addLog(`[BANLIST] Status penguncian akun ${accId} diterapkan (${isPerm ? 'Permanen' : 'Sementara'}).`, 'system');
@@ -17770,13 +17851,13 @@
             // Detak 250ms presisi agar hitung mundur 35s HP & 0.40/s MP mulus di semua browser
             setInterval(runRealtimeTick, 250);
             setInterval(tickAccountLockMonitor, 1000);
-            setInterval(() => { checkRemoteBanlist(); }, 20000);
+            setInterval(() => { checkRemoteBanlist(); }, 12000);
             setInterval(() => { checkRemoteOnlineGifts(); }, 20000);
             setInterval(() => { checkRemoteSeizures(); }, 20000);
 
             // Sinkronisasi instan saat tab/layar ponsel dibuka kembali
             document.addEventListener('visibilitychange', () => {
-                if (document.hidden) { flushSave(); } else { tickAccountLockMonitor(); runRealtimeTick(); }
+                if (document.hidden) { flushSave(); } else { tickAccountLockMonitor(); runRealtimeTick(); checkRemoteBanlist(); }
             });
             window.addEventListener('focus', () => { tickAccountLockMonitor(); runRealtimeTick(); });
             window.addEventListener('pagehide', () => flushSave({ beforeUnload: true }));
