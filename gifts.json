@@ -37,6 +37,15 @@
       "itemQty": 1,
       "sig": "M_mP2Kjn0UfzvEc1AbT11hgOsBvGUu0SbHb9r1DgUeXI-8p1ti9dWJIUzRs1H_pMkn6uLN2fv1e3AfHMLthXYQ",
       "createdAt": 1796973259484
+    },
+    {
+      "nonce": "X6Y3EZ",
+      "gold": 50,
+      "rp": 50000,
+      "itemCode": "SLOT_MOBIL",
+      "itemQty": 1,
+      "sig": "jxpHti16X8060kO2L3ULxaO59sKh39KrVntvKL79RZcxKHPp1ppJflyaW45YJNQUHH6_VXijIkhS0l9Y1yV-Dg",
+      "createdAt": 1796979903992
     }
   ]
 }
