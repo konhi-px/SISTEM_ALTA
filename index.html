@@ -1248,6 +1248,127 @@
                 padding: 0.75rem !important;
             }
         }
+        #toast-box {
+            z-index: 10020 !important;
+        }
+        .account-lock-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 9990;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            overflow-y: auto;
+            pointer-events: auto;
+            background:
+                radial-gradient(circle at 50% 12%, rgba(245, 197, 66, 0.16), transparent 58%),
+                radial-gradient(circle at 50% 90%, rgba(225, 29, 72, 0.14), transparent 55%),
+                rgba(4, 5, 10, 0.96);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        .account-lock-overlay.hidden {
+            display: none !important;
+        }
+        .account-lock-card {
+            width: 100%;
+            max-width: 460px;
+            max-height: 92dvh;
+            overflow-y: auto;
+            border-radius: 14px;
+            padding: 1.25rem;
+            background: linear-gradient(180deg, rgba(16, 14, 9, 0.98) 0%, rgba(7, 8, 14, 0.99) 100%);
+            border: 1px solid rgba(245, 197, 66, 0.62);
+            box-shadow: 0 0 36px rgba(245, 197, 66, 0.18), 0 24px 64px rgba(0, 0, 0, 0.88);
+        }
+        .account-lock-kicker {
+            font-size: 10px;
+            letter-spacing: 0.24em;
+            color: #fbbf24;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .account-lock-title {
+            font-family: 'Orbitron', 'Rajdhani', sans-serif;
+            font-size: 1.15rem;
+            line-height: 1.3;
+            font-weight: 900;
+            letter-spacing: 0.08em;
+            color: #fde68a;
+            text-shadow: 0 0 18px rgba(245, 197, 66, 0.35);
+        }
+        .account-lock-id-row {
+            background: rgba(2, 6, 23, 0.92);
+            border: 1px solid rgba(251, 191, 36, 0.38);
+            border-radius: 8px;
+            padding: 0.55rem 0.75rem;
+        }
+        .account-lock-id-val {
+            color: #fcd34d;
+            user-select: all;
+            -webkit-user-select: all;
+        }
+        .account-lock-reason-box {
+            background: rgba(15, 23, 42, 0.86);
+            border: 1px solid rgba(251, 191, 36, 0.32);
+            border-radius: 8px;
+            padding: 0.75rem;
+        }
+        .account-lock-reason-text {
+            color: #f1f5f9;
+            font-size: 12px;
+            line-height: 1.5;
+            word-break: break-word;
+        }
+        .account-lock-countdown-box {
+            background: linear-gradient(180deg, rgba(69, 26, 3, 0.42), rgba(15, 23, 42, 0.92));
+            border: 1px solid rgba(251, 191, 36, 0.48);
+            border-radius: 10px;
+            padding: 0.85rem 0.75rem;
+            text-align: center;
+        }
+        .account-lock-timer {
+            font-family: 'JetBrains Mono', ui-monospace, monospace;
+            font-size: 1.4rem;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            font-variant-numeric: tabular-nums;
+            color: #fde68a;
+            text-shadow: 0 0 14px rgba(251, 191, 36, 0.32);
+        }
+        .account-lock-perm-badge {
+            background: linear-gradient(180deg, rgba(127, 29, 29, 0.55), rgba(69, 10, 10, 0.85));
+            border: 1px solid rgba(244, 63, 94, 0.78);
+            border-radius: 10px;
+            padding: 0.8rem 0.75rem;
+            text-align: center;
+            box-shadow: 0 0 22px rgba(244, 63, 94, 0.22);
+        }
+        .account-lock-submit-btn {
+            width: 100%;
+            padding: 0.65rem 1rem;
+            border-radius: 6px;
+            font-family: 'JetBrains Mono', ui-monospace, monospace;
+            font-size: 12px;
+            font-weight: 900;
+            letter-spacing: 0.08em;
+            color: #090704;
+            background: linear-gradient(90deg, #f59e0b 0%, #facc15 100%);
+            border: 1px solid rgba(254, 240, 138, 0.85);
+            box-shadow: 0 4px 16px rgba(245, 158, 11, 0.28);
+            transition: filter 0.15s ease, transform 0.1s ease;
+        }
+        .account-lock-submit-btn:hover {
+            filter: brightness(1.08);
+        }
+        .account-lock-submit-btn:active {
+            transform: scale(0.99);
+        }
+        .account-lock-submit-btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
     </style>
     <style id="tw-compiled">*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.inset-0{inset:0}.inset-x-0{left:0;right:0}.bottom-0{bottom:0}.left-1\/2{left:50%}.top-0{top:0}.top-16{top:4rem}.top-4{top:1rem}.z-10{z-index:10}.z-30{z-index:30}.z-50{z-index:50}.col-span-3{grid-column:span 3/span 3}.col-span-4{grid-column:span 4/span 4}.col-span-8{grid-column:span 8/span 8}.col-span-9{grid-column:span 9/span 9}.mx-auto{margin-left:auto;margin-right:auto}.mb-0\.5{margin-bottom:.125rem}.mb-1\.5{margin-bottom:.375rem}.mb-2\.5{margin-bottom:.625rem}.mb-3{margin-bottom:.75rem}.mt-0\.5{margin-top:.125rem}.block{display:block}.flex{display:flex}.grid{display:grid}.hidden{display:none}.h-1{height:.25rem}.h-1\.5{height:.375rem}.h-2{height:.5rem}.h-2\.5{height:.625rem}.h-28{height:7rem}.h-5{height:1.25rem}.h-full{height:100%}.max-h-44{max-height:11rem}.max-h-\[55dvh\]{max-height:55dvh}.max-h-\[88dvh\]{max-height:88dvh}.w-16{width:4rem}.w-5{width:1.25rem}.w-\[2px\]{width:2px}.w-\[92\%\]{width:92%}.w-full{width:100%}.min-w-0{min-width:0}.max-w-\[440px\]{max-width:440px}.max-w-\[460px\]{max-width:460px}.max-w-\[500px\]{max-width:500px}.max-w-\[560px\]{max-width:560px}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.-translate-x-1\/2{--tw-translate-x:-50%}.-translate-x-1\/2,.transform{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@keyframes pulse{50%{opacity:.5}}.animate-pulse{animation:pulse 2s cubic-bezier(.4,0,.6,1) infinite}.cursor-not-allowed{cursor:not-allowed}.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr))}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.grid-cols-6{grid-template-columns:repeat(6,minmax(0,1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.justify-start{justify-content:flex-start}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:.25rem}.gap-1\.5{gap:.375rem}.gap-2{gap:.5rem}.space-y-0\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.125rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.125rem*var(--tw-space-y-reverse))}.space-y-1>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.25rem*var(--tw-space-y-reverse))}.space-y-1\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.375rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.375rem*var(--tw-space-y-reverse))}.space-y-2>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.5rem*var(--tw-space-y-reverse))}.space-y-2\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.625rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.625rem*var(--tw-space-y-reverse))}.space-y-3>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.75rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.75rem*var(--tw-space-y-reverse))}.space-y-3\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.875rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.875rem*var(--tw-space-y-reverse))}.space-y-4>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem*var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.break-words{overflow-wrap:break-word}.rounded{border-radius:.25rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:.5rem}.rounded-xl{border-radius:.75rem}.border{border-width:1px}.border-2{border-width:2px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-amber-400{--tw-border-opacity:1;border-color:rgb(251 191 36/var(--tw-border-opacity,1))}.border-amber-400\/40{border-color:rgba(251,191,36,.4)}.border-amber-400\/50{border-color:rgba(251,191,36,.5)}.border-amber-400\/60{border-color:rgba(251,191,36,.6)}.border-amber-400\/70{border-color:rgba(251,191,36,.7)}.border-amber-400\/75{border-color:rgba(251,191,36,.75)}.border-amber-400\/80{border-color:rgba(251,191,36,.8)}.border-amber-500\/35{border-color:rgba(245,158,11,.35)}.border-amber-500\/40{border-color:rgba(245,158,11,.4)}.border-amber-500\/45{border-color:rgba(245,158,11,.45)}.border-amber-500\/50{border-color:rgba(245,158,11,.5)}.border-current{border-color:currentColor}.border-cyan-400{--tw-border-opacity:1;border-color:rgb(34 211 238/var(--tw-border-opacity,1))}.border-cyan-400\/60{border-color:rgba(34,211,238,.6)}.border-cyan-500\/30{border-color:rgba(6,182,212,.3)}.border-cyan-500\/40{border-color:rgba(6,182,212,.4)}.border-cyan-500\/45{border-color:rgba(6,182,212,.45)}.border-cyan-500\/50{border-color:rgba(6,182,212,.5)}.border-emerald-400{--tw-border-opacity:1;border-color:rgb(52 211 153/var(--tw-border-opacity,1))}.border-emerald-400\/70{border-color:rgba(52,211,153,.7)}.border-emerald-500\/30{border-color:rgba(16,185,129,.3)}.border-emerald-500\/40{border-color:rgba(16,185,129,.4)}.border-emerald-500\/50{border-color:rgba(16,185,129,.5)}.border-purple-400{--tw-border-opacity:1;border-color:rgb(192 132 252/var(--tw-border-opacity,1))}.border-purple-500\/35{border-color:rgba(168,85,247,.35)}.border-purple-500\/50{border-color:rgba(168,85,247,.5)}.border-rose-400{--tw-border-opacity:1;border-color:rgb(251 113 133/var(--tw-border-opacity,1))}.border-rose-500{--tw-border-opacity:1;border-color:rgb(244 63 94/var(--tw-border-opacity,1))}.border-rose-500\/30{border-color:rgba(244,63,94,.3)}.border-rose-500\/40{border-color:rgba(244,63,94,.4)}.border-rose-500\/45{border-color:rgba(244,63,94,.45)}.border-rose-500\/50{border-color:rgba(244,63,94,.5)}.border-rose-500\/60{border-color:rgba(244,63,94,.6)}.border-rose-500\/65{border-color:rgba(244,63,94,.65)}.border-rose-500\/70{border-color:rgba(244,63,94,.7)}.border-rose-500\/75{border-color:rgba(244,63,94,.75)}.border-slate-700{--tw-border-opacity:1;border-color:rgb(51 65 85/var(--tw-border-opacity,1))}.border-slate-800{--tw-border-opacity:1;border-color:rgb(30 41 59/var(--tw-border-opacity,1))}.border-slate-800\/70{border-color:rgba(30,41,59,.7)}.border-slate-800\/80{border-color:rgba(30,41,59,.8)}.border-slate-800\/90{border-color:rgba(30,41,59,.9)}.border-slate-900{--tw-border-opacity:1;border-color:rgb(15 23 42/var(--tw-border-opacity,1))}.border-white\/15{border-color:hsla(0,0%,100%,.15)}.bg-amber-300\/85{background-color:rgba(252,211,77,.85)}.bg-amber-400{--tw-bg-opacity:1;background-color:rgb(251 191 36/var(--tw-bg-opacity,1))}.bg-amber-500\/15{background-color:rgba(245,158,11,.15)}.bg-amber-500\/20{background-color:rgba(245,158,11,.2)}.bg-amber-500\/25{background-color:rgba(245,158,11,.25)}.bg-amber-950{--tw-bg-opacity:1;background-color:rgb(69 26 3/var(--tw-bg-opacity,1))}.bg-amber-950\/20{background-color:rgba(69,26,3,.2)}.bg-amber-950\/35{background-color:rgba(69,26,3,.35)}.bg-amber-950\/40{background-color:rgba(69,26,3,.4)}.bg-amber-950\/80{background-color:rgba(69,26,3,.8)}.bg-amber-950\/85{background-color:rgba(69,26,3,.85)}.bg-amber-950\/90{background-color:rgba(69,26,3,.9)}.bg-amber-950\/95{background-color:rgba(69,26,3,.95)}.bg-black\/55{background-color:rgba(0,0,0,.55)}.bg-black\/60{background-color:rgba(0,0,0,.6)}.bg-black\/85{background-color:rgba(0,0,0,.85)}.bg-cyan-500{--tw-bg-opacity:1;background-color:rgb(6 182 212/var(--tw-bg-opacity,1))}.bg-cyan-500\/25{background-color:rgba(6,182,212,.25)}.bg-cyan-950{--tw-bg-opacity:1;background-color:rgb(8 51 68/var(--tw-bg-opacity,1))}.bg-cyan-950\/25{background-color:rgba(8,51,68,.25)}.bg-cyan-950\/40{background-color:rgba(8,51,68,.4)}.bg-cyan-950\/45{background-color:rgba(8,51,68,.45)}.bg-cyan-950\/60{background-color:rgba(8,51,68,.6)}.bg-cyan-950\/65{background-color:rgba(8,51,68,.65)}.bg-cyan-950\/90{background-color:rgba(8,51,68,.9)}.bg-emerald-500{--tw-bg-opacity:1;background-color:rgb(16 185 129/var(--tw-bg-opacity,1))}.bg-emerald-950{--tw-bg-opacity:1;background-color:rgb(2 44 34/var(--tw-bg-opacity,1))}.bg-emerald-950\/30{background-color:rgba(2,44,34,.3)}.bg-emerald-950\/40{background-color:rgba(2,44,34,.4)}.bg-emerald-950\/90{background-color:rgba(2,44,34,.9)}.bg-emerald-950\/95{background-color:rgba(2,44,34,.95)}.bg-purple-950{--tw-bg-opacity:1;background-color:rgb(59 7 100/var(--tw-bg-opacity,1))}.bg-rose-600\/25{background-color:rgba(225,29,72,.25)}.bg-rose-600\/40{background-color:rgba(225,29,72,.4)}.bg-rose-900{--tw-bg-opacity:1;background-color:rgb(136 19 55/var(--tw-bg-opacity,1))}.bg-rose-950{--tw-bg-opacity:1;background-color:rgb(76 5 25/var(--tw-bg-opacity,1))}.bg-rose-950\/40{background-color:rgba(76,5,25,.4)}.bg-rose-950\/60{background-color:rgba(76,5,25,.6)}.bg-rose-950\/80{background-color:rgba(76,5,25,.8)}.bg-rose-950\/90{background-color:rgba(76,5,25,.9)}.bg-rose-950\/95{background-color:rgba(76,5,25,.95)}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42/var(--tw-bg-opacity,1))}.bg-slate-950{--tw-bg-opacity:1;background-color:rgb(2 6 23/var(--tw-bg-opacity,1))}.bg-slate-950\/40{background-color:rgba(2,6,23,.4)}.bg-slate-950\/45{background-color:rgba(2,6,23,.45)}.bg-slate-950\/80{background-color:rgba(2,6,23,.8)}.bg-slate-950\/85{background-color:rgba(2,6,23,.85)}.bg-slate-950\/90{background-color:rgba(2,6,23,.9)}.bg-slate-950\/95{background-color:rgba(2,6,23,.95)}.bg-gradient-to-r{background-image:linear-gradient(to right,var(--tw-gradient-stops))}.from-amber-400{--tw-gradient-from:#fbbf24 var(--tw-gradient-from-position);--tw-gradient-to:rgba(251,191,36,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.from-blue-600{--tw-gradient-from:#2563eb var(--tw-gradient-from-position);--tw-gradient-to:rgba(37,99,235,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.from-cyan-500{--tw-gradient-from:#06b6d4 var(--tw-gradient-from-position);--tw-gradient-to:rgba(6,182,212,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.from-purple-700{--tw-gradient-from:#7e22ce var(--tw-gradient-from-position);--tw-gradient-to:rgba(126,34,206,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.from-rose-600{--tw-gradient-from:#e11d48 var(--tw-gradient-from-position);--tw-gradient-to:rgba(225,29,72,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.from-rose-700{--tw-gradient-from:#be123c var(--tw-gradient-from-position);--tw-gradient-to:rgba(190,18,60,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.via-amber-400{--tw-gradient-to:rgba(251,191,36,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),#fbbf24 var(--tw-gradient-via-position),var(--tw-gradient-to)}.via-cyan-500{--tw-gradient-to:rgba(6,182,212,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),#06b6d4 var(--tw-gradient-via-position),var(--tw-gradient-to)}.via-emerald-500{--tw-gradient-to:rgba(16,185,129,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),#10b981 var(--tw-gradient-via-position),var(--tw-gradient-to)}.to-amber-300{--tw-gradient-to:#fcd34d var(--tw-gradient-to-position)}.to-cyan-300{--tw-gradient-to:#67e8f9 var(--tw-gradient-to-position)}.to-emerald-400{--tw-gradient-to:#34d399 var(--tw-gradient-to-position)}.to-fuchsia-400{--tw-gradient-to:#e879f9 var(--tw-gradient-to-position)}.to-rose-400{--tw-gradient-to:#fb7185 var(--tw-gradient-to-position)}.to-rose-500{--tw-gradient-to:#f43f5e var(--tw-gradient-to-position)}.to-sky-300{--tw-gradient-to:#7dd3fc var(--tw-gradient-to-position)}.p-1\.5{padding:.375rem}.p-2{padding:.5rem}.p-2\.5{padding:.625rem}.p-3{padding:.75rem}.p-3\.5{padding:.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.px-0\.5{padding-left:.125rem;padding-right:.125rem}.px-1{padding-left:.25rem;padding-right:.25rem}.px-1\.5{padding-left:.375rem;padding-right:.375rem}.px-2{padding-left:.5rem;padding-right:.5rem}.px-2\.5{padding-left:.625rem;padding-right:.625rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-3\.5{padding-left:.875rem;padding-right:.875rem}.px-4{padding-left:1rem;padding-right:1rem}.py-0\.5{padding-top:.125rem;padding-bottom:.125rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-2\.5{padding-top:.625rem;padding-bottom:.625rem}.py-3{padding-top:.75rem;padding-bottom:.75rem}.py-8{padding-top:2rem;padding-bottom:2rem}.pb-1{padding-bottom:.25rem}.pb-1\.5{padding-bottom:.375rem}.pb-2{padding-bottom:.5rem}.pb-2\.5{padding-bottom:.625rem}.pb-3{padding-bottom:.75rem}.pr-1{padding-right:.25rem}.pt-0\.5{padding-top:.125rem}.pt-1{padding-top:.25rem}.pt-1\.5{padding-top:.375rem}.pt-2{padding-top:.5rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.font-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-\[9px\]{font-size:9px}.text-base{font-size:1rem;line-height:1.5rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:.75rem;line-height:1rem}.font-black{font-weight:900}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-normal{font-weight:400}.leading-none{line-height:1}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.tracking-\[0\.24em\]{letter-spacing:.24em}.tracking-wider{letter-spacing:.05em}.tracking-widest{letter-spacing:.1em}.text-amber-100{--tw-text-opacity:1;color:rgb(254 243 199/var(--tw-text-opacity,1))}.text-amber-100\/90{color:hsla(48,96%,89%,.9)}.text-amber-200{--tw-text-opacity:1;color:rgb(253 230 138/var(--tw-text-opacity,1))}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77/var(--tw-text-opacity,1))}.text-amber-400{--tw-text-opacity:1;color:rgb(251 191 36/var(--tw-text-opacity,1))}.text-cyan-200{--tw-text-opacity:1;color:rgb(165 243 252/var(--tw-text-opacity,1))}.text-cyan-300{--tw-text-opacity:1;color:rgb(103 232 249/var(--tw-text-opacity,1))}.text-cyan-400{--tw-text-opacity:1;color:rgb(34 211 238/var(--tw-text-opacity,1))}.text-emerald-200{--tw-text-opacity:1;color:rgb(167 243 208/var(--tw-text-opacity,1))}.text-emerald-300{--tw-text-opacity:1;color:rgb(110 231 183/var(--tw-text-opacity,1))}.text-emerald-400{--tw-text-opacity:1;color:rgb(52 211 153/var(--tw-text-opacity,1))}.text-purple-200{--tw-text-opacity:1;color:rgb(233 213 255/var(--tw-text-opacity,1))}.text-purple-300{--tw-text-opacity:1;color:rgb(216 180 254/var(--tw-text-opacity,1))}.text-rose-100{--tw-text-opacity:1;color:rgb(255 228 230/var(--tw-text-opacity,1))}.text-rose-200{--tw-text-opacity:1;color:rgb(254 205 211/var(--tw-text-opacity,1))}.text-rose-200\/90{color:rgba(254,205,211,.9)}.text-rose-300{--tw-text-opacity:1;color:rgb(253 164 175/var(--tw-text-opacity,1))}.text-rose-400{--tw-text-opacity:1;color:rgb(251 113 133/var(--tw-text-opacity,1))}.text-slate-200{--tw-text-opacity:1;color:rgb(226 232 240/var(--tw-text-opacity,1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225/var(--tw-text-opacity,1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184/var(--tw-text-opacity,1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139/var(--tw-text-opacity,1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.opacity-45{opacity:.45}.opacity-60{opacity:.6}.shadow-\[0_0_15px_rgba\(245\2c 158\2c 11\2c 0\.2\)\]{--tw-shadow:0 0 15px rgba(245,158,11,.2);--tw-shadow-colored:0 0 15px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-\[0_0_18px_rgba\(245\2c 158\2c 11\2c 0\.25\)\]{--tw-shadow:0 0 18px rgba(245,158,11,.25);--tw-shadow-colored:0 0 18px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-\[0_0_24px_rgba\(245\2c 158\2c 11\2c 0\.28\)\]{--tw-shadow:0 0 24px rgba(245,158,11,.28);--tw-shadow-colored:0 0 24px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-\[0_0_25px_rgba\(255\2c 30\2c 66\2c 0\.45\)\]{--tw-shadow:0 0 25px rgba(255,30,66,.45);--tw-shadow-colored:0 0 25px var(--tw-shadow-color)}.shadow-\[0_0_25px_rgba\(255\2c 30\2c 66\2c 0\.45\)\],.shadow-xl{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgba(0,0,0,.1),0 8px 10px -6px rgba(0,0,0,.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color),0 8px 10px -6px var(--tw-shadow-color)}.outline{outline-style:solid}.blur{--tw-blur:blur(8px)}.blur,.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-blur-md{--tw-backdrop-blur:blur(12px)}.backdrop-blur-md,.backdrop-blur-sm{-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px)}.backdrop-filter{-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-opacity{transition-property:opacity;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.duration-100{transition-duration:.1s}.duration-200{transition-duration:.2s}.duration-300{transition-duration:.3s}.duration-500{transition-duration:.5s}.ease-linear{transition-timing-function:linear}.hover\:border-cyan-500\/60:hover{border-color:rgba(6,182,212,.6)}.hover\:bg-amber-500\/30:hover{background-color:rgba(245,158,11,.3)}.hover\:bg-amber-500\/40:hover{background-color:rgba(245,158,11,.4)}.hover\:bg-cyan-900\/50:hover{background-color:rgba(22,78,99,.5)}.hover\:bg-rose-600\/40:hover{background-color:rgba(225,29,72,.4)}.hover\:bg-slate-800:hover{--tw-bg-opacity:1;background-color:rgb(30 41 59/var(--tw-bg-opacity,1))}.hover\:bg-slate-900:hover{--tw-bg-opacity:1;background-color:rgb(15 23 42/var(--tw-bg-opacity,1))}.hover\:text-rose-400:hover{--tw-text-opacity:1;color:rgb(251 113 133/var(--tw-text-opacity,1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}@media (min-width:640px){.sm\:ml-1\.5{margin-left:.375rem}.sm\:inline{display:inline}.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.sm\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.sm\:items-center{align-items:center}.sm\:p-5{padding:1.25rem}.sm\:px-4{padding-left:1rem;padding-right:1rem}.sm\:text-2xl{font-size:1.5rem;line-height:2rem}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}.sm\:text-sm{font-size:.875rem;line-height:1.25rem}.sm\:text-xs{font-size:.75rem;line-height:1rem}}</style>
 </head>
@@ -2599,6 +2720,45 @@
         </div>
     </div>
 
+    <!-- OVERLAY LAYAR PENUH: PENGUNCI AKUN OLEH ADMIN ALTA -->
+    <div id="modal-account-lock" class="account-lock-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="acc-lock-title">
+        <div class="account-lock-card space-y-3 font-mono">
+            <div class="text-center space-y-1.5 border-b border-amber-500/35 pb-3">
+                <div class="account-lock-kicker">SISTEM // ALTA SECURITY</div>
+                <h2 id="acc-lock-title" class="account-lock-title">AKUN DIKUNCI OLEH ADMIN</h2>
+            </div>
+
+            <div class="account-lock-id-row flex items-center justify-between gap-2 text-xs">
+                <div class="truncate text-slate-300">ID Akun: <strong id="acc-lock-account-id" class="account-lock-id-val">-</strong></div>
+                <button type="button" id="acc-lock-copy-btn" onclick="copyAltaAccountId()" class="px-2.5 py-1 rounded border border-amber-400/60 bg-amber-500/15 text-amber-200 text-[11px] font-bold shrink-0 hover:bg-amber-500/30 transition">Salin</button>
+            </div>
+
+            <div class="account-lock-reason-box space-y-1">
+                <div class="text-[10px] tracking-widest text-amber-300 font-bold">ALASAN PENGUNCIAN</div>
+                <p id="acc-lock-reason" class="account-lock-reason-text">-</p>
+            </div>
+
+            <div id="acc-lock-temp-box" class="account-lock-countdown-box hidden space-y-1.5">
+                <div class="text-[10px] tracking-widest text-amber-300 font-bold">WAKTU BEBAS</div>
+                <div id="acc-lock-countdown" class="account-lock-timer">00 : 00 : 00 : 00</div>
+                <div class="text-[10px] tracking-widest text-slate-400">Hari : Jam : Menit : Detik</div>
+            </div>
+
+            <div id="acc-lock-perm-box" class="account-lock-perm-badge hidden">
+                <div class="text-xs sm:text-sm font-black tracking-widest text-rose-200">STATUS: KUNCI PERMANEN</div>
+            </div>
+
+            <div class="pt-2 border-t border-amber-500/35 space-y-2">
+                <div class="flex items-center gap-2">
+                    <input type="text" id="acc-lock-code-input" spellcheck="false" autocomplete="off" autocapitalize="none" autocorrect="off" oninput="this.value=this.value.replace(/\s+/g,'')" onkeydown="if(event.key==='Enter'){event.preventDefault();submitAccountLockCode();}" class="sys-input flex-1 min-w-0 rounded px-3 py-2 font-mono text-xs border-amber-400/50" placeholder="Masukkan kode buka kunci / kontrol admin...">
+                    <button type="button" id="acc-lock-paste-btn" onclick="pasteHelpRedeemCode('acc-lock-code-input','acc-lock-status-msg')" class="sys-btn px-3 py-2 rounded font-mono text-xs font-bold text-amber-200 border-amber-400/50 shrink-0">Tempel</button>
+                </div>
+                <button type="button" id="acc-lock-submit-btn" onclick="submitAccountLockCode()" class="account-lock-submit-btn">Kirim Kode</button>
+                <div id="acc-lock-status-msg" class="font-mono text-[11px] text-slate-400 leading-snug" style="min-height: 1rem;"></div>
+            </div>
+        </div>
+    </div>
+
     <script>
         /* ==========================================================================
            1. HUKUM KANON DUNIA ALTA (KONSTANTA, LEVEL MAX 120 & MENARA 35 GELOMBANG)
@@ -2654,6 +2814,24 @@
                 suffix += ACCOUNT_ID_CHARSET[Math.floor(Math.random() * ACCOUNT_ID_CHARSET.length)];
             }
             return `ALTA-${suffix}`;
+        }
+
+        function sanitizeAccountLock(rawLock) {
+            if (!rawLock || typeof rawLock !== 'object' || rawLock.locked === false) return null;
+            const permanent = Boolean(rawLock.permanent);
+            const until = permanent ? 0 : Math.max(0, Number(rawLock.until) || 0);
+            const updatedAt = Math.max(0, Number(rawLock.updatedAt) || 0);
+            const fallbackReason = permanent
+                ? 'Akun dikunci permanen oleh Admin ALTA.'
+                : 'Akun dibekukan sementara oleh Admin ALTA.';
+            const reason = String(rawLock.reason || fallbackReason).trim() || fallbackReason;
+            return {
+                locked: true,
+                permanent,
+                until,
+                reason,
+                updatedAt
+            };
         }
         const IDB_NAME = 'SISTEM_ALTA_IDB_V1';
         const IDB_STORE = 'saves';
@@ -3915,6 +4093,14 @@
                 if (isValidAltaAccountId(s.accountId)) {
                     userPillar.accountId = normalizeAltaAccountId(s.accountId);
                 }
+                const cleanAccLock = sanitizeAccountLock(s.accountLock);
+                if (cleanAccLock) {
+                    userPillar.accountLock = cleanAccLock;
+                }
+                const adminUnlockAt = Math.max(0, Number(s.lastAdminUnlockAt) || 0);
+                if (adminUnlockAt > 0) {
+                    userPillar.lastAdminUnlockAt = adminUnlockAt;
+                }
 
                 const goldPillar = {
                     goldAlta: Math.max(0, parseInt(p.gold, 10) || 0),
@@ -4499,6 +4685,8 @@
                 && !(state.dailyLogin && state.dailyLogin.lastClaimDate)
                 && (!Array.isArray(state.redeemedHashes) || state.redeemedHashes.length === 0)
                 && (!Array.isArray(state.helpRedeemedLocks) || state.helpRedeemedLocks.length === 0)
+                && !sanitizeAccountLock(state.accountLock)
+                && !(Number(state.lastAdminUnlockAt) > 0)
                 && !hasShowroomProgress;
         }
 
@@ -5684,6 +5872,8 @@
                 event: createDefaultEventState(now),
                 redeemedHashes: [],
                 helpRedeemedLocks: [],
+                accountLock: null,
+                lastAdminUnlockAt: 0,
                 altaChainSeal: null,
                 showroom: createDefaultShowroomState(now, 1),
                 player: {
@@ -6208,6 +6398,8 @@
                 event,
                 redeemedHashes: sanitizeRedeemHashList(raw.redeemedHashes),
                 helpRedeemedLocks: sanitizeRedeemHashList(raw.helpRedeemedLocks),
+                accountLock: sanitizeAccountLock(raw.accountLock),
+                lastAdminUnlockAt: Math.max(0, Number(raw.lastAdminUnlockAt) || 0),
                 altaChainSeal,
                 showroom: sanitizeShowroomState(raw.showroom, player.highestFloor, Date.now()),
                 player,
@@ -6407,6 +6599,19 @@
                     (Array.isArray(worldState && worldState.redeemedHashes) ? worldState.redeemedHashes : [])
                         .concat(Array.isArray(bestState.redeemedHashes) ? bestState.redeemedHashes : [])
                 );
+                bestState.helpRedeemedLocks = sanitizeRedeemHashList(
+                    (Array.isArray(worldState && worldState.helpRedeemedLocks) ? worldState.helpRedeemedLocks : [])
+                        .concat(Array.isArray(bestState.helpRedeemedLocks) ? bestState.helpRedeemedLocks : [])
+                );
+                const curAccLock = sanitizeAccountLock(worldState && worldState.accountLock);
+                const curUnlockAt = Math.max(0, Number(worldState && worldState.lastAdminUnlockAt) || 0);
+                const bestUnlockAt = Math.max(0, Number(bestState.lastAdminUnlockAt) || 0);
+                bestState.lastAdminUnlockAt = Math.max(curUnlockAt, bestUnlockAt);
+                if (curAccLock && (!bestState.accountLock || (curAccLock.updatedAt || 0) >= (bestState.accountLock.updatedAt || 0))) {
+                    if (!(bestState.lastAdminUnlockAt > (curAccLock.updatedAt || 0))) {
+                        bestState.accountLock = curAccLock;
+                    }
+                }
                 worldState = bestState;
                 const now = Date.now();
                 checkAndApplySeasonRollover(now);
@@ -6427,6 +6632,9 @@
                 if (activeTab === 'toko') renderTokoView();
                 if (activeTab === 'chars') renderCharsView();
                 maybeShowSeasonRecapModal();
+                if (typeof syncAccountLockStateAndOverlay === 'function') {
+                    syncAccountLockStateAndOverlay({ allowAutoExpireSave: true });
+                }
                 showToast(`✓ Progres ${worldState.player.name} (Lv. ${worldState.player.level}) dipulihkan dari memori IndexedDB.`);
                 return true;
             }
@@ -6622,6 +6830,7 @@
         }
 
         function switchView(tabName) {
+            if (typeof isAccountLockedNow === 'function' && isAccountLockedNow()) return;
             if (tabName === 'bantuan') {
                 switchView('dungeon');
                 setDungeonSubTab('bantuan');
@@ -14439,6 +14648,7 @@
         }
 
         function switchAppMode(mode) {
+            if (typeof isAccountLockedNow === 'function' && isAccountLockedNow()) return;
             if (mode !== 'menara' && mode !== 'showroom') return;
             appMode = mode;
             const btnM = document.getElementById('btn-mode-menara');
@@ -15129,6 +15339,8 @@
             if (srEl) srEl.textContent = accId;
             const sysEl = document.getElementById('sys-help-account-id');
             if (sysEl) sysEl.textContent = accId;
+            const lockEl = document.getElementById('acc-lock-account-id');
+            if (lockEl) lockEl.textContent = accId;
         }
 
         function renderShowroomBantuanMeta() {
@@ -15333,33 +15545,6 @@
                 return { ok: false, tone: 'error', message: 'Kode tidak valid atau rusak.' };
             }
 
-            const fields = rawPayload.split('|');
-            if (fields.length !== 6) {
-                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
-                return { ok: false, tone: 'error', message: 'Kode tidak valid atau rusak.' };
-            }
-
-            const targetAccountId = normalizeAltaAccountId(fields[0]);
-            const nonce = String(fields[1] || '').trim();
-            const goldRaw = Number(fields[2]);
-            const uangRpRaw = Number(fields[3]);
-            const itemCodeRaw = String(fields[4] || '').trim();
-            const itemQtyRaw = Number(fields[5]);
-
-            if (!targetAccountId || !nonce
-                || !Number.isFinite(goldRaw) || goldRaw < 0
-                || !Number.isFinite(uangRpRaw) || uangRpRaw < 0
-                || !itemCodeRaw
-                || !Number.isFinite(itemQtyRaw) || itemQtyRaw < 0) {
-                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
-                return { ok: false, tone: 'error', message: 'Kode tidak valid atau rusak.' };
-            }
-
-            if (targetAccountId !== accId) {
-                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
-                return { ok: false, tone: 'error', message: 'Kode tidak valid atau bukan untuk ID Akun ini.' };
-            }
-
             const rawSigBytes = decodeBase64UrlToBytes(signatureBase64Url);
             const sigBytes = normalizeEcdsaP256SignatureBytes(rawSigBytes);
             if (!sigBytes) {
@@ -15380,6 +15565,24 @@
                 return { ok: false, tone: 'error', message: 'Kode tidak valid atau rusak.' };
             }
 
+            const parts = rawPayload.split('|');
+            if (parts.length !== 6) {
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                return { ok: false, tone: 'error', message: 'Kode tidak valid atau rusak.' };
+            }
+
+            const targetAccountId = normalizeAltaAccountId(parts[0]);
+            const nonce = String(parts[1] || '').trim();
+            if (!targetAccountId || !nonce) {
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                return { ok: false, tone: 'error', message: 'Kode tidak valid atau rusak.' };
+            }
+
+            if (targetAccountId !== accId) {
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                return { ok: false, tone: 'error', message: 'ID Akun tidak cocok dengan kode ini.' };
+            }
+
             const lockKeyRaw = `${targetAccountId}|${nonce}`;
             const lockHashHex = await sha256HelpRedeemHex(lockKeyRaw);
             if (!Array.isArray(worldState.helpRedeemedLocks)) worldState.helpRedeemedLocks = [];
@@ -15387,7 +15590,113 @@
 
             if (worldState.helpRedeemedLocks.includes(lockHashHex) || legacyLocks.includes(lockHashHex)) {
                 if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
-                return { ok: false, tone: 'warn', message: 'Kode ini sudah pernah diklaim secara permanen.' };
+                return { ok: false, tone: 'warn', message: 'Kode ini sudah pernah digunakan.' };
+            }
+
+            if (String(parts[2] || '').trim() === 'ADMIN_LOCK') {
+                const lockMode = String(parts[3] || '').trim().toUpperCase();
+                const durationMinutes = Number(parts[4]);
+                const lockReason = String(parts[5] || '').trim();
+                if (!['TEMP', 'PERM', 'UNLOCK'].includes(lockMode)
+                    || (lockMode === 'TEMP' && !Number.isFinite(durationMinutes))) {
+                    if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                    return { ok: false, tone: 'error', message: 'Kode tidak valid atau rusak.' };
+                }
+
+                const adminSnapshot = JSON.stringify(worldState);
+                try {
+                    const nowMs = Date.now();
+                    let statusMsg = '';
+                    let logMsg = '';
+                    if (lockMode === 'TEMP') {
+                        const durMin = durationMinutes > 0 ? durationMinutes : 1;
+                        const reasonMsg = lockReason || 'Akun dibekukan sementara oleh Admin ALTA.';
+                        worldState.accountLock = {
+                            locked: true,
+                            permanent: false,
+                            until: nowMs + (durMin * 60000),
+                            reason: reasonMsg,
+                            updatedAt: nowMs
+                        };
+                        if (typeof stopAutoWave === 'function') stopAutoWave();
+                        statusMsg = `Akun dibekukan sementara (${durMin} menit) oleh Admin ALTA.`;
+                        logMsg = `[ADMIN KONTROL] Akun ${accId} dibekukan sementara (${durMin} menit): ${reasonMsg}`;
+                    } else if (lockMode === 'PERM') {
+                        const reasonMsg = lockReason || 'Akun dikunci permanen oleh Admin ALTA.';
+                        worldState.accountLock = {
+                            locked: true,
+                            permanent: true,
+                            until: 0,
+                            reason: reasonMsg,
+                            updatedAt: nowMs
+                        };
+                        if (typeof stopAutoWave === 'function') stopAutoWave();
+                        statusMsg = 'Akun dikunci permanen oleh Admin ALTA.';
+                        logMsg = `[ADMIN KONTROL] Akun ${accId} dikunci permanen: ${reasonMsg}`;
+                    } else {
+                        worldState.accountLock = null;
+                        worldState.lastAdminUnlockAt = nowMs;
+                        statusMsg = 'Akun telah dibuka kembali oleh Admin ALTA.';
+                        logMsg = `[ADMIN KONTROL] Akun ${accId} dibuka kembali oleh Admin ALTA.`;
+                    }
+
+                    worldState.helpRedeemedLocks = sanitizeRedeemHashList(worldState.helpRedeemedLocks.concat([lockHashHex]));
+                    userTouchedState = true;
+                    addLog(logMsg, 'system');
+
+                    const saveRes = flushSaveStrict({
+                        userAction: true,
+                        forceOverwrite: true,
+                        pillar: 'admin_account_lock',
+                        reason: `Kontrol Status Akun Admin (${lockMode})`
+                    });
+                    if (!saveRes.ok) {
+                        throw new Error(saveRes.reason || 'Gagal menyimpan status akun ke Memori Sistem v13.');
+                    }
+                    if (saveRes.sealPromise) {
+                        const sealOut = await saveRes.sealPromise;
+                        if (sealOut && sealOut.ok === false) {
+                            throw new Error(sealOut.reason || 'Gagal menyegel status akun melalui ALTA-Chain.');
+                        }
+                    }
+
+                    syncHelpRedeemUIs();
+                    syncAccountLockStateAndOverlay({ skipSave: true });
+                    renderShowroomHudOnly();
+                    if (typeof renderStatic === 'function') renderStatic();
+                    if (typeof renderTokoView === 'function') renderTokoView();
+                    if (typeof renderCharsView === 'function') renderCharsView();
+
+                    if (lockMode === 'UNLOCK') {
+                        if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('unlock');
+                        showToast('✓ Akun telah dibuka kembali oleh Admin ALTA!');
+                        return { ok: true, tone: 'success', mode: lockMode, message: statusMsg };
+                    }
+                    if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                    showToast(`🔒 ${statusMsg}`, true);
+                    return { ok: true, tone: 'warn', mode: lockMode, message: statusMsg };
+                } catch (lockErr) {
+                    try { worldState = JSON.parse(adminSnapshot); } catch (e) {}
+                    if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                    return {
+                        ok: false,
+                        tone: 'error',
+                        message: (lockErr && lockErr.message) ? lockErr.message : 'Gagal memproses kode kontrol akun.'
+                    };
+                }
+            }
+
+            const goldRaw = Number(parts[2]);
+            const uangRpRaw = Number(parts[3]);
+            const itemCodeRaw = String(parts[4] || '').trim();
+            const itemQtyRaw = Number(parts[5]);
+
+            if (!Number.isFinite(goldRaw) || goldRaw < 0
+                || !Number.isFinite(uangRpRaw) || uangRpRaw < 0
+                || !itemCodeRaw
+                || !Number.isFinite(itemQtyRaw) || itemQtyRaw < 0) {
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                return { ok: false, tone: 'error', message: 'Kode tidak valid atau rusak.' };
             }
 
             const goldAmt = Math.floor(goldRaw);
@@ -15576,6 +15885,215 @@
             } finally {
                 srHelpClaimInProgress = false;
                 if (btn) btn.disabled = false;
+            }
+        }
+
+        let accountLockSubmitInProgress = false;
+        let accountLockExpireInProgress = false;
+
+        function isAccountLockedNow(nowMs = Date.now()) {
+            const lock = worldState && sanitizeAccountLock(worldState.accountLock);
+            if (!lock || !lock.locked) return false;
+            if (!lock.permanent && nowMs >= lock.until) return false;
+            return true;
+        }
+
+        function formatAccountLockCountdown(remainingMs) {
+            const totalSec = Math.max(0, Math.ceil(remainingMs / 1000));
+            const days = Math.floor(totalSec / 86400);
+            const hours = Math.floor((totalSec % 86400) / 3600);
+            const mins = Math.floor((totalSec % 3600) / 60);
+            const secs = totalSec % 60;
+            const pad2 = n => String(n).padStart(2, '0');
+            return `${pad2(days)} : ${pad2(hours)} : ${pad2(mins)} : ${pad2(secs)}`;
+        }
+
+        function persistExpiredAccountLockRemoval() {
+            if (accountLockExpireInProgress) return;
+            accountLockExpireInProgress = true;
+            Promise.resolve().then(async () => {
+                try {
+                    const saveRes = flushSaveStrict({
+                        userAction: true,
+                        forceOverwrite: true,
+                        pillar: 'account_lock_expire',
+                        reason: 'Masa Pembekuan Akun Selesai'
+                    });
+                    if (saveRes && saveRes.sealPromise) {
+                        await saveRes.sealPromise;
+                    }
+                } catch (e) {
+                } finally {
+                    accountLockExpireInProgress = false;
+                }
+            });
+        }
+
+        function syncAccountLockStateAndOverlay(opts = {}) {
+            if (!worldState) return false;
+            const nowMs = Date.now();
+            const lock = sanitizeAccountLock(worldState.accountLock);
+            const modal = document.getElementById('modal-account-lock');
+
+            if (lock && !lock.permanent && nowMs >= lock.until) {
+                worldState.accountLock = null;
+                userTouchedState = true;
+                addLog('[ADMIN KONTROL] Masa kunci sementara akun telah berakhir. Akses bermain dipulihkan.', 'system');
+                if (modal) modal.classList.add('hidden');
+                if (typeof document !== 'undefined' && document.body && document.body.style) {
+                    document.body.style.overflow = '';
+                }
+                if (!opts.skipSave) {
+                    persistExpiredAccountLockRemoval();
+                }
+                showToast('✓ Masa kunci akun berakhir! Kamu dapat bermain kembali.');
+                return false;
+            }
+
+            if (lock && lock.locked) {
+                worldState.accountLock = lock;
+                if (isAutoWaveActive && typeof stopAutoWave === 'function') {
+                    stopAutoWave();
+                }
+                syncHelpRedeemUIs();
+                if (modal) {
+                    const reasonEl = document.getElementById('acc-lock-reason');
+                    const tempBox = document.getElementById('acc-lock-temp-box');
+                    const permBox = document.getElementById('acc-lock-perm-box');
+                    const cdEl = document.getElementById('acc-lock-countdown');
+                    if (reasonEl) reasonEl.textContent = lock.reason || 'Akun dikunci oleh Admin ALTA.';
+                    if (lock.permanent) {
+                        if (tempBox) tempBox.classList.add('hidden');
+                        if (permBox) permBox.classList.remove('hidden');
+                    } else {
+                        if (permBox) permBox.classList.add('hidden');
+                        if (tempBox) tempBox.classList.remove('hidden');
+                        if (cdEl) cdEl.textContent = formatAccountLockCountdown(lock.until - nowMs);
+                    }
+                    modal.classList.remove('hidden');
+                }
+                if (typeof document !== 'undefined' && document.body && document.body.style) {
+                    document.body.style.overflow = 'hidden';
+                }
+                return true;
+            }
+
+            if (modal) modal.classList.add('hidden');
+            if (typeof document !== 'undefined' && document.body && document.body.style) {
+                document.body.style.overflow = '';
+            }
+            return false;
+        }
+
+        function tickAccountLockMonitor() {
+            if (!worldState) return;
+            syncAccountLockStateAndOverlay();
+        }
+
+        async function submitAccountLockCode() {
+            const input = document.getElementById('acc-lock-code-input');
+            const btn = document.getElementById('acc-lock-submit-btn');
+            if (accountLockSubmitInProgress) return false;
+            accountLockSubmitInProgress = true;
+            if (btn) btn.disabled = true;
+
+            try {
+                const rawVal = input ? input.value : '';
+                const cleanCode = String(rawVal || '').replace(/\s+/g, '').trim();
+                if (input && input.value !== cleanCode) input.value = cleanCode;
+
+                const res = await redeemAdminHelpCode(cleanCode);
+                setHelpRedeemStatusOn('acc-lock-status-msg', res.message, res.tone);
+                if (res.ok && input) input.value = '';
+                return Boolean(res.ok);
+            } catch (err) {
+                setHelpRedeemStatusOn('acc-lock-status-msg', (err && err.message) ? err.message : 'Gagal memvalidasi kode.', 'error');
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                return false;
+            } finally {
+                accountLockSubmitInProgress = false;
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        let remoteBanlistCheckInProgress = false;
+        async function checkRemoteBanlist() {
+            if (remoteBanlistCheckInProgress || typeof fetch !== 'function' || !worldState) return false;
+            const accId = ensureSyncAccountId();
+            if (!accId) return false;
+
+            remoteBanlistCheckInProgress = true;
+            const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 3000) : null;
+
+            try {
+                const resp = await fetch(`./banlist.json?t=${Date.now()}`, {
+                    cache: 'no-store',
+                    signal: ctrl ? ctrl.signal : undefined
+                });
+                if (!resp || !resp.ok) return false;
+                const data = await resp.json();
+                if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
+
+                let entry = data[accId];
+                if (!entry) {
+                    const matchedKey = Object.keys(data).find(k => normalizeAltaAccountId(k) === accId);
+                    if (matchedKey) entry = data[matchedKey];
+                }
+                if (!entry || typeof entry !== 'object' || entry.locked === false) return false;
+
+                const entryUpdatedAt = Math.max(0, Number(entry.updatedAt) || 0);
+                const lastUnlockAt = Math.max(0, Number(worldState.lastAdminUnlockAt) || 0);
+                if (lastUnlockAt > entryUpdatedAt) return false;
+
+                const isPerm = Boolean(entry.permanent);
+                const untilTs = isPerm ? 0 : Math.max(0, Number(entry.until) || 0);
+                const nowMs = Date.now();
+                if (!isPerm && untilTs > 0 && nowMs >= untilTs) return false;
+
+                const fallbackReason = isPerm
+                    ? 'Akun dikunci permanen oleh Admin ALTA.'
+                    : 'Akun dibekukan sementara oleh Admin ALTA.';
+                const normalizedReason = String(entry.reason || fallbackReason).trim() || fallbackReason;
+
+                const curLock = sanitizeAccountLock(worldState.accountLock);
+                if (curLock
+                    && curLock.permanent === isPerm
+                    && curLock.until === untilTs
+                    && curLock.reason === normalizedReason
+                    && (entryUpdatedAt === 0 || (curLock.updatedAt || 0) >= entryUpdatedAt)) {
+                    syncAccountLockStateAndOverlay({ skipSave: true });
+                    return true;
+                }
+
+                worldState.accountLock = {
+                    locked: true,
+                    permanent: isPerm,
+                    until: untilTs,
+                    reason: normalizedReason,
+                    updatedAt: entryUpdatedAt || nowMs
+                };
+                if (typeof stopAutoWave === 'function') stopAutoWave();
+                userTouchedState = true;
+                addLog(`[BANLIST] Status penguncian akun ${accId} diterapkan (${isPerm ? 'Permanen' : 'Sementara'}).`, 'system');
+                syncAccountLockStateAndOverlay({ skipSave: true });
+
+                const saveRes = flushSaveStrict({
+                    userAction: true,
+                    forceOverwrite: true,
+                    pillar: 'remote_banlist',
+                    reason: 'Sinkronisasi Banlist Akun ALTA'
+                });
+                if (saveRes && saveRes.sealPromise) {
+                    await saveRes.sealPromise;
+                }
+                syncAccountLockStateAndOverlay({ skipSave: true });
+                return true;
+            } catch (e) {
+                return false;
+            } finally {
+                if (timer) clearTimeout(timer);
+                remoteBanlistCheckInProgress = false;
             }
         }
 
@@ -16284,6 +16802,7 @@
         function runRealtimeTick() {
             const char = worldState?.player;
             if (!char) return;
+            if (typeof isAccountLockedNow === 'function' && isAccountLockedNow()) return;
             if (document.hidden) return; // hemat baterai; regen dihitung ulang saat layar dibuka
             const now = Date.now();
             const seasonChanged = checkAndApplySeasonRollover(now);
@@ -16350,6 +16869,7 @@
             setSystemSubTab('guild');
             setShowroomSubTab('bursa');
             renderStatic();
+            syncAccountLockStateAndOverlay({ allowAutoExpireSave: false });
             syncEventNotifDot();
             syncAudioUI();
             renderCheckpointStatus();
@@ -16357,9 +16877,18 @@
             if (typeof ALTA_VAULT !== 'undefined') {
                 ALTA_VAULT.verifyBootState(preBootLoadedRaw, { hadCandidate: preBootHadCandidate })
                     .then(() => hydrateFromIndexedDB())
-                    .then(() => ensureAccountIdInitialized());
+                    .then(() => ensureAccountIdInitialized())
+                    .then(() => {
+                        syncAccountLockStateAndOverlay({ allowAutoExpireSave: true });
+                        checkRemoteBanlist();
+                    });
             } else {
-                hydrateFromIndexedDB().then(() => ensureAccountIdInitialized());
+                hydrateFromIndexedDB()
+                    .then(() => ensureAccountIdInitialized())
+                    .then(() => {
+                        syncAccountLockStateAndOverlay({ allowAutoExpireSave: true });
+                        checkRemoteBanlist();
+                    });
             }
 
             if (typeof document !== 'undefined' && typeof ALTA_SFX !== 'undefined') {
@@ -16370,12 +16899,14 @@
 
             // Detak 250ms presisi agar hitung mundur 35s HP & 0.40/s MP mulus di semua browser
             setInterval(runRealtimeTick, 250);
+            setInterval(tickAccountLockMonitor, 1000);
+            setInterval(() => { checkRemoteBanlist(); }, 20000);
 
             // Sinkronisasi instan saat tab/layar ponsel dibuka kembali
             document.addEventListener('visibilitychange', () => {
-                if (document.hidden) { flushSave(); } else { runRealtimeTick(); }
+                if (document.hidden) { flushSave(); } else { tickAccountLockMonitor(); runRealtimeTick(); }
             });
-            window.addEventListener('focus', runRealtimeTick);
+            window.addEventListener('focus', () => { tickAccountLockMonitor(); runRealtimeTick(); });
             window.addEventListener('pagehide', () => flushSave({ beforeUnload: true }));
             window.addEventListener('beforeunload', () => flushSave({ beforeUnload: true }));
         });
