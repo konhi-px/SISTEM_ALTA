@@ -1,6 +1,6 @@
 {
-  "version": 4,
-  "updatedAt": 1796974725185,
+  "version": 5,
+  "updatedAt": 1796977546614,
   "items": [
     {
       "id": "POTION_NAGA_MERAH",
@@ -34,6 +34,23 @@
       "description": "Meningkatkan status 100%",
       "sig": "HdFDWCKJcSvhDacwXA2dCAyQHOMPy4M4_xUQIKPU_slXHPPogLRU52VKhXcVlwEcyzpoAu4hwSckON5Fi5BYDw",
       "updatedAt": 1796974723972
+    },
+    {
+      "id": "SKILL_KING_OF_THE_AL",
+      "category": "SKILL",
+      "name": "King of the al",
+      "icon": "👑",
+      "rarity": "LEGENDARY",
+      "inShop": true,
+      "currency": "GOLD",
+      "price": 200000,
+      "effectType": "BUFF_ATK",
+      "effectValue": 100,
+      "activeDurationSec": 0,
+      "cooldownSec": 0,
+      "description": "Atk↑100%",
+      "sig": "MK1oeaJKqf9J__sJ63rbKZLYUgM7WOxYQIDRXUDuUxBTQY0gOJO-ODtOCj0tek6mqLU5-ucz2q5ZQqayk3nBOw",
+      "updatedAt": 1796977545088
     }
   ]
 }
