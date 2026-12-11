@@ -44,18 +44,5 @@
       "sig": "_JuW_QxsCjyQFcQGCKFuPJqc7RXTOZj9RtEiAGAqeGCDRSEO4C0HjznGNiKn7uj8OCuGcoMxv2NJUFNPRIFroQ",
       "createdAt": 1796980323236
     }
-  ],
-  "ALTA-DBKUCS": [
-    {
-      "nonce": "7NPDD8",
-      "mode": "DEDUCT",
-      "gold": -1,
-      "rp": -1,
-      "itemCode": "NONE",
-      "itemQty": 0,
-      "reason": "Uji coba",
-      "sig": "9CcSEyOSrU9ewIDFrtuK7OtM63TbmQ5X2dfF84KZcdh8DWS1duTwl2wiBOBoYGjUwjU4rcY60g-a8WQAwwOywQ",
-      "createdAt": 1796973101322
-    }
   ]
 }
