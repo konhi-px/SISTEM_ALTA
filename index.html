@@ -2173,10 +2173,17 @@
         <div id="sr-pane-valuta" class="hidden space-y-2.5"></div>
         <div id="sr-pane-bantuan" class="hidden space-y-2.5">
             <div class="section-box gold-panel rounded-lg p-4 space-y-3 font-mono">
+                <div class="flex items-center justify-between gap-2 text-[11px] bg-slate-950/75 border border-amber-400/25 rounded px-2.5 py-1.5">
+                    <div class="truncate text-slate-300">ID Akun: <strong id="sr-help-account-id" class="text-amber-300 select-all">-</strong></div>
+                    <button type="button" id="sr-help-copy-id-btn" onclick="copyShowroomAccountId()" class="px-2 py-0.5 rounded border border-amber-400/50 bg-amber-500/15 text-amber-200 text-[10px] font-bold shrink-0 hover:bg-amber-500/30 transition">Salin</button>
+                </div>
                 <div class="pb-1.5 gold-divider">
                     <h3 class="text-xs font-bold text-amber-300 tracking-widest">REDEEM KODE</h3>
                 </div>
-                <input type="text" id="sr-help-code-input" spellcheck="false" autocomplete="off" autocapitalize="characters" oninput="this.value=this.value.trim().toUpperCase()" onkeydown="if(event.key==='Enter'){event.preventDefault();claimShowroomHelpCode();}" class="sys-input w-full rounded px-3 py-2 font-mono text-xs border-amber-400/40 uppercase" placeholder="Masukkan kode...">
+                <div class="flex items-center gap-2">
+                    <input type="text" id="sr-help-code-input" spellcheck="false" autocomplete="off" autocapitalize="none" autocorrect="off" oninput="this.value=this.value.replace(/\s+/g,'')" onkeydown="if(event.key==='Enter'){event.preventDefault();claimShowroomHelpCode();}" class="sys-input flex-1 min-w-0 rounded px-3 py-2 font-mono text-xs border-amber-400/40" placeholder="Tempel kode...">
+                    <button type="button" id="sr-help-paste-btn" onclick="pasteShowroomHelpCode()" class="sys-btn px-3 py-2 rounded font-mono text-xs font-bold text-amber-200 border-amber-400/50 shrink-0">Tempel</button>
+                </div>
                 <button type="button" id="sr-help-claim-btn" onclick="claimShowroomHelpCode()" class="w-full py-2.5 px-4 rounded font-mono text-xs font-black tracking-wider bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 border border-amber-200/80 shadow-md hover:brightness-110 active:scale-[0.99] transition">Klaim</button>
                 <div id="sr-help-status-msg" class="font-mono text-[11px] text-slate-400 min-h-[1rem] leading-snug"></div>
             </div>
@@ -2622,28 +2629,35 @@
                 labelHadiah: '1x Sihir Scroll - Badai Petir (ATK +500 • 2 Menit • Sekali Pakai)'
             }
         };
-        const HELP_REDEEM_VAULT = Object.freeze({
-            'bd638b706d075fcf2b12b3f383c3e7d164d7b1a2fcd5a4001b9351fdc2c19c7f': Object.freeze({ kasRp: 25000000, ratingAdd: 0.5 }),
-            '27d48480f372b8631e2de3910c4c2b9a353ed78f1a24b961b02f93bc23c5b70a': Object.freeze({ kasRp: 25000000, ratingAdd: 0.5 }),
-            '8c3fa0e565bf41001d7d904847b8b131478c7f0eed5ff3e8f799996c4d8ca37b': Object.freeze({ kasRp: 25000000, ratingAdd: 0.5 }),
-            '521dfaf2c0e74b8e418b4feefab85f07a78e30f57386915764ebd80d18a420e1': Object.freeze({ kasRp: 25000000, ratingAdd: 0.5 }),
-            '49a5f962e3b5e5323595a948cf2d68e2df6c959cd7d6b1d41c05ae0f8d51bc9a': Object.freeze({ kasRp: 25000000, ratingAdd: 0.5 }),
-            '7af59b36d4d317dea54b49ec79994343178693ee847a768a784208801babde8a': Object.freeze({ kasRp: 100000000, slotMobil: 1, slotMotor: 1 }),
-            '9da7869b68c504c241c676d867d2eab4cf5b19b17e8d5c6018974126870156bd': Object.freeze({ kasRp: 100000000, slotMobil: 1, slotMotor: 1 }),
-            'b7acbe837ddeec024def15d8b385624a8d0387811b8b1273e93609fb3aa688e0': Object.freeze({ kasRp: 100000000, slotMobil: 1, slotMotor: 1 }),
-            'ef5b34f169459400223d8049913de2519bcbd2a28217fd95a19652bbd8da120f': Object.freeze({ kasRp: 100000000, slotMobil: 1, slotMotor: 1 }),
-            '7415c3838c60731f0e1460e28bb43bfdb5370c4e5b4391697a3a5bdb1fa7e4d5': Object.freeze({ kasRp: 100000000, slotMobil: 1, slotMotor: 1 }),
-            '0ec204f9f98f9f811915fa5daa1bac9f243369f0af802028f206487fca5caa6c': Object.freeze({ gold: 500, couponScraps: 2 }),
-            'f578f9078781108a42b3ddb6f5b10790754544a780e22f2f90209f60c48cdb77': Object.freeze({ gold: 500, couponScraps: 2 }),
-            '3c6cbaf8f1870942ba3991bf6becba789c7ec6d72821187cf1e689e1a3a20604': Object.freeze({ gold: 500, couponScraps: 2 }),
-            '36d569f6d3247ca6965640efec2860a4e3e42887c11e73150d3c8739176417d8': Object.freeze({ gold: 500, couponScraps: 2 }),
-            '8a3c7180d69fbff0936bbd3f21f708a428399e6282368603b2d2a27057393f3f': Object.freeze({ gold: 500, couponScraps: 2 }),
-            'ae968a9a75593d544696a7969e36b3326cd6023c1006c9a7def460c9bd0a1068': Object.freeze({ kasRp: 250000000, gold: 1000, setRating: 5.0 }),
-            '3785a27b14a63ff193a34ed24d43e1812b0f36bdae9817372e1ac9a3ab35da37': Object.freeze({ kasRp: 250000000, gold: 1000, setRating: 5.0 }),
-            '5d40fddf2d052b6575fc42f6a3c11bf353d058aa26aacd236b6640af20264118': Object.freeze({ kasRp: 250000000, gold: 1000, setRating: 5.0 }),
-            '8c86a38a81ace7d673b067a72b05bd2c59f6de17527ec13794cb3beae3b9fd4d': Object.freeze({ kasRp: 250000000, gold: 1000, setRating: 5.0 }),
-            '2084660770fa8b8f00d208e9fe2f95242987096f48891ec855f616d8e6e5fd98': Object.freeze({ kasRp: 250000000, gold: 1000, setRating: 5.0 })
-        });
+        const ADMIN_PUBLIC_KEY_SPKI = 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEAKsNkeGYgcsJDVZ1vFiTtofHhYZMFtoBjqp9Zbc+EGJ7cp/u/hGfw1JUqa+8xH0avqI3/+nZ09pF1EikHAvU5w==';
+        const IDB_ACCOUNT_KEY_ID = '__alta_account_id__';
+        const ACCOUNT_ID_CHARSET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+        function isValidAltaAccountId(val) {
+            return typeof val === 'string' && /^ALTA-[A-Z0-9]{6}$/.test(val.trim().toUpperCase());
+        }
+
+        function normalizeAltaAccountId(val) {
+            return String(val == null ? '' : val).trim().toUpperCase();
+        }
+
+        function generateAltaAccountId() {
+            let suffix = '';
+            try {
+                if (typeof crypto !== 'undefined' && crypto && typeof crypto.getRandomValues === 'function') {
+                    const arr = new Uint8Array(6);
+                    crypto.getRandomValues(arr);
+                    for (let i = 0; i < 6; i++) {
+                        suffix += ACCOUNT_ID_CHARSET[arr[i] % ACCOUNT_ID_CHARSET.length];
+                    }
+                    return `ALTA-${suffix}`;
+                }
+            } catch (e) {}
+            for (let i = 0; i < 6; i++) {
+                suffix += ACCOUNT_ID_CHARSET[Math.floor(Math.random() * ACCOUNT_ID_CHARSET.length)];
+            }
+            return `ALTA-${suffix}`;
+        }
         const IDB_NAME = 'SISTEM_ALTA_IDB_V1';
         const IDB_STORE = 'saves';
         const BUILD_VERSION = 'v13.0';
@@ -3338,7 +3352,7 @@
                     elemShards: Math.min(999, n(mRaw.elemShards)),
                     appraisalLock: Math.min(99, n(mRaw.appraisalLock)),
                     couponScraps: Math.min(99, n(mRaw.couponScraps)),
-                    craftedCoupons: Math.min(9, n(mRaw.craftedCoupons))
+                    craftedCoupons: Math.min(99, n(mRaw.craftedCoupons))
                 },
                 appraisalLockNext: Boolean(pRaw.appraisalLockNext),
                 appraisalLockTarget: APPRAISAL_LOCK_TARGETS[pRaw.appraisalLockTarget] ? pRaw.appraisalLockTarget : 'combat',
@@ -3880,6 +3894,9 @@
                     : [];
                 if (helpRedeemedLocks.length > 0) {
                     userPillar.helpRedeemedLocks = helpRedeemedLocks;
+                }
+                if (isValidAltaAccountId(s.accountId)) {
+                    userPillar.accountId = normalizeAltaAccountId(s.accountId);
                 }
 
                 const goldPillar = {
@@ -5617,6 +5634,7 @@
             return {
                 schemaVersion: SAVE_SCHEMA,
                 memoryVersion: MEMORY_SYSTEM_VERSION,
+                accountId: generateAltaAccountId(),
                 seasonNumber: 1,
                 seasonKey: initMonthKey,
                 prevLevel: null,
@@ -6139,6 +6157,7 @@
             return {
                 schemaVersion: SAVE_SCHEMA,
                 memoryVersion: MEMORY_SYSTEM_VERSION,
+                accountId: isValidAltaAccountId(raw.accountId) ? normalizeAltaAccountId(raw.accountId) : null,
                 seasonNumber,
                 seasonKey,
                 prevLevel,
@@ -6388,6 +6407,42 @@
                 return true;
             }
             return false;
+        }
+
+        async function ensureAccountIdInitialized() {
+            if (!worldState || migrationAborted || higherSchemaBlocked) return null;
+            let idbRec = null;
+            try {
+                idbRec = await idbGetRecord(IDB_ACCOUNT_KEY_ID);
+            } catch (e) {}
+            const idbAccId = (idbRec && isValidAltaAccountId(idbRec.accountId))
+                ? normalizeAltaAccountId(idbRec.accountId)
+                : null;
+
+            let changed = false;
+            if (isValidAltaAccountId(worldState.accountId)) {
+                worldState.accountId = normalizeAltaAccountId(worldState.accountId);
+                if (idbAccId && isUntouchedDefaultStarter(worldState) && worldState.accountId !== idbAccId) {
+                    worldState.accountId = idbAccId;
+                    changed = true;
+                } else if (!idbAccId) {
+                    await idbPutRecord({ id: IDB_ACCOUNT_KEY_ID, accountId: worldState.accountId });
+                }
+            } else {
+                worldState.accountId = idbAccId || generateAltaAccountId();
+                changed = true;
+                await idbPutRecord({ id: IDB_ACCOUNT_KEY_ID, accountId: worldState.accountId });
+            }
+
+            if (changed) {
+                if (typeof ALTA_VAULT !== 'undefined' && ALTA_VAULT.isBootVerified()) {
+                    await ALTA_VAULT.sealCommit('account_id', 'Inisialisasi ID Akun ALTA v13', { forceOverwrite: true, forceBackup: true });
+                } else {
+                    flushSave({ forceOverwrite: true });
+                }
+            }
+            if (typeof renderShowroomBantuanMeta === 'function') renderShowroomBantuanMeta();
+            return worldState.accountId;
         }
 
         let saveTimer = null;
@@ -11668,7 +11723,14 @@
             btn.textContent = 'Pulihkan dari Kode';
             try {
                 const prevDeviceSeal = (worldState && worldState.altaChainSeal) ? worldState.altaChainSeal : null;
+                const fallbackAccId = (worldState && isValidAltaAccountId(worldState.accountId))
+                    ? normalizeAltaAccountId(worldState.accountId)
+                    : generateAltaAccountId();
                 const restored = sanitizeState(parsed);
+                if (!isValidAltaAccountId(restored.accountId)) {
+                    restored.accountId = fallbackAccId;
+                }
+                idbPutRecord({ id: IDB_ACCOUNT_KEY_ID, accountId: restored.accountId });
                 delete restored.backupIntegrity;
                 restored.altaChainSeal = prevDeviceSeal;
                 const mergedRedeemedHashes = getMergedRedeemHashes(
@@ -14720,6 +14782,7 @@
                 if (pane) pane.classList.toggle('hidden', k !== key);
             });
             if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('tab');
+            if (key === 'bantuan') renderShowroomBantuanMeta();
             renderShowroomView();
         }
 
@@ -15333,6 +15396,58 @@
         }
 
         let srHelpClaimInProgress = false;
+        let cachedAdminPublicKey = null;
+
+        function ensureSyncAccountId() {
+            if (!worldState) return '';
+            if (!isValidAltaAccountId(worldState.accountId)) {
+                worldState.accountId = generateAltaAccountId();
+                idbPutRecord({ id: IDB_ACCOUNT_KEY_ID, accountId: worldState.accountId });
+            } else {
+                worldState.accountId = normalizeAltaAccountId(worldState.accountId);
+            }
+            return worldState.accountId;
+        }
+
+        function renderShowroomBantuanMeta() {
+            const el = document.getElementById('sr-help-account-id');
+            if (!el) return;
+            const accId = ensureSyncAccountId();
+            el.textContent = accId || '-';
+        }
+
+        async function copyShowroomAccountId() {
+            const accId = ensureSyncAccountId();
+            if (!accId) return false;
+            const ok = await copyTextWithFallback(accId);
+            if (ok) {
+                showToast(`✓ ID Akun ${accId} tersalin!`);
+            } else {
+                showToast(`ID Akun: ${accId}`);
+            }
+            return ok;
+        }
+
+        async function pasteShowroomHelpCode() {
+            const input = document.getElementById('sr-help-code-input');
+            if (!input) return false;
+            try {
+                if (navigator.clipboard && window.isSecureContext && navigator.clipboard.readText) {
+                    const clip = await navigator.clipboard.readText();
+                    const cleaned = String(clip || '').replace(/\s+/g, '').trim();
+                    if (cleaned) {
+                        input.value = cleaned;
+                        setShowroomHelpStatus('', 'info');
+                        return true;
+                    }
+                    setShowroomHelpStatus('Clipboard kosong.', 'warn');
+                    return false;
+                }
+            } catch (e) {}
+            input.focus();
+            setShowroomHelpStatus('Tempel kode manual ke kolom di atas.', 'info');
+            return false;
+        }
 
         function setShowroomHelpStatus(text, tone = 'info') {
             const el = document.getElementById('sr-help-status-msg');
@@ -15345,6 +15460,77 @@
             } else {
                 el.className = 'font-mono text-[11px] text-slate-400 min-h-[1rem] leading-snug';
             }
+        }
+
+        function decodeBase64ToBytes(b64) {
+            const bin = atob(b64);
+            const out = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+            return out;
+        }
+
+        function decodeBase64UrlToBytes(b64url) {
+            const clean = String(b64url || '').trim();
+            if (!/^[A-Za-z0-9_-]+={0,2}$/.test(clean)) return null;
+            let b64 = clean.replace(/-/g, '+').replace(/_/g, '/');
+            while (b64.length % 4 !== 0) b64 += '=';
+            try {
+                return decodeBase64ToBytes(b64);
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function normalizeEcdsaP256SignatureBytes(rawBytes) {
+            if (!rawBytes || rawBytes.length === 0) return null;
+            if (rawBytes.length === 64) return rawBytes;
+            // Dukungan konversi jika tanda tangan dikodekan sebagai ASN.1 DER
+            if (rawBytes[0] === 0x30 && rawBytes.length >= 8 && rawBytes.length <= 74) {
+                let offset = 2;
+                if (rawBytes[1] & 0x80) {
+                    const lenBytes = rawBytes[1] & 0x7f;
+                    offset = 2 + lenBytes;
+                }
+                if (rawBytes[offset] !== 0x02) return null;
+                const rLen = rawBytes[offset + 1];
+                const rStart = offset + 2;
+                const rEnd = rStart + rLen;
+                if (rEnd >= rawBytes.length || rawBytes[rEnd] !== 0x02) return null;
+                const sLen = rawBytes[rEnd + 1];
+                const sStart = rEnd + 2;
+                const sEnd = sStart + sLen;
+                if (sEnd > rawBytes.length) return null;
+
+                const trimInt = (slice) => {
+                    let i = 0;
+                    while (i < slice.length - 1 && slice[i] === 0x00) i++;
+                    return slice.slice(i);
+                };
+                const r = trimInt(rawBytes.slice(rStart, rEnd));
+                const s = trimInt(rawBytes.slice(sStart, sEnd));
+                if (r.length > 32 || s.length > 32) return null;
+                const p1363 = new Uint8Array(64);
+                p1363.set(r, 32 - r.length);
+                p1363.set(s, 64 - s.length);
+                return p1363;
+            }
+            return null;
+        }
+
+        async function getAdminEcdsaPublicKey() {
+            if (cachedAdminPublicKey) return cachedAdminPublicKey;
+            if (typeof crypto === 'undefined' || !crypto || !crypto.subtle || typeof crypto.subtle.importKey !== 'function') {
+                throw new Error('Web Crypto ECDSA tidak tersedia.');
+            }
+            const spkiBytes = decodeBase64ToBytes(ADMIN_PUBLIC_KEY_SPKI);
+            cachedAdminPublicKey = await crypto.subtle.importKey(
+                'spki',
+                spkiBytes,
+                { name: 'ECDSA', namedCurve: 'P-256' },
+                false,
+                ['verify']
+            );
+            return cachedAdminPublicKey;
         }
 
         async function sha256HelpRedeemHex(plainText) {
@@ -15370,10 +15556,10 @@
 
             try {
                 const rawVal = input ? input.value : '';
-                const normalized = String(rawVal || '').trim().toUpperCase();
-                if (input && input.value !== normalized) input.value = normalized;
+                const cleanCode = String(rawVal || '').replace(/\s+/g, '').trim();
+                if (input && input.value !== cleanCode) input.value = cleanCode;
 
-                if (!normalized) {
+                if (!cleanCode) {
                     setShowroomHelpStatus('Masukkan kode terlebih dahulu.', 'error');
                     if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
                     return false;
@@ -15387,20 +15573,60 @@
                     return false;
                 }
 
-                const hashHex = await sha256HelpRedeemHex(normalized);
-                if (!Array.isArray(sr.helpRedeemedLocks)) sr.helpRedeemedLocks = [];
+                const accId = ensureSyncAccountId();
+                renderShowroomBantuanMeta();
 
-                if (sr.helpRedeemedLocks.includes(hashHex)) {
-                    setShowroomHelpStatus('Kode ini sudah pernah diklaim secara permanen.', 'warn');
+                const HELP_PACKAGE_SPEC = {
+                    P1: { kasRp: 25000000, ratingAdd: 0.5 },
+                    P2: { kasRp: 100000000, slotMobil: 1, slotMotor: 1 },
+                    P3: { gold: 500, craftedCoupons: 2 },
+                    P4: { kasRp: 250000000, gold: 1000, setRating: 5.0 }
+                };
+
+                const parts = cleanCode.split('-');
+                const prefix = parts[0] ? parts[0].toUpperCase() : '';
+                const paketId = parts[1] ? parts[1].toUpperCase() : '';
+                const nonce = parts[2] || '';
+                const signatureBase64Url = parts.slice(3).join('-');
+                const pkg = Object.prototype.hasOwnProperty.call(HELP_PACKAGE_SPEC, paketId)
+                    ? HELP_PACKAGE_SPEC[paketId]
+                    : null;
+
+                if (parts.length < 4 || prefix !== 'ALTA' || !pkg || !nonce || !signatureBase64Url) {
+                    setShowroomHelpStatus('Kode tidak valid atau bukan untuk ID Akun ini.', 'error');
                     if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
                     return false;
                 }
 
-                const pkg = Object.prototype.hasOwnProperty.call(HELP_REDEEM_VAULT, hashHex)
-                    ? HELP_REDEEM_VAULT[hashHex]
-                    : null;
-                if (!pkg) {
-                    setShowroomHelpStatus('Kode tidak valid.', 'error');
+                const rawSigBytes = decodeBase64UrlToBytes(signatureBase64Url);
+                const sigBytes = normalizeEcdsaP256SignatureBytes(rawSigBytes);
+                if (!sigBytes) {
+                    setShowroomHelpStatus('Kode tidak valid atau bukan untuk ID Akun ini.', 'error');
+                    if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                    return false;
+                }
+
+                const payloadStr = `${accId}|${paketId}|${nonce}`;
+                const publicKey = await getAdminEcdsaPublicKey();
+                const isSigValid = await crypto.subtle.verify(
+                    { name: 'ECDSA', hash: 'SHA-256' },
+                    publicKey,
+                    sigBytes,
+                    new TextEncoder().encode(payloadStr)
+                );
+
+                if (!isSigValid) {
+                    setShowroomHelpStatus('Kode tidak valid atau bukan untuk ID Akun ini.', 'error');
+                    if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                    return false;
+                }
+
+                const lockKeyRaw = `${paketId}-${nonce}`;
+                const lockHashHex = await sha256HelpRedeemHex(lockKeyRaw);
+                if (!Array.isArray(sr.helpRedeemedLocks)) sr.helpRedeemedLocks = [];
+
+                if (sr.helpRedeemedLocks.includes(lockHashHex)) {
+                    setShowroomHelpStatus('Kode ini sudah pernah diklaim secara permanen.', 'warn');
                     if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
                     return false;
                 }
@@ -15441,26 +15667,26 @@
                         deltaGold = addGold;
                         rewardParts.push(`+${addGold.toLocaleString('id-ID')} Gold ALTA`);
                     }
-                    if (Number(pkg.couponScraps) > 0) {
-                        const addScraps = Math.floor(Number(pkg.couponScraps));
+                    if (Number(pkg.craftedCoupons) > 0) {
+                        const addCoupons = Math.floor(Number(pkg.craftedCoupons));
                         if (!c.materials || typeof c.materials !== 'object') {
                             c.materials = { elemShards: 0, appraisalLock: 0, couponScraps: 0, craftedCoupons: 0 };
                         }
-                        c.materials.couponScraps = Math.min(99, Math.max(0, parseInt(c.materials.couponScraps, 10) || 0) + addScraps);
-                        rewardParts.push(`+${addScraps} Serpihan Kupon Emas`);
+                        c.materials.craftedCoupons = Math.min(99, Math.max(0, parseInt(c.materials.craftedCoupons, 10) || 0) + addCoupons);
+                        rewardParts.push(`+${addCoupons} Kupon Emas`);
                     }
 
-                    sr.helpRedeemedLocks = sanitizeRedeemHashList(sr.helpRedeemedLocks.concat([hashHex]));
+                    sr.helpRedeemedLocks = sanitizeRedeemHashList(sr.helpRedeemedLocks.concat([lockHashHex]));
                     const summary = rewardParts.join(', ');
                     userTouchedState = true;
-                    logShowroomTx('bantuan', `Klaim Bantuan: ${summary}.`, deltaRp, deltaGold);
-                    addLog(`[SHOWROOM BANTUAN] ${c.name} mengklaim bantuan: ${summary}.`, 'system');
+                    logShowroomTx('bantuan', `Klaim Bantuan (${paketId}): ${summary}.`, deltaRp, deltaGold);
+                    addLog(`[SHOWROOM BANTUAN] ${c.name} (${accId}) mengklaim ${paketId}: ${summary}.`, 'system');
 
                     const saveRes = flushSaveStrict({
                         userAction: true,
                         forceOverwrite: true,
                         pillar: 'showroom_bantuan',
-                        reason: 'Klaim Kode Bantuan Showroom'
+                        reason: 'Klaim Kode Bantuan Showroom (ECDSA)'
                     });
                     if (!saveRes.ok) {
                         throw new Error(saveRes.reason || 'Gagal menyimpan data Memori Sistem v13.');
@@ -15473,7 +15699,7 @@
                     }
 
                     if (input) input.value = '';
-                    setShowroomHelpStatus(`Berhasil diklaim: ${summary}`, 'success');
+                    setShowroomHelpStatus(`Berhasil diklaim (${paketId}): ${summary}`, 'success');
                     if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('unlock');
                     renderShowroomHudOnly();
                     if (typeof renderStatic === 'function') renderStatic();
@@ -15927,6 +16153,7 @@
             if (!sr) return;
             const now = Date.now();
             renderShowroomHudOnly(now);
+            if (showroomSubTab === 'bantuan') renderShowroomBantuanMeta();
 
             const shift = getShowroomShift(now);
             const fl = Math.max(1, parseInt(worldState.player && worldState.player.highestFloor, 10) || 1);
@@ -16268,9 +16495,10 @@
             maybeShowSeasonRecapModal();
             if (typeof ALTA_VAULT !== 'undefined') {
                 ALTA_VAULT.verifyBootState(preBootLoadedRaw, { hadCandidate: preBootHadCandidate })
-                    .then(() => hydrateFromIndexedDB());
+                    .then(() => hydrateFromIndexedDB())
+                    .then(() => ensureAccountIdInitialized());
             } else {
-                hydrateFromIndexedDB();
+                hydrateFromIndexedDB().then(() => ensureAccountIdInitialized());
             }
 
             if (typeof document !== 'undefined' && typeof ALTA_SFX !== 'undefined') {
