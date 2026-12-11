@@ -75,6 +75,231 @@ const inviteCooldowns = new Map(); // `${fromUid}->${toUid}` -> timestamp ms
 const adminModerationOverrides = new Map(); // normalized friend_code/uid -> { social_ban: boolean, reason: string, updatedAt }
 const lobbyCloseNotices = new Map(); // uid -> { lobby_id, reason, closedAt }
 
+// ---------- CLOUDFLARE KV REST API PERSISTENCE ----------
+const CF_KV_STATE_KEY = 'alta_social_state_v1';
+const CF_KV_ADMIN_CRED_KEY = 'alta_admin_cred_v1';
+let kvSyncTimer = null;
+let kvWriteInFlight = false;
+let kvPendingSync = false;
+
+function getCfKvConfig() {
+  const accountId = String(process.env.CF_ACCOUNT_ID || '').trim();
+  const namespaceId = String(process.env.CF_KV_NAMESPACE_ID || '').trim();
+  const apiToken = String(process.env.CF_API_TOKEN || '').trim();
+  return {
+    configured: Boolean(accountId && namespaceId && apiToken),
+    accountId,
+    namespaceId,
+    apiToken
+  };
+}
+
+function buildCfKvUrl(key) {
+  const { accountId, namespaceId } = getCfKvConfig();
+  const cleanKey = String(key || '').trim();
+  if (!cleanKey || cleanKey.length > 512) {
+    throw new Error('Cloudflare KV key tidak valid.');
+  }
+  return `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/storage/kv/namespaces/${encodeURIComponent(namespaceId)}/values/${encodeURIComponent(cleanKey)}`;
+}
+
+async function kvGet(key) {
+  const { configured, apiToken } = getCfKvConfig();
+  if (!configured) return null;
+
+  const url = buildCfKvUrl(key);
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 8000);
+  try {
+    const res = await fetch(url, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${apiToken}`
+      },
+      signal: ctrl.signal
+    });
+    if (res.status === 404) return null;
+    if (!res.ok) {
+      throw new Error(`Cloudflare KV GET gagal (HTTP ${res.status})`);
+    }
+    const text = await res.text();
+    if (!text) return null;
+    return JSON.parse(text);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function kvPut(key, value) {
+  const { configured, apiToken } = getCfKvConfig();
+  if (!configured) return false;
+
+  const url = buildCfKvUrl(key);
+  const body = typeof value === 'string' ? value : JSON.stringify(value);
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 8000);
+  try {
+    const res = await fetch(url, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${apiToken}`,
+        'Content-Type': 'application/json'
+      },
+      body,
+      signal: ctrl.signal
+    });
+    if (!res.ok) {
+      throw new Error(`Cloudflare KV PUT gagal (HTTP ${res.status})`);
+    }
+    return true;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function exportSocialSnapshot() {
+  const players = [];
+  for (const p of playersByUid.values()) {
+    players.push({
+      player_uid: p.player_uid,
+      friend_code: p.friend_code,
+      nickname: p.nickname,
+      level: p.level,
+      job: p.job,
+      element: p.element,
+      power: p.power,
+      loadout_hash: p.loadout_hash,
+      last_heartbeat_at: p.last_heartbeat_at
+    });
+  }
+  const edges = [];
+  for (const [uid, set] of friendEdges.entries()) {
+    edges.push([uid, Array.from(set)]);
+  }
+  const requests = Array.from(friendRequests.values());
+  const blocks = [];
+  for (const [uid, set] of blockedPairs.entries()) {
+    blocks.push([uid, Array.from(set)]);
+  }
+  const moderation = Array.from(adminModerationOverrides.entries());
+  return {
+    version: 1,
+    updatedAt: Date.now(),
+    players,
+    edges,
+    requests,
+    blocks,
+    moderation
+  };
+}
+
+function importSocialSnapshot(snapshot) {
+  if (!snapshot || typeof snapshot !== 'object') return false;
+  if (Array.isArray(snapshot.players)) {
+    for (const p of snapshot.players) {
+      if (!p || !p.player_uid || !p.friend_code) continue;
+      if (!playersByUid.has(p.player_uid)) {
+        playersByUid.set(p.player_uid, {
+          ...p,
+          status: 'OFFLINE',
+          lobby_id: null
+        });
+        uidByFriendCode.set(p.friend_code, p.player_uid);
+      }
+    }
+  }
+  if (Array.isArray(snapshot.edges)) {
+    for (const [uid, list] of snapshot.edges) {
+      if (!uid || !Array.isArray(list)) continue;
+      const existing = friendEdges.get(uid) || new Set();
+      for (const targetUid of list) existing.add(targetUid);
+      friendEdges.set(uid, existing);
+    }
+  }
+  if (Array.isArray(snapshot.requests)) {
+    for (const r of snapshot.requests) {
+      if (r && r.request_id && !friendRequests.has(r.request_id)) {
+        friendRequests.set(r.request_id, r);
+      }
+    }
+  }
+  if (Array.isArray(snapshot.blocks)) {
+    for (const [uid, list] of snapshot.blocks) {
+      if (!uid || !Array.isArray(list)) continue;
+      const existing = blockedPairs.get(uid) || new Set();
+      for (const targetUid of list) existing.add(targetUid);
+      blockedPairs.set(uid, existing);
+    }
+  }
+  if (Array.isArray(snapshot.moderation)) {
+    for (const [key, entry] of snapshot.moderation) {
+      if (key && entry && !adminModerationOverrides.has(key)) {
+        adminModerationOverrides.set(key, entry);
+      }
+    }
+  }
+  return true;
+}
+
+async function flushKvSocialState() {
+  if (!getCfKvConfig().configured) return false;
+  if (kvWriteInFlight) {
+    kvPendingSync = true;
+    return false;
+  }
+  kvWriteInFlight = true;
+  try {
+    do {
+      kvPendingSync = false;
+      await kvPut(CF_KV_STATE_KEY, exportSocialSnapshot());
+    } while (kvPendingSync);
+    return true;
+  } catch (err) {
+    console.error('[CF-KV] Gagal menyinkronkan state ke Cloudflare KV:', err.message);
+    return false;
+  } finally {
+    kvWriteInFlight = false;
+  }
+}
+
+function scheduleKvSocialSync(immediate = false) {
+  if (!getCfKvConfig().configured) return;
+  if (immediate) {
+    if (kvSyncTimer) {
+      clearTimeout(kvSyncTimer);
+      kvSyncTimer = null;
+    }
+    void flushKvSocialState();
+    return;
+  }
+  if (kvSyncTimer) return;
+  kvSyncTimer = setTimeout(() => {
+    kvSyncTimer = null;
+    void flushKvSocialState();
+  }, 800);
+  if (typeof kvSyncTimer.unref === 'function') kvSyncTimer.unref();
+}
+
+async function initCloudflareKvData() {
+  if (!getCfKvConfig().configured) return false;
+  try {
+    const savedState = await kvGet(CF_KV_STATE_KEY);
+    if (savedState) {
+      importSocialSnapshot(savedState);
+    }
+    if (!claimedAdminCred && !(process.env.ALTA_ADMIN_SECRET && process.env.ALTA_ADMIN_SECRET.trim())) {
+      const savedCred = await kvGet(CF_KV_ADMIN_CRED_KEY);
+      if (savedCred && typeof savedCred.salt === 'string' && typeof savedCred.hash === 'string') {
+        claimedAdminCred = { salt: savedCred.salt, hash: savedCred.hash };
+      }
+    }
+    return true;
+  } catch (err) {
+    console.error('[CF-KV] Gagal memuat data awal dari Cloudflare KV:', err.message);
+    return false;
+  }
+}
+
 function toBase64Url(buf) {
   return Buffer.from(buf)
     .toString('base64')
@@ -542,6 +767,8 @@ app.post('/api/v1/social/session', (req, res) => {
     if (player.status === 'OFFLINE') player.status = 'ONLINE';
   }
 
+  scheduleKvSocialSync();
+
   const now = Date.now();
   const session_token = issueHmacToken({
     typ: 'player',
@@ -738,6 +965,7 @@ app.post('/api/v1/social/friends/request', (req, res) => {
       theirFriends.add(player.player_uid);
       friendEdges.set(player.player_uid, myFriends);
       friendEdges.set(target.player_uid, theirFriends);
+      scheduleKvSocialSync();
       return res.json({ ok: true, auto_accepted: true, friend_code: target.friend_code });
     }
   }
@@ -751,6 +979,7 @@ app.post('/api/v1/social/friends/request', (req, res) => {
     created_at: Date.now()
   });
 
+  scheduleKvSocialSync();
   res.json({ ok: true, request_id, to_friend_code: target.friend_code });
 });
 
@@ -775,6 +1004,7 @@ app.post('/api/v1/social/friends/respond', (req, res) => {
     }
     if (action === 'REJECT') {
       reqObj.status = 'REJECTED';
+      scheduleKvSocialSync();
       return res.json({ ok: true, action: 'REJECT' });
     }
     const fromP = playersByUid.get(reqObj.from_uid);
@@ -794,6 +1024,7 @@ app.post('/api/v1/social/friends/respond', (req, res) => {
     theirFriends.add(player.player_uid);
     friendEdges.set(player.player_uid, myFriends);
     friendEdges.set(fromP.player_uid, theirFriends);
+    scheduleKvSocialSync();
     return res.json({ ok: true, action: 'ACCEPT', friend_code: fromP.friend_code });
   }
 
@@ -805,6 +1036,7 @@ app.post('/api/v1/social/friends/respond', (req, res) => {
   if (action === 'REMOVE') {
     (friendEdges.get(player.player_uid) || new Set()).delete(targetUid);
     (friendEdges.get(targetUid) || new Set()).delete(player.player_uid);
+    scheduleKvSocialSync();
     return res.json({ ok: true, action: 'REMOVE' });
   }
 
@@ -819,11 +1051,13 @@ app.post('/api/v1/social/friends/respond', (req, res) => {
         r.status = 'BLOCKED';
       }
     }
+    scheduleKvSocialSync();
     return res.json({ ok: true, action: 'BLOCK' });
   }
 
   if (action === 'UNBLOCK') {
     (blockedPairs.get(player.player_uid) || new Set()).delete(targetUid);
+    scheduleKvSocialSync();
     return res.json({ ok: true, action: 'UNBLOCK' });
   }
 });
@@ -1354,6 +1588,7 @@ app.post('/api/v1/admin/bootstrap', (req, res) => {
   } catch {
     // Non-fatal in read-only env; kept in memory
   }
+  void kvPut(CF_KV_ADMIN_CRED_KEY, claimedAdminCred).catch(() => {});
   const now = Date.now();
   const admin_token = issueHmacToken({ typ: 'admin', iat: now, exp: now + 12 * 60 * 60 * 1000 });
   res.json({ ok: true, admin_token, expires_at: now + 12 * 60 * 60 * 1000 });
@@ -1472,7 +1707,54 @@ app.post('/api/v1/admin/moderation', (req, res) => {
   } else {
     adminModerationOverrides.delete(target);
   }
+  scheduleKvSocialSync();
   res.json({ ok: true, target, social_ban: socialBan, reason });
+});
+
+// ---------- CLOUDFLARE KV SAVE / LOAD ENDPOINTS ----------
+
+app.get('/api/v1/social/cloud-save', async (req, res) => {
+  const ctx = requireSocialAuth(req, res);
+  if (!ctx) return;
+  const { player } = ctx;
+  const { configured } = getCfKvConfig();
+  if (!configured) {
+    return res.json({ ok: true, kv_enabled: false, data: null });
+  }
+  try {
+    const saved = await kvGet(`alta_player_save:${player.player_uid}`);
+    return res.json({ ok: true, kv_enabled: true, data: saved });
+  } catch (err) {
+    console.error('[CF-KV] Error memuat cloud-save:', err.message);
+    return res.status(502).json({ ok: false, code: 'KV_READ_ERROR', message: 'Gagal membaca data dari Cloudflare KV.' });
+  }
+});
+
+app.post('/api/v1/social/cloud-save', async (req, res) => {
+  const ctx = requireSocialAuth(req, res, { checkBan: true });
+  if (!ctx) return;
+  const { player } = ctx;
+  const { configured } = getCfKvConfig();
+  if (!configured) {
+    return res.status(503).json({ ok: false, code: 'KV_NOT_CONFIGURED', message: 'Cloudflare KV belum dikonfigurasi pada environment server.' });
+  }
+  const body = req.body && typeof req.body === 'object' ? req.body : null;
+  if (!body || !body.data || typeof body.data !== 'object' || Array.isArray(body.data)) {
+    return res.status(400).json({ ok: false, code: 'INVALID_SAVE_PAYLOAD', message: 'Payload data save harus berupa objek JSON.' });
+  }
+  try {
+    const record = {
+      player_uid: player.player_uid,
+      friend_code: player.friend_code,
+      updatedAt: Date.now(),
+      data: body.data
+    };
+    await kvPut(`alta_player_save:${player.player_uid}`, record);
+    return res.json({ ok: true, kv_enabled: true, saved: true, updatedAt: record.updatedAt });
+  } catch (err) {
+    console.error('[CF-KV] Error menyimpan cloud-save:', err.message);
+    return res.status(502).json({ ok: false, code: 'KV_WRITE_ERROR', message: 'Gagal menyimpan data ke Cloudflare KV.' });
+  }
 });
 
 // Unknown /api routes must return JSON 404
@@ -1518,7 +1800,9 @@ app.use((_req, res) => {
 export { app };
 
 if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Server listening on http://0.0.0.0:${PORT}`);
+  initCloudflareKvData().finally(() => {
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(`Server listening on http://0.0.0.0:${PORT}`);
+    });
   });
 }

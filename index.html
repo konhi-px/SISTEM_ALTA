@@ -7568,6 +7568,9 @@
             if (typeof ALTA_VAULT !== 'undefined' && !ALTA_VAULT.isBootVerified() && !opts.bypassBootGuard) {
                 return false;
             }
+            if (typeof saveSessionNavigationState === 'function' && opts && opts.beforeUnload) {
+                try { saveSessionNavigationState(); } catch (e) {}
+            }
             try { checkTitles(); } catch (e) {}
             try {
                 worldState.schemaVersion = SAVE_SCHEMA;
@@ -7627,8 +7630,394 @@
         }
 
         /* ==========================================================================
-           3. NAVIGASI 4 TAB UTAMA + SUB-TAB (KARAKTER / MENARA / PASAR / SISTEM)
+           3. NAVIGASI 4 TAB UTAMA + SUB-TAB & SESSION RESUME ANTI-RESET
            ========================================================================== */
+        const SESSION_VIEW_STORAGE_KEY = 'alta_session_view_state';
+        let isRestoringSessionView = false;
+        let capturedBootSessionView = null;
+        let sessionScrollSaveTimer = null;
+
+        function computeCanonicalScreenId() {
+            const socialModal = typeof document !== 'undefined' ? document.getElementById('modal-social-lobby') : null;
+            if (socialModal && !socialModal.classList.contains('hidden')) {
+                return 'MULTIPLAYER_ROOM';
+            }
+            if (appMode === 'showroom') {
+                return 'SHOWROOM';
+            }
+            if (activeTab === 'status') {
+                if (charSubTab === 'gear') return 'INVENTORY';
+                if (charSubTab === 'skill') return 'SKILL';
+                if (charSubTab === 'sparring') return 'SPARRING';
+                return 'MAIN_LOBBY';
+            }
+            if (activeTab === 'dungeon') {
+                if (dungeonSubTab === 'bantuan') return 'BANTUAN';
+                if (typeof worldState !== 'undefined' && worldState && worldState.activeBattle && !worldState.activeBattle.finished) {
+                    return 'BATTLE';
+                }
+                return 'DUNGEON_STAGE';
+            }
+            if (activeTab === 'toko') {
+                if (marketSubTab === 'alchemy' || marketSubTab === 'fusion') return 'CRAFTING';
+                if (marketSubTab === 'blackmarket') return 'BLACKMARKET';
+                return 'MARKETPLACE';
+            }
+            if (activeTab === 'chars') {
+                if (systemSubTab === 'log') return 'SYSTEM_LOG';
+                if (systemSubTab === 'save') return 'SYSTEM_SAVE';
+                return 'GUILD';
+            }
+            return 'MAIN_LOBBY';
+        }
+
+        function buildSessionNavigationState(overrides = {}) {
+            const screen = overrides.activeScreen || computeCanonicalScreenId();
+            const curScrollY = typeof window !== 'undefined'
+                ? Math.max(0, Math.round(Number(window.scrollY !== undefined ? window.scrollY : window.pageYOffset) || 0))
+                : 0;
+            const srSub = typeof socialRuntime !== 'undefined' && socialRuntime ? (socialRuntime.subTab || 'lobby') : 'lobby';
+            const srLobbyId = typeof socialRuntime !== 'undefined' && socialRuntime && socialRuntime.lobby && socialRuntime.lobby.lobby_id
+                ? String(socialRuntime.lobby.lobby_id)
+                : '';
+
+            let subTab = '';
+            let contextId = '';
+            if (screen === 'MULTIPLAYER_ROOM') {
+                subTab = srSub;
+                contextId = srLobbyId;
+            } else if (screen === 'SHOWROOM') {
+                subTab = showroomSubTab || 'bursa';
+            } else if (activeTab === 'status') {
+                subTab = charSubTab || 'status';
+            } else if (activeTab === 'dungeon') {
+                subTab = dungeonSubTab || 'tower';
+                if (dungeonSubTab === 'tower') {
+                    const battleFloor = (typeof worldState !== 'undefined' && worldState && worldState.activeBattle && !worldState.activeBattle.finished)
+                        ? worldState.activeBattle.floor
+                        : selectedFloor;
+                    contextId = String(Math.min(100, Math.max(1, parseInt(battleFloor, 10) || 1)));
+                }
+            } else if (activeTab === 'toko') {
+                subTab = marketSubTab || 'shop';
+            } else if (activeTab === 'chars') {
+                subTab = systemSubTab || 'guild';
+            }
+
+            return {
+                activeScreen: screen,
+                subTab: overrides.subTab !== undefined ? String(overrides.subTab) : subTab,
+                contextId: overrides.contextId !== undefined ? String(overrides.contextId) : contextId,
+                scrollY: overrides.scrollY !== undefined ? Math.max(0, Math.round(Number(overrides.scrollY) || 0)) : curScrollY,
+                appMode: overrides.appMode || appMode || 'menara',
+                activeTab: overrides.activeTab || activeTab || 'status',
+                charSubTab: overrides.charSubTab || charSubTab || 'status',
+                dungeonSubTab: overrides.dungeonSubTab || dungeonSubTab || 'tower',
+                marketSubTab: overrides.marketSubTab || marketSubTab || 'shop',
+                systemSubTab: overrides.systemSubTab || systemSubTab || 'guild',
+                showroomSubTab: overrides.showroomSubTab || showroomSubTab || 'bursa',
+                socialSubTab: overrides.socialSubTab || srSub,
+                lobbyId: overrides.lobbyId !== undefined ? String(overrides.lobbyId) : srLobbyId,
+                inLobbyRoom: overrides.inLobbyRoom !== undefined ? Boolean(overrides.inLobbyRoom) : Boolean(screen === 'MULTIPLAYER_ROOM' && srLobbyId),
+                selectedFloor: Math.min(100, Math.max(1, parseInt(overrides.selectedFloor !== undefined ? overrides.selectedFloor : selectedFloor, 10) || 1)),
+                updatedAt: Date.now()
+            };
+        }
+
+        function syncScreenUrlHash(screenId) {
+            if (typeof window === 'undefined' || !screenId) return;
+            const targetHash = `#screen=${encodeURIComponent(String(screenId))}`;
+            try {
+                if (window.location && window.location.hash === targetHash) return;
+                if (window.history && typeof window.history.replaceState === 'function') {
+                    const curHref = String((window.location && window.location.href) || '');
+                    const baseHref = curHref.split('#')[0];
+                    window.history.replaceState(null, '', `${baseHref}${targetHash}`);
+                } else if (window.location) {
+                    window.location.hash = targetHash;
+                }
+            } catch (e) {}
+        }
+
+        function parseScreenFromUrlHash(rawHash) {
+            const h = String(rawHash || (typeof window !== 'undefined' && window.location ? window.location.hash : '') || '');
+            if (!h) return '';
+            const m = h.match(/(?:^#|&)screen=([^&]+)/i);
+            if (!m || !m[1]) return '';
+            try {
+                return decodeURIComponent(m[1]).trim().toUpperCase();
+            } catch (e) {
+                return String(m[1]).trim().toUpperCase();
+            }
+        }
+
+        function mapHashScreenToDefaultState(screenId) {
+            const s = String(screenId || '').toUpperCase();
+            const map = {
+                MAIN_LOBBY: { activeScreen: 'MAIN_LOBBY', appMode: 'menara', activeTab: 'status', charSubTab: 'status', subTab: 'status' },
+                INVENTORY: { activeScreen: 'INVENTORY', appMode: 'menara', activeTab: 'status', charSubTab: 'gear', subTab: 'gear' },
+                SKILL: { activeScreen: 'SKILL', appMode: 'menara', activeTab: 'status', charSubTab: 'skill', subTab: 'skill' },
+                SPARRING: { activeScreen: 'SPARRING', appMode: 'menara', activeTab: 'status', charSubTab: 'sparring', subTab: 'sparring' },
+                DUNGEON_STAGE: { activeScreen: 'DUNGEON_STAGE', appMode: 'menara', activeTab: 'dungeon', dungeonSubTab: 'tower', subTab: 'tower' },
+                BATTLE: { activeScreen: 'BATTLE', appMode: 'menara', activeTab: 'dungeon', dungeonSubTab: 'tower', subTab: 'tower' },
+                BANTUAN: { activeScreen: 'BANTUAN', appMode: 'menara', activeTab: 'dungeon', dungeonSubTab: 'bantuan', subTab: 'bantuan' },
+                MARKETPLACE: { activeScreen: 'MARKETPLACE', appMode: 'menara', activeTab: 'toko', marketSubTab: 'shop', subTab: 'shop' },
+                CRAFTING: { activeScreen: 'CRAFTING', appMode: 'menara', activeTab: 'toko', marketSubTab: 'alchemy', subTab: 'alchemy' },
+                BLACKMARKET: { activeScreen: 'BLACKMARKET', appMode: 'menara', activeTab: 'toko', marketSubTab: 'blackmarket', subTab: 'blackmarket' },
+                GUILD: { activeScreen: 'GUILD', appMode: 'menara', activeTab: 'chars', systemSubTab: 'guild', subTab: 'guild' },
+                SYSTEM_LOG: { activeScreen: 'SYSTEM_LOG', appMode: 'menara', activeTab: 'chars', systemSubTab: 'log', subTab: 'log' },
+                SYSTEM_SAVE: { activeScreen: 'SYSTEM_SAVE', appMode: 'menara', activeTab: 'chars', systemSubTab: 'save', subTab: 'save' },
+                SHOWROOM: { activeScreen: 'SHOWROOM', appMode: 'showroom', showroomSubTab: 'bursa', subTab: 'bursa' },
+                MULTIPLAYER_ROOM: { activeScreen: 'MULTIPLAYER_ROOM', appMode: 'menara', activeTab: 'status', socialSubTab: 'lobby', subTab: 'lobby' }
+            };
+            return map[s] || null;
+        }
+
+        function saveSessionNavigationState(overrides = {}) {
+            if (isRestoringSessionView && !(overrides && overrides.force)) return null;
+            const nav = buildSessionNavigationState(overrides);
+            try {
+                if (typeof sessionStorage !== 'undefined') {
+                    sessionStorage.setItem(SESSION_VIEW_STORAGE_KEY, JSON.stringify(nav));
+                }
+            } catch (e) {}
+            syncScreenUrlHash(nav.activeScreen);
+            return nav;
+        }
+
+        function readSessionNavigationState() {
+            let parsed = null;
+            try {
+                if (typeof sessionStorage !== 'undefined') {
+                    const raw = sessionStorage.getItem(SESSION_VIEW_STORAGE_KEY);
+                    if (raw) {
+                        const obj = JSON.parse(raw);
+                        if (obj && typeof obj === 'object' && obj.activeScreen) {
+                            parsed = obj;
+                        }
+                    }
+                }
+            } catch (e) {
+                parsed = null;
+            }
+            const hashScreen = parseScreenFromUrlHash();
+            if (!parsed && hashScreen) {
+                parsed = mapHashScreenToDefaultState(hashScreen);
+            } else if (parsed && hashScreen && parsed.activeScreen !== hashScreen) {
+                // Hash eksplisit dari URL hanya meng-override jika berbeda dan valid saat sessionStorage stale
+                const fallback = mapHashScreenToDefaultState(hashScreen);
+                if (fallback && !parsed.updatedAt) parsed = fallback;
+            }
+            return parsed;
+        }
+
+        function resetSessionNavigationToMainLobby() {
+            const nav = saveSessionNavigationState({
+                force: true,
+                activeScreen: 'MAIN_LOBBY',
+                appMode: 'menara',
+                activeTab: 'status',
+                charSubTab: 'status',
+                subTab: 'status',
+                contextId: '',
+                lobbyId: '',
+                inLobbyRoom: false,
+                scrollY: 0
+            });
+            return nav;
+        }
+
+        async function altaForceSave() {
+            saveSessionNavigationState({ force: true });
+            const res = flushSaveStrict({
+                userAction: false,
+                beforeUnload: true,
+                pillar: 'auto_update',
+                reason: 'Auto-Update ALTA Sinkronisasi Penuh'
+            });
+            if (res && res.sealPromise && typeof res.sealPromise.then === 'function') {
+                await Promise.race([
+                    res.sealPromise.catch(() => null),
+                    new Promise(resolve => setTimeout(resolve, 500))
+                ]);
+            }
+            return res;
+        }
+
+        async function autoResumeSessionNavigation(savedView) {
+            if (typeof isAccountLockedNow === 'function' && isAccountLockedNow()) {
+                isRestoringSessionView = false;
+                return;
+            }
+
+            const target = savedView || readSessionNavigationState();
+            if (!target || !target.activeScreen) {
+                if (typeof worldState !== 'undefined' && worldState && worldState.activeBattle && !worldState.activeBattle.finished) {
+                    // Fallback aman jika battle aktif tersisa saat boot
+                    isRestoringSessionView = true;
+                    try {
+                        selectedFloor = Math.min(100, Math.max(1, parseInt(worldState.activeBattle.floor, 10) || 1));
+                        setDungeonSubTab('tower');
+                        switchView('dungeon');
+                    } finally {
+                        isRestoringSessionView = false;
+                        saveSessionNavigationState();
+                    }
+                    return;
+                }
+                isRestoringSessionView = false;
+                saveSessionNavigationState();
+                return;
+            }
+
+            const scr = String(target.activeScreen || 'MAIN_LOBBY').toUpperCase();
+            isRestoringSessionView = true;
+            let restoreScrollY = Math.max(0, Math.round(Number(target.scrollY) || 0));
+            let reopenMultiplayer = false;
+
+            try {
+                // Pulihkan pointer sub-tab non-aktif terlebih dahulu
+                if (target.charSubTab) setCharSubTab(target.charSubTab);
+                if (target.dungeonSubTab) setDungeonSubTab(target.dungeonSubTab);
+                if (target.marketSubTab) setMarketSubTab(target.marketSubTab);
+                if (target.systemSubTab) setSystemSubTab(target.systemSubTab);
+                if (target.showroomSubTab) setShowroomSubTab(target.showroomSubTab);
+                if (target.selectedFloor || target.contextId) {
+                    const parsedFloor = parseInt(target.contextId || target.selectedFloor, 10);
+                    if (Number.isFinite(parsedFloor) && parsedFloor >= 1 && parsedFloor <= 100) {
+                        selectedFloor = parsedFloor;
+                    }
+                }
+
+                if (scr === 'MULTIPLAYER_ROOM') {
+                    reopenMultiplayer = true;
+                    if (target.appMode === 'showroom') {
+                        setShowroomSubTab(target.showroomSubTab || 'bursa');
+                        switchAppMode('showroom');
+                    } else if (target.activeTab && target.activeTab !== 'status') {
+                        switchView(target.activeTab);
+                    } else {
+                        switchView('status');
+                    }
+                } else if (scr === 'SHOWROOM' || target.appMode === 'showroom') {
+                    setShowroomSubTab(target.showroomSubTab || target.subTab || 'bursa');
+                    switchAppMode('showroom');
+                } else if (scr === 'BATTLE') {
+                    if (typeof worldState !== 'undefined' && worldState && worldState.activeBattle && !worldState.activeBattle.finished) {
+                        selectedFloor = Math.min(100, Math.max(1, parseInt(worldState.activeBattle.floor, 10) || selectedFloor || 1));
+                        setDungeonSubTab('tower');
+                        switchView('dungeon');
+                    } else {
+                        // Pertempuran sudah selesai/dievakuasi -> kembali ke Lobby Menara atau Lobi Utama jika tersegel
+                        const stPost = computeStats(worldState.player);
+                        if (stPost.isDungeonSealed) {
+                            setCharSubTab('status');
+                            switchView('status');
+                            restoreScrollY = 0;
+                        } else {
+                            setDungeonSubTab('tower');
+                            switchView('dungeon');
+                        }
+                    }
+                } else if (scr === 'DUNGEON_STAGE') {
+                    setDungeonSubTab('tower');
+                    switchView('dungeon');
+                } else if (scr === 'BANTUAN') {
+                    setDungeonSubTab('bantuan');
+                    switchView('dungeon');
+                } else if (scr === 'INVENTORY') {
+                    setCharSubTab('gear');
+                    switchView('status');
+                } else if (scr === 'SKILL') {
+                    setCharSubTab('skill');
+                    switchView('status');
+                } else if (scr === 'SPARRING') {
+                    setCharSubTab('sparring');
+                    switchView('status');
+                } else if (scr === 'MARKETPLACE') {
+                    const mkSub = ['shop', 'sell'].includes(target.subTab) ? target.subTab : (['shop', 'sell'].includes(target.marketSubTab) ? target.marketSubTab : 'shop');
+                    setMarketSubTab(mkSub);
+                    switchView('toko');
+                } else if (scr === 'CRAFTING') {
+                    const crSub = ['alchemy', 'fusion'].includes(target.subTab) ? target.subTab : (['alchemy', 'fusion'].includes(target.marketSubTab) ? target.marketSubTab : 'alchemy');
+                    setMarketSubTab(crSub);
+                    switchView('toko');
+                } else if (scr === 'BLACKMARKET') {
+                    setMarketSubTab('blackmarket');
+                    switchView('toko');
+                } else if (scr === 'GUILD') {
+                    setSystemSubTab('guild');
+                    switchView('chars');
+                } else if (scr === 'SYSTEM_LOG') {
+                    setSystemSubTab('log');
+                    switchView('chars');
+                } else if (scr === 'SYSTEM_SAVE') {
+                    setSystemSubTab('save');
+                    switchView('chars');
+                } else {
+                    setCharSubTab(target.charSubTab || 'status');
+                    switchView('status');
+                }
+
+                if (reopenMultiplayer) {
+                    const modal = document.getElementById('modal-social-lobby');
+                    const sub = target.socialSubTab || target.subTab || 'lobby';
+                    if (typeof socialRuntime !== 'undefined') socialRuntime.subTab = sub;
+                    if (modal) modal.classList.remove('hidden');
+                    setSocialSubTab(sub);
+                }
+            } finally {
+                isRestoringSessionView = false;
+            }
+
+            if (restoreScrollY > 0 && typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+                const applyScroll = () => {
+                    try {
+                        window.scrollTo({ top: restoreScrollY, behavior: 'instant' in window ? 'instant' : 'auto' });
+                    } catch (e) {
+                        window.scrollTo(0, restoreScrollY);
+                    }
+                };
+                applyScroll();
+                setTimeout(applyScroll, 40);
+            }
+
+            if (reopenMultiplayer) {
+                const expectedLobbyId = String(target.lobbyId || (String(target.contextId || '').startsWith('LOBBY-') ? target.contextId : '') || '');
+                const wasInActiveRoom = Boolean(target.inLobbyRoom || expectedLobbyId);
+                try {
+                    if (typeof pollReleaseConfig === 'function') await pollReleaseConfig();
+                    if (typeof ensureSocialSession === 'function') await ensureSocialSession();
+                    if (typeof sendSocialHeartbeat === 'function') await sendSocialHeartbeat();
+                    if (typeof refreshSocialState === 'function') await refreshSocialState(false);
+
+                    const lobbyMissingOnServer = (
+                        typeof socialRuntime !== 'undefined'
+                        && socialRuntime.backendReachable === true
+                        && wasInActiveRoom
+                        && (!socialRuntime.lobby || (expectedLobbyId && socialRuntime.lobby.lobby_id !== expectedLobbyId))
+                    );
+                    if (lobbyMissingOnServer) {
+                        socialRuntime.lobby = null;
+                        closeModal('modal-social-lobby');
+                        isRestoringSessionView = true;
+                        try {
+                            switchAppMode('menara');
+                            setCharSubTab('status');
+                            switchView('status');
+                        } finally {
+                            isRestoringSessionView = false;
+                        }
+                        resetSessionNavigationToMainLobby();
+                        showToast('Lobby sudah berakhir', true);
+                        return;
+                    }
+                } catch (e) {}
+            }
+
+            saveSessionNavigationState({ force: true, scrollY: restoreScrollY });
+        }
+
         function setCharSubTab(key) {
             const valid = ['status', 'gear', 'skill', 'sparring'];
             if (!valid.includes(key)) key = 'status';
@@ -7639,10 +8028,11 @@
                 if (btn) btn.classList.toggle('active-subtab', k === key);
                 if (pane) pane.classList.toggle('hidden', k !== key);
             });
-            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('tab');
+            if (!isRestoringSessionView && typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('tab');
             if (key === 'gear' || key === 'skill' || key === 'sparring' || key === 'status') {
                 renderCharsExtra();
             }
+            saveSessionNavigationState();
         }
 
         function setDungeonSubTab(key) {
@@ -7655,12 +8045,13 @@
                 if (btn) btn.classList.toggle('active-subtab', k === key);
                 if (pane) pane.classList.toggle('hidden', k !== key);
             });
-            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('tab');
+            if (!isRestoringSessionView && typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('tab');
             if (key === 'bantuan') {
                 renderBantuanView();
             } else {
                 renderDungeonView();
             }
+            saveSessionNavigationState();
         }
 
         function setMarketSubTab(key) {
@@ -7673,8 +8064,9 @@
                 if (btn) btn.classList.toggle('active-subtab', k === key);
                 if (pane) pane.classList.toggle('hidden', k !== key);
             });
-            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('tab');
+            if (!isRestoringSessionView && typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('tab');
             renderTokoView();
+            saveSessionNavigationState();
         }
 
         function setSystemSubTab(key) {
@@ -7687,7 +8079,7 @@
                 if (btn) btn.classList.toggle('active-subtab', k === key);
                 if (pane) pane.classList.toggle('hidden', k !== key);
             });
-            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('tab');
+            if (!isRestoringSessionView && typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('tab');
             if (key === 'guild') {
                 renderCharsView();
             } else if (key === 'log') {
@@ -7706,6 +8098,7 @@
                     btnImp.textContent = 'Pulihkan dari Kode';
                 }
             }
+            saveSessionNavigationState();
         }
 
         function switchView(tabName) {
@@ -7738,7 +8131,7 @@
             }
 
             activeTab = tabName;
-            if (typeof ALTA_SFX !== 'undefined') {
+            if (!isRestoringSessionView && typeof ALTA_SFX !== 'undefined') {
                 ALTA_SFX.playUi('tab');
                 if (tabName === 'dungeon') {
                     const f = (worldState.activeBattle && !worldState.activeBattle.finished) ? worldState.activeBattle.floor : selectedFloor;
@@ -7754,7 +8147,9 @@
                 if (navBtn) navBtn.classList.toggle('active-tab', t === tabName);
             });
 
-            window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
+            if (!isRestoringSessionView) {
+                window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
+            }
 
             if (tabName === 'status') {
                 renderStatic();
@@ -7768,6 +8163,7 @@
             } else if (tabName === 'toko') {
                 renderTokoView();
             }
+            saveSessionNavigationState();
         }
 
         /* ==========================================================================
@@ -11273,6 +11669,9 @@
                     : `MASUK LANTAI ${f} (GELOMBANG 1/${WAVES_PER_FLOOR})`;
                 restartBtn.classList.toggle('hidden', savedWave <= 1);
             }
+            if (activeTab === 'dungeon' && dungeonSubTab === 'tower' && (!worldState.activeBattle || worldState.activeBattle.finished)) {
+                saveSessionNavigationState();
+            }
         }
 
         function stepFloor(delta) {
@@ -11483,6 +11882,8 @@
                 ALTA_SFX.playCombat('slash');
             }
             saveState();
+            flushSave({ userAction: true, pillar: 'combat_enter', reason: `Masuk Menara Lantai ${selectedFloor}` });
+            saveSessionNavigationState();
             syncBattleVitalsUI();
         }
 
@@ -12504,6 +12905,7 @@
 
                 addLog(`[KO DARURAT] ${char.name} tumbang di Lantai ${b.floor} Gelombang ${b.wave}/${WAVES_PER_FLOOR} (${m.name})! Dievakuasi dengan 1 HP (SEKARAT & KELELAHAN). Menara disegel hingga HP pulih ke 35%.`, 'combat');
                 saveState();
+                flushSave();
                 switchView('status');
                 setCharSubTab('status');
                 updateRealtimeVitals(STAT_KEYS);
@@ -12531,6 +12933,7 @@
                 addLog(`${char.name} mundur dari Menara Lantai ${b.floor} (Checkpoint Gelombang ${b.wave}/${WAVES_PER_FLOOR} tersimpan).`, 'combat');
                 worldState.activeBattle = null;
                 saveState();
+                flushSave();
                 renderStatic();
                 if (st.isDungeonSealed) {
                     switchView('status');
@@ -12725,6 +13128,7 @@
 
             flushSave({ userAction: true, pillar: 'combat_clear', reason: `Menaklukkan Penguasa Lantai ${b.floor}` });
             renderStatic();
+            saveSessionNavigationState();
 
             const btAct = document.getElementById('bt-actions');
             const btPost = document.getElementById('bt-post-actions');
@@ -12755,6 +13159,7 @@
             const st = computeStats(worldState.player);
             worldState.activeBattle = null;
             saveState();
+            flushSave();
             if (st.isDungeonSealed) {
                 switchView('status');
                 showToast(`MENARA DISEGEL SEMENTARA! Pulihkan HP hingga 35%.`, true);
@@ -12763,6 +13168,7 @@
             document.getElementById('dungeon-arena').classList.add('hidden');
             document.getElementById('dungeon-lobby').classList.remove('hidden');
             previewFloor(selectedFloor);
+            saveSessionNavigationState();
         }
 
         function advanceNextFloor() {
@@ -16062,7 +16468,11 @@
         }
 
         function closeModal(id) {
-            document.getElementById(id).classList.add('hidden');
+            const el = document.getElementById(id);
+            if (el) el.classList.add('hidden');
+            if (id === 'modal-social-lobby' && typeof saveSessionNavigationState === 'function') {
+                saveSessionNavigationState();
+            }
         }
 
         function addLog(text, tag = 'system') {
@@ -16297,6 +16707,7 @@
                     if (shouldResume && !isAutoWaveActive) toggleAutoWave();
                 }
             }
+            saveSessionNavigationState();
         }
 
         function setShowroomSubTab(key) {
@@ -16309,9 +16720,10 @@
                 if (btn) btn.classList.toggle('active-subtab', k === key);
                 if (pane) pane.classList.toggle('hidden', k !== key);
             });
-            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('tab');
+            if (!isRestoringSessionView && typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('tab');
             if (key === 'bantuan') renderShowroomBantuanMeta();
             renderShowroomView();
+            saveSessionNavigationState();
         }
 
         function getAuctionCountdownText(nowMs = Date.now()) {
@@ -19452,6 +19864,8 @@
             try {
                 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
             } catch (e) {}
+            capturedBootSessionView = readSessionNavigationState();
+            isRestoringSessionView = true;
             loadState();
             setCharSubTab('status');
             setDungeonSubTab('tower');
@@ -19468,8 +19882,9 @@
                 ALTA_VAULT.verifyBootState(preBootLoadedRaw, { hadCandidate: preBootHadCandidate })
                     .then(() => hydrateFromIndexedDB())
                     .then(() => ensureAccountIdInitialized())
-                    .then(() => {
+                    .then(async () => {
                         syncAccountLockStateAndOverlay({ allowAutoExpireSave: true });
+                        await autoResumeSessionNavigation(capturedBootSessionView);
                         checkRemoteBanlist();
                         checkRemoteOnlineGifts();
                         checkRemoteSeizures();
@@ -19478,8 +19893,9 @@
             } else {
                 hydrateFromIndexedDB()
                     .then(() => ensureAccountIdInitialized())
-                    .then(() => {
+                    .then(async () => {
                         syncAccountLockStateAndOverlay({ allowAutoExpireSave: true });
+                        await autoResumeSessionNavigation(capturedBootSessionView);
                         checkRemoteBanlist();
                         checkRemoteOnlineGifts();
                         checkRemoteSeizures();
@@ -19505,13 +19921,27 @@
                 initSocialSystemLoops();
             }
 
-            // Sinkronisasi instan saat tab/layar ponsel dibuka kembali
+            // Sinkronisasi instan saat scroll, tab berpindah, atau halaman ditutup/di-refresh
+            window.addEventListener('scroll', () => {
+                if (isRestoringSessionView) return;
+                if (sessionScrollSaveTimer) clearTimeout(sessionScrollSaveTimer);
+                sessionScrollSaveTimer = setTimeout(() => { saveSessionNavigationState(); }, 180);
+            }, { passive: true });
             document.addEventListener('visibilitychange', () => {
-                if (document.hidden) { flushSave(); } else { tickAccountLockMonitor(); runRealtimeTick(); checkRemoteBanlist(); if (typeof pollReleaseConfig === 'function') pollReleaseConfig(); if (typeof sendSocialHeartbeat === 'function') sendSocialHeartbeat(); }
+                if (document.hidden) {
+                    saveSessionNavigationState();
+                    flushSave();
+                } else {
+                    tickAccountLockMonitor();
+                    runRealtimeTick();
+                    checkRemoteBanlist();
+                    if (typeof pollReleaseConfig === 'function') pollReleaseConfig();
+                    if (typeof sendSocialHeartbeat === 'function') sendSocialHeartbeat();
+                }
             });
             window.addEventListener('focus', () => { tickAccountLockMonitor(); runRealtimeTick(); if (typeof pollReleaseConfig === 'function') pollReleaseConfig(); });
-            window.addEventListener('pagehide', () => flushSave({ beforeUnload: true }));
-            window.addEventListener('beforeunload', () => flushSave({ beforeUnload: true }));
+            window.addEventListener('pagehide', () => { saveSessionNavigationState(); flushSave({ beforeUnload: true }); });
+            window.addEventListener('beforeunload', () => { saveSessionNavigationState(); flushSave({ beforeUnload: true }); });
         });
 
         /* ==========================================================================
@@ -19698,6 +20128,35 @@
             return true;
         }
 
+        let initialReleaseBuildMarker = '';
+        let altaAutoUpdateTriggered = false;
+
+        async function triggerAutoUpdate(releaseDoc) {
+            if (altaAutoUpdateTriggered) return;
+            altaAutoUpdateTriggered = true;
+            const nav = saveSessionNavigationState({ force: true });
+            try {
+                await altaForceSave();
+            } catch (e) {}
+
+            const marker = releaseDoc && (releaseDoc.build_hash || releaseDoc.version || Date.now());
+            const hashPart = `#screen=${encodeURIComponent((nav && nav.activeScreen) || computeCanonicalScreenId() || 'MAIN_LOBBY')}`;
+            let targetUrl = '';
+            try {
+                const u = new URL(window.location.href);
+                u.searchParams.set('v', String(marker));
+                u.hash = hashPart;
+                targetUrl = u.toString();
+            } catch (e) {
+                const base = String((typeof window !== 'undefined' && window.location && window.location.href) || './index.html').split('#')[0];
+                const sep = base.includes('?') ? '&' : '?';
+                targetUrl = `${base}${sep}v=${encodeURIComponent(String(marker))}${hashPart}`;
+            }
+            if (typeof window !== 'undefined' && window.location && typeof window.location.replace === 'function') {
+                window.location.replace(targetUrl);
+            }
+        }
+
         async function pollReleaseConfig() {
             if (socialRuntime.releasePollInProgress || typeof fetch !== 'function') return;
             if (typeof document !== 'undefined' && document.hidden) return;
@@ -19706,7 +20165,19 @@
                 const resp = await fetch(`./release.json?t=${Date.now()}`, { cache: 'no-store' });
                 if (!resp || !resp.ok) return;
                 const doc = await resp.json();
-                if (!doc || typeof doc !== 'object' || !doc.social_system) return;
+                if (!doc || typeof doc !== 'object') return;
+
+                const marker = String(doc.build_hash || doc.version || '').trim();
+                if (marker) {
+                    if (!initialReleaseBuildMarker) {
+                        initialReleaseBuildMarker = marker;
+                    } else if (marker !== initialReleaseBuildMarker && doc.auto_reload !== false) {
+                        await triggerAutoUpdate(doc);
+                        return;
+                    }
+                }
+
+                if (!doc.social_system) return;
                 const prev = JSON.stringify(socialRuntime.releaseConfig);
                 socialRuntime.releaseConfig = {
                     ...socialRuntime.releaseConfig,
@@ -19867,8 +20338,9 @@
                 const btn = document.getElementById(`social-tab-btn-${k}`);
                 if (btn) btn.classList.toggle('active-subtab', k === socialRuntime.subTab);
             });
-            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('tab');
+            if (!isRestoringSessionView && typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('tab');
             renderSocialLobbyModal();
+            saveSessionNavigationState();
         }
 
         async function openSocialLobbyModal(tab) {
@@ -19876,8 +20348,10 @@
             const modal = document.getElementById('modal-social-lobby');
             if (modal) modal.classList.remove('hidden');
             setSocialSubTab(socialRuntime.subTab);
+            saveSessionNavigationState();
             await pollReleaseConfig();
             await refreshSocialState(false);
+            saveSessionNavigationState();
         }
 
         function renderStatusTagHtml(status) {
@@ -20162,6 +20636,7 @@
             if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('unlock');
             showToast(`✓ Lobby ${res.lobby.lobby_id} dibuat!`);
             renderSocialLobbyModal();
+            saveSessionNavigationState();
         }
 
         async function inviteFriendToLobby(targetFriendCode) {
@@ -20205,6 +20680,7 @@
             if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('unlock');
             showToast(`✓ Bergabung ke lobby ${res.lobby.lobby_id}!`);
             setSocialSubTab('lobby');
+            saveSessionNavigationState();
         }
 
         async function rejectLobbyInvite(inviteId) {
@@ -20307,6 +20783,7 @@
             socialRuntime.lobby = null;
             if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('click');
             renderSocialLobbyModal();
+            saveSessionNavigationState({ lobbyId: '', inLobbyRoom: false, contextId: '' });
         }
 
         function initSocialSystemLoops() {
