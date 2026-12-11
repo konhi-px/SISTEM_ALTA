@@ -188,9 +188,13 @@
             const text = await resp.text();
             let json = null;
             try { json = text ? JSON.parse(text) : null; } catch (e) { json = null; }
-            if (!resp.ok) {
-                const msg = (json && (json.error || json.message)) || `HTTP ${resp.status}`;
-                throw new Error(msg);
+            if (!resp.ok || (json && json.ok === false)) {
+                const rawMsg = (json && (json.error || json.message)) || `HTTP ${resp.status}`;
+                const msgStr = typeof rawMsg === 'string' ? rawMsg : JSON.stringify(rawMsg);
+                if (msgStr.includes('10000') || /authentication error/i.test(msgStr)) {
+                    throw new Error('Backend Cloudflare Worker gagal menulis ke KV (Authentication error 10000). Periksa izin KV Write pada token Worker.');
+                }
+                throw new Error(msgStr);
             }
             return json;
         } finally {

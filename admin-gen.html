@@ -791,16 +791,24 @@
                     stateLbl.className = 'mono status-text';
                     bootBox.classList.remove('hidden');
                     loginBox.classList.add('hidden');
-                    staticBox.classList.add('hidden');
+                    staticBox.classList.remove('hidden');
                     activeBox.classList.add('hidden');
                 } else {
-                    sub.textContent = 'Masukkan passcode admin server untuk mengontrol Live-Ops, Event, Toko Terbatas, dan Lobby.';
-                    stateLbl.textContent = 'Terkunci';
-                    stateLbl.className = 'mono status-text';
                     bootBox.classList.add('hidden');
                     loginBox.classList.remove('hidden');
-                    staticBox.classList.add('hidden');
-                    activeBox.classList.add('hidden');
+                    if (workerAdminToken) {
+                        sub.textContent = 'Mode Worker KV aktif di memori browser. Masuk passcode server jika ingin mengubah release.json / lobby.';
+                        stateLbl.textContent = 'Worker KV Aktif';
+                        stateLbl.className = 'mono status-text status-ok';
+                        staticBox.classList.add('hidden');
+                        activeBox.classList.remove('hidden');
+                    } else {
+                        sub.textContent = 'Masuk dengan Passcode Admin Server, atau aktifkan Token Live-Ops di bawah untuk mengelola Event Live & Toko Terbatas KV.';
+                        stateLbl.textContent = 'Terkunci';
+                        stateLbl.className = 'mono status-text';
+                        staticBox.classList.remove('hidden');
+                        activeBox.classList.add('hidden');
+                    }
                 }
             } catch (e) {
                 bootBox.classList.add('hidden');
@@ -1090,9 +1098,12 @@
                         <td>${escapeHtml(l.mode)} (${escapeHtml(l.difficulty)})</td>
                         <td class="mono">${escapeHtml(l.status)}</td>
                         <td class="mono">${l.member_count} / ${l.max_players}</td>
-                        <td><button type="button" class="btn btn-danger" onclick="forceCloseSpecific('${escapeHtml(l.lobby_id)}')">Tutup Paksa</button></td>
+                        <td><button type="button" class="btn btn-danger" data-close-lobby="${escapeHtml(l.lobby_id)}">Tutup Paksa</button></td>
                     </tr>
                 `).join('');
+                tbody.querySelectorAll('[data-close-lobby]').forEach(b => {
+                    b.addEventListener('click', () => forceCloseSpecific(b.getAttribute('data-close-lobby')));
+                });
             } catch (e) {
                 tbody.innerHTML = '<tr><td colspan="6" class="status-text status-err">Server tidak merespons.</td></tr>';
             }
@@ -1170,10 +1181,19 @@
             return h;
         }
 
+        function formatWorkerError(json, status) {
+            const raw = (json && (json.error || json.message)) || ('HTTP ' + status);
+            const msg = typeof raw === 'string' ? raw : JSON.stringify(raw);
+            if (msg.includes('10000') || /authentication error/i.test(msg)) {
+                return 'Worker KV menolak penulisan (Cloudflare API Code 10000: Authentication error). Periksa CF_API_TOKEN dengan izin Workers KV Edit pada Worker alta-social-backend.';
+            }
+            return msg;
+        }
+
         async function workerKvGet(key) {
             const resp = await fetch(`${WORKER_KV_BASE}/get?key=${encodeURIComponent(key)}`, { cache: 'no-store' });
-            const json = await resp.json();
-            if (!resp.ok) throw new Error((json && json.message) || 'HTTP ' + resp.status);
+            const json = await resp.json().catch(() => null);
+            if (!resp.ok || (json && json.ok === false)) throw new Error(formatWorkerError(json, resp.status));
             return json && Object.prototype.hasOwnProperty.call(json, 'value') ? json.value : json;
         }
 
@@ -1183,8 +1203,8 @@
                 headers: getWorkerHeaders(true),
                 body: JSON.stringify({ key, value })
             });
-            const json = await resp.json();
-            if (!resp.ok) throw new Error((json && json.message) || 'HTTP ' + resp.status);
+            const json = await resp.json().catch(() => null);
+            if (!resp.ok || (json && json.ok === false)) throw new Error(formatWorkerError(json, resp.status));
             return json;
         }
 
@@ -1194,15 +1214,15 @@
                 headers: getWorkerHeaders(true),
                 body: JSON.stringify({ key })
             });
-            const json = await resp.json();
-            if (!resp.ok) throw new Error((json && json.message) || 'HTTP ' + resp.status);
+            const json = await resp.json().catch(() => null);
+            if (!resp.ok || (json && json.ok === false)) throw new Error(formatWorkerError(json, resp.status));
             return json;
         }
 
         async function workerKvList(prefix) {
             const resp = await fetch(`${WORKER_KV_BASE}/list?prefix=${encodeURIComponent(prefix)}`, { cache: 'no-store' });
-            const json = await resp.json();
-            if (!resp.ok) throw new Error((json && json.message) || 'HTTP ' + resp.status);
+            const json = await resp.json().catch(() => null);
+            if (!resp.ok || (json && json.ok === false)) throw new Error(formatWorkerError(json, resp.status));
             const raw = (json && Array.isArray(json.keys)) ? json.keys : [];
             return raw.map(k => (typeof k === 'string' ? k : (k && k.name ? String(k.name) : ''))).filter(Boolean);
         }

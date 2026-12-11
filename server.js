@@ -1767,8 +1767,18 @@ app.get('/download-html', (_req, res) => {
   res.download(path.join(__dirname, 'index.html'), 'index.html');
 });
 
-// Explicit no-store for Live-Ops / remote JSON config files
-for (const jsonFile of ['release.json', 'banlist.json', 'catalog.json', 'gifts.json', 'seizures.json']) {
+// Explicit no-store for Admin panel, Live-Ops JS, and remote JSON config files
+app.get(['/admin', '/admin/', '/admin-gen.html'], (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.sendFile(path.join(__dirname, 'admin-gen.html'));
+});
+
+app.get('/alta-social.js', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.sendFile(path.join(__dirname, 'alta-social.js'));
+});
+
+for (const jsonFile of ['release.json', 'banlist.json', 'catalog.json', 'gifts.json', 'seizures.json', 'events.json']) {
   app.get(`/${jsonFile}`, (_req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.sendFile(path.join(__dirname, jsonFile));
