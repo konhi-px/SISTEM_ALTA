@@ -1,0 +1,34 @@
+{
+  "activeEventsVersion": 2,
+  "updatedAt": 1796996197712,
+  "events": [
+    {
+      "eventCode": "EVT_HADIAH_PERBAIKAN_SISTEM",
+      "title": "Hadiah perbaikan sistem",
+      "description": "Silakan di ambil",
+      "eventType": "SEASON_SPECIAL",
+      "status": "ACTIVE",
+      "startsAt": "2026-12-11T13:34:00.000Z",
+      "endsAt": "2026-12-12T15:00:00.000Z",
+      "configJson": {
+        "expMultiplier": 1.5,
+        "goldDropMultiplier": 1.2,
+        "itemDropMultiplier": 1.2,
+        "showroomIncomeMultiplier": 1,
+        "maxBonusCapPerDay": 250000,
+        "allowedElements": [
+          "Api",
+          "Air",
+          "Tanah",
+          "Angin",
+          "Petir",
+          "Es",
+          "Cahaya",
+          "Gelap"
+        ]
+      },
+      "sig": "m9p5Qq8jnIf1ePEJmjHqacqS1R4SR6FDxV1gC1oSYn-8R_55ubWPMB63PDiv2KmfHWXnN_zXAHTzPkA8WP7RTQ",
+      "updatedAt": 1796996197712
+    }
+  ]
+}
