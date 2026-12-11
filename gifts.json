@@ -8,6 +8,15 @@
       "itemQty": 0,
       "sig": "d4iwnAquGQsIV_EOm6KgoEpmfBFzxWoBzoFke_oSAUikN68tHLbjgMhWrYWBf0adEVTwZHFs3aeXUNfVZFjw7A",
       "createdAt": 1796972293553
+    },
+    {
+      "nonce": "CLZYCF",
+      "gold": 1000,
+      "rp": 25000000,
+      "itemCode": "Relik Jiwa ALTA",
+      "itemQty": 1,
+      "sig": "hKGBfqSm-zDi728TLek55iVvnQ9rH9W5hk-HRT2XMV2aXK1N4dkeM8mPsw055-bicwOHd5HIYg6lXgCNcisIcw",
+      "createdAt": 1796980093524
     }
   ],
   "ALTA-DBKUCS": [
