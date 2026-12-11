@@ -857,10 +857,13 @@
         .dock-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
         .subtab-bar {
             display: flex;
-            gap: 0.375rem;
+            gap: 6px;
             overflow-x: auto;
+            white-space: nowrap;
             padding-bottom: 0.25rem;
             scrollbar-width: none;
+            -ms-overflow-style: none;
+            -webkit-overflow-scrolling: touch;
         }
         .subtab-bar::-webkit-scrollbar { display: none; }
         .subtab-btn {
@@ -2153,12 +2156,13 @@
                 </button>
             </div>
 
-            <div class="subtab-bar pt-1">
+            <div class="subtab-bar pt-1" role="tablist" aria-label="Sub-menu Showroom" style="display: flex; overflow-x: auto; white-space: nowrap; gap: 6px;">
                 <button type="button" id="sr-sub-btn-bursa" onclick="setShowroomSubTab('bursa')" class="subtab-btn active-subtab">Bursa</button>
                 <button type="button" id="sr-sub-btn-garasi" onclick="setShowroomSubTab('garasi')" class="subtab-btn">Garasi</button>
                 <button type="button" id="sr-sub-btn-bengkel" onclick="setShowroomSubTab('bengkel')" class="subtab-btn">Bengkel</button>
                 <button type="button" id="sr-sub-btn-lelang" onclick="setShowroomSubTab('lelang')" class="subtab-btn">Lelang</button>
                 <button type="button" id="sr-sub-btn-valuta" onclick="setShowroomSubTab('valuta')" class="subtab-btn">Valuta &amp; Log</button>
+                <button type="button" id="sr-sub-btn-bantuan" onclick="setShowroomSubTab('bantuan')" class="subtab-btn">Bantuan</button>
             </div>
         </div>
 
@@ -2167,6 +2171,16 @@
         <div id="sr-pane-bengkel" class="hidden space-y-2.5"></div>
         <div id="sr-pane-lelang" class="hidden space-y-2.5"></div>
         <div id="sr-pane-valuta" class="hidden space-y-2.5"></div>
+        <div id="sr-pane-bantuan" class="hidden space-y-2.5">
+            <div class="section-box gold-panel rounded-lg p-4 space-y-3 font-mono">
+                <div class="pb-1.5 gold-divider">
+                    <h3 class="text-xs font-bold text-amber-300 tracking-widest">REDEEM KODE</h3>
+                </div>
+                <input type="text" id="sr-help-code-input" spellcheck="false" autocomplete="off" autocapitalize="characters" oninput="this.value=this.value.trim().toUpperCase()" onkeydown="if(event.key==='Enter'){event.preventDefault();claimShowroomHelpCode();}" class="sys-input w-full rounded px-3 py-2 font-mono text-xs border-amber-400/40 uppercase" placeholder="Masukkan kode...">
+                <button type="button" id="sr-help-claim-btn" onclick="claimShowroomHelpCode()" class="w-full py-2.5 px-4 rounded font-mono text-xs font-black tracking-wider bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 border border-amber-200/80 shadow-md hover:brightness-110 active:scale-[0.99] transition">Klaim</button>
+                <div id="sr-help-status-msg" class="font-mono text-[11px] text-slate-400 min-h-[1rem] leading-snug"></div>
+            </div>
+        </div>
     </section>
 
     <!-- ======================================================================
@@ -2608,6 +2622,28 @@
                 labelHadiah: '1x Sihir Scroll - Badai Petir (ATK +500 • 2 Menit • Sekali Pakai)'
             }
         };
+        const HELP_REDEEM_VAULT = Object.freeze({
+            'bd638b706d075fcf2b12b3f383c3e7d164d7b1a2fcd5a4001b9351fdc2c19c7f': Object.freeze({ kasRp: 25000000, ratingAdd: 0.5 }),
+            '27d48480f372b8631e2de3910c4c2b9a353ed78f1a24b961b02f93bc23c5b70a': Object.freeze({ kasRp: 25000000, ratingAdd: 0.5 }),
+            '8c3fa0e565bf41001d7d904847b8b131478c7f0eed5ff3e8f799996c4d8ca37b': Object.freeze({ kasRp: 25000000, ratingAdd: 0.5 }),
+            '521dfaf2c0e74b8e418b4feefab85f07a78e30f57386915764ebd80d18a420e1': Object.freeze({ kasRp: 25000000, ratingAdd: 0.5 }),
+            '49a5f962e3b5e5323595a948cf2d68e2df6c959cd7d6b1d41c05ae0f8d51bc9a': Object.freeze({ kasRp: 25000000, ratingAdd: 0.5 }),
+            '7af59b36d4d317dea54b49ec79994343178693ee847a768a784208801babde8a': Object.freeze({ kasRp: 100000000, slotMobil: 1, slotMotor: 1 }),
+            '9da7869b68c504c241c676d867d2eab4cf5b19b17e8d5c6018974126870156bd': Object.freeze({ kasRp: 100000000, slotMobil: 1, slotMotor: 1 }),
+            'b7acbe837ddeec024def15d8b385624a8d0387811b8b1273e93609fb3aa688e0': Object.freeze({ kasRp: 100000000, slotMobil: 1, slotMotor: 1 }),
+            'ef5b34f169459400223d8049913de2519bcbd2a28217fd95a19652bbd8da120f': Object.freeze({ kasRp: 100000000, slotMobil: 1, slotMotor: 1 }),
+            '7415c3838c60731f0e1460e28bb43bfdb5370c4e5b4391697a3a5bdb1fa7e4d5': Object.freeze({ kasRp: 100000000, slotMobil: 1, slotMotor: 1 }),
+            '0ec204f9f98f9f811915fa5daa1bac9f243369f0af802028f206487fca5caa6c': Object.freeze({ gold: 500, couponScraps: 2 }),
+            'f578f9078781108a42b3ddb6f5b10790754544a780e22f2f90209f60c48cdb77': Object.freeze({ gold: 500, couponScraps: 2 }),
+            '3c6cbaf8f1870942ba3991bf6becba789c7ec6d72821187cf1e689e1a3a20604': Object.freeze({ gold: 500, couponScraps: 2 }),
+            '36d569f6d3247ca6965640efec2860a4e3e42887c11e73150d3c8739176417d8': Object.freeze({ gold: 500, couponScraps: 2 }),
+            '8a3c7180d69fbff0936bbd3f21f708a428399e6282368603b2d2a27057393f3f': Object.freeze({ gold: 500, couponScraps: 2 }),
+            'ae968a9a75593d544696a7969e36b3326cd6023c1006c9a7def460c9bd0a1068': Object.freeze({ kasRp: 250000000, gold: 1000, setRating: 5.0 }),
+            '3785a27b14a63ff193a34ed24d43e1812b0f36bdae9817372e1ac9a3ab35da37': Object.freeze({ kasRp: 250000000, gold: 1000, setRating: 5.0 }),
+            '5d40fddf2d052b6575fc42f6a3c11bf353d058aa26aacd236b6640af20264118': Object.freeze({ kasRp: 250000000, gold: 1000, setRating: 5.0 }),
+            '8c86a38a81ace7d673b067a72b05bd2c59f6de17527ec13794cb3beae3b9fd4d': Object.freeze({ kasRp: 250000000, gold: 1000, setRating: 5.0 }),
+            '2084660770fa8b8f00d208e9fe2f95242987096f48891ec855f616d8e6e5fd98': Object.freeze({ kasRp: 250000000, gold: 1000, setRating: 5.0 })
+        });
         const IDB_NAME = 'SISTEM_ALTA_IDB_V1';
         const IDB_STORE = 'saves';
         const BUILD_VERSION = 'v13.0';
@@ -3839,6 +3875,12 @@
                     showroomRep: Math.max(0, parseInt(sr.reputasiXp, 10) || 0),
                     redeemedLocks: Array.isArray(s.redeemedHashes) ? s.redeemedHashes.slice().map(x => String(x)) : []
                 };
+                const helpRedeemedLocks = Array.isArray(sr.helpRedeemedLocks)
+                    ? Array.from(new Set(sr.helpRedeemedLocks.map(x => String(x).trim().toLowerCase()).filter(Boolean))).sort()
+                    : [];
+                if (helpRedeemedLocks.length > 0) {
+                    userPillar.helpRedeemedLocks = helpRedeemedLocks;
+                }
 
                 const goldPillar = {
                     goldAlta: Math.max(0, parseInt(p.gold, 10) || 0),
@@ -4393,7 +4435,8 @@
                 || (Array.isArray(sr.mekanikAktif) && sr.mekanikAktif.length > 0)
                 || (Array.isArray(sr.riwayatTransaksi) && sr.riwayatTransaksi.length > 0)
                 || (Number(sr.slotMobilMax || 4) > 4)
-                || (Number(sr.slotMotorMax || 4) > 4);
+                || (Number(sr.slotMotorMax || 4) > 4)
+                || (Array.isArray(sr.helpRedeemedLocks) && sr.helpRedeemedLocks.length > 0);
             return !state.locked
                 && (Number(p.level) || 1) === 1
                 && (Number(p.exp) || 0) === 0
@@ -5398,6 +5441,7 @@
                     unitsBought: 0,
                     brokerageEarned: 0
                 },
+                helpRedeemedLocks: [],
                 lastTickAt: nowMs
             };
         }
@@ -5530,8 +5574,8 @@
                 hariBisnis,
                 rating: Number.isFinite(Number(rawSr.rating)) ? Math.min(5.0, Math.max(1.0, Math.round(Number(rawSr.rating) * 100) / 100)) : 3.0,
                 reputasiXp: Math.max(0, Math.round(Number(rawSr.reputasiXp) || 0)),
-                slotMobilMax: Math.min(12, Math.max(4, parseInt(rawSr.slotMobilMax, 10) || 4)),
-                slotMotorMax: Math.min(12, Math.max(4, parseInt(rawSr.slotMotorMax, 10) || 4)),
+                slotMobilMax: Math.min(30, Math.max(4, parseInt(rawSr.slotMobilMax, 10) || 4)),
+                slotMotorMax: Math.min(30, Math.max(4, parseInt(rawSr.slotMotorMax, 10) || 4)),
                 mekanikAktif: Array.from(new Set(cleanMekanik)),
                 garasi: cleanGarasi,
                 bursaHarian: cleanBursa,
@@ -5547,6 +5591,7 @@
                     unitsBought: Math.max(0, parseInt(dsRaw.unitsBought, 10) || 0),
                     brokerageEarned: Math.max(0, Math.round(Number(dsRaw.brokerageEarned) || 0))
                 },
+                helpRedeemedLocks: sanitizeRedeemHashList(rawSr.helpRedeemedLocks),
                 lastTickAt: Number(rawSr.lastTickAt) || nowMs
             };
         }
@@ -14665,7 +14710,7 @@
         }
 
         function setShowroomSubTab(key) {
-            const valid = ['bursa', 'garasi', 'bengkel', 'lelang', 'valuta'];
+            const valid = ['bursa', 'garasi', 'bengkel', 'lelang', 'valuta', 'bantuan'];
             if (!valid.includes(key)) key = 'bursa';
             showroomSubTab = key;
             valid.forEach(k => {
@@ -15287,6 +15332,170 @@
             return true;
         }
 
+        let srHelpClaimInProgress = false;
+
+        function setShowroomHelpStatus(text, tone = 'info') {
+            const el = document.getElementById('sr-help-status-msg');
+            if (!el) return;
+            el.textContent = text || '';
+            if (tone === 'success') {
+                el.className = 'font-mono text-[11px] text-emerald-300 font-bold min-h-[1rem] leading-snug';
+            } else if (tone === 'error' || tone === 'warn') {
+                el.className = 'font-mono text-[11px] text-rose-300 font-bold min-h-[1rem] leading-snug';
+            } else {
+                el.className = 'font-mono text-[11px] text-slate-400 min-h-[1rem] leading-snug';
+            }
+        }
+
+        async function sha256HelpRedeemHex(plainText) {
+            const bytes = new TextEncoder().encode(String(plainText));
+            if (typeof crypto !== 'undefined' && crypto && crypto.subtle && typeof crypto.subtle.digest === 'function') {
+                const digestBuf = await crypto.subtle.digest('SHA-256', bytes);
+                return Array.from(new Uint8Array(digestBuf))
+                    .map(b => b.toString(16).padStart(2, '0'))
+                    .join('');
+            }
+            if (typeof ALTA_VAULT !== 'undefined' && typeof ALTA_VAULT.sha256Sync === 'function') {
+                return ALTA_VAULT.sha256Sync(plainText);
+            }
+            throw new Error('Web Crypto SHA-256 tidak tersedia.');
+        }
+
+        async function claimShowroomHelpCode() {
+            const input = document.getElementById('sr-help-code-input');
+            const btn = document.getElementById('sr-help-claim-btn');
+            if (srHelpClaimInProgress) return false;
+            srHelpClaimInProgress = true;
+            if (btn) btn.disabled = true;
+
+            try {
+                const rawVal = input ? input.value : '';
+                const normalized = String(rawVal || '').trim().toUpperCase();
+                if (input && input.value !== normalized) input.value = normalized;
+
+                if (!normalized) {
+                    setShowroomHelpStatus('Masukkan kode terlebih dahulu.', 'error');
+                    if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                    return false;
+                }
+
+                const sr = worldState && worldState.showroom;
+                const c = worldState && worldState.player;
+                if (!sr || !c) {
+                    setShowroomHelpStatus('Data Showroom belum siap.', 'error');
+                    if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                    return false;
+                }
+
+                const hashHex = await sha256HelpRedeemHex(normalized);
+                if (!Array.isArray(sr.helpRedeemedLocks)) sr.helpRedeemedLocks = [];
+
+                if (sr.helpRedeemedLocks.includes(hashHex)) {
+                    setShowroomHelpStatus('Kode ini sudah pernah diklaim secara permanen.', 'warn');
+                    if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                    return false;
+                }
+
+                const pkg = Object.prototype.hasOwnProperty.call(HELP_REDEEM_VAULT, hashHex)
+                    ? HELP_REDEEM_VAULT[hashHex]
+                    : null;
+                if (!pkg) {
+                    setShowroomHelpStatus('Kode tidak valid.', 'error');
+                    if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                    return false;
+                }
+
+                const snapshot = JSON.stringify(worldState);
+                try {
+                    const rewardParts = [];
+                    let deltaRp = 0;
+                    let deltaGold = 0;
+
+                    if (Number(pkg.kasRp) > 0) {
+                        const addRp = Math.round(Number(pkg.kasRp));
+                        sr.kasRp = Math.max(0, Math.round(Number(sr.kasRp) || 0) + addRp);
+                        deltaRp = addRp;
+                        rewardParts.push(`+${formatRp(addRp)} Kas Showroom`);
+                    }
+                    if (Number(pkg.ratingAdd) > 0) {
+                        sr.rating = Math.min(5.0, Math.round(((Number(sr.rating) || 3.0) + Number(pkg.ratingAdd)) * 100) / 100);
+                        rewardParts.push(`+${Number(pkg.ratingAdd).toFixed(1)} Rating`);
+                    }
+                    if (Number(pkg.setRating) > 0) {
+                        sr.rating = Math.min(5.0, Math.max(1.0, Math.round(Number(pkg.setRating) * 100) / 100));
+                        rewardParts.push(`Rating ${sr.rating.toFixed(1)}`);
+                    }
+                    if (Number(pkg.slotMobil) > 0) {
+                        const addMobil = Math.floor(Number(pkg.slotMobil));
+                        sr.slotMobilMax = Math.min(30, Math.max(4, (parseInt(sr.slotMobilMax, 10) || 4) + addMobil));
+                        rewardParts.push(`+${addMobil} Slot Mobil`);
+                    }
+                    if (Number(pkg.slotMotor) > 0) {
+                        const addMotor = Math.floor(Number(pkg.slotMotor));
+                        sr.slotMotorMax = Math.min(30, Math.max(4, (parseInt(sr.slotMotorMax, 10) || 4) + addMotor));
+                        rewardParts.push(`+${addMotor} Slot Motor`);
+                    }
+                    if (Number(pkg.gold) > 0) {
+                        const addGold = Math.floor(Number(pkg.gold));
+                        c.gold = Math.max(0, (Number(c.gold) || 0) + addGold);
+                        deltaGold = addGold;
+                        rewardParts.push(`+${addGold.toLocaleString('id-ID')} Gold ALTA`);
+                    }
+                    if (Number(pkg.couponScraps) > 0) {
+                        const addScraps = Math.floor(Number(pkg.couponScraps));
+                        if (!c.materials || typeof c.materials !== 'object') {
+                            c.materials = { elemShards: 0, appraisalLock: 0, couponScraps: 0, craftedCoupons: 0 };
+                        }
+                        c.materials.couponScraps = Math.min(99, Math.max(0, parseInt(c.materials.couponScraps, 10) || 0) + addScraps);
+                        rewardParts.push(`+${addScraps} Serpihan Kupon Emas`);
+                    }
+
+                    sr.helpRedeemedLocks = sanitizeRedeemHashList(sr.helpRedeemedLocks.concat([hashHex]));
+                    const summary = rewardParts.join(', ');
+                    userTouchedState = true;
+                    logShowroomTx('bantuan', `Klaim Bantuan: ${summary}.`, deltaRp, deltaGold);
+                    addLog(`[SHOWROOM BANTUAN] ${c.name} mengklaim bantuan: ${summary}.`, 'system');
+
+                    const saveRes = flushSaveStrict({
+                        userAction: true,
+                        forceOverwrite: true,
+                        pillar: 'showroom_bantuan',
+                        reason: 'Klaim Kode Bantuan Showroom'
+                    });
+                    if (!saveRes.ok) {
+                        throw new Error(saveRes.reason || 'Gagal menyimpan data Memori Sistem v13.');
+                    }
+                    if (saveRes.sealPromise) {
+                        const sealOut = await saveRes.sealPromise;
+                        if (sealOut && sealOut.ok === false) {
+                            throw new Error(sealOut.reason || 'Gagal menyegel data melalui ALTA-Chain.');
+                        }
+                    }
+
+                    if (input) input.value = '';
+                    setShowroomHelpStatus(`Berhasil diklaim: ${summary}`, 'success');
+                    if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('unlock');
+                    renderShowroomHudOnly();
+                    if (typeof renderStatic === 'function') renderStatic();
+                    if (typeof renderTokoView === 'function') renderTokoView();
+                    if (typeof renderCharsView === 'function') renderCharsView();
+                    return true;
+                } catch (applyErr) {
+                    try { worldState = JSON.parse(snapshot); } catch (e) {}
+                    setShowroomHelpStatus((applyErr && applyErr.message) ? applyErr.message : 'Gagal memproses kode.', 'error');
+                    if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                    return false;
+                }
+            } catch (err) {
+                setShowroomHelpStatus((err && err.message) ? err.message : 'Gagal memvalidasi kode.', 'error');
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                return false;
+            } finally {
+                srHelpClaimInProgress = false;
+                if (btn) btn.disabled = false;
+            }
+        }
+
         /* ---------- PARSER NLP BAHASA INDONESIA LOKAL & MODAL CHAT TAWAR HARGA ---------- */
         function parseIndonesianPriceTokens(text, currentAskRp = 0) {
             const lower = String(text || '').toLowerCase();
@@ -15820,10 +16029,10 @@
                             <div class="font-bold text-amber-300">🅿️ EKSPANSI KAPASITAS SHOWROOM (Maks 12 Mobil &amp; 12 Motor)</div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <button type="button" onclick="upgradeShowroomParking('mobil')" ${!nextMobil ? 'disabled' : ''} class="py-1.5 px-2 rounded border border-cyan-500/45 bg-cyan-950/40 text-cyan-200 font-bold">
-                                    ${nextMobil ? `+2 Slot Mobil (${sr.slotMobilMax}→${nextMobil.targetSlot}) • ⭐${nextMobil.minRating} • ${formatRp(nextMobil.cost)}` : 'Slot Mobil Maksimal (12/12)'}
+                                    ${nextMobil ? `+2 Slot Mobil (${sr.slotMobilMax}→${nextMobil.targetSlot}) • ⭐${nextMobil.minRating} • ${formatRp(nextMobil.cost)}` : `Slot Mobil Maksimal (${sr.slotMobilMax})`}
                                 </button>
                                 <button type="button" onclick="upgradeShowroomParking('motor')" ${!nextMotor ? 'disabled' : ''} class="py-1.5 px-2 rounded border border-cyan-500/45 bg-cyan-950/40 text-cyan-200 font-bold">
-                                    ${nextMotor ? `+2 Slot Motor (${sr.slotMotorMax}→${nextMotor.targetSlot}) • ⭐${nextMotor.minRating} • ${formatRp(nextMotor.cost)}` : 'Slot Motor Maksimal (12/12)'}
+                                    ${nextMotor ? `+2 Slot Motor (${sr.slotMotorMax}→${nextMotor.targetSlot}) • ⭐${nextMotor.minRating} • ${formatRp(nextMotor.cost)}` : `Slot Motor Maksimal (${sr.slotMotorMax})`}
                                 </button>
                             </div>
                         </div>
