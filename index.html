@@ -3666,6 +3666,7 @@
             'ADD_GOLD',
             'BUFF_INCOME',
             'BUFF_LUCK',
+            'BUFF_HP',
             'SKILL_ACTIVE',
             'SKILL_PASSIVE'
         ];
@@ -3688,7 +3689,8 @@
             const price = Number(raw.price);
             const effectType = String(raw.effectType || 'NONE').trim().toUpperCase();
             const effectValue = Number(raw.effectValue);
-            const durationSec = Number(raw.durationSec);
+            const activeDurationRaw = raw.activeDurationSec !== undefined ? Number(raw.activeDurationSec) : Number(raw.durationSec || 0);
+            const cooldownRaw = raw.cooldownSec !== undefined ? Number(raw.cooldownSec) : 0;
             const description = String(raw.description || '').trim();
             const updatedAt = Math.max(0, Number(raw.updatedAt) || 0);
 
@@ -3697,7 +3699,11 @@
             if (!DYNAMIC_CATALOG_EFFECTS.includes(effectType)) return null;
             if (!Number.isFinite(price) || price < 0) return null;
             if (!Number.isFinite(effectValue)) return null;
-            if (!Number.isFinite(durationSec) || durationSec < 0) return null;
+            if (!Number.isFinite(activeDurationRaw) || activeDurationRaw < 0) return null;
+            if (!Number.isFinite(cooldownRaw) || cooldownRaw < 0) return null;
+
+            const activeDurationSec = Math.max(0, Math.round(activeDurationRaw));
+            const cooldownSec = Math.max(0, Math.round(cooldownRaw));
 
             return {
                 id,
@@ -3710,10 +3716,89 @@
                 price: Math.round(price),
                 effectType,
                 effectValue,
-                durationSec: Math.max(0, Math.round(durationSec)),
+                activeDurationSec,
+                cooldownSec,
                 description,
                 updatedAt
             };
+        }
+
+        function isDynamicSkillActivatable(entry) {
+            if (!entry || typeof entry !== 'object') return false;
+            return entry.effectType !== 'SKILL_PASSIVE' && entry.effectType !== 'NONE';
+        }
+
+        function formatCatalogDurationCountdown(totalSec) {
+            const s = Math.max(0, Math.ceil(Number(totalSec) || 0));
+            const h = Math.floor(s / 3600);
+            const m = Math.floor((s % 3600) / 60);
+            const sec = s % 60;
+            if (h > 0) {
+                if (m > 0) return `${h}j ${m}m`;
+                if (sec > 0) return `${h}j ${sec}d`;
+                return `${h}j`;
+            }
+            if (m > 0) {
+                return sec > 0 ? `${m}m ${sec}d` : `${m}m`;
+            }
+            return `${sec}d`;
+        }
+
+        function formatCatalogDurationVerbose(totalSec) {
+            const s = Math.max(0, Math.ceil(Number(totalSec) || 0));
+            const h = Math.floor(s / 3600);
+            const m = Math.floor((s % 3600) / 60);
+            const sec = s % 60;
+            const parts = [];
+            if (h > 0) parts.push(`${h} jam`);
+            if (m > 0) parts.push(`${m} menit`);
+            if (sec > 0 || parts.length === 0) parts.push(`${sec} detik`);
+            return parts.join(' ');
+        }
+
+        function getDynamicEntryCooldownUntil(dc, itemId) {
+            if (!dc || typeof dc !== 'object' || !itemId) return 0;
+            const key = String(itemId);
+            const keyLower = key.toLowerCase();
+            let cdUntil = Number((dc.cooldowns && (dc.cooldowns[key] !== undefined ? dc.cooldowns[key] : null)) || 0);
+            if (!cdUntil && dc.cooldowns) {
+                const matchKey = Object.keys(dc.cooldowns).find(k => String(k).toLowerCase() === keyLower);
+                if (matchKey) cdUntil = Number(dc.cooldowns[matchKey]) || 0;
+            }
+            if (Array.isArray(dc.skills)) {
+                const sk = dc.skills.find(s => s && String(s.id).toLowerCase() === keyLower);
+                if (sk && Number(sk.cooldownUntil) > cdUntil) cdUntil = Number(sk.cooldownUntil);
+            }
+            if (Array.isArray(dc.items)) {
+                const it = dc.items.find(x => x && String(x.id).toLowerCase() === keyLower);
+                if (it && Number(it.cooldownUntil) > cdUntil) cdUntil = Number(it.cooldownUntil);
+            }
+            return cdUntil;
+        }
+
+        function getDynamicEntryActiveUntil(dc, itemId) {
+            if (!dc || typeof dc !== 'object' || !itemId) return 0;
+            const keyLower = String(itemId).toLowerCase();
+            let actUntil = 0;
+            if (Array.isArray(dc.buffs)) {
+                dc.buffs.forEach(b => {
+                    if (!b || !b.id) return;
+                    const bid = String(b.id).toLowerCase();
+                    if (bid === keyLower || bid === `__skill_surge_${keyLower}`) {
+                        const t = Number(b.activeUntil !== undefined ? b.activeUntil : b.expiresAt) || 0;
+                        if (t > actUntil) actUntil = t;
+                    }
+                });
+            }
+            if (Array.isArray(dc.skills)) {
+                const sk = dc.skills.find(s => s && String(s.id).toLowerCase() === keyLower);
+                if (sk && Number(sk.activeUntil) > actUntil) actUntil = Number(sk.activeUntil);
+            }
+            if (Array.isArray(dc.items)) {
+                const it = dc.items.find(x => x && String(x.id).toLowerCase() === keyLower);
+                if (it && Number(it.activeUntil) > actUntil) actUntil = Number(it.activeUntil);
+            }
+            return actUntil;
         }
 
         function createDefaultDynamicCatalogState() {
@@ -3742,14 +3827,19 @@
                         price: Number(entry && entry.price) || 0,
                         effectType: (entry && entry.effectType) || 'NONE',
                         effectValue: Number(entry && entry.effectValue) || 0,
-                        durationSec: Number(entry && entry.durationSec) || 0
+                        activeDurationSec: Number(entry && (entry.activeDurationSec !== undefined ? entry.activeDurationSec : entry.durationSec)) || 0,
+                        cooldownSec: Number(entry && entry.cooldownSec) || 0
                     });
                     if (!norm) return;
+                    const actUntil = Math.max(0, Number(entry && entry.activeUntil) || 0);
+                    const cdUntil = Math.max(0, Number(entry && entry.cooldownUntil) || 0);
                     const key = norm.id.toLowerCase();
                     if (seenItems.has(key)) {
                         seenItems.get(key).qty = Math.min(999999, seenItems.get(key).qty + qty);
                     } else {
                         const clean = { ...norm, qty };
+                        if (actUntil > 0) clean.activeUntil = actUntil;
+                        if (cdUntil > 0) clean.cooldownUntil = cdUntil;
                         seenItems.set(key, clean);
                         out.items.push(clean);
                     }
@@ -3767,16 +3857,22 @@
                         price: Number(entry && entry.price) || 0,
                         effectType: (entry && entry.effectType) || 'SKILL_PASSIVE',
                         effectValue: Number(entry && entry.effectValue) || 0,
-                        durationSec: Number(entry && entry.durationSec) || 0
+                        activeDurationSec: Number(entry && (entry.activeDurationSec !== undefined ? entry.activeDurationSec : entry.durationSec)) || 0,
+                        cooldownSec: Number(entry && entry.cooldownSec) || 0
                     });
                     if (!norm) return;
                     const key = norm.id.toLowerCase();
                     if (seenSkills.has(key)) return;
                     seenSkills.add(key);
-                    out.skills.push({
+                    const cleanSk = {
                         ...norm,
                         acquiredAt: Math.max(0, Number(entry && entry.acquiredAt) || nowMs)
-                    });
+                    };
+                    const actUntil = Math.max(0, Number(entry && entry.activeUntil) || 0);
+                    const cdUntil = Math.max(0, Number(entry && entry.cooldownUntil) || 0);
+                    if (actUntil > 0) cleanSk.activeUntil = actUntil;
+                    if (cdUntil > 0) cleanSk.cooldownUntil = cdUntil;
+                    out.skills.push(cleanSk);
                 });
             }
 
@@ -3787,9 +3883,9 @@
                     const id = String(b.id).trim();
                     const effectType = String(b.effectType || '').trim().toUpperCase();
                     const effectValue = Number(b.effectValue);
-                    const expiresAt = Number(b.expiresAt) || 0;
-                    if (!id || !['BUFF_INCOME', 'BUFF_LUCK', 'SKILL_ACTIVE_SURGE'].includes(effectType)) return;
-                    if (!Number.isFinite(effectValue) || effectValue <= 0 || expiresAt <= nowMs) return;
+                    const activeUntil = Number(b.activeUntil !== undefined ? b.activeUntil : b.expiresAt) || 0;
+                    if (!id || !['BUFF_INCOME', 'BUFF_LUCK', 'BUFF_HP', 'SKILL_ACTIVE_SURGE'].includes(effectType)) return;
+                    if (!Number.isFinite(effectValue) || effectValue <= 0 || activeUntil <= 0) return;
                     const key = id.toLowerCase();
                     if (seenBuffs.has(key)) return;
                     seenBuffs.add(key);
@@ -3800,7 +3896,8 @@
                         effectType,
                         effectValue,
                         startedAt: Math.max(0, Number(b.startedAt) || nowMs),
-                        expiresAt
+                        activeUntil,
+                        expiresAt: activeUntil
                     });
                 });
             }
@@ -3808,7 +3905,7 @@
             if (rawDc.cooldowns && typeof rawDc.cooldowns === 'object' && !Array.isArray(rawDc.cooldowns)) {
                 Object.keys(rawDc.cooldowns).forEach(k => {
                     const readyAt = Number(rawDc.cooldowns[k]) || 0;
-                    if (k && readyAt > nowMs) {
+                    if (k && readyAt > 0) {
                         out.cooldowns[String(k)] = readyAt;
                     }
                 });
@@ -3856,6 +3953,7 @@
             const out = {
                 incomeBonusPct: 0,
                 luckBonusPct: 0,
+                hpBonusPct: 0,
                 passiveStatPct: 0,
                 surgeStatPct: 0,
                 activeBuffs: []
@@ -3864,14 +3962,17 @@
 
             if (Array.isArray(dc.buffs)) {
                 dc.buffs.forEach(b => {
-                    if (!b || Number(b.expiresAt) <= nowMs) return;
+                    const until = Number(b && (b.activeUntil !== undefined ? b.activeUntil : b.expiresAt)) || 0;
+                    if (!b || until <= nowMs) return;
                     const val = Math.max(0, Number(b.effectValue) || 0);
                     if (val <= 0) return;
-                    const remMs = Math.max(0, Number(b.expiresAt) - nowMs);
+                    const remMs = Math.max(0, until - nowMs);
                     if (b.effectType === 'BUFF_INCOME') {
                         out.incomeBonusPct += val;
                     } else if (b.effectType === 'BUFF_LUCK') {
                         out.luckBonusPct += val;
+                    } else if (b.effectType === 'BUFF_HP') {
+                        out.hpBonusPct += val;
                     } else if (b.effectType === 'SKILL_ACTIVE_SURGE') {
                         out.surgeStatPct += val;
                     }
@@ -3882,7 +3983,8 @@
                         effectType: b.effectType,
                         effectValue: val,
                         remainingMs: remMs,
-                        expiresAt: b.expiresAt
+                        activeUntil: until,
+                        expiresAt: until
                     });
                 });
             }
@@ -3909,20 +4011,27 @@
         function formatDynamicCatalogEffectLabel(entry) {
             if (!entry) return '';
             const val = Number(entry.effectValue) || 0;
-            const dur = Math.max(0, Number(entry.durationSec) || 0);
+            const actDur = Math.max(0, Number(entry.activeDurationSec !== undefined ? entry.activeDurationSec : entry.durationSec) || 0);
+            const cdDur = Math.max(0, Number(entry.cooldownSec) || 0);
+            const timingParts = [];
+            if (actDur > 0) timingParts.push(`Aktif ${formatCatalogDurationCountdown(actDur)}`);
+            if (cdDur > 0) timingParts.push(`CD ${formatCatalogDurationCountdown(cdDur)}`);
+            const timingTxt = timingParts.length > 0 ? ` (${timingParts.join(' • ')})` : '';
             switch (entry.effectType) {
                 case 'RESTORE_ENERGY':
-                    return `Pulih +${val}% HP & MP`;
+                    return `Pulih +${Math.min(100, Math.max(0, val))}% HP & MP${cdDur > 0 ? ` (CD ${formatCatalogDurationCountdown(cdDur)})` : ''}`;
                 case 'ADD_RP':
-                    return `+${formatRp(Math.round(val))} Kas Showroom`;
+                    return `+${formatRp(Math.round(val))} Kas Showroom${cdDur > 0 ? ` (CD ${formatCatalogDurationCountdown(cdDur)})` : ''}`;
                 case 'ADD_GOLD':
-                    return `+${Math.round(val).toLocaleString('id-ID')} Gold ALTA`;
+                    return `+${Math.round(val).toLocaleString('id-ID')} Gold ALTA${cdDur > 0 ? ` (CD ${formatCatalogDurationCountdown(cdDur)})` : ''}`;
+                case 'BUFF_HP':
+                    return `+${val}% Max HP & HP${timingTxt}`;
                 case 'BUFF_INCOME':
-                    return `+${val}% Laba & Gold${dur > 0 ? ` (${dur}s)` : ''}`;
+                    return `+${val}% Laba & Gold${timingTxt}`;
                 case 'BUFF_LUCK':
-                    return `+${val}% Luck & Drop${dur > 0 ? ` (${dur}s)` : ''}`;
+                    return `+${val}% Luck & Drop${timingTxt}`;
                 case 'SKILL_ACTIVE':
-                    return `Aktif Power ${val}${dur > 0 ? ` • CD ${dur}s` : ''}`;
+                    return `Aktif +${val}% Stat / Power ${val}${timingTxt}`;
                 case 'SKILL_PASSIVE':
                     return `Pasif +${val}% Stat, Gold, Luck & Laba`;
                 default:
@@ -4565,7 +4674,7 @@
                 const dc = (state.dynamicCatalog && typeof state.dynamicCatalog === 'object') ? state.dynamicCatalog : {};
                 const dcItems = Array.isArray(dc.items) ? dc.items.filter(x => x && x.id && Number(x.qty) > 0) : [];
                 const dcSkills = Array.isArray(dc.skills) ? dc.skills.filter(x => x && x.id) : [];
-                const dcBuffs = Array.isArray(dc.buffs) ? dc.buffs.filter(x => x && x.id && Number(x.expiresAt) > 0) : [];
+                const dcBuffs = Array.isArray(dc.buffs) ? dc.buffs.filter(x => x && x.id && Number(x.activeUntil !== undefined ? x.activeUntil : x.expiresAt) > 0) : [];
                 const dcCooldowns = {};
                 if (dc.cooldowns && typeof dc.cooldowns === 'object' && !Array.isArray(dc.cooldowns)) {
                     Object.keys(dc.cooldowns).sort().forEach(k => {
@@ -4581,7 +4690,8 @@
                             name: String(x.name || x.id),
                             effectType: String(x.effectType || 'NONE'),
                             effectValue: Number(x.effectValue) || 0,
-                            durationSec: Math.max(0, Number(x.durationSec) || 0),
+                            activeDurationSec: Math.max(0, Number(x.activeDurationSec !== undefined ? x.activeDurationSec : x.durationSec) || 0),
+                            cooldownSec: Math.max(0, Number(x.cooldownSec) || 0),
                             qty: Math.max(0, parseInt(x.qty, 10) || 0)
                         })),
                         skills: dcSkills.map(x => ({
@@ -4589,13 +4699,14 @@
                             name: String(x.name || x.id),
                             effectType: String(x.effectType || 'SKILL_PASSIVE'),
                             effectValue: Number(x.effectValue) || 0,
-                            durationSec: Math.max(0, Number(x.durationSec) || 0)
+                            activeDurationSec: Math.max(0, Number(x.activeDurationSec !== undefined ? x.activeDurationSec : x.durationSec) || 0),
+                            cooldownSec: Math.max(0, Number(x.cooldownSec) || 0)
                         })),
                         buffs: dcBuffs.map(x => ({
                             id: String(x.id),
                             effectType: String(x.effectType || 'BUFF_INCOME'),
                             effectValue: Number(x.effectValue) || 0,
-                            expiresAt: Math.max(0, Number(x.expiresAt) || 0)
+                            activeUntil: Math.max(0, Number(x.activeUntil !== undefined ? x.activeUntil : x.expiresAt) || 0)
                         })),
                         cooldowns: dcCooldowns
                     };
@@ -7009,6 +7120,7 @@
                 processBatuanLifecycle(now);
                 processBantuanLifecycle(now);
                 processScrollBuffLifecycle(now);
+                processDynamicCatalogLifecycle(now);
                 processShowroomLifecycle(now);
                 processRealtimeRegen(worldState.player, now);
                 const initSt = computeStats(worldState.player);
@@ -7089,6 +7201,7 @@
                 processBatuanLifecycle(now);
                 processBantuanLifecycle(now);
                 processScrollBuffLifecycle(now);
+                processDynamicCatalogLifecycle(now);
                 processShowroomLifecycle(now);
                 processRealtimeRegen(worldState.player, now);
                 selectedFloor = worldState.player.unlockedFloor || 1;
@@ -8887,8 +9000,8 @@
             activeBuffs.forEach(b => applySpecBonuses(b, 1.0));
 
             const dynMods = (!opts.ignoreDynamicCatalog && typeof getDynamicCatalogModifiers === 'function')
-                ? getDynamicCatalogModifiers(Date.now())
-                : { incomeBonusPct: 0, luckBonusPct: 0, passiveStatPct: 0, surgeStatPct: 0, activeBuffs: [] };
+                ? getDynamicCatalogModifiers(Date.now(), opts.state || null)
+                : { incomeBonusPct: 0, luckBonusPct: 0, hpBonusPct: 0, passiveStatPct: 0, surgeStatPct: 0, activeBuffs: [] };
             if (dynMods.incomeBonusPct > 0) {
                 goldMultBonus += dynMods.incomeBonusPct / 100;
             }
@@ -8961,7 +9074,9 @@
                 mpRegenFlatPerSec += Number((buffedInt * 0.005).toFixed(2));
             }
 
-            const maxHp = Math.max(50, Math.round((60 + buffedVit * 14 + char.level * 12) * Math.max(0.25, 1 + maxHpMultBonus)) + Math.round(maxHpFlat));
+            const baseMaxHp = Math.max(50, Math.round((60 + buffedVit * 14 + char.level * 12) * Math.max(0.25, 1 + maxHpMultBonus)) + Math.round(maxHpFlat));
+            const dynHpMult = dynMods.hpBonusPct > 0 ? (1 + dynMods.hpBonusPct / 100) : 1;
+            const maxHp = Math.max(50, Math.round(baseMaxHp * dynHpMult));
             const maxMp = Math.max(30, Math.round((40 + buffedInt * 12 + char.level * 8) * Math.max(0.25, 1 + maxMpMultBonus)) + Math.round(maxMpFlat));
 
             const curHp = Math.min(maxHp, Math.max(0, Number(char.hp) ?? maxHp));
@@ -9420,18 +9535,24 @@
                     `;
                 }).join('');
 
+            const dcStateRef = (typeof worldState !== 'undefined' && worldState && worldState.dynamicCatalog) ? worldState.dynamicCatalog : null;
             const dynSkillHtml = dcSkills.map(dsk => {
-                const isPassive = dsk.effectType !== 'SKILL_ACTIVE';
+                const isActivatable = isDynamicSkillActivatable(dsk);
                 const rarCls = getDynamicRarityBadgeClass(dsk.rarity);
-                const readyAt = Number(dcCooldowns[dsk.id]) || 0;
+                const readyAt = getDynamicEntryCooldownUntil(dcStateRef, dsk.id);
+                const actUntil = getDynamicEntryActiveUntil(dcStateRef, dsk.id);
                 const cdRemSec = Math.max(0, Math.ceil((readyAt - dcNow) / 1000));
+                const actRemSec = Math.max(0, Math.ceil((actUntil - dcNow) / 1000));
                 const effectTxt = formatDynamicCatalogEffectLabel(dsk);
                 const encId = encodeURIComponent(dsk.id);
-                const rightBtn = isPassive
-                    ? `<span class="text-[10px] text-emerald-300 font-bold shrink-0">PASIF AKTIF</span>`
-                    : `<button type="button" onclick="activateDynamicSkill(decodeURIComponent('${encId}'))" ${cdRemSec > 0 ? 'disabled' : ''} class="sys-btn px-2 py-0.5 rounded text-[11px] ${cdRemSec > 0 ? 'text-amber-300' : 'text-cyan-200 border-cyan-400/60'} shrink-0">${cdRemSec > 0 ? `CD ${cdRemSec}s` : 'Aktifkan'}</button>`;
+                const actBadge = actRemSec > 0
+                    ? `<span class="px-1.5 py-0.5 rounded bg-emerald-950/90 border border-emerald-400/70 text-emerald-200 text-[10px] font-bold shrink-0">⚡ ${formatCatalogDurationCountdown(actRemSec)}</span>`
+                    : '';
+                const rightBtn = !isActivatable
+                    ? `<span class="text-[10px] text-emerald-300 font-bold shrink-0">${dsk.effectType === 'SKILL_PASSIVE' ? 'PASIF AKTIF' : 'TERDAFTAR'}</span>`
+                    : `<div class="flex items-center gap-1 shrink-0">${actBadge}<button type="button" onclick="activateDynamicSkill(decodeURIComponent('${encId}'))" ${cdRemSec > 0 ? 'disabled' : ''} class="sys-btn px-2 py-0.5 rounded text-[11px] ${cdRemSec > 0 ? 'text-amber-300 border-amber-500/40' : 'text-cyan-200 border-cyan-400/60'} shrink-0">${cdRemSec > 0 ? `⏳ CD ${formatCatalogDurationCountdown(cdRemSec)}` : 'Aktifkan'}</button></div>`;
                 return `
-                    <div class="flex items-start sm:items-center justify-between gap-2 bg-slate-950/85 border border-cyan-500/30 rounded px-2.5 py-2">
+                    <div class="flex items-start sm:items-center justify-between gap-2 bg-slate-950/85 border ${actRemSec > 0 ? 'border-emerald-400/70' : 'border-cyan-500/30'} rounded px-2.5 py-2">
                         <div class="min-w-0 flex-1 break-words leading-snug">
                             <span class="px-1 py-0.2 rounded text-[9px] font-bold border ${rarCls}">${escapeHtml(dsk.rarity)}</span>
                             <span class="text-white font-bold">${escapeHtml(dsk.icon)} ${escapeHtml(dsk.name)}</span>
@@ -9444,9 +9565,9 @@
             }).join('');
 
             if (!baseSkillHtml && !dynSkillHtml) {
-                skList.innerHTML = `<div class="text-slate-500 py-1 font-mono text-xs">Belum ada skill terdaftar.</div>`;
+                setHtmlIfChanged(skList, `<div class="text-slate-500 py-1 font-mono text-xs">Belum ada skill terdaftar.</div>`);
             } else {
-                skList.innerHTML = baseSkillHtml + dynSkillHtml;
+                setHtmlIfChanged(skList, baseSkillHtml + dynSkillHtml);
             }
 
             renderCharsExtra();
@@ -9512,14 +9633,23 @@
                 const pausePrefix = isBantuanTimeRunning() ? '' : '⏸ ';
                 statusBuffBanner.classList.remove('hidden');
                 const dynNote = stDynBuffs.length > 0
-                    ? ` • Katalog: ${stDynBuffs.map(db => `${db.icon} ${db.name} (${formatHms(Math.ceil(db.remainingMs / 1000))})`).join(', ')}`
+                    ? ` • Katalog: ${stDynBuffs.map(db => `${db.icon} ${db.name} (${formatCatalogDurationCountdown(Math.ceil(db.remainingMs / 1000))})`).join(', ')}`
                     : '';
                 if (!stStone && stBuffs.length === 0 && stScrolls.length === 0 && stDynBuffs.length > 0) {
                     const db = stDynBuffs[0];
                     const dbRem = Math.ceil(db.remainingMs / 1000);
                     setText('status-buff-title', `${db.icon} BUFF KATALOG: ${db.name.toUpperCase()}`);
                     setText('status-buff-timer', formatHms(dbRem));
-                    setText('status-buff-desc', stDynBuffs.map(x => `${x.icon} ${x.name}: ${x.effectType === 'BUFF_INCOME' ? `+${x.effectValue}% Laba/Gold` : x.effectType === 'BUFF_LUCK' ? `+${x.effectValue}% Luck/Drop` : `+${x.effectValue}% Surge`} (${formatHms(Math.ceil(x.remainingMs / 1000))})`).join(' • '));
+                    setText('status-buff-desc', stDynBuffs.map(x => {
+                        const effLabel = x.effectType === 'BUFF_HP'
+                            ? `+${x.effectValue}% Max HP`
+                            : x.effectType === 'BUFF_INCOME'
+                                ? `+${x.effectValue}% Laba/Gold`
+                                : x.effectType === 'BUFF_LUCK'
+                                    ? `+${x.effectValue}% Luck/Drop`
+                                    : `+${x.effectValue}% Surge`;
+                        return `${x.icon} ${x.name}: ${effLabel} (${formatCatalogDurationCountdown(Math.ceil(x.remainingMs / 1000))})`;
+                    }).join(' • '));
                 } else if (!stStone && stBuffs.length === 0 && stScrolls.length > 0) {
                     const sc = stScrolls[0];
                     const scRem = Math.ceil(sc.remainingMs / 1000);
@@ -9574,7 +9704,7 @@
                 }
                 if (stDynBuffs.length > 0) {
                     stDynBuffs.forEach(db => {
-                        chips.push(`<span class="v13-chip">${escapeHtml(db.icon)} ${escapeHtml(db.name)} (${Math.ceil(db.remainingMs / 1000)}s)</span>`);
+                        chips.push(`<span class="v13-chip">${escapeHtml(db.icon)} ${escapeHtml(db.name)} (${formatCatalogDurationCountdown(Math.ceil(db.remainingMs / 1000))})</span>`);
                     });
                 }
                 if (chips.length > 0) {
@@ -11275,24 +11405,34 @@
             }).join('');
 
             const dcNowMs = Date.now();
-            const dcActiveSkills = (worldState.dynamicCatalog && Array.isArray(worldState.dynamicCatalog.skills))
-                ? worldState.dynamicCatalog.skills.filter(s => s && s.effectType === 'SKILL_ACTIVE')
+            const dcStateBt = (worldState && worldState.dynamicCatalog) ? worldState.dynamicCatalog : null;
+            const dcActiveSkills = (dcStateBt && Array.isArray(dcStateBt.skills))
+                ? dcStateBt.skills.filter(s => isDynamicSkillActivatable(s))
                 : [];
-            const dcCds = (worldState.dynamicCatalog && worldState.dynamicCatalog.cooldowns) || {};
             const btDynSkillHtml = dcActiveSkills.map(dsk => {
-                const cdRemSec = Math.max(0, Math.ceil(((Number(dcCds[dsk.id]) || 0) - dcNowMs) / 1000));
+                const cdRemSec = Math.max(0, Math.ceil((getDynamicEntryCooldownUntil(dcStateBt, dsk.id) - dcNowMs) / 1000));
+                const actRemSec = Math.max(0, Math.ceil((getDynamicEntryActiveUntil(dcStateBt, dsk.id) - dcNowMs) / 1000));
                 const disabled = b.finished || cdRemSec > 0;
                 const pwr = Math.max(1, Number(dsk.effectValue) || 10);
-                const estDmg = Math.max(10, Math.round(Math.max(st.effective.atk, st.effective.int) * (1 + pwr / 100) + pwr * 4));
+                const subInfo = dsk.effectType === 'SKILL_ACTIVE'
+                    ? `Est. ${Math.max(10, Math.round(Math.max(st.effective.atk, st.effective.int) * (1 + pwr / 100) + pwr * 4))} DMG`
+                    : formatDynamicCatalogEffectLabel(dsk);
+                const activeTag = actRemSec > 0
+                    ? `<span class="px-1.5 py-0.5 rounded bg-emerald-950/90 border border-emerald-400/70 text-emerald-200 text-[10px] font-bold shrink-0">⚡ ${formatCatalogDurationCountdown(actRemSec)}</span>`
+                    : '';
+                const actionBadge = cdRemSec > 0
+                    ? `<span class="text-amber-300 font-bold shrink-0">⏳ ${formatCatalogDurationCountdown(cdRemSec)}</span>`
+                    : `<span class="text-emerald-300 font-bold shrink-0">AKTIFKAN</span>`;
+                const statusBadge = `<div class="flex items-center gap-1.5 shrink-0">${activeTag}${actionBadge}</div>`;
                 const encId = encodeURIComponent(dsk.id);
                 return `
-                    <button type="button" onclick="activateDynamicSkill(decodeURIComponent('${encId}'), { inBattle: true })" ${disabled ? 'disabled' : ''} class="sys-btn py-2 px-2.5 rounded text-left flex items-center justify-between gap-2 border-cyan-500/45 bg-cyan-950/25">
+                    <button type="button" onclick="activateDynamicSkill(decodeURIComponent('${encId}'), { inBattle: true })" ${disabled ? 'disabled' : ''} class="sys-btn py-2 px-2.5 rounded text-left flex items-center justify-between gap-2 ${actRemSec > 0 ? 'border-emerald-400/75 bg-emerald-950/30' : 'border-cyan-500/45 bg-cyan-950/25'}">
                         <div class="min-w-0 flex-1 break-words leading-tight">
                             <span class="text-cyan-300 font-bold">[${escapeHtml(dsk.rarity || 'DINAMIS')}]</span>
                             <span class="text-white font-bold">${escapeHtml(dsk.icon)} ${escapeHtml(dsk.name)}</span>
-                            <span class="text-[10px] text-slate-300 block sm:inline sm:ml-1.5">• Est. ${estDmg} DMG (Power ${pwr})</span>
+                            <span class="text-[10px] text-slate-300 block sm:inline sm:ml-1.5">• ${escapeHtml(subInfo)}</span>
                         </div>
-                        <span class="${cdRemSec > 0 ? 'text-amber-300' : 'text-emerald-300'} font-bold shrink-0">${cdRemSec > 0 ? `${cdRemSec}s` : 'AKTIF'}</span>
+                        ${statusBadge}
                     </button>
                 `;
             }).join('');
@@ -12926,7 +13066,7 @@
             return true;
         }
 
-        function useDynamicCatalogEntry(itemId) {
+        function executeDynamicCatalogEffect(entry, opts = {}) {
             if (!worldState || !worldState.player) return { ok: false, msg: 'State belum siap.' };
             if (!worldState.showroom || typeof worldState.showroom !== 'object') {
                 const fl = Math.max(1, parseInt(worldState.player.highestFloor, 10) || 1);
@@ -12934,6 +13074,192 @@
             }
             const c = worldState.player;
             const sr = worldState.showroom;
+            const dc = ensureDynamicCatalogState(worldState);
+            const now = Date.now();
+
+            const cooldownUntilExisting = getDynamicEntryCooldownUntil(dc, entry.id);
+            if (now < cooldownUntilExisting) {
+                const remSec = Math.max(1, Math.ceil((cooldownUntilExisting - now) / 1000));
+                const cdMsg = `${entry.name} masih Cooldown (${formatCatalogDurationVerbose(remSec)} lagi)!`;
+                showToast(cdMsg, true);
+                if (opts.inBattle && typeof appendBattleLog === 'function') appendBattleLog(cdMsg, 'text-amber-300');
+                return { ok: false, msg: cdMsg, remainingSec: remSec };
+            }
+
+            if (entry.effectType === 'NONE') {
+                const noneMsg = `${entry.icon} ${entry.name} adalah item koleksi / material.`;
+                showToast(noneMsg);
+                return { ok: false, msg: 'Item koleksi tidak bisa diaktifkan.' };
+            }
+            if (entry.effectType === 'SKILL_PASSIVE') {
+                const passMsg = `${entry.icon} ${entry.name} adalah Skill Pasif yang selalu aktif.`;
+                showToast(passMsg, false);
+                return { ok: false, msg: 'Skill pasif selalu aktif.' };
+            }
+
+            const actDurSec = Math.max(0, Number(entry.activeDurationSec !== undefined ? entry.activeDurationSec : entry.durationSec) || 0);
+            const cdSec = Math.max(0, Number(entry.cooldownSec) || 0);
+            const val = Number(entry.effectValue) || 0;
+            const newActiveUntil = actDurSec > 0 ? (now + actDurSec * 1000) : 0;
+            const newCooldownUntil = cdSec > 0 ? (now + cdSec * 1000) : 0;
+
+            let msg = '';
+            let battleDmg = 0;
+
+            const upsertBuff = (buffId, buffType, buffVal, buffName) => {
+                if (newActiveUntil <= now) return;
+                const existingIdx = dc.buffs.findIndex(b => b && String(b.id).toLowerCase() === String(buffId).toLowerCase());
+                const buffObj = {
+                    id: buffId,
+                    name: buffName || entry.name,
+                    icon: entry.icon,
+                    effectType: buffType,
+                    effectValue: Math.max(1, buffVal),
+                    startedAt: now,
+                    activeUntil: newActiveUntil,
+                    expiresAt: newActiveUntil
+                };
+                if (existingIdx >= 0) dc.buffs[existingIdx] = buffObj;
+                else dc.buffs.push(buffObj);
+            };
+
+            if (entry.effectType === 'RESTORE_ENERGY') {
+                const st = computeStats(c);
+                const pct = Math.min(100, Math.max(1, val)) / 100;
+                const hpGain = Math.max(1, Math.round(st.maxHp * pct));
+                const mpGain = Math.max(1, Number((st.maxMp * pct).toFixed(2)));
+                const prevHp = Number(c.hp) || 0;
+                const prevMp = Number(c.mp) || 0;
+                c.hp = Math.min(st.maxHp, prevHp + hpGain);
+                c.mp = Math.min(st.maxMp, Number((prevMp + mpGain).toFixed(2)));
+                if (c.exhausted && c.mp >= Math.ceil(st.maxMp * 0.25)) c.exhausted = false;
+                if (pct >= 1) c.exhausted = false;
+                const actHp = Math.max(0, Math.round(c.hp - prevHp));
+                const actMp = Math.max(0, Number((c.mp - prevMp).toFixed(2)));
+                msg = `${entry.icon} ${entry.name} memulihkan +${actHp} HP & +${actMp} MP!`;
+            } else if (entry.effectType === 'ADD_RP') {
+                const rpGain = Math.max(0, Math.round(val));
+                sr.kasRp = Math.max(0, Math.round(Number(sr.kasRp) || 0) + rpGain);
+                logShowroomTx('bantuan', `Gunakan ${entry.name}: +${formatRp(rpGain)} Kas Showroom.`, rpGain, 0, now);
+                msg = `${entry.icon} ${entry.name} menambahkan +${formatRp(rpGain)} Kas Showroom!`;
+            } else if (entry.effectType === 'ADD_GOLD') {
+                const goldGain = Math.max(0, Math.round(val));
+                const prevGold = Math.max(0, parseInt(c.gold, 10) || 0);
+                c.gold = Math.min(GOLD_CAP, prevGold + goldGain);
+                const actGold = Math.max(0, c.gold - prevGold);
+                msg = `${entry.icon} ${entry.name} menambahkan +${actGold.toLocaleString('id-ID')} Gold ALTA!`;
+            } else if (entry.effectType === 'BUFF_HP') {
+                const effDurSec = Math.max(1, actDurSec || 10);
+                const hpBuffUntil = now + effDurSec * 1000;
+                const prevHp = Math.max(0, Number(c.hp) || 0);
+                const existingIdx = dc.buffs.findIndex(b => b && String(b.id).toLowerCase() === String(entry.id).toLowerCase());
+                const hadActiveHpBuff = existingIdx >= 0 && Number(dc.buffs[existingIdx].activeUntil || dc.buffs[existingIdx].expiresAt || 0) > now;
+                const buffObj = {
+                    id: entry.id,
+                    name: entry.name,
+                    icon: entry.icon,
+                    effectType: 'BUFF_HP',
+                    effectValue: Math.max(1, val),
+                    startedAt: now,
+                    activeUntil: hpBuffUntil,
+                    expiresAt: hpBuffUntil
+                };
+                if (existingIdx >= 0) dc.buffs[existingIdx] = buffObj;
+                else dc.buffs.push(buffObj);
+                const afterSt = computeStats(c);
+                if (!hadActiveHpBuff) {
+                    const boostedHp = Math.max(1, Math.round(prevHp * (1 + Math.max(1, val) / 100)));
+                    c.hp = Math.min(afterSt.maxHp, boostedHp);
+                } else {
+                    c.hp = Math.min(afterSt.maxHp, prevHp);
+                }
+                if (c.hp >= afterSt.sealThresholdHp) wasDungeonSealed = false;
+                msg = `${entry.icon} ${entry.name} aktif! Max HP & HP +${val}% (${afterSt.maxHp} HP) selama ${formatCatalogDurationCountdown(effDurSec)}${cdSec > 0 ? ` • CD ${formatCatalogDurationCountdown(cdSec)}` : ''}.`;
+            } else if (entry.effectType === 'BUFF_INCOME' || entry.effectType === 'BUFF_LUCK') {
+                const effDurSec = Math.max(1, actDurSec || 60);
+                const timedUntil = now + effDurSec * 1000;
+                const existingIdx = dc.buffs.findIndex(b => b && String(b.id).toLowerCase() === String(entry.id).toLowerCase());
+                const buffObj = {
+                    id: entry.id,
+                    name: entry.name,
+                    icon: entry.icon,
+                    effectType: entry.effectType,
+                    effectValue: Math.max(1, val),
+                    startedAt: now,
+                    activeUntil: timedUntil,
+                    expiresAt: timedUntil
+                };
+                if (existingIdx >= 0) dc.buffs[existingIdx] = buffObj;
+                else dc.buffs.push(buffObj);
+                msg = entry.effectType === 'BUFF_INCOME'
+                    ? `${entry.icon} ${entry.name} aktif! +${val}% Laba Showroom & Gold Menara (${formatCatalogDurationCountdown(effDurSec)}).`
+                    : `${entry.icon} ${entry.name} aktif! +${val}% Luck & Drop Rate (${formatCatalogDurationCountdown(effDurSec)}).`;
+            } else if (entry.effectType === 'SKILL_ACTIVE') {
+                const pwr = Math.max(1, val || 10);
+                const surgeDurSec = actDurSec > 0 ? actDurSec : 30;
+                const surgeUntil = now + surgeDurSec * 1000;
+                const surgeId = `__skill_surge_${entry.id}`;
+                const surgeIdx = dc.buffs.findIndex(b => b && String(b.id).toLowerCase() === String(surgeId).toLowerCase());
+                const surgeObj = {
+                    id: surgeId,
+                    name: `${entry.name}`,
+                    icon: entry.icon,
+                    effectType: 'SKILL_ACTIVE_SURGE',
+                    effectValue: Math.min(500, Math.max(1, Math.round(pwr))),
+                    startedAt: now,
+                    activeUntil: surgeUntil,
+                    expiresAt: surgeUntil
+                };
+                if (surgeIdx >= 0) dc.buffs[surgeIdx] = surgeObj;
+                else dc.buffs.push(surgeObj);
+
+                if (opts.inBattle && worldState.activeBattle && !worldState.activeBattle.finished) {
+                    const b = worldState.activeBattle;
+                    const m = b.monster;
+                    const st = computeStats(c);
+                    const offStat = Math.max(st.effective.atk, st.effective.int);
+                    battleDmg = Math.max(10, Math.round(offStat * (1 + pwr / 100) + pwr * 4));
+                    m.hp = Math.max(0, m.hp - battleDmg);
+                    b.hitStreak = (b.hitStreak || 0) + 1;
+                    msg = `${entry.icon} [${entry.name}] menghantam ${m.name}: -${battleDmg} HP & +${surgeObj.effectValue}% All Stat (${formatCatalogDurationCountdown(surgeDurSec)})!`;
+                } else {
+                    const st = computeStats(c);
+                    const recPct = Math.min(100, Math.max(5, Math.round(pwr / 2))) / 100;
+                    const hpGain = Math.max(1, Math.round(st.maxHp * recPct));
+                    const mpGain = Math.max(1, Number((st.maxMp * recPct).toFixed(2)));
+                    c.hp = Math.min(st.maxHp, (Number(c.hp) || 0) + hpGain);
+                    c.mp = Math.min(st.maxMp, Number(((Number(c.mp) || 0) + mpGain).toFixed(2)));
+                    if (c.exhausted && c.mp >= Math.ceil(st.maxMp * 0.25)) c.exhausted = false;
+                    msg = `${entry.icon} ${entry.name} diaktifkan! +${surgeObj.effectValue}% All Stat (${formatCatalogDurationCountdown(surgeDurSec)}) & pulih HP/MP${cdSec > 0 ? ` • CD ${formatCatalogDurationCountdown(cdSec)}` : ''}.`;
+                }
+            } else {
+                showToast(`${entry.icon} Efek tidak dikenali.`, true);
+                return { ok: false, msg: 'Efek tidak dikenali.' };
+            }
+
+            if (newCooldownUntil > now) {
+                dc.cooldowns[entry.id] = newCooldownUntil;
+            }
+            const effActTimestamp = getDynamicEntryActiveUntil(dc, entry.id);
+            if (entry.category === 'SKILL') {
+                const skIdx = dc.skills.findIndex(s => s && String(s.id).toLowerCase() === String(entry.id).toLowerCase());
+                if (skIdx >= 0) {
+                    if (effActTimestamp > now) dc.skills[skIdx].activeUntil = effActTimestamp;
+                    if (newCooldownUntil > now) dc.skills[skIdx].cooldownUntil = newCooldownUntil;
+                }
+            }
+
+            return {
+                ok: true,
+                msg,
+                dmg: battleDmg,
+                activeUntil: effActTimestamp,
+                cooldownUntil: newCooldownUntil
+            };
+        }
+
+        function useDynamicCatalogEntry(itemId, opts = {}) {
+            if (!worldState || !worldState.player) return { ok: false, msg: 'State belum siap.' };
             const dc = ensureDynamicCatalogState(worldState);
             const idx = dc.items.findIndex(x => x && x.id === itemId);
             if (idx === -1 || (parseInt(dc.items[idx].qty, 10) || 0) <= 0) {
@@ -12945,177 +13271,89 @@
             const verified = findDynamicCatalogEntry(owned.id);
             const item = verified ? { ...owned, ...verified, qty: owned.qty } : owned;
 
-            if (item.effectType === 'NONE') {
-                showToast(`${item.icon} ${item.name} adalah item koleksi / material.`);
-                return { ok: false, msg: 'Item koleksi tidak bisa dikonsumsi langsung.' };
-            }
-
-            const now = Date.now();
-            const val = Number(item.effectValue) || 0;
-            const durSec = Math.max(0, Number(item.durationSec) || 0);
-            let msg = '';
-
-            if (item.effectType === 'RESTORE_ENERGY') {
-                const st = computeStats(c);
-                const pct = Math.max(1, val) / 100;
-                const hpGain = Math.max(1, Math.round(st.maxHp * pct));
-                const mpGain = Math.max(1, Number((st.maxMp * pct).toFixed(2)));
-                const prevHp = Number(c.hp) || 0;
-                const prevMp = Number(c.mp) || 0;
-                c.hp = Math.min(st.maxHp, prevHp + hpGain);
-                c.mp = Math.min(st.maxMp, Number((prevMp + mpGain).toFixed(2)));
-                if (c.exhausted && c.mp >= Math.ceil(st.maxMp * 0.25)) c.exhausted = false;
-                if (pct >= 1) c.exhausted = false;
-                const actHp = Math.max(0, Math.round(c.hp - prevHp));
-                const actMp = Math.max(0, Number((c.mp - prevMp).toFixed(2)));
-                msg = `${item.icon} ${item.name} memulihkan +${actHp} HP & +${actMp} MP!`;
-            } else if (item.effectType === 'ADD_RP') {
-                const rpGain = Math.max(0, Math.round(val));
-                sr.kasRp = Math.max(0, Math.round(Number(sr.kasRp) || 0) + rpGain);
-                logShowroomTx('bantuan', `Gunakan ${item.name}: +${formatRp(rpGain)} Kas Showroom.`, rpGain, 0, now);
-                msg = `${item.icon} ${item.name} menambahkan +${formatRp(rpGain)} Kas Showroom!`;
-            } else if (item.effectType === 'ADD_GOLD') {
-                const goldGain = Math.max(0, Math.round(val));
-                const prevGold = Math.max(0, parseInt(c.gold, 10) || 0);
-                c.gold = Math.min(GOLD_CAP, prevGold + goldGain);
-                const actGold = Math.max(0, c.gold - prevGold);
-                msg = `${item.icon} ${item.name} menambahkan +${actGold.toLocaleString('id-ID')} Gold ALTA!`;
-            } else if (item.effectType === 'BUFF_INCOME' || item.effectType === 'BUFF_LUCK') {
-                const effDurSec = Math.max(1, durSec || 60);
-                const expiresAt = now + effDurSec * 1000;
-                const existingIdx = dc.buffs.findIndex(b => b && String(b.id).toLowerCase() === item.id.toLowerCase());
-                const buffObj = {
-                    id: item.id,
-                    name: item.name,
-                    icon: item.icon,
-                    effectType: item.effectType,
-                    effectValue: Math.max(1, val),
-                    startedAt: now,
-                    expiresAt
-                };
-                if (existingIdx >= 0) dc.buffs[existingIdx] = buffObj;
-                else dc.buffs.push(buffObj);
-                msg = item.effectType === 'BUFF_INCOME'
-                    ? `${item.icon} ${item.name} aktif! +${val}% Laba Showroom & Gold Menara (${effDurSec}s).`
-                    : `${item.icon} ${item.name} aktif! +${val}% Luck & Drop Rate (${effDurSec}s).`;
-            } else {
-                showToast(`${item.icon} Efek tidak dikenali.`, true);
-                return { ok: false, msg: 'Efek tidak dikenali.' };
-            }
+            const res = executeDynamicCatalogEffect(item, opts);
+            if (!res.ok) return res;
 
             const nextQty = (parseInt(dc.items[idx].qty, 10) || 1) - 1;
             if (nextQty <= 0) dc.items.splice(idx, 1);
-            else dc.items[idx].qty = nextQty;
+            else {
+                dc.items[idx].qty = nextQty;
+                if (res.cooldownUntil > Date.now()) dc.items[idx].cooldownUntil = res.cooldownUntil;
+                if (res.activeUntil > Date.now()) dc.items[idx].activeUntil = res.activeUntil;
+            }
 
             userTouchedState = true;
-            addLog(`[KATALOG] ${c.name}: ${msg}`, 'system');
+            addLog(`[KATALOG] ${worldState.player.name}: ${res.msg}`, 'system');
             if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playCombat('heal');
-            showToast(msg);
+            showToast(res.msg);
             flushSave({ userAction: true, forceOverwrite: true });
             renderTokoView();
             renderStatic();
+            if (typeof renderCharsView === 'function') renderCharsView();
             if (typeof renderShowroomHudOnly === 'function') renderShowroomHudOnly();
             if (appMode === 'showroom' && typeof renderShowroomView === 'function') renderShowroomView();
-            return { ok: true, msg };
+            return res;
         }
 
         function activateDynamicSkill(skillId, opts = {}) {
             if (!worldState || !worldState.player) return { ok: false, msg: 'State belum siap.' };
-            const c = worldState.player;
             const dc = ensureDynamicCatalogState(worldState);
             const sk = dc.skills.find(s => s && s.id === skillId);
             if (!sk) {
                 showToast('Skill dinamis tidak ditemukan.', true);
                 return { ok: false, msg: 'Skill tidak dimiliki.' };
             }
-            if (sk.effectType !== 'SKILL_ACTIVE') {
-                showToast(`${sk.icon} ${sk.name} adalah Skill Pasif yang selalu aktif.`, false);
-                return { ok: false, msg: 'Skill pasif selalu aktif.' };
-            }
+            const verified = findDynamicCatalogEntry(sk.id);
+            const mergedSkill = verified ? { ...sk, ...verified, acquiredAt: sk.acquiredAt } : sk;
 
-            const now = Date.now();
-            const readyAt = Number(dc.cooldowns[sk.id]) || 0;
-            if (readyAt > now) {
-                const remSec = Math.max(1, Math.ceil((readyAt - now) / 1000));
-                const cdMsg = `${sk.name} masih Cooldown (${remSec} detik lagi)!`;
-                showToast(cdMsg, true);
-                if (opts.inBattle && typeof appendBattleLog === 'function') appendBattleLog(cdMsg, 'text-amber-300');
-                return { ok: false, msg: cdMsg, remainingSec: remSec };
-            }
+            const res = executeDynamicCatalogEffect(mergedSkill, opts);
+            if (!res.ok) return res;
 
-            const cdSec = Math.max(0, Number(sk.durationSec) || 0);
-            if (cdSec > 0) dc.cooldowns[sk.id] = now + cdSec * 1000;
-            const pwr = Math.max(1, Number(sk.effectValue) || 10);
-
+            userTouchedState = true;
             if (opts.inBattle && worldState.activeBattle && !worldState.activeBattle.finished) {
                 const b = worldState.activeBattle;
                 const m = b.monster;
-                const st = computeStats(c);
-                const offStat = Math.max(st.effective.atk, st.effective.int);
-                const dmg = Math.max(10, Math.round(offStat * (1 + pwr / 100) + pwr * 4));
-                m.hp = Math.max(0, m.hp - dmg);
-                b.hitStreak = (b.hitStreak || 0) + 1;
-                userTouchedState = true;
-                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playCombat('crit');
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playCombat(res.dmg > 0 ? 'crit' : 'overdrive');
                 if (typeof triggerArenaImpact === 'function') {
-                    triggerArenaImpact(`${sk.icon} [${sk.name}] -${dmg} HP!`, 'bg-cyan-950/90 border-cyan-400 text-cyan-200', true);
+                    triggerArenaImpact(res.dmg > 0 ? `${mergedSkill.icon} [${mergedSkill.name}] -${res.dmg} HP!` : `${mergedSkill.icon} [${mergedSkill.name}] AKTIF!`, 'bg-cyan-950/90 border-cyan-400 text-cyan-200', true);
                 }
                 if (typeof appendBattleLog === 'function') {
-                    appendBattleLog(`${sk.icon} [SKILL AKTIF] ${sk.name} menghantam ${m.name}: -${dmg} HP${cdSec > 0 ? ` (CD ${cdSec}s)` : ''}!`, 'text-cyan-300 font-bold');
+                    appendBattleLog(res.msg, 'text-cyan-300 font-bold');
                 }
-                flushSave({ userAction: true });
+                flushSave({ userAction: true, forceOverwrite: true });
+                if (typeof syncBattleVitalsUI === 'function') syncBattleVitalsUI();
                 if (m.hp <= 0 && typeof handleMonsterDefeated === 'function') {
                     handleMonsterDefeated();
-                    return { ok: true, msg: `Skill ${sk.name} mengalahkan ${m.name}!`, dmg };
+                    return { ...res, msg: `Skill ${mergedSkill.name} mengalahkan ${m.name}!` };
                 }
                 if (typeof monsterTurn === 'function') monsterTurn();
-                return { ok: true, msg: `Skill ${sk.name} menghasilkan ${dmg} DMG!`, dmg };
+                if (typeof renderDungeonView === 'function') renderDungeonView();
+                return res;
             }
 
-            const st = computeStats(c);
-            const recPct = Math.min(100, Math.max(5, Math.round(pwr / 2))) / 100;
-            const hpGain = Math.max(1, Math.round(st.maxHp * recPct));
-            const mpGain = Math.max(1, Number((st.maxMp * recPct).toFixed(2)));
-            c.hp = Math.min(st.maxHp, (Number(c.hp) || 0) + hpGain);
-            c.mp = Math.min(st.maxMp, Number(((Number(c.mp) || 0) + mpGain).toFixed(2)));
-            if (c.exhausted && c.mp >= Math.ceil(st.maxMp * 0.25)) c.exhausted = false;
-
-            const surgeId = `__skill_surge_${sk.id}`;
-            const surgeDurSec = 30;
-            const surgeIdx = dc.buffs.findIndex(b => b && b.id === surgeId);
-            const surgeObj = {
-                id: surgeId,
-                name: `${sk.name} (Surge)`,
-                icon: sk.icon,
-                effectType: 'SKILL_ACTIVE_SURGE',
-                effectValue: Math.min(200, Math.max(5, Math.round(pwr))),
-                startedAt: now,
-                expiresAt: now + surgeDurSec * 1000
-            };
-            if (surgeIdx >= 0) dc.buffs[surgeIdx] = surgeObj;
-            else dc.buffs.push(surgeObj);
-
-            userTouchedState = true;
-            const msg = `${sk.icon} ${sk.name} diaktifkan! +${surgeObj.effectValue}% All Stat (${surgeDurSec}s) & pulih HP/MP${cdSec > 0 ? ` • CD ${cdSec}s` : ''}.`;
-            addLog(`[SKILL DINAMIS] ${c.name}: ${msg}`, 'system');
+            addLog(`[SKILL DINAMIS] ${worldState.player.name}: ${res.msg}`, 'system');
             if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playCombat('overdrive');
-            showToast(msg);
+            showToast(res.msg);
             flushSave({ userAction: true, forceOverwrite: true });
             renderStatic();
             if (typeof renderCharsView === 'function') renderCharsView();
             if (typeof renderTokoView === 'function') renderTokoView();
-            return { ok: true, msg };
+            if (typeof renderShowroomHudOnly === 'function') renderShowroomHudOnly();
+            return res;
         }
 
         function processDynamicCatalogLifecycle(nowMs = Date.now()) {
             if (!worldState || !worldState.dynamicCatalog) return false;
             const dc = worldState.dynamicCatalog;
             let changed = false;
+            let expiredHpBuff = false;
 
             if (Array.isArray(dc.buffs) && dc.buffs.length > 0) {
                 const kept = [];
                 dc.buffs.forEach(b => {
-                    if (!b || Number(b.expiresAt) <= nowMs) {
+                    const until = Number(b && (b.activeUntil !== undefined ? b.activeUntil : b.expiresAt)) || 0;
+                    if (!b || until <= nowMs) {
+                        if (b && b.effectType === 'BUFF_HP') expiredHpBuff = true;
                         if (b && b.name) {
                             addLog(`[KATALOG] Durasi buff ${b.icon || '✨'} ${b.name} telah berakhir.`, 'system');
                         }
@@ -13127,6 +13365,34 @@
                 dc.buffs = kept;
             }
 
+            if (Array.isArray(dc.skills)) {
+                dc.skills.forEach(sk => {
+                    if (!sk) return;
+                    if (sk.activeUntil && Number(sk.activeUntil) <= nowMs) {
+                        delete sk.activeUntil;
+                        changed = true;
+                    }
+                    if (sk.cooldownUntil && Number(sk.cooldownUntil) <= nowMs) {
+                        delete sk.cooldownUntil;
+                        changed = true;
+                    }
+                });
+            }
+
+            if (Array.isArray(dc.items)) {
+                dc.items.forEach(it => {
+                    if (!it) return;
+                    if (it.activeUntil && Number(it.activeUntil) <= nowMs) {
+                        delete it.activeUntil;
+                        changed = true;
+                    }
+                    if (it.cooldownUntil && Number(it.cooldownUntil) <= nowMs) {
+                        delete it.cooldownUntil;
+                        changed = true;
+                    }
+                });
+            }
+
             if (dc.cooldowns && typeof dc.cooldowns === 'object') {
                 Object.keys(dc.cooldowns).forEach(k => {
                     if ((Number(dc.cooldowns[k]) || 0) <= nowMs) {
@@ -13134,6 +13400,14 @@
                         changed = true;
                     }
                 });
+            }
+
+            if (worldState.player && !isUntouchedDefaultStarter(worldState)) {
+                const normalSt = computeStats(worldState.player);
+                if (Number(worldState.player.hp) > normalSt.maxHp) {
+                    worldState.player.hp = normalSt.maxHp;
+                    if (expiredHpBuff || changed) changed = true;
+                }
             }
 
             return changed;
@@ -14096,10 +14370,14 @@
                 const encId = encodeURIComponent(pt.id);
                 const effTxt = formatDynamicCatalogEffectLabel(pt);
                 const couponBadge = (pt.currency === 'GOLD' && couponOn) ? priceTagHtml(pt.price) : '';
+                const cdRemSec = Math.max(0, Math.ceil((getDynamicEntryCooldownUntil(dcState, pt.id) - now) / 1000));
+                const actRemSec = Math.max(0, Math.ceil((getDynamicEntryActiveUntil(dcState, pt.id) - now) / 1000));
+                const actTag = actRemSec > 0 ? ` <span class="px-1 py-0.2 rounded text-[9px] font-bold bg-emerald-950 border border-emerald-400/70 text-emerald-200">⚡ ${formatCatalogDurationCountdown(actRemSec)}</span>` : '';
+                const useLbl = cdRemSec > 0 ? `⏳ CD ${formatCatalogDurationCountdown(cdRemSec)}` : 'Gunakan';
                 return row(
-                    `${escapeHtml(pt.icon)} ${escapeHtml(pt.name)} <span class="px-1 py-0.2 rounded text-[9px] font-bold border ${rarCls}">${escapeHtml(pt.rarity)}</span> <span class="text-slate-400 font-normal">(punya ${ownedQty})</span>`,
+                    `${escapeHtml(pt.icon)} ${escapeHtml(pt.name)} <span class="px-1 py-0.2 rounded text-[9px] font-bold border ${rarCls}">${escapeHtml(pt.rarity)}</span>${actTag} <span class="text-slate-400 font-normal">(punya ${ownedQty})</span>`,
                     `${escapeHtml(pt.description || effTxt)}${pt.description ? ` • <span class="text-cyan-300">${escapeHtml(effTxt)}</span>` : ''}${couponBadge}`,
-                    `<div class="flex flex-col gap-1">${btn('Gunakan', `useDynamicCatalogEntry(decodeURIComponent('${encId}'))`, ownedQty > 0 && pt.effectType !== 'NONE')}${renderDynShopBuyBtn(pt)}</div>`
+                    `<div class="flex flex-col gap-1">${btn(useLbl, `useDynamicCatalogEntry(decodeURIComponent('${encId}'))`, ownedQty > 0 && pt.effectType !== 'NONE' && cdRemSec <= 0)}${renderDynShopBuyBtn(pt)}</div>`
                 );
             }).join('');
 
@@ -14108,16 +14386,17 @@
                 const rarCls = getDynamicRarityBadgeClass(sk.rarity);
                 const effTxt = formatDynamicCatalogEffectLabel(sk);
                 const encId = encodeURIComponent(sk.id);
-                const readyAt = Number((dcState.cooldowns || {})[sk.id]) || 0;
-                const cdRemSec = Math.max(0, Math.ceil((readyAt - now) / 1000));
+                const cdRemSec = Math.max(0, Math.ceil((getDynamicEntryCooldownUntil(dcState, sk.id) - now) / 1000));
+                const actRemSec = Math.max(0, Math.ceil((getDynamicEntryActiveUntil(dcState, sk.id) - now) / 1000));
+                const actTag = actRemSec > 0 ? ` <span class="px-1 py-0.2 rounded text-[9px] font-bold bg-emerald-950 border border-emerald-400/70 text-emerald-200">⚡ ${formatCatalogDurationCountdown(actRemSec)}</span>` : '';
                 const actionHtml = owned
-                    ? (sk.effectType === 'SKILL_ACTIVE'
-                        ? `<div class="flex flex-col items-end gap-1"><span class="text-[10px] text-emerald-300 font-bold shrink-0">DIMILIKI ✓</span>${btn(cdRemSec > 0 ? `CD ${cdRemSec}s` : 'Aktifkan', `activateDynamicSkill(decodeURIComponent('${encId}'))`, cdRemSec <= 0)}</div>`
+                    ? (isDynamicSkillActivatable(sk)
+                        ? `<div class="flex flex-col items-end gap-1"><span class="text-[10px] text-emerald-300 font-bold shrink-0">DIMILIKI ✓</span>${btn(cdRemSec > 0 ? `⏳ CD ${formatCatalogDurationCountdown(cdRemSec)}` : 'Aktifkan', `activateDynamicSkill(decodeURIComponent('${encId}'))`, cdRemSec <= 0)}</div>`
                         : '<span class="text-[10px] text-emerald-300 font-bold shrink-0">DIMILIKI ✓</span>')
                     : renderDynShopBuyBtn(sk);
                 const couponBadge = (!owned && sk.currency === 'GOLD' && couponOn) ? priceTagHtml(sk.price) : '';
                 return row(
-                    `${escapeHtml(sk.icon)} ${escapeHtml(sk.name)} <span class="px-1 py-0.2 rounded text-[9px] font-bold border ${rarCls}">${escapeHtml(sk.rarity)}</span>`,
+                    `${escapeHtml(sk.icon)} ${escapeHtml(sk.name)} <span class="px-1 py-0.2 rounded text-[9px] font-bold border ${rarCls}">${escapeHtml(sk.rarity)}</span>${actTag}`,
                     `${escapeHtml(sk.description || effTxt)}${sk.description ? ` • <span class="text-cyan-300">${escapeHtml(effTxt)}</span>` : ''}${couponBadge}`,
                     actionHtml
                 );
@@ -14130,11 +14409,14 @@
                 const effTxt = formatDynamicCatalogEffectLabel(it);
                 const encId = encodeURIComponent(it.id);
                 const couponBadge = (it.currency === 'GOLD' && couponOn) ? priceTagHtml(it.price) : '';
+                const cdRemSec = Math.max(0, Math.ceil((getDynamicEntryCooldownUntil(dcState, it.id) - now) / 1000));
+                const actRemSec = Math.max(0, Math.ceil((getDynamicEntryActiveUntil(dcState, it.id) - now) / 1000));
+                const actTag = actRemSec > 0 ? ` <span class="px-1 py-0.2 rounded text-[9px] font-bold bg-emerald-950 border border-emerald-400/70 text-emerald-200">⚡ ${formatCatalogDurationCountdown(actRemSec)}</span>` : '';
                 const useBtn = it.effectType !== 'NONE'
-                    ? btn('Gunakan', `useDynamicCatalogEntry(decodeURIComponent('${encId}'))`, ownedQty > 0)
+                    ? btn(cdRemSec > 0 ? `⏳ CD ${formatCatalogDurationCountdown(cdRemSec)}` : 'Gunakan', `useDynamicCatalogEntry(decodeURIComponent('${encId}'))`, ownedQty > 0 && cdRemSec <= 0)
                     : '';
                 return row(
-                    `${escapeHtml(it.icon)} ${escapeHtml(it.name)} <span class="px-1 py-0.2 rounded text-[9px] font-bold border ${rarCls}">${escapeHtml(it.rarity)}</span> <span class="text-slate-400 font-normal">(punya ${ownedQty})</span>`,
+                    `${escapeHtml(it.icon)} ${escapeHtml(it.name)} <span class="px-1 py-0.2 rounded text-[9px] font-bold border ${rarCls}">${escapeHtml(it.rarity)}</span>${actTag} <span class="text-slate-400 font-normal">(punya ${ownedQty})</span>`,
                     `${escapeHtml(it.description || effTxt)}${it.description ? ` • <span class="text-cyan-300">${escapeHtml(effTxt)}</span>` : ''}${couponBadge}`,
                     `<div class="flex flex-col gap-1">${useBtn}${renderDynShopBuyBtn(it)}</div>`
                 );
@@ -14741,17 +15023,20 @@
                         });
                     }
                     const dcStateInv = (worldState && worldState.dynamicCatalog) ? worldState.dynamicCatalog : null;
+                    const nowInv = Date.now();
                     if (dcStateInv && Array.isArray(dcStateInv.buffs)) {
-                        const nowInv = Date.now();
                         dcStateInv.buffs.forEach(db => {
-                            if (!db || Number(db.expiresAt) <= nowInv) return;
-                            const remSec = Math.max(1, Math.ceil((Number(db.expiresAt) - nowInv) / 1000));
-                            const bDesc = db.effectType === 'BUFF_INCOME'
-                                ? `+${db.effectValue}% Laba Showroom & Gold`
-                                : db.effectType === 'BUFF_LUCK'
-                                    ? `+${db.effectValue}% Luck & Drop`
-                                    : `+${db.effectValue}% Surge All Stat`;
-                            inv.push(row(`${escapeHtml(db.icon || '✨')} ${escapeHtml(db.name || db.id)} <span class="text-emerald-300 text-[10px]">AKTIF</span>`, `${bDesc} • Sisa ${remSec}s`, `<span class="text-[10px] text-cyan-300 font-bold shrink-0">${remSec}s</span>`));
+                            const until = Number(db && (db.activeUntil !== undefined ? db.activeUntil : db.expiresAt)) || 0;
+                            if (!db || until <= nowInv) return;
+                            const remSec = Math.max(1, Math.ceil((until - nowInv) / 1000));
+                            const bDesc = db.effectType === 'BUFF_HP'
+                                ? `+${db.effectValue}% Max HP & HP`
+                                : db.effectType === 'BUFF_INCOME'
+                                    ? `+${db.effectValue}% Laba Showroom & Gold`
+                                    : db.effectType === 'BUFF_LUCK'
+                                        ? `+${db.effectValue}% Luck & Drop`
+                                        : `+${db.effectValue}% Surge All Stat`;
+                            inv.push(row(`${escapeHtml(db.icon || '✨')} ${escapeHtml(db.name || db.id)} <span class="text-emerald-300 text-[10px]">AKTIF</span>`, `${bDesc} • Sisa ${formatCatalogDurationCountdown(remSec)}`, `<span class="text-[10px] text-cyan-300 font-bold shrink-0">⚡ ${formatCatalogDurationCountdown(remSec)}</span>`));
                         });
                     }
                     if (dcStateInv && Array.isArray(dcStateInv.items)) {
@@ -14761,8 +15046,9 @@
                             const rarCls = getDynamicRarityBadgeClass(di.rarity);
                             const effTxt = formatDynamicCatalogEffectLabel(di);
                             const encId = encodeURIComponent(di.id);
+                            const cdRemSec = Math.max(0, Math.ceil((getDynamicEntryCooldownUntil(dcStateInv, di.id) - nowInv) / 1000));
                             const actBtn = di.effectType !== 'NONE'
-                                ? btn('Gunakan', `useDynamicCatalogEntry(decodeURIComponent('${encId}'))`, q > 0)
+                                ? btn(cdRemSec > 0 ? `⏳ CD ${formatCatalogDurationCountdown(cdRemSec)}` : 'Gunakan', `useDynamicCatalogEntry(decodeURIComponent('${encId}'))`, q > 0 && cdRemSec <= 0)
                                 : `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold border ${rarCls} shrink-0">${escapeHtml(di.rarity || 'ITEM')}</span>`;
                             inv.push(row(`${escapeHtml(di.icon || '📦')} ${escapeHtml(di.name || di.id)} ×${q} <span class="px-1 py-0.2 rounded text-[9px] font-bold border ${rarCls}">${escapeHtml(di.rarity || 'COMMON')}</span>`, `${escapeHtml(di.description || effTxt)}${di.description ? ` • ${escapeHtml(effTxt)}` : ''}`, actBtn));
                         });
@@ -17973,11 +18259,13 @@
                     if (!rawItem || typeof rawItem !== 'object') continue;
                     const sigRaw = String(rawItem.sig ?? '').trim();
                     if (!sigRaw) continue;
+                    if (!Number.isFinite(Number(rawItem.activeDurationSec)) || Number(rawItem.activeDurationSec) < 0) continue;
+                    if (!Number.isFinite(Number(rawItem.cooldownSec)) || Number(rawItem.cooldownSec) < 0) continue;
 
                     const norm = normalizeDynamicCatalogEntry(rawItem);
                     if (!norm) continue;
 
-                    const rawPayload = `CATALOG|${rawItem.id}|${rawItem.category}|${rawItem.name}|${rawItem.inShop ? 1 : 0}|${rawItem.currency}|${rawItem.price}|${rawItem.effectType}|${rawItem.effectValue}|${rawItem.durationSec}`;
+                    const rawPayload = `CATALOG|${rawItem.id}|${rawItem.category}|${rawItem.name}|${rawItem.inShop ? 1 : 0}|${rawItem.currency}|${rawItem.price}|${rawItem.effectType}|${rawItem.effectValue}|${rawItem.activeDurationSec}|${rawItem.cooldownSec}`;
                     const normSigB64Url = sigRaw.replace(/\+/g, '-').replace(/\//g, '_');
                     const rawSigBytes = decodeBase64UrlToBytes(normSigB64Url);
                     const sigBytes = normalizeEcdsaP256SignatureBytes(rawSigBytes);
@@ -18007,14 +18295,14 @@
                     if (Array.isArray(dc.items)) {
                         dc.items = dc.items.map(owned => {
                             const updated = verifiedMap.get(String(owned && owned.id || '').toLowerCase());
-                            return updated ? { ...owned, ...updated, qty: owned.qty } : owned;
+                            return updated ? { ...owned, ...updated, qty: owned.qty, activeUntil: owned.activeUntil, cooldownUntil: owned.cooldownUntil } : owned;
                         });
                     }
                     if (Array.isArray(dc.skills)) {
                         dc.skills = dc.skills.map(owned => {
                             const updated = verifiedMap.get(String(owned && owned.id || '').toLowerCase());
                             return (updated && updated.category === 'SKILL')
-                                ? { ...owned, ...updated, acquiredAt: owned.acquiredAt }
+                                ? { ...owned, ...updated, acquiredAt: owned.acquiredAt, activeUntil: owned.activeUntil, cooldownUntil: owned.cooldownUntil }
                                 : owned;
                         });
                     }
@@ -18795,11 +19083,20 @@
             }
             const curHpSec = Math.ceil((HP_REGEN_INTERVAL_MS - (char.hpAccumMs || 0)) / 1000);
             const hpSecChanged = curHpSec !== lastHpTimerSec;
+            const hasDynTimers = Boolean(worldState && worldState.dynamicCatalog && (
+                (Array.isArray(worldState.dynamicCatalog.buffs) && worldState.dynamicCatalog.buffs.length > 0)
+                || (worldState.dynamicCatalog.cooldowns && Object.keys(worldState.dynamicCatalog.cooldowns).length > 0)
+            ));
             if (seasonChanged || eventChanged || batuanChanged || bantuanChanged || scrollChanged || dynCatalogChanged || regenChanged || hpSecChanged || now - lastIdleUiAt >= 1000) {
                 lastHpTimerSec = curHpSec;
                 lastIdleUiAt = now;
                 syncEventNotifDot();
                 updateRealtimeVitals();
+                if (hasDynTimers || dynCatalogChanged) {
+                    if (activeTab === 'chars') renderCharsView();
+                    if (activeTab === 'toko') renderTokoView();
+                    if (activeTab === 'dungeon') renderDungeonView();
+                }
                 if (activeTab === 'dungeon' && dungeonSubTab === 'bantuan') renderBantuanView();
                 const evModal = document.getElementById('modal-event');
                 if (evModal && !evModal.classList.contains('hidden')) {
