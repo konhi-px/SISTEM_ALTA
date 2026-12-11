@@ -2557,6 +2557,23 @@
         </div>
     </div>
 
+    <!-- MODAL PERINGATAN KEAMANAN ALTA-CHAIN (HANYA MUNCUL SAAT TAMPER TERDETEKSI) -->
+    <div id="modal-alta-security" class="fixed inset-0 z-[70] hidden bg-black/90 flex items-center justify-center p-4">
+        <div class="w-full max-w-md rounded-xl border border-rose-500/80 bg-slate-950 p-4 space-y-3 font-mono shadow-2xl shadow-rose-950/60">
+            <div class="flex items-center justify-between border-b border-rose-500/40 pb-2">
+                <h3 class="text-sm font-black text-rose-300 tracking-wider">🛡️ PERINGATAN KEAMANAN ALTA-CHAIN</h3>
+                <span class="text-[10px] px-2 py-0.5 rounded bg-rose-950 text-rose-200 border border-rose-500/50 font-bold">ROLLBACK</span>
+            </div>
+            <p id="alta-sec-msg" class="text-xs text-slate-200 leading-relaxed">Terdeteksi ketidakcocokan integritas kriptografi pada penyimpanan lokal.</p>
+            <div class="rounded-lg bg-slate-900/90 border border-rose-500/40 p-2.5 text-[11px] space-y-1">
+                <div class="text-slate-400">Pilar Terdeteksi Tidak Valid:</div>
+                <div id="alta-sec-pillars" class="font-bold text-rose-300">-</div>
+                <div id="alta-sec-recovery" class="text-[10px] text-emerald-300 pt-1">Status Pemulihan: -</div>
+            </div>
+            <button type="button" onclick="closeModal('modal-alta-security')" class="sys-btn w-full py-2 rounded text-xs font-bold text-amber-200 border-amber-400/60">Mengerti &amp; Lanjutkan Progres Terverifikasi</button>
+        </div>
+    </div>
+
     <script>
         /* ==========================================================================
            1. HUKUM KANON DUNIA ALTA (KONSTANTA, LEVEL MAX 120 & MENARA 35 GELOMBANG)
@@ -3569,7 +3586,7 @@
                     const req = store.getAll();
                     req.onsuccess = () => {
                         const rows = Array.isArray(req.result) ? req.result : [];
-                        resolve(rows.filter(r => r && r.raw).map(r => ({ key: `idb:${r.id}`, raw: r.raw })));
+                        resolve(rows.filter(r => r && r.raw && !String(r.id).startsWith('__alta_')).map(r => ({ key: `idb:${r.id}`, raw: r.raw })));
                     };
                     req.onerror = () => resolve([]);
                 });
@@ -3577,6 +3594,740 @@
                 return [];
             }
         }
+
+        async function idbGetRecord(id) {
+            try {
+                const db = await idbOpen();
+                return await new Promise((resolve) => {
+                    const tx = db.transaction(IDB_STORE, 'readonly');
+                    const req = tx.objectStore(IDB_STORE).get(id);
+                    req.onsuccess = () => resolve(req.result || null);
+                    req.onerror = () => resolve(null);
+                });
+            } catch (e) {
+                return null;
+            }
+        }
+
+        async function idbPutRecord(record) {
+            try {
+                const db = await idbOpen();
+                return await new Promise((resolve) => {
+                    const tx = db.transaction(IDB_STORE, 'readwrite');
+                    tx.objectStore(IDB_STORE).put({ ...record, updatedAt: Date.now() });
+                    tx.oncomplete = () => resolve(true);
+                    tx.onerror = () => resolve(false);
+                });
+            } catch (e) {
+                return false;
+            }
+        }
+
+        /* ==========================================================================
+           2B. ALTA-CHAIN 4-PILAR MERKLE VAULT (SHA-256 + HMAC-SHA256 NON-EXTRACTABLE)
+           ========================================================================== */
+        let preBootLoadedRaw = null;
+        let preBootHadCandidate = false;
+        (() => {
+            const IDB_DEVICE_KEY_ID = '__alta_device_key__';
+            const IDB_VERIFIED_SNAPSHOT_ID = '__alta_verified_snapshot__';
+            const BACKUP_INTEGRITY_DOMAIN = 'ALTA_BACKUP_CHAIN_V13';
+
+            let cachedDeviceKey = null;
+            let keyInitPromise = null;
+            let commitQueue = Promise.resolve();
+            let bootVerified = false;
+            let bootVerifyPromise = null;
+            let lastTamperReport = null;
+
+            function canonicalStringify(value) {
+                if (value === null) return 'null';
+                const t = typeof value;
+                if (t === 'boolean' || t === 'string') return JSON.stringify(value);
+                if (t === 'number') {
+                    if (!Number.isFinite(value)) return 'null';
+                    return Object.is(value, -0) ? '0' : JSON.stringify(value);
+                }
+                if (t === 'undefined' || t === 'function' || t === 'symbol') return 'null';
+                if (Array.isArray(value)) {
+                    const items = new Array(value.length);
+                    for (let i = 0; i < value.length; i++) {
+                        const v = value[i];
+                        items[i] = (v === undefined || typeof v === 'function' || typeof v === 'symbol')
+                            ? 'null'
+                            : canonicalStringify(v);
+                    }
+                    return '[' + items.join(',') + ']';
+                }
+                const keys = Object.keys(value).sort();
+                const parts = [];
+                for (let i = 0; i < keys.length; i++) {
+                    const k = keys[i];
+                    const v = value[k];
+                    if (v === undefined || typeof v === 'function' || typeof v === 'symbol') continue;
+                    parts.push(JSON.stringify(k) + ':' + canonicalStringify(v));
+                }
+                return '{' + parts.join(',') + '}';
+            }
+
+            // Implementasi sinkron FIPS 180-4 SHA-256 (identik bit-per-bit dengan Web Crypto SHA-256)
+            // Dipakai untuk verifikasi sinkron Cadangan Progres & deteksi perubahan cepat; commit/verifikasi vault tetap memakai crypto.subtle.
+            const SHA256_K = new Uint32Array([
+                0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+                0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+                0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+                0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+                0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+                0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+                0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+                0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+            ]);
+
+            function sha256HexSync(str) {
+                const msg = new TextEncoder().encode(String(str));
+                const bitLen = msg.length * 8;
+                const paddedLen = (((msg.length + 8) >> 6) + 1) << 6;
+                const buf = new Uint8Array(paddedLen);
+                buf.set(msg);
+                buf[msg.length] = 0x80;
+                const view = new DataView(buf.buffer);
+                view.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
+                view.setUint32(paddedLen - 4, bitLen >>> 0, false);
+
+                let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
+                let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+                const w = new Uint32Array(64);
+                const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+
+                for (let offset = 0; offset < paddedLen; offset += 64) {
+                    for (let i = 0; i < 16; i++) w[i] = view.getUint32(offset + i * 4, false);
+                    for (let i = 16; i < 64; i++) {
+                        const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+                        const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+                        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+                    }
+                    let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+                    for (let i = 0; i < 64; i++) {
+                        const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+                        const ch = (e & f) ^ ((~e) & g);
+                        const temp1 = (h + S1 + ch + SHA256_K[i] + w[i]) | 0;
+                        const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+                        const maj = (a & b) ^ (a & c) ^ (b & c);
+                        const temp2 = (S0 + maj) | 0;
+                        h = g; g = f; f = e; e = (d + temp1) | 0;
+                        d = c; c = b; b = a; a = (temp1 + temp2) | 0;
+                    }
+                    h0 = (h0 + a) | 0; h1 = (h1 + b) | 0; h2 = (h2 + c) | 0; h3 = (h3 + d) | 0;
+                    h4 = (h4 + e) | 0; h5 = (h5 + f) | 0; h6 = (h6 + g) | 0; h7 = (h7 + h) | 0;
+                }
+                const out = [h0, h1, h2, h3, h4, h5, h6, h7];
+                return out.map(n => (n >>> 0).toString(16).padStart(8, '0')).join('');
+            }
+
+            function bytesToHex(uint8) {
+                let s = '';
+                for (let i = 0; i < uint8.length; i++) {
+                    s += uint8[i].toString(16).padStart(2, '0');
+                }
+                return s;
+            }
+
+            function hexToBytes(hex) {
+                const clean = String(hex || '').trim().toLowerCase();
+                if (!/^[a-f0-9]+$/.test(clean) || clean.length % 2 !== 0) return new Uint8Array(0);
+                const arr = new Uint8Array(clean.length / 2);
+                for (let i = 0; i < arr.length; i++) {
+                    arr[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+                }
+                return arr;
+            }
+
+            function getSubtleCrypto() {
+                if (typeof crypto !== 'undefined' && crypto && crypto.subtle) return crypto.subtle;
+                return null;
+            }
+
+            async function sha256HexAsync(str) {
+                const subtle = getSubtleCrypto();
+                if (!subtle || typeof subtle.digest !== 'function') {
+                    return sha256HexSync(str);
+                }
+                const bytes = new TextEncoder().encode(String(str));
+                const digest = await subtle.digest('SHA-256', bytes);
+                return bytesToHex(new Uint8Array(digest));
+            }
+
+            async function getOrCreateDeviceKey() {
+                if (cachedDeviceKey) return cachedDeviceKey;
+                if (keyInitPromise) return keyInitPromise;
+                keyInitPromise = (async () => {
+                    const subtle = getSubtleCrypto();
+                    if (!subtle || typeof subtle.generateKey !== 'function') {
+                        throw new Error('Web Crypto API (HMAC-SHA256) tidak tersedia di lingkungan ini.');
+                    }
+                    const existing = await idbGetRecord(IDB_DEVICE_KEY_ID);
+                    if (existing && existing.cryptoKey && existing.cryptoKey.extractable === false) {
+                        try {
+                            await subtle.sign('HMAC', existing.cryptoKey, new Uint8Array([1]));
+                            cachedDeviceKey = existing.cryptoKey;
+                            return cachedDeviceKey;
+                        } catch (e) {}
+                    }
+                    const generated = await subtle.generateKey(
+                        { name: 'HMAC', hash: 'SHA-256' },
+                        false,
+                        ['sign', 'verify']
+                    );
+                    cachedDeviceKey = generated;
+                    await idbPutRecord({ id: IDB_DEVICE_KEY_ID, cryptoKey: generated });
+                    return cachedDeviceKey;
+                })();
+                try {
+                    return await keyInitPromise;
+                } finally {
+                    keyInitPromise = null;
+                }
+            }
+
+            async function signBlockHash(blockHashHex) {
+                const key = await getOrCreateDeviceKey();
+                const subtle = getSubtleCrypto();
+                const sig = await subtle.sign('HMAC', key, new TextEncoder().encode(String(blockHashHex)));
+                return bytesToHex(new Uint8Array(sig));
+            }
+
+            async function verifyBlockSignature(blockHashHex, sigHex) {
+                const sigBytes = hexToBytes(sigHex);
+                if (sigBytes.length === 0) return false;
+                try {
+                    const key = await getOrCreateDeviceKey();
+                    const subtle = getSubtleCrypto();
+                    return await subtle.verify('HMAC', key, sigBytes, new TextEncoder().encode(String(blockHashHex)));
+                } catch (e) {
+                    return false;
+                }
+            }
+
+            function extractFourPillars(state) {
+                const s = (state && typeof state === 'object') ? state : {};
+                const p = (s.player && typeof s.player === 'object') ? s.player : {};
+                const sr = (s.showroom && typeof s.showroom === 'object') ? s.showroom : {};
+                const ev = (s.event && typeof s.event === 'object') ? s.event : {};
+                const mats = (p.materials && typeof p.materials === 'object') ? p.materials : {};
+                const eq = (p.equip && typeof p.equip === 'object') ? p.equip : {};
+                const pots = (p.potions && typeof p.potions === 'object') ? p.potions : {};
+
+                const userPillar = {
+                    level: Math.max(1, parseInt(p.level, 10) || 1),
+                    exp: Math.max(0, parseInt(p.exp, 10) || 0),
+                    job: String(p.job || 'Warrior'),
+                    maxFloor: Math.max(1, parseInt(p.highestFloor, 10) || 1),
+                    unlockedFloor: Math.max(1, parseInt(p.unlockedFloor, 10) || 1),
+                    clearedFloors: Array.isArray(p.clearedFloors) ? p.clearedFloors.slice().map(n => parseInt(n, 10) || 0).sort((a, b) => a - b) : [],
+                    stats: {
+                        sp: Math.max(0, parseInt(p.sp, 10) || 0),
+                        alloc: {
+                            atk: Math.max(0, parseInt(p.alloc && p.alloc.atk, 10) || 0),
+                            def: Math.max(0, parseInt(p.alloc && p.alloc.def, 10) || 0),
+                            agi: Math.max(0, parseInt(p.alloc && p.alloc.agi, 10) || 0),
+                            int: Math.max(0, parseInt(p.alloc && p.alloc.int, 10) || 0),
+                            vit: Math.max(0, parseInt(p.alloc && p.alloc.vit, 10) || 0),
+                            luk: Math.max(0, parseInt(p.alloc && p.alloc.luk, 10) || 0)
+                        }
+                    },
+                    showroomRating: Number.isFinite(Number(sr.rating)) ? Math.round(Number(sr.rating) * 100) / 100 : 3.0,
+                    showroomRep: Math.max(0, parseInt(sr.reputasiXp, 10) || 0),
+                    redeemedLocks: Array.isArray(s.redeemedHashes) ? s.redeemedHashes.slice().map(x => String(x)) : []
+                };
+
+                const goldPillar = {
+                    goldAlta: Math.max(0, parseInt(p.gold, 10) || 0),
+                    kuponEmas: {
+                        claimed: Boolean(ev.goldenCouponClaimed),
+                        active: Boolean(ev.goldenCouponActive),
+                        used: Boolean(ev.goldenCouponUsed),
+                        scraps: Math.max(0, parseInt(mats.couponScraps, 10) || 0),
+                        crafted: Math.max(0, parseInt(mats.craftedCoupons, 10) || 0)
+                    },
+                    poinWarisan: Math.max(0, parseInt(p.legacyMarks, 10) || 0)
+                };
+
+                const uangPillar = {
+                    kasRp: Math.max(0, Math.round(Number(sr.kasRp) || 0)),
+                    hariBisnis: Math.max(1, parseInt(sr.hariBisnis, 10) || 1),
+                    dailyExchangeCount: (sr.dailyExchangeCount && typeof sr.dailyExchangeCount === 'object') ? sr.dailyExchangeCount : {},
+                    riwayatTransaksi: Array.isArray(sr.riwayatTransaksi) ? sr.riwayatTransaksi.slice(0, 80) : []
+                };
+
+                const itemPillar = {
+                    inventory: {
+                        items: Array.isArray(p.items) ? p.items.slice().map(x => String(x)) : [],
+                        potions: {
+                            hp: Math.max(0, parseInt(pots.hp, 10) || 0),
+                            mp: Math.max(0, parseInt(pots.mp, 10) || 0),
+                            o2: Math.max(0, parseInt(pots.o2, 10) || 0),
+                            elixir: Math.max(0, parseInt(pots.elixir, 10) || 0)
+                        },
+                        consumables: (p.consumables && typeof p.consumables === 'object') ? p.consumables : {},
+                        materials: {
+                            elemShards: Math.max(0, parseInt(mats.elemShards, 10) || 0),
+                            appraisalLock: Math.max(0, parseInt(mats.appraisalLock, 10) || 0)
+                        },
+                        sealed: Math.max(0, parseInt(p.sealed, 10) || 0),
+                        fused: (p.fused && typeof p.fused === 'object') ? p.fused : {},
+                        aetherMutations: (p.aetherMutations && typeof p.aetherMutations === 'object') ? p.aetherMutations : {},
+                        skills: Array.isArray(p.skills) ? p.skills.map(sk => ({
+                            id: sk && sk.id !== undefined ? sk.id : null,
+                            catalogId: sk && sk.catalogId ? String(sk.catalogId) : null,
+                            name: String((sk && sk.name) || ''),
+                            tier: String((sk && sk.tier) || ''),
+                            type: String((sk && sk.type) || '')
+                        })) : [],
+                        legacyOwned: Array.isArray(p.legacyOwned) ? p.legacyOwned.slice().map(x => String(x)) : []
+                    },
+                    equippedItems: {
+                        equip: {
+                            weapon: eq.weapon ? String(eq.weapon) : null,
+                            artifact: eq.artifact ? String(eq.artifact) : null
+                        },
+                        skillComboSlots: Array.isArray(p.skillComboSlots) ? p.skillComboSlots.map(x => String(x)) : []
+                    },
+                    showroomGarasi: Array.isArray(sr.garasi) ? sr.garasi : []
+                };
+
+                return { userPillar, goldPillar, uangPillar, itemPillar };
+            }
+
+            async function computePillarHashesAsync(state) {
+                const { userPillar, goldPillar, uangPillar, itemPillar } = extractFourPillars(state);
+                const [userHash, goldHash, uangHash, itemHash] = await Promise.all([
+                    sha256HexAsync(canonicalStringify(userPillar)),
+                    sha256HexAsync(canonicalStringify(goldPillar)),
+                    sha256HexAsync(canonicalStringify(uangPillar)),
+                    sha256HexAsync(canonicalStringify(itemPillar))
+                ]);
+                const merkleRoot = await sha256HexAsync(`${userHash}|${goldHash}|${uangHash}|${itemHash}`);
+                return { userHash, goldHash, uangHash, itemHash, merkleRoot };
+            }
+
+            function computePillarHashesSync(state) {
+                const { userPillar, goldPillar, uangPillar, itemPillar } = extractFourPillars(state);
+                const userHash = sha256HexSync(canonicalStringify(userPillar));
+                const goldHash = sha256HexSync(canonicalStringify(goldPillar));
+                const uangHash = sha256HexSync(canonicalStringify(uangPillar));
+                const itemHash = sha256HexSync(canonicalStringify(itemPillar));
+                const merkleRoot = sha256HexSync(`${userHash}|${goldHash}|${uangHash}|${itemHash}`);
+                return { userHash, goldHash, uangHash, itemHash, merkleRoot };
+            }
+
+            function hasUnsavedPillarChanges(state) {
+                if (!state || typeof state !== 'object') return false;
+                const seal = state.altaChainSeal;
+                if (!seal || typeof seal !== 'object' || !seal.merkleRoot) return true;
+                const actual = computePillarHashesSync(state);
+                return actual.merkleRoot !== seal.merkleRoot;
+            }
+
+            async function verifyStateIntegrity(state, opts = {}) {
+                const actual = await computePillarHashesAsync(state);
+                const seal = state && state.altaChainSeal;
+                if (!seal || typeof seal !== 'object' || !seal.merkleRoot || !seal.blockHash || !seal.hmacSignature) {
+                    return { ok: false, status: 'unsealed', mismatchedPillars: [], actual, seal: null };
+                }
+
+                const mismatched = [];
+                if (actual.userHash !== seal.userHash) mismatched.push('Data User');
+                if (actual.goldHash !== seal.goldHash) mismatched.push('Gold');
+                if (actual.uangHash !== seal.uangHash) mismatched.push('Uang');
+                if (actual.itemHash !== seal.itemHash) mismatched.push('Item');
+
+                const merkleOk = (actual.merkleRoot === seal.merkleRoot);
+                const expectedBlockHash = await sha256HexAsync(
+                    `${String(seal.prevBlockHash || '')}|${String(seal.merkleRoot || '')}|${Number(seal.txCount) || 1}|${Number(seal.timestamp) || 0}`
+                );
+                const blockOk = (expectedBlockHash === seal.blockHash);
+                const sigOk = await verifyBlockSignature(seal.blockHash, seal.hmacSignature);
+
+                if (opts.referenceHashes && typeof opts.referenceHashes === 'object') {
+                    const ref = opts.referenceHashes;
+                    if (ref.userHash && actual.userHash !== ref.userHash && !mismatched.includes('Data User')) mismatched.push('Data User');
+                    if (ref.goldHash && actual.goldHash !== ref.goldHash && !mismatched.includes('Gold')) mismatched.push('Gold');
+                    if (ref.uangHash && actual.uangHash !== ref.uangHash && !mismatched.includes('Uang')) mismatched.push('Uang');
+                    if (ref.itemHash && actual.itemHash !== ref.itemHash && !mismatched.includes('Item')) mismatched.push('Item');
+                }
+
+                if (!merkleOk || !blockOk || !sigOk) {
+                    if (!sigOk || !blockOk) mismatched.push('Signature / Block Hash');
+                    else if (mismatched.length === 0) mismatched.push('Merkle Root');
+                }
+
+                const ok = mismatched.length === 0 && merkleOk && blockOk && sigOk;
+                return {
+                    ok,
+                    status: ok ? 'valid' : 'tampered',
+                    mismatchedPillars: mismatched,
+                    actual,
+                    seal
+                };
+            }
+
+            function enqueueCommit(taskFn) {
+                const run = commitQueue.then(taskFn, taskFn);
+                commitQueue = run.catch(() => {});
+                return run;
+            }
+
+            async function sealCommit(pillarTag = 'state', reason = 'Pembaruan Memori Sistem v13', opts = {}) {
+                return enqueueCommit(async () => {
+                    if (!worldState || migrationAborted || higherSchemaBlocked) {
+                        return { ok: false, reason: 'State diblokir atau tidak tersedia.' };
+                    }
+                    if (!bootVerified && !opts.isBootSeal) {
+                        if (bootVerifyPromise) {
+                            try { await bootVerifyPromise; } catch (e) {}
+                        }
+                    }
+                    await getOrCreateDeviceKey();
+                    worldState.schemaVersion = SAVE_SCHEMA;
+                    compactWorldStateForStorage(worldState);
+
+                    const { userHash, goldHash, uangHash, itemHash, merkleRoot } = await computePillarHashesAsync(worldState);
+                    const prevSeal = (worldState.altaChainSeal && typeof worldState.altaChainSeal === 'object')
+                        ? worldState.altaChainSeal
+                        : null;
+                    const isGenesis = Boolean(opts.forceGenesis) || !prevSeal || !prevSeal.blockHash;
+                    const txCount = isGenesis ? 1 : (Math.max(1, parseInt(prevSeal.txCount, 10) || 1) + 1);
+                    const prevBlockHash = isGenesis ? 'GENESIS_ALTA_V13' : String(prevSeal.blockHash);
+                    const timestamp = Date.now();
+                    const blockHash = await sha256HexAsync(`${prevBlockHash}|${merkleRoot}|${txCount}|${timestamp}`);
+                    const hmacSignature = await signBlockHash(blockHash);
+
+                    worldState.altaChainSeal = {
+                        version: 1,
+                        txCount,
+                        prevBlockHash,
+                        userHash,
+                        goldHash,
+                        uangHash,
+                        itemHash,
+                        merkleRoot,
+                        blockHash,
+                        hmacSignature,
+                        timestamp,
+                        lastPillar: String(pillarTag || 'state'),
+                        lastReason: String(reason || '')
+                    };
+
+                    const serialized = JSON.stringify(worldState);
+                    await idbPutRecord({
+                        id: IDB_VERIFIED_SNAPSHOT_ID,
+                        raw: serialized,
+                        userHash,
+                        goldHash,
+                        uangHash,
+                        itemHash,
+                        merkleRoot,
+                        blockHash,
+                        txCount
+                    });
+
+                    writePersistentRaw(serialized, {
+                        ...opts,
+                        forceOverwrite: true,
+                        fromVaultCommit: true
+                    });
+
+                    if (typeof document !== 'undefined') {
+                        setText('sys-storage-status', idbReady ? 'Memori v13 + IndexedDB • ALTA-Chain' : 'Memori v13 + ALTA-Chain');
+                    }
+
+                    return { ok: true, seal: worldState.altaChainSeal, serialized };
+                });
+            }
+
+            function showTamperSecurityNotice(pillars, recoveryText) {
+                const pillarStr = (Array.isArray(pillars) && pillars.length > 0) ? pillars.join(', ') : 'Data Penyimpanan';
+                lastTamperReport = {
+                    detectedAt: Date.now(),
+                    pillars: pillars.slice(),
+                    recoveryText
+                };
+                try {
+                    addLog(`[KEAMANAN ALTA-CHAIN] Manipulasi ilegal terdeteksi pada pilar: ${pillarStr}. ${recoveryText}`, 'system');
+                    showToast(`🛡️ KEAMANAN ALTA-CHAIN: Manipulasi pilar [${pillarStr}] ditolak & di-rollback!`, true);
+                    if (typeof document !== 'undefined') {
+                        const msgEl = document.getElementById('alta-sec-msg');
+                        const pilEl = document.getElementById('alta-sec-pillars');
+                        const recEl = document.getElementById('alta-sec-recovery');
+                        const modalEl = document.getElementById('modal-alta-security');
+                        if (msgEl) msgEl.textContent = `Sistem ALTA-Chain mendeteksi perubahan tidak sah di penyimpanan lokal pada pilar ${pillarStr}. Perubahan ilegal dibatalkan.`;
+                        if (pilEl) pilEl.textContent = pillarStr;
+                        if (recEl) recEl.textContent = recoveryText;
+                        if (modalEl) modalEl.classList.remove('hidden');
+                    }
+                } catch (e) {}
+            }
+
+            async function findVerifiedRecoveryState(verifiedRec) {
+                const rawCandidates = [];
+                if (verifiedRec && typeof verifiedRec.raw === 'string') rawCandidates.push(verifiedRec.raw);
+                try {
+                    if (typeof window !== 'undefined' && window.localStorage) {
+                        const bak = window.localStorage.getItem(STORAGE_BACKUP_KEY);
+                        if (bak) rawCandidates.push(bak);
+                        const rec = window.localStorage.getItem(STORAGE_RECOVERY_KEY);
+                        if (rec) rawCandidates.push(rec);
+                    }
+                } catch (e) {}
+                try {
+                    const idbSaves = await idbReadAllSaves();
+                    idbSaves.forEach(s => { if (s && s.raw) rawCandidates.push(s.raw); });
+                } catch (e) {}
+
+                for (const raw of rawCandidates) {
+                    try {
+                        const parsed = JSON.parse(raw);
+                        if (!parsed || typeof parsed !== 'object' || !parsed.player) continue;
+                        const directCheck = await verifyStateIntegrity(parsed);
+                        if (directCheck.ok) {
+                            return { state: sanitizeState(parsed), raw };
+                        }
+                        const sanitized = sanitizeState(parsed);
+                        const check = await verifyStateIntegrity(sanitized);
+                        if (check.ok) return { state: sanitized, raw };
+                    } catch (e) {}
+                }
+                return null;
+            }
+
+            async function verifyBootState(preLifecycleRaw, bootContext = {}) {
+                if (bootVerifyPromise) return bootVerifyPromise;
+                bootVerifyPromise = (async () => {
+                    if (higherSchemaBlocked || migrationAborted) {
+                        bootVerified = true;
+                        return { ok: true, status: 'blocked_schema' };
+                    }
+                    await getOrCreateDeviceKey();
+                    const verifiedRec = await idbGetRecord(IDB_VERIFIED_SNAPSHOT_ID);
+
+                    let preState = null;
+                    try {
+                        if (preLifecycleRaw) {
+                            preState = sanitizeState(JSON.parse(preLifecycleRaw));
+                        }
+                    } catch (e) {}
+
+                    if (!preState) {
+                        bootVerified = true;
+                        await sealCommit('genesis', 'Inisialisasi Awal ALTA-Chain v13', { isBootSeal: true, forceGenesis: true });
+                        return { ok: true, status: 'fresh_genesis' };
+                    }
+
+                    const referenceHashes = (verifiedRec && verifiedRec.merkleRoot)
+                        ? {
+                            userHash: verifiedRec.userHash,
+                            goldHash: verifiedRec.goldHash,
+                            uangHash: verifiedRec.uangHash,
+                            itemHash: verifiedRec.itemHash
+                        }
+                        : null;
+
+                    const check = await verifyStateIntegrity(preState, { referenceHashes });
+
+                    if (check.status === 'valid') {
+                        bootVerified = true;
+                        if (!verifiedRec || verifiedRec.blockHash !== check.seal.blockHash) {
+                            await idbPutRecord({
+                                id: IDB_VERIFIED_SNAPSHOT_ID,
+                                raw: JSON.stringify(preState),
+                                userHash: check.actual.userHash,
+                                goldHash: check.actual.goldHash,
+                                uangHash: check.actual.uangHash,
+                                itemHash: check.actual.itemHash,
+                                merkleRoot: check.actual.merkleRoot,
+                                blockHash: check.seal.blockHash,
+                                txCount: check.seal.txCount
+                            });
+                        }
+                        if (hasUnsavedPillarChanges(worldState)) {
+                            await sealCommit('lifecycle', 'Pembaruan Siklus Boot', { isBootSeal: true });
+                        }
+                        if (typeof document !== 'undefined') {
+                            setText('sys-storage-status', idbReady ? 'Memori v13 + IndexedDB • ALTA-Chain' : 'Memori v13 + ALTA-Chain');
+                        }
+                        return { ok: true, status: 'valid' };
+                    }
+
+                    const strippedSealAttack = (
+                        check.status === 'unsealed'
+                        && verifiedRec
+                        && verifiedRec.merkleRoot
+                        && !isUntouchedDefaultStarter(preState)
+                        && check.actual.merkleRoot !== verifiedRec.merkleRoot
+                    );
+
+                    if (check.status === 'unsealed' && !strippedSealAttack) {
+                        // Migrasi legal 1x untuk save Memori v13 lama sebelum ALTA-Chain (tanpa reset progres!)
+                        bootVerified = true;
+                        await sealCommit('genesis', 'Migrasi Segel ALTA-Chain v13 (Save Lama)', {
+                            isBootSeal: true,
+                            forceGenesis: true,
+                            forceBackup: true
+                        });
+                        addLog('[ALTA-CHAIN] Memori Sistem v13 berhasil disegel pertama kali ke Merkle Vault 4-Pilar tanpa reset data.', 'system');
+                        return { ok: true, status: 'migrated_genesis' };
+                    }
+
+                    // Tamper terdeteksi (atau segel dihapus secara ilegal)!
+                    const compromisedPillars = check.mismatchedPillars.slice();
+                    if (strippedSealAttack) {
+                        if (referenceHashes) {
+                            if (check.actual.userHash !== referenceHashes.userHash) compromisedPillars.push('Data User');
+                            if (check.actual.goldHash !== referenceHashes.goldHash) compromisedPillars.push('Gold');
+                            if (check.actual.uangHash !== referenceHashes.uangHash) compromisedPillars.push('Uang');
+                            if (check.actual.itemHash !== referenceHashes.itemHash) compromisedPillars.push('Item');
+                        }
+                        compromisedPillars.push('Segel ALTA-Chain Dihapus');
+                    }
+
+                    const recovery = await findVerifiedRecoveryState(verifiedRec);
+                    if (recovery && recovery.state) {
+                        worldState = recovery.state;
+                        const now = Date.now();
+                        try {
+                            checkAndApplySeasonRollover(now);
+                            processEventLifecycle(now);
+                            processBatuanLifecycle(now);
+                            processBantuanLifecycle(now);
+                            processScrollBuffLifecycle(now);
+                            processShowroomLifecycle(now);
+                            processRealtimeRegen(worldState.player, now);
+                            selectedFloor = worldState.player.unlockedFloor || 1;
+                        } catch (e) {}
+
+                        bootVerified = true;
+                        if (hasUnsavedPillarChanges(worldState)) {
+                            await sealCommit('rollback_lifecycle', 'Pemulihan Rollback Terverifikasi', { isBootSeal: true, forceBackup: true });
+                        } else {
+                            const restoredRaw = JSON.stringify(worldState);
+                            writePersistentRaw(restoredRaw, { forceOverwrite: true, forceBackup: true, fromVaultCommit: true });
+                        }
+                        showTamperSecurityNotice(
+                            compromisedPillars,
+                            `Rollback berhasil ke blok terverifikasi #${worldState.altaChainSeal ? worldState.altaChainSeal.txCount : 1} (Merkle ${(worldState.altaChainSeal && worldState.altaChainSeal.merkleRoot || '').slice(0, 12)}...).`
+                        );
+                    } else {
+                        // Tidak ada snapshot terverifikasi yang tersisa — amankan ulang dengan state awal tersegel
+                        worldState = createDefaultState();
+                        bootVerified = true;
+                        await sealCommit('security_reset', 'Reset Keamanan (Tidak Ada Snapshot Terverifikasi)', {
+                            isBootSeal: true,
+                            forceGenesis: true,
+                            forceBackup: true
+                        });
+                        showTamperSecurityNotice(
+                            compromisedPillars,
+                            'Tidak ditemukan snapshot cadangan terverifikasi yang utuh. State diamankan ulang.'
+                        );
+                    }
+
+                    try {
+                        if (typeof renderStatic === 'function') renderStatic();
+                        if (typeof appMode !== 'undefined' && appMode === 'showroom' && typeof renderShowroomView === 'function') {
+                            renderShowroomView();
+                        } else if (typeof activeTab !== 'undefined') {
+                            if (activeTab === 'dungeon' && typeof renderDungeonView === 'function') renderDungeonView();
+                            if (activeTab === 'toko' && typeof renderTokoView === 'function') renderTokoView();
+                            if (activeTab === 'chars' && typeof renderCharsView === 'function') renderCharsView();
+                        }
+                    } catch (e) {}
+
+                    return { ok: false, tampered: true, compromisedPillars, rolledBack: Boolean(recovery) };
+                })();
+                return bootVerifyPromise;
+            }
+
+            function computeBackupSealDigest(merkleRoot, backupObj) {
+                const meta = {
+                    schemaVersion: Number(backupObj && backupObj.schemaVersion) || SAVE_SCHEMA,
+                    memoryVersion: Number(backupObj && backupObj.memoryVersion) || MEMORY_SYSTEM_VERSION,
+                    seasonNumber: Number(backupObj && backupObj.seasonNumber) || 1,
+                    seasonKey: String((backupObj && backupObj.seasonKey) || '')
+                };
+                return sha256HexSync(`${BACKUP_INTEGRITY_DOMAIN}|${String(merkleRoot || '')}|${canonicalStringify(meta)}`);
+            }
+
+            function verifyBackupPayloadIntegrity(parsedObj, opts = {}) {
+                if (!parsedObj || typeof parsedObj !== 'object') {
+                    throw new Error('isi');
+                }
+                const bi = parsedObj.backupIntegrity;
+                const seal = parsedObj.altaChainSeal;
+                if (opts.requireIntegrity && (!bi || typeof bi !== 'object' || !bi.merkleRoot || !bi.sealDigest)) {
+                    throw new Error('Kode cadangan tidak memiliki segel Merkle Root yang valid.');
+                }
+                if (bi && typeof bi === 'object') {
+                    const actual = computePillarHashesSync(parsedObj);
+                    const bad = [];
+                    if (actual.userHash !== bi.userHash) bad.push('Data User');
+                    if (actual.goldHash !== bi.goldHash) bad.push('Gold');
+                    if (actual.uangHash !== bi.uangHash) bad.push('Uang');
+                    if (actual.itemHash !== bi.itemHash) bad.push('Item');
+                    if (actual.merkleRoot !== bi.merkleRoot) {
+                        if (bad.length === 0) bad.push('Merkle Root');
+                    }
+                    const expectedDigest = computeBackupSealDigest(bi.merkleRoot, parsedObj);
+                    if (expectedDigest !== bi.sealDigest) {
+                        bad.push('Digest Integritas');
+                    }
+                    if (bad.length > 0) {
+                        throw new Error(`Merkle/integritas tidak cocok pada pilar: ${bad.join(', ')}`);
+                    }
+                } else if (seal && typeof seal === 'object' && seal.merkleRoot) {
+                    const actual = computePillarHashesSync(parsedObj);
+                    const bad = [];
+                    if (seal.userHash && actual.userHash !== seal.userHash) bad.push('Data User');
+                    if (seal.goldHash && actual.goldHash !== seal.goldHash) bad.push('Gold');
+                    if (seal.uangHash && actual.uangHash !== seal.uangHash) bad.push('Uang');
+                    if (seal.itemHash && actual.itemHash !== seal.itemHash) bad.push('Item');
+                    if (actual.merkleRoot !== seal.merkleRoot || bad.length > 0) {
+                        throw new Error(`Merkle Root ALTA-Chain tidak cocok (${bad.join(', ') || 'Data Termodifikasi'})`);
+                    }
+                }
+                return true;
+            }
+
+            const vaultApi = Object.freeze({
+                canonicalStringify,
+                computePillarHashesSync,
+                computePillarHashesAsync,
+                hasUnsavedPillarChanges,
+                verifyStateIntegrity,
+                sealCommit,
+                verifyBootState,
+                computeBackupSealDigest,
+                verifyBackupPayloadIntegrity,
+                whenIdle: () => commitQueue,
+                isBootVerified: () => bootVerified,
+                getLastTamperReport: () => lastTamperReport ? { ...lastTamperReport, pillars: lastTamperReport.pillars.slice() } : null,
+                getStatus: () => ({
+                    bootVerified,
+                    hasDeviceKey: Boolean(cachedDeviceKey)
+                })
+            });
+
+            const globalScope = typeof window !== 'undefined' ? window : globalThis;
+            try {
+                Object.defineProperty(globalScope, 'ALTA_VAULT', {
+                    value: vaultApi,
+                    writable: false,
+                    enumerable: true,
+                    configurable: false
+                });
+            } catch (e) {
+                globalScope.ALTA_VAULT = vaultApi;
+            }
+        })();
 
         function scoreSaveProgress(state) {
             if (!state || typeof state !== 'object' || !state.player) return -1;
@@ -4841,6 +5592,7 @@
                 dailyLogin: createDefaultDailyLoginState(),
                 event: createDefaultEventState(now),
                 redeemedHashes: [],
+                altaChainSeal: null,
                 showroom: createDefaultShowroomState(now, 1),
                 player: {
                     name: 'Atl',
@@ -5320,6 +6072,25 @@
                 lastTickAt: Number(sbRaw.lastTickAt) || Date.now()
             };
 
+            const acsRaw = (raw.altaChainSeal && typeof raw.altaChainSeal === 'object' && !Array.isArray(raw.altaChainSeal)) ? raw.altaChainSeal : null;
+            const altaChainSeal = (acsRaw && typeof acsRaw.merkleRoot === 'string' && typeof acsRaw.blockHash === 'string' && typeof acsRaw.hmacSignature === 'string')
+                ? {
+                    version: Number(acsRaw.version) || 1,
+                    txCount: Math.max(1, parseInt(acsRaw.txCount, 10) || 1),
+                    prevBlockHash: String(acsRaw.prevBlockHash || 'GENESIS_ALTA_V13'),
+                    userHash: String(acsRaw.userHash || ''),
+                    goldHash: String(acsRaw.goldHash || ''),
+                    uangHash: String(acsRaw.uangHash || ''),
+                    itemHash: String(acsRaw.itemHash || ''),
+                    merkleRoot: String(acsRaw.merkleRoot),
+                    blockHash: String(acsRaw.blockHash),
+                    hmacSignature: String(acsRaw.hmacSignature),
+                    timestamp: Number(acsRaw.timestamp) || 0,
+                    lastPillar: String(acsRaw.lastPillar || 'state'),
+                    lastReason: String(acsRaw.lastReason || '')
+                }
+                : null;
+
             return {
                 schemaVersion: SAVE_SCHEMA,
                 memoryVersion: MEMORY_SYSTEM_VERSION,
@@ -5343,6 +6114,7 @@
                 dailyLogin,
                 event,
                 redeemedHashes: sanitizeRedeemHashList(raw.redeemedHashes),
+                altaChainSeal,
                 showroom: sanitizeShowroomState(raw.showroom, player.highestFloor, Date.now()),
                 player,
                 inhabitants,
@@ -5468,6 +6240,16 @@
                 loaded = createDefaultState();
             }
 
+            preBootLoadedRaw = null;
+            preBootHadCandidate = Boolean(bestCandidate);
+            try {
+                const clonePre = JSON.parse(JSON.stringify(loaded));
+                compactWorldStateForStorage(clonePre);
+                preBootLoadedRaw = JSON.stringify(clonePre);
+            } catch (e) {
+                preBootLoadedRaw = null;
+            }
+
             worldState = loaded;
             if (Array.isArray(worldState.redeemedHashes) && worldState.redeemedHashes.length > 0) {
                 writeRedeemPermLockHashes(worldState.redeemedHashes);
@@ -5494,13 +6276,6 @@
             } catch (e) {
                 console.error('Gagal inisialisasi pasca-muat (data tetap aman):', e);
             }
-            if (!migrationAborted && !higherSchemaBlocked && (bestCandidate || seasonChanged || eventChanged)) {
-                if ((seasonChanged || eventChanged) && !isUntouchedDefaultStarter(worldState)) {
-                    flushSave({ forceOverwrite: true });
-                } else {
-                    saveState({ silentInit: true });
-                }
-            }
         }
 
         async function hydrateFromIndexedDB() {
@@ -5519,6 +6294,13 @@
                     const parsedVer = Number(parsed.schemaVersion) || 0;
                     if (parsedVer > SAVE_SCHEMA) continue;
                     const stObj = sanitizeState(parsed);
+                    if (typeof ALTA_VAULT !== 'undefined') {
+                        const vRes = await ALTA_VAULT.verifyStateIntegrity(stObj);
+                        if (vRes.status === 'tampered') {
+                            addLog(`[KEAMANAN ALTA-CHAIN] Salinan IndexedDB ditolak karena manipulasi pada: ${vRes.mismatchedPillars.join(', ')}.`, 'system');
+                            continue;
+                        }
+                    }
                     computeStats(stObj.player);
                     const sc = scoreSaveProgress(stObj);
                     if (sc > bestScore && (!userTouchedState || isUntouchedDefaultStarter(worldState))) {
@@ -5547,7 +6329,11 @@
                 processShowroomLifecycle(now);
                 processRealtimeRegen(worldState.player, now);
                 selectedFloor = worldState.player.unlockedFloor || 1;
-                writePersistentRaw(JSON.stringify(worldState), { forceOverwrite: true });
+                if (typeof ALTA_VAULT !== 'undefined' && (!worldState.altaChainSeal || ALTA_VAULT.hasUnsavedPillarChanges(worldState))) {
+                    await ALTA_VAULT.sealCommit('idb_hydrate', 'Pulihkan & Segel Progres IndexedDB', { forceOverwrite: true, forceBackup: true });
+                } else {
+                    writePersistentRaw(JSON.stringify(worldState), { forceOverwrite: true, fromVaultCommit: true });
+                }
                 renderStatic();
                 if (activeTab === 'dungeon') renderDungeonView();
                 if (activeTab === 'toko') renderTokoView();
@@ -5568,10 +6354,17 @@
                 // Cegah overwrite saat unload jika starter belum pernah disentuh
                 return false;
             }
+            if (typeof ALTA_VAULT !== 'undefined' && !ALTA_VAULT.isBootVerified() && !opts.bypassBootGuard) {
+                return false;
+            }
             try { checkTitles(); } catch (e) {}
             try {
                 worldState.schemaVersion = SAVE_SCHEMA;
                 compactWorldStateForStorage(worldState);
+                if (typeof ALTA_VAULT !== 'undefined' && !opts.fromVaultCommit && ALTA_VAULT.hasUnsavedPillarChanges(worldState)) {
+                    ALTA_VAULT.sealCommit(opts.pillar || 'gameplay', opts.reason || 'Pembaruan Progres ALTA', opts);
+                    return true;
+                }
                 return writePersistentRaw(JSON.stringify(worldState), opts);
             } catch (e) {
                 // Abaikan jika penyimpanan normal gagal
@@ -5600,7 +6393,15 @@
                 if (!ok) {
                     return { ok: false, reason: 'Gagal menulis transaksi ke penyimpanan lokal (localStorage).' };
                 }
-                return { ok: true, serialized };
+                let sealPromise = Promise.resolve({ ok: true });
+                if (typeof ALTA_VAULT !== 'undefined') {
+                    sealPromise = ALTA_VAULT.sealCommit(
+                        opts.pillar || 'transaction',
+                        opts.reason || 'Transaksi Atomik ALTA-Chain',
+                        { ...opts, strict: true, forceOverwrite: true, forceBackup: true }
+                    );
+                }
+                return { ok: true, serialized, sealPromise };
             } catch (err) {
                 return { ok: false, reason: (err && err.message) ? err.message : 'Gagal menyimpan transaksi penjualan.' };
             }
@@ -5611,7 +6412,7 @@
             if (!worldState || migrationAborted || higherSchemaBlocked) return;
             if (!opts.silentInit) userTouchedState = true;
             if (saveTimer) return;
-            saveTimer = setTimeout(() => flushSave(), isAutoWaveActive ? 1500 : 300);
+            saveTimer = setTimeout(() => flushSave(opts), isAutoWaveActive ? 1500 : 300);
         }
 
         /* ==========================================================================
@@ -5682,7 +6483,7 @@
                 renderLogView();
             } else if (key === 'save') {
                 setText('sys-save-version-badge', BUILD_VERSION);
-                setText('sys-storage-status', idbReady ? 'Memori v13 + IndexedDB (Aktif)' : 'Memori v13 + Backup Lokal');
+                setText('sys-storage-status', idbReady ? 'Memori v13 + IndexedDB • ALTA-Chain' : 'Memori v13 + ALTA-Chain');
                 setText('sys-memory-footprint', getMemoryFootprintText());
                 if (typeof syncAudioUI === 'function') syncAudioUI();
                 if (typeof renderCheckpointStatus === 'function') renderCheckpointStatus();
@@ -10573,7 +11374,7 @@
                 appendBattleLog(`[PERINGATAN] HP di bawah 35% (${char.hp}/${postSt.maxHp}). Segel sementara Menara aktif setelah keluar arena!`, 'text-amber-300 font-bold');
             }
 
-            saveState();
+            flushSave({ userAction: true, pillar: 'combat_clear', reason: `Menaklukkan Penguasa Lantai ${b.floor}` });
             renderStatic();
 
             const btAct = document.getElementById('bt-actions');
@@ -10651,7 +11452,30 @@
             worldState.prevFloor = Number.isFinite(Number(worldState.prevFloor)) && Number(worldState.prevFloor) >= 1
                 ? Math.min(100, Math.floor(Number(worldState.prevFloor)))
                 : null;
-            const bytes = new TextEncoder().encode(JSON.stringify(worldState));
+            const backupPayload = JSON.parse(JSON.stringify(worldState));
+            compactWorldStateForStorage(backupPayload);
+            if (typeof ALTA_VAULT !== 'undefined') {
+                const hashes = ALTA_VAULT.computePillarHashesSync(backupPayload);
+                const sealDigest = ALTA_VAULT.computeBackupSealDigest(hashes.merkleRoot, backupPayload);
+                backupPayload.backupIntegrity = {
+                    version: 1,
+                    userHash: hashes.userHash,
+                    goldHash: hashes.goldHash,
+                    uangHash: hashes.uangHash,
+                    itemHash: hashes.itemHash,
+                    merkleRoot: hashes.merkleRoot,
+                    sealDigest,
+                    createdAt: Date.now()
+                };
+                const bytes = new TextEncoder().encode(JSON.stringify(backupPayload));
+                let bin = '';
+                for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+                const b64 = btoa(bin);
+                const merkleTag = hashes.merkleRoot.slice(0, 16);
+                const body = `${b64}.${merkleTag}`;
+                return `ALTA3:${body}.${crc32(body)}`;
+            }
+            const bytes = new TextEncoder().encode(JSON.stringify(backupPayload));
             let bin = '';
             for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
             const b64 = btoa(bin);
@@ -10661,7 +11485,22 @@
         function decodeBackupCode(code) {
             const clean = String(code || '').replace(/\s+/g, '');
             let payload;
-            if (clean.startsWith('ALTA2:')) {
+            let expectedMerkleTag = null;
+            let isAlta3 = false;
+            if (clean.startsWith('ALTA3:')) {
+                isAlta3 = true;
+                const bodyWithCrc = clean.slice(6);
+                const lastDot = bodyWithCrc.lastIndexOf('.');
+                if (lastDot < 0) throw new Error('checksum');
+                const body = bodyWithCrc.slice(0, lastDot);
+                const crcPart = bodyWithCrc.slice(lastDot + 1);
+                if (crc32(body) !== crcPart) throw new Error('checksum');
+                const tagDot = body.lastIndexOf('.');
+                if (tagDot < 0) throw new Error('checksum');
+                payload = body.slice(0, tagDot);
+                expectedMerkleTag = body.slice(tagDot + 1);
+                if (!/^[a-f0-9]{16}$/.test(expectedMerkleTag)) throw new Error('checksum');
+            } else if (clean.startsWith('ALTA2:')) {
                 const body = clean.slice(6), dot = body.lastIndexOf('.');
                 if (dot < 0 || crc32(body.slice(0, dot)) !== body.slice(dot + 1)) throw new Error('checksum');
                 payload = body.slice(0, dot);
@@ -10684,6 +11523,12 @@
             }
             if ('prevFloor' in parsed && parsed.prevFloor !== undefined && parsed.prevFloor !== null) {
                 if (!Number.isInteger(parsed.prevFloor) || parsed.prevFloor < 1 || parsed.prevFloor > 100) throw new Error('prevFloor');
+            }
+            if (typeof ALTA_VAULT !== 'undefined') {
+                ALTA_VAULT.verifyBackupPayloadIntegrity(parsed, { requireIntegrity: isAlta3 });
+                if (isAlta3 && (!parsed.backupIntegrity || parsed.backupIntegrity.merkleRoot.slice(0, 16) !== expectedMerkleTag)) {
+                    throw new Error('Merkle Root kode cadangan tidak cocok.');
+                }
             }
             return parsed;
         }
@@ -10746,7 +11591,7 @@
             } else {
                 showToast('Kode siap. Salin manual dari kotak.');
             }
-            addLog('[CADANGAN] Kode cadangan progres dibuat.', 'system');
+            addLog('[CADANGAN] Kode cadangan progres dibuat (tersegel Merkle Root ALTA-Chain).', 'system');
             saveState();
         }
 
@@ -10757,7 +11602,8 @@
             try {
                 parsed = decodeBackupCode(box.value);
             } catch (e) {
-                showToast('Kode tidak valid. Tempel kode utuh yang diawali ALTA (checksum tidak cocok/terpotong)', true);
+                const detail = (e && e.message && e.message.includes('Merkle')) ? ` (${e.message})` : ' (checksum/Merkle tidak cocok/terpotong)';
+                showToast(`Kode tidak valid. Tempel kode utuh yang diawali ALTA${detail}`, true);
                 return;
             }
             // Dua langkah: tekan sekali untuk siap, tekan lagi untuk menimpa progres saat ini
@@ -10776,7 +11622,10 @@
             delete btn.dataset.armed;
             btn.textContent = 'Pulihkan dari Kode';
             try {
+                const prevDeviceSeal = (worldState && worldState.altaChainSeal) ? worldState.altaChainSeal : null;
                 const restored = sanitizeState(parsed);
+                delete restored.backupIntegrity;
+                restored.altaChainSeal = prevDeviceSeal;
                 const mergedRedeemedHashes = getMergedRedeemHashes(
                     worldState && worldState.redeemedHashes,
                     readRedeemPermLockHashes(),
@@ -10804,8 +11653,8 @@
                 syncEventNotifDot();
                 selectedFloor = worldState.player.unlockedFloor || 1;
                 box.value = '';
-                addLog(`[CADANGAN] Progres dipulihkan dari kode cadangan (${restored.player.name}, Lv. ${worldState.player.level}).`, 'system');
-                flushSave({ userAction: true, forceOverwrite: true });
+                addLog(`[CADANGAN] Progres dipulihkan dari kode cadangan terverifikasi (${restored.player.name}, Lv. ${worldState.player.level}).`, 'system');
+                flushSaveStrict({ userAction: true, forceOverwrite: true, pillar: 'backup_restore', reason: 'Pulihkan Kode Cadangan ALTA-Chain' });
                 renderStatic();
                 if (appMode === 'showroom') {
                     renderShowroomView();
@@ -10818,7 +11667,7 @@
                     }
                 }
                 maybeShowSeasonRecapModal();
-                showToast(`✓ Progres ${restored.player.name} dipulihkan!`);
+                showToast(`✓ Progres ${restored.player.name} dipulihkan & disegel ALTA-Chain!`);
             } catch (e) {
                 showToast('Gagal memulihkan. Progres saat ini tidak diubah.', true);
             }
@@ -15208,7 +16057,12 @@
             syncAudioUI();
             renderCheckpointStatus();
             maybeShowSeasonRecapModal();
-            hydrateFromIndexedDB();
+            if (typeof ALTA_VAULT !== 'undefined') {
+                ALTA_VAULT.verifyBootState(preBootLoadedRaw, { hadCandidate: preBootHadCandidate })
+                    .then(() => hydrateFromIndexedDB());
+            } else {
+                hydrateFromIndexedDB();
+            }
 
             if (typeof document !== 'undefined' && typeof ALTA_SFX !== 'undefined') {
                 const unlockOnce = () => { ALTA_SFX.unlockGesture(); };
@@ -15224,8 +16078,8 @@
                 if (document.hidden) { flushSave(); } else { runRealtimeTick(); }
             });
             window.addEventListener('focus', runRealtimeTick);
-            window.addEventListener('pagehide', () => flushSave());
-            window.addEventListener('beforeunload', () => flushSave());
+            window.addEventListener('pagehide', () => flushSave({ beforeUnload: true }));
+            window.addEventListener('beforeunload', () => flushSave({ beforeUnload: true }));
         });
     </script>
 </body>
