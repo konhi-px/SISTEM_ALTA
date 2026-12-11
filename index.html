@@ -3656,6 +3656,291 @@
             };
         }
 
+        const DYNAMIC_CATALOG_CATEGORIES = ['ITEM', 'POTION', 'SKILL'];
+        const DYNAMIC_CATALOG_RARITIES = ['COMMON', 'UNCOMMON', 'RARE', 'EPIC', 'LEGENDARY', 'MYTHIC'];
+        const DYNAMIC_CATALOG_CURRENCIES = ['GOLD', 'RP'];
+        const DYNAMIC_CATALOG_EFFECTS = [
+            'NONE',
+            'RESTORE_ENERGY',
+            'ADD_RP',
+            'ADD_GOLD',
+            'BUFF_INCOME',
+            'BUFF_LUCK',
+            'SKILL_ACTIVE',
+            'SKILL_PASSIVE'
+        ];
+
+        let remoteCatalogItems = [];
+        let remoteCatalogMeta = { version: 0, updatedAt: 0, lastFetchedAt: 0 };
+        let remoteCatalogCheckInProgress = false;
+        let lastVerifiedCatalogDigest = '';
+
+        function normalizeDynamicCatalogEntry(raw) {
+            if (!raw || typeof raw !== 'object') return null;
+            const id = String(raw.id || '').trim();
+            const cat = String(raw.category || '').trim().toUpperCase();
+            const name = String(raw.name || '').trim();
+            const icon = String(raw.icon || (cat === 'POTION' ? '🧪' : (cat === 'SKILL' ? '⚡' : '📦'))).trim() || '📦';
+            const rarityRaw = String(raw.rarity || 'COMMON').trim().toUpperCase();
+            const rarity = DYNAMIC_CATALOG_RARITIES.includes(rarityRaw) ? rarityRaw : 'COMMON';
+            const inShop = Boolean(raw.inShop);
+            const currency = String(raw.currency || 'GOLD').trim().toUpperCase();
+            const price = Number(raw.price);
+            const effectType = String(raw.effectType || 'NONE').trim().toUpperCase();
+            const effectValue = Number(raw.effectValue);
+            const durationSec = Number(raw.durationSec);
+            const description = String(raw.description || '').trim();
+            const updatedAt = Math.max(0, Number(raw.updatedAt) || 0);
+
+            if (!id || !name || !DYNAMIC_CATALOG_CATEGORIES.includes(cat)) return null;
+            if (!DYNAMIC_CATALOG_CURRENCIES.includes(currency)) return null;
+            if (!DYNAMIC_CATALOG_EFFECTS.includes(effectType)) return null;
+            if (!Number.isFinite(price) || price < 0) return null;
+            if (!Number.isFinite(effectValue)) return null;
+            if (!Number.isFinite(durationSec) || durationSec < 0) return null;
+
+            return {
+                id,
+                category: cat,
+                name,
+                icon,
+                rarity,
+                inShop,
+                currency,
+                price: Math.round(price),
+                effectType,
+                effectValue,
+                durationSec: Math.max(0, Math.round(durationSec)),
+                description,
+                updatedAt
+            };
+        }
+
+        function createDefaultDynamicCatalogState() {
+            return {
+                items: [],
+                skills: [],
+                buffs: [],
+                cooldowns: {}
+            };
+        }
+
+        function sanitizeDynamicCatalogState(rawDc, nowMs = Date.now()) {
+            const out = createDefaultDynamicCatalogState();
+            if (!rawDc || typeof rawDc !== 'object') return out;
+
+            if (Array.isArray(rawDc.items)) {
+                const seenItems = new Map();
+                rawDc.items.forEach(entry => {
+                    const qty = Math.min(999999, Math.max(0, parseInt(entry && entry.qty, 10) || 0));
+                    if (qty <= 0) return;
+                    const norm = normalizeDynamicCatalogEntry({
+                        ...entry,
+                        category: (entry && entry.category === 'POTION') ? 'POTION' : 'ITEM',
+                        inShop: Boolean(entry && entry.inShop),
+                        currency: (entry && DYNAMIC_CATALOG_CURRENCIES.includes(String(entry.currency || '').toUpperCase())) ? String(entry.currency).toUpperCase() : 'GOLD',
+                        price: Number(entry && entry.price) || 0,
+                        effectType: (entry && entry.effectType) || 'NONE',
+                        effectValue: Number(entry && entry.effectValue) || 0,
+                        durationSec: Number(entry && entry.durationSec) || 0
+                    });
+                    if (!norm) return;
+                    const key = norm.id.toLowerCase();
+                    if (seenItems.has(key)) {
+                        seenItems.get(key).qty = Math.min(999999, seenItems.get(key).qty + qty);
+                    } else {
+                        const clean = { ...norm, qty };
+                        seenItems.set(key, clean);
+                        out.items.push(clean);
+                    }
+                });
+            }
+
+            if (Array.isArray(rawDc.skills)) {
+                const seenSkills = new Set();
+                rawDc.skills.forEach(entry => {
+                    const norm = normalizeDynamicCatalogEntry({
+                        ...entry,
+                        category: 'SKILL',
+                        inShop: Boolean(entry && entry.inShop),
+                        currency: (entry && DYNAMIC_CATALOG_CURRENCIES.includes(String(entry.currency || '').toUpperCase())) ? String(entry.currency).toUpperCase() : 'GOLD',
+                        price: Number(entry && entry.price) || 0,
+                        effectType: (entry && entry.effectType) || 'SKILL_PASSIVE',
+                        effectValue: Number(entry && entry.effectValue) || 0,
+                        durationSec: Number(entry && entry.durationSec) || 0
+                    });
+                    if (!norm) return;
+                    const key = norm.id.toLowerCase();
+                    if (seenSkills.has(key)) return;
+                    seenSkills.add(key);
+                    out.skills.push({
+                        ...norm,
+                        acquiredAt: Math.max(0, Number(entry && entry.acquiredAt) || nowMs)
+                    });
+                });
+            }
+
+            if (Array.isArray(rawDc.buffs)) {
+                const seenBuffs = new Set();
+                rawDc.buffs.forEach(b => {
+                    if (!b || typeof b !== 'object' || !b.id) return;
+                    const id = String(b.id).trim();
+                    const effectType = String(b.effectType || '').trim().toUpperCase();
+                    const effectValue = Number(b.effectValue);
+                    const expiresAt = Number(b.expiresAt) || 0;
+                    if (!id || !['BUFF_INCOME', 'BUFF_LUCK', 'SKILL_ACTIVE_SURGE'].includes(effectType)) return;
+                    if (!Number.isFinite(effectValue) || effectValue <= 0 || expiresAt <= nowMs) return;
+                    const key = id.toLowerCase();
+                    if (seenBuffs.has(key)) return;
+                    seenBuffs.add(key);
+                    out.buffs.push({
+                        id,
+                        name: String(b.name || id).trim() || id,
+                        icon: String(b.icon || '✨').trim() || '✨',
+                        effectType,
+                        effectValue,
+                        startedAt: Math.max(0, Number(b.startedAt) || nowMs),
+                        expiresAt
+                    });
+                });
+            }
+
+            if (rawDc.cooldowns && typeof rawDc.cooldowns === 'object' && !Array.isArray(rawDc.cooldowns)) {
+                Object.keys(rawDc.cooldowns).forEach(k => {
+                    const readyAt = Number(rawDc.cooldowns[k]) || 0;
+                    if (k && readyAt > nowMs) {
+                        out.cooldowns[String(k)] = readyAt;
+                    }
+                });
+            }
+
+            return out;
+        }
+
+        function ensureDynamicCatalogState(stateObj = typeof worldState !== 'undefined' ? worldState : null) {
+            if (!stateObj || typeof stateObj !== 'object') return createDefaultDynamicCatalogState();
+            if (!stateObj.dynamicCatalog || typeof stateObj.dynamicCatalog !== 'object') {
+                stateObj.dynamicCatalog = createDefaultDynamicCatalogState();
+            }
+            const dc = stateObj.dynamicCatalog;
+            if (!Array.isArray(dc.items)) dc.items = [];
+            if (!Array.isArray(dc.skills)) dc.skills = [];
+            if (!Array.isArray(dc.buffs)) dc.buffs = [];
+            if (!dc.cooldowns || typeof dc.cooldowns !== 'object' || Array.isArray(dc.cooldowns)) dc.cooldowns = {};
+            return dc;
+        }
+
+        function findDynamicCatalogEntry(idOrName, opts = {}) {
+            const q = String(idOrName || '').trim().toLowerCase();
+            if (!q) return null;
+            const byId = remoteCatalogItems.find(it => it && String(it.id).toLowerCase() === q);
+            if (byId) return byId;
+            const byName = remoteCatalogItems.find(it => it && String(it.name).toLowerCase() === q);
+            if (byName) return byName;
+            if (opts && opts.includeOwned && typeof worldState !== 'undefined' && worldState && worldState.dynamicCatalog) {
+                const dc = worldState.dynamicCatalog;
+                const ownedPool = []
+                    .concat(Array.isArray(dc.items) ? dc.items : [])
+                    .concat(Array.isArray(dc.skills) ? dc.skills : []);
+                const oById = ownedPool.find(it => it && String(it.id).toLowerCase() === q);
+                if (oById) return oById;
+                const oByName = ownedPool.find(it => it && String(it.name).toLowerCase() === q);
+                if (oByName) return oByName;
+            }
+            return null;
+        }
+
+        function getDynamicCatalogModifiers(nowMs = Date.now(), stateOverride = null) {
+            const stObj = stateOverride || (typeof worldState !== 'undefined' ? worldState : null);
+            const dc = stObj && stObj.dynamicCatalog;
+            const out = {
+                incomeBonusPct: 0,
+                luckBonusPct: 0,
+                passiveStatPct: 0,
+                surgeStatPct: 0,
+                activeBuffs: []
+            };
+            if (!dc || typeof dc !== 'object') return out;
+
+            if (Array.isArray(dc.buffs)) {
+                dc.buffs.forEach(b => {
+                    if (!b || Number(b.expiresAt) <= nowMs) return;
+                    const val = Math.max(0, Number(b.effectValue) || 0);
+                    if (val <= 0) return;
+                    const remMs = Math.max(0, Number(b.expiresAt) - nowMs);
+                    if (b.effectType === 'BUFF_INCOME') {
+                        out.incomeBonusPct += val;
+                    } else if (b.effectType === 'BUFF_LUCK') {
+                        out.luckBonusPct += val;
+                    } else if (b.effectType === 'SKILL_ACTIVE_SURGE') {
+                        out.surgeStatPct += val;
+                    }
+                    out.activeBuffs.push({
+                        id: b.id,
+                        name: b.name || b.id,
+                        icon: b.icon || '✨',
+                        effectType: b.effectType,
+                        effectValue: val,
+                        remainingMs: remMs,
+                        expiresAt: b.expiresAt
+                    });
+                });
+            }
+
+            if (Array.isArray(dc.skills)) {
+                dc.skills.forEach(sk => {
+                    if (!sk || sk.effectType !== 'SKILL_PASSIVE') return;
+                    const val = Math.max(0, Number(sk.effectValue) || 0);
+                    if (val <= 0) return;
+                    out.incomeBonusPct += val;
+                    out.luckBonusPct += val;
+                    out.passiveStatPct += val;
+                });
+            }
+
+            return out;
+        }
+
+        function getShowroomIncomeMultiplier(nowMs = Date.now()) {
+            const mods = getDynamicCatalogModifiers(nowMs);
+            return 1 + Math.max(0, Number(mods.incomeBonusPct) || 0) / 100;
+        }
+
+        function formatDynamicCatalogEffectLabel(entry) {
+            if (!entry) return '';
+            const val = Number(entry.effectValue) || 0;
+            const dur = Math.max(0, Number(entry.durationSec) || 0);
+            switch (entry.effectType) {
+                case 'RESTORE_ENERGY':
+                    return `Pulih +${val}% HP & MP`;
+                case 'ADD_RP':
+                    return `+${formatRp(Math.round(val))} Kas Showroom`;
+                case 'ADD_GOLD':
+                    return `+${Math.round(val).toLocaleString('id-ID')} Gold ALTA`;
+                case 'BUFF_INCOME':
+                    return `+${val}% Laba & Gold${dur > 0 ? ` (${dur}s)` : ''}`;
+                case 'BUFF_LUCK':
+                    return `+${val}% Luck & Drop${dur > 0 ? ` (${dur}s)` : ''}`;
+                case 'SKILL_ACTIVE':
+                    return `Aktif Power ${val}${dur > 0 ? ` • CD ${dur}s` : ''}`;
+                case 'SKILL_PASSIVE':
+                    return `Pasif +${val}% Stat, Gold, Luck & Laba`;
+                default:
+                    return 'Item Koleksi / Material';
+            }
+        }
+
+        function getDynamicRarityBadgeClass(rarity) {
+            switch (String(rarity || '').toUpperCase()) {
+                case 'MYTHIC': return 'bg-rose-950 text-rose-200 border-rose-400/70';
+                case 'LEGENDARY': return 'bg-amber-950 text-amber-200 border-amber-400/70';
+                case 'EPIC': return 'bg-purple-950 text-purple-200 border-purple-400';
+                case 'RARE': return 'bg-cyan-950 text-cyan-200 border-cyan-400/60';
+                case 'UNCOMMON': return 'bg-emerald-950 text-emerald-200 border-emerald-500/50';
+                default: return 'bg-slate-900 text-slate-300 border-slate-700';
+            }
+        }
+
         const RANK_ORDER = ['F', 'E', 'D', 'C', 'B', 'A', 'S', 'SS', 'SSS'];
         const BOUNTY_BOARD = [
             { id: 'b1', rank: 'F', need: 1, gold: 150 }, { id: 'b2', rank: 'E', need: 2, gold: 350 },
@@ -4277,6 +4562,45 @@
                     }));
                 }
 
+                const dc = (state.dynamicCatalog && typeof state.dynamicCatalog === 'object') ? state.dynamicCatalog : {};
+                const dcItems = Array.isArray(dc.items) ? dc.items.filter(x => x && x.id && Number(x.qty) > 0) : [];
+                const dcSkills = Array.isArray(dc.skills) ? dc.skills.filter(x => x && x.id) : [];
+                const dcBuffs = Array.isArray(dc.buffs) ? dc.buffs.filter(x => x && x.id && Number(x.expiresAt) > 0) : [];
+                const dcCooldowns = {};
+                if (dc.cooldowns && typeof dc.cooldowns === 'object' && !Array.isArray(dc.cooldowns)) {
+                    Object.keys(dc.cooldowns).sort().forEach(k => {
+                        const readyAt = Number(dc.cooldowns[k]) || 0;
+                        if (readyAt > 0) dcCooldowns[k] = readyAt;
+                    });
+                }
+                if (dcItems.length > 0 || dcSkills.length > 0 || dcBuffs.length > 0 || Object.keys(dcCooldowns).length > 0) {
+                    itemPillar.inventory.dynamicCatalog = {
+                        items: dcItems.map(x => ({
+                            id: String(x.id),
+                            category: String(x.category || 'ITEM'),
+                            name: String(x.name || x.id),
+                            effectType: String(x.effectType || 'NONE'),
+                            effectValue: Number(x.effectValue) || 0,
+                            durationSec: Math.max(0, Number(x.durationSec) || 0),
+                            qty: Math.max(0, parseInt(x.qty, 10) || 0)
+                        })),
+                        skills: dcSkills.map(x => ({
+                            id: String(x.id),
+                            name: String(x.name || x.id),
+                            effectType: String(x.effectType || 'SKILL_PASSIVE'),
+                            effectValue: Number(x.effectValue) || 0,
+                            durationSec: Math.max(0, Number(x.durationSec) || 0)
+                        })),
+                        buffs: dcBuffs.map(x => ({
+                            id: String(x.id),
+                            effectType: String(x.effectType || 'BUFF_INCOME'),
+                            effectValue: Number(x.effectValue) || 0,
+                            expiresAt: Math.max(0, Number(x.expiresAt) || 0)
+                        })),
+                        cooldowns: dcCooldowns
+                    };
+                }
+
                 return { userPillar, goldPillar, uangPillar, itemPillar };
             }
 
@@ -4738,6 +5062,11 @@
             if (state.scrollBuff && Array.isArray(state.scrollBuff.activeBuffs) && state.scrollBuff.activeBuffs.length > 0) {
                 score += state.scrollBuff.activeBuffs.length * 35;
             }
+            if (state.dynamicCatalog && typeof state.dynamicCatalog === 'object') {
+                const dc = state.dynamicCatalog;
+                if (Array.isArray(dc.items)) score += dc.items.length * 60;
+                if (Array.isArray(dc.skills)) score += dc.skills.length * 100;
+            }
             if (p.name && p.name !== 'Atl') score += 150;
             if (p.title && p.title !== 'Pendatang Baru') score += 50;
             if (state.event && (state.event.goldClaimed || state.event.bantuanClaimed || state.event.shopCouponClaimed || state.event.goldenCouponClaimed || state.event.goldenCouponUsed)) {
@@ -4768,6 +5097,11 @@
             const hasConsumables = p.consumables && typeof p.consumables === 'object' && Object.values(p.consumables).some(q => Number(q) > 0);
             const hasCustomInv = Array.isArray(p.customInventory) && p.customInventory.length > 0;
             const hasScrollBuff = state.scrollBuff && Array.isArray(state.scrollBuff.activeBuffs) && state.scrollBuff.activeBuffs.length > 0;
+            const dc = (state.dynamicCatalog && typeof state.dynamicCatalog === 'object') ? state.dynamicCatalog : {};
+            const hasDynamicCatalog = (Array.isArray(dc.items) && dc.items.length > 0)
+                || (Array.isArray(dc.skills) && dc.skills.length > 0)
+                || (Array.isArray(dc.buffs) && dc.buffs.length > 0)
+                || (dc.cooldowns && typeof dc.cooldowns === 'object' && Object.keys(dc.cooldowns).length > 0);
             const sr = state.showroom || {};
             const hasShowroomProgress = Number(sr.hariBisnis || 1) > 1
                 || (Number(sr.kasRp) !== undefined && Number(sr.kasRp) !== 25000000 && sr.kasRp !== undefined)
@@ -4789,6 +5123,7 @@
                 && !hasConsumables
                 && !hasCustomInv
                 && !hasScrollBuff
+                && !hasDynamicCatalog
                 && (!p.skills || p.skills.length <= 2)
                 && allocSum === 0
                 && (p.name === 'Atl' || !p.name)
@@ -5983,6 +6318,7 @@
                 bantuan: createDefaultBantuanState(now),
                 batuan: createDefaultBatuanState(now),
                 scrollBuff: { activeBuffs: [], lastTickAt: now },
+                dynamicCatalog: createDefaultDynamicCatalogState(),
                 dailyLogin: createDefaultDailyLoginState(),
                 event: createDefaultEventState(now),
                 redeemedHashes: [],
@@ -6512,6 +6848,7 @@
                 bantuan,
                 batuan,
                 scrollBuff,
+                dynamicCatalog: sanitizeDynamicCatalogState(raw.dynamicCatalog, Date.now()),
                 dailyLogin,
                 event,
                 redeemedHashes: sanitizeRedeemHashList(raw.redeemedHashes),
@@ -8549,6 +8886,25 @@
 
             activeBuffs.forEach(b => applySpecBonuses(b, 1.0));
 
+            const dynMods = (!opts.ignoreDynamicCatalog && typeof getDynamicCatalogModifiers === 'function')
+                ? getDynamicCatalogModifiers(Date.now())
+                : { incomeBonusPct: 0, luckBonusPct: 0, passiveStatPct: 0, surgeStatPct: 0, activeBuffs: [] };
+            if (dynMods.incomeBonusPct > 0) {
+                goldMultBonus += dynMods.incomeBonusPct / 100;
+            }
+            if (dynMods.luckBonusPct > 0) {
+                dropRateBonus += dynMods.luckBonusPct / 100;
+                critRateBonus += Math.round(dynMods.luckBonusPct * 0.25 * 10) / 10;
+                bantuanMult.luk += dynMods.luckBonusPct / 100;
+            }
+            if (dynMods.passiveStatPct > 0) {
+                STAT_KEYS.forEach(k => { bantuanMult[k] += dynMods.passiveStatPct / 100; });
+                expMultBonus += dynMods.passiveStatPct / 100;
+            }
+            if (dynMods.surgeStatPct > 0) {
+                STAT_KEYS.forEach(k => { bantuanMult[k] += dynMods.surgeStatPct / 100; });
+            }
+
             const battleCtx = opts.ignoreBattleBuffs
                 ? null
                 : (opts.battle !== undefined
@@ -8719,6 +9075,8 @@
                 activeBuffs,
                 activeStone: effectiveActiveStone,
                 activeScrollBuffs,
+                activeDynamicBuffs: dynMods.activeBuffs,
+                dynamicModifiers: dynMods,
                 hasDivineShield,
                 resonance,
                 synergy,
@@ -9004,10 +9362,16 @@
             addSkillBtn.classList.toggle('hidden', isLocked || (char.skills.length >= 3));
 
             const skList = document.getElementById('ui-skills-list');
-            if (!char.skills || char.skills.length === 0) {
-                skList.innerHTML = `<div class="text-slate-500 py-1 font-mono text-xs">Belum ada skill terdaftar.</div>`;
-            } else {
-                skList.innerHTML = char.skills.map(sk => {
+            const dcNow = Date.now();
+            const dcSkills = (typeof worldState !== 'undefined' && worldState && worldState.dynamicCatalog && Array.isArray(worldState.dynamicCatalog.skills))
+                ? worldState.dynamicCatalog.skills
+                : [];
+            const dcCooldowns = (typeof worldState !== 'undefined' && worldState && worldState.dynamicCatalog && worldState.dynamicCatalog.cooldowns)
+                ? worldState.dynamicCatalog.cooldowns
+                : {};
+            const baseSkillHtml = (!char.skills || char.skills.length === 0)
+                ? ''
+                : char.skills.map(sk => {
                     const isPassive = sk.type === 'Pasif';
                     const tierColor = (sk.tier === 'Ultimate Skill' || sk.tierCode === 't5') ? 'text-amber-300'
                         : (sk.tier === 'Unique Skill' || sk.tierCode === 't4') ? 'text-purple-300'
@@ -9055,6 +9419,34 @@
                         </div>
                     `;
                 }).join('');
+
+            const dynSkillHtml = dcSkills.map(dsk => {
+                const isPassive = dsk.effectType !== 'SKILL_ACTIVE';
+                const rarCls = getDynamicRarityBadgeClass(dsk.rarity);
+                const readyAt = Number(dcCooldowns[dsk.id]) || 0;
+                const cdRemSec = Math.max(0, Math.ceil((readyAt - dcNow) / 1000));
+                const effectTxt = formatDynamicCatalogEffectLabel(dsk);
+                const encId = encodeURIComponent(dsk.id);
+                const rightBtn = isPassive
+                    ? `<span class="text-[10px] text-emerald-300 font-bold shrink-0">PASIF AKTIF</span>`
+                    : `<button type="button" onclick="activateDynamicSkill(decodeURIComponent('${encId}'))" ${cdRemSec > 0 ? 'disabled' : ''} class="sys-btn px-2 py-0.5 rounded text-[11px] ${cdRemSec > 0 ? 'text-amber-300' : 'text-cyan-200 border-cyan-400/60'} shrink-0">${cdRemSec > 0 ? `CD ${cdRemSec}s` : 'Aktifkan'}</button>`;
+                return `
+                    <div class="flex items-start sm:items-center justify-between gap-2 bg-slate-950/85 border border-cyan-500/30 rounded px-2.5 py-2">
+                        <div class="min-w-0 flex-1 break-words leading-snug">
+                            <span class="px-1 py-0.2 rounded text-[9px] font-bold border ${rarCls}">${escapeHtml(dsk.rarity)}</span>
+                            <span class="text-white font-bold">${escapeHtml(dsk.icon)} ${escapeHtml(dsk.name)}</span>
+                            <span class="text-cyan-300"> — ${escapeHtml(effectTxt)}</span>
+                            ${dsk.description ? `<div class="text-[10px] text-slate-400">${escapeHtml(dsk.description)}</div>` : ''}
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">${rightBtn}</div>
+                    </div>
+                `;
+            }).join('');
+
+            if (!baseSkillHtml && !dynSkillHtml) {
+                skList.innerHTML = `<div class="text-slate-500 py-1 font-mono text-xs">Belum ada skill terdaftar.</div>`;
+            } else {
+                skList.innerHTML = baseSkillHtml + dynSkillHtml;
             }
 
             renderCharsExtra();
@@ -9115,28 +9507,38 @@
             const stBuffs = Array.isArray(st.activeBuffs) ? st.activeBuffs : (st.activeBuff ? [st.activeBuff] : []);
             const stStone = st.activeStone;
             const stScrolls = Array.isArray(st.activeScrollBuffs) ? st.activeScrollBuffs : [];
-            if (stStone || stBuffs.length > 0 || stScrolls.length > 0) {
+            const stDynBuffs = Array.isArray(st.activeDynamicBuffs) ? st.activeDynamicBuffs : [];
+            if (stStone || stBuffs.length > 0 || stScrolls.length > 0 || stDynBuffs.length > 0) {
                 const pausePrefix = isBantuanTimeRunning() ? '' : '⏸ ';
                 statusBuffBanner.classList.remove('hidden');
-                if (!stStone && stBuffs.length === 0 && stScrolls.length > 0) {
+                const dynNote = stDynBuffs.length > 0
+                    ? ` • Katalog: ${stDynBuffs.map(db => `${db.icon} ${db.name} (${formatHms(Math.ceil(db.remainingMs / 1000))})`).join(', ')}`
+                    : '';
+                if (!stStone && stBuffs.length === 0 && stScrolls.length === 0 && stDynBuffs.length > 0) {
+                    const db = stDynBuffs[0];
+                    const dbRem = Math.ceil(db.remainingMs / 1000);
+                    setText('status-buff-title', `${db.icon} BUFF KATALOG: ${db.name.toUpperCase()}`);
+                    setText('status-buff-timer', formatHms(dbRem));
+                    setText('status-buff-desc', stDynBuffs.map(x => `${x.icon} ${x.name}: ${x.effectType === 'BUFF_INCOME' ? `+${x.effectValue}% Laba/Gold` : x.effectType === 'BUFF_LUCK' ? `+${x.effectValue}% Luck/Drop` : `+${x.effectValue}% Surge`} (${formatHms(Math.ceil(x.remainingMs / 1000))})`).join(' • '));
+                } else if (!stStone && stBuffs.length === 0 && stScrolls.length > 0) {
                     const sc = stScrolls[0];
                     const scRem = Math.ceil(sc.remainingMs / 1000);
                     setText('status-buff-title', `${sc.icon} ${sc.name.toUpperCase()} (+${sc.atkFlat} ATK)`);
                     setText('status-buff-timer', pausePrefix + formatHms(scRem));
-                    setText('status-buff-desc', sc.shortDesc);
+                    setText('status-buff-desc', sc.shortDesc + dynNote);
                 } else if (stStone && stBuffs.length > 0) {
                     const stoneRem = Math.ceil(stStone.remainingMs / 1000);
                     const stonePct = Math.round((stStone.statMultAll || 0) * 100);
                     const scNote = stScrolls.length > 0 ? ` • Scroll: ${stScrolls.map(s => `${s.icon} ${s.name} +${s.atkFlat} ATK (${pausePrefix}${formatHms(Math.ceil(s.remainingMs / 1000))})`).join(', ')}` : '';
                     setText('status-buff-title', `${stStone.icon} ${stStone.name.toUpperCase()} + ${stBuffs.length} BANTUAN${stScrolls.length > 0 ? ' + SCROLL' : ''}`);
                     setText('status-buff-timer', pausePrefix + formatHms(stoneRem));
-                    setText('status-buff-desc', `Batuan (+${stonePct}%, Lemah ${stStone.weaknessLabel}) • Bantuan: ${stBuffs.map(b => `${b.name} (${pausePrefix}${formatHms(Math.ceil(b.remainingMs / 1000))})`).join(', ')}${scNote}`);
+                    setText('status-buff-desc', `Batuan (+${stonePct}%, Lemah ${stStone.weaknessLabel}) • Bantuan: ${stBuffs.map(b => `${b.name} (${pausePrefix}${formatHms(Math.ceil(b.remainingMs / 1000))})`).join(', ')}${scNote}${dynNote}`);
                 } else if (stStone) {
                     const stoneRem = Math.ceil(stStone.remainingMs / 1000);
                     const scNote = stScrolls.length > 0 ? ` • Scroll: ${stScrolls.map(s => `${s.icon} ${s.name} +${s.atkFlat} ATK (${pausePrefix}${formatHms(Math.ceil(s.remainingMs / 1000))})`).join(', ')}` : '';
                     setText('status-buff-title', `${stStone.icon} BATUAN: ${stStone.name.toUpperCase()}${stScrolls.length > 0 ? ' + SCROLL' : ''}`);
                     setText('status-buff-timer', pausePrefix + formatHms(stoneRem));
-                    setText('status-buff-desc', stStone.shortDesc + scNote);
+                    setText('status-buff-desc', stStone.shortDesc + scNote + dynNote);
                 } else {
                     const primary = st.activeBuff || stBuffs[0];
                     const remSec = Math.ceil(primary.remainingMs / 1000);
@@ -9147,7 +9549,7 @@
                     setText('status-buff-timer', pausePrefix + formatHms(remSec));
                     setText('status-buff-desc', (stBuffs.length > 1
                         ? stBuffs.map(b => `${b.name} (${pausePrefix}${formatHms(Math.ceil(b.remainingMs / 1000))})`).join(' • ')
-                        : primary.shortDesc) + scNote);
+                        : primary.shortDesc) + scNote + dynNote);
                 }
             } else {
                 statusBuffBanner.classList.add('hidden');
@@ -9169,6 +9571,11 @@
                 }
                 if (st.decree) {
                     chips.push(`<span class="v13-chip" title="${escapeHtml(st.decree.desc)}">⚜️ ${escapeHtml(st.decree.name)}</span>`);
+                }
+                if (stDynBuffs.length > 0) {
+                    stDynBuffs.forEach(db => {
+                        chips.push(`<span class="v13-chip">${escapeHtml(db.icon)} ${escapeHtml(db.name)} (${Math.ceil(db.remainingMs / 1000)}s)</span>`);
+                    });
                 }
                 if (chips.length > 0) {
                     badgeRows.push(`<div class="flex flex-wrap gap-1.5">${chips.join('')}</div>`);
@@ -10810,7 +11217,7 @@
             const elMatch = getElementMultiplier(atkEl, m.element, true);
             const guardMult = ai.nextIntentType === 'guard_counter' ? 0.65 : 1.0;
 
-            setHtmlIfChanged(skContainer, activeSkills.map(sk => {
+            const btActiveSkillHtml = activeSkills.map(sk => {
                 const mpCost = skillMpCost(char, sk.mp, sk.effectKind);
                 const cdRemMs = getSkillCdRemainingMs(b, sk.id);
                 const onCd = cdRemMs > 0;
@@ -10865,7 +11272,32 @@
                         <span class="${onCd ? 'text-amber-300' : 'text-cyan-300'} font-bold shrink-0">${onCd ? `${Math.ceil(cdRemMs / 1000)}s` : `${mpCost} MP`}</span>
                     </button>
                 `;
-            }).join(''));
+            }).join('');
+
+            const dcNowMs = Date.now();
+            const dcActiveSkills = (worldState.dynamicCatalog && Array.isArray(worldState.dynamicCatalog.skills))
+                ? worldState.dynamicCatalog.skills.filter(s => s && s.effectType === 'SKILL_ACTIVE')
+                : [];
+            const dcCds = (worldState.dynamicCatalog && worldState.dynamicCatalog.cooldowns) || {};
+            const btDynSkillHtml = dcActiveSkills.map(dsk => {
+                const cdRemSec = Math.max(0, Math.ceil(((Number(dcCds[dsk.id]) || 0) - dcNowMs) / 1000));
+                const disabled = b.finished || cdRemSec > 0;
+                const pwr = Math.max(1, Number(dsk.effectValue) || 10);
+                const estDmg = Math.max(10, Math.round(Math.max(st.effective.atk, st.effective.int) * (1 + pwr / 100) + pwr * 4));
+                const encId = encodeURIComponent(dsk.id);
+                return `
+                    <button type="button" onclick="activateDynamicSkill(decodeURIComponent('${encId}'), { inBattle: true })" ${disabled ? 'disabled' : ''} class="sys-btn py-2 px-2.5 rounded text-left flex items-center justify-between gap-2 border-cyan-500/45 bg-cyan-950/25">
+                        <div class="min-w-0 flex-1 break-words leading-tight">
+                            <span class="text-cyan-300 font-bold">[${escapeHtml(dsk.rarity || 'DINAMIS')}]</span>
+                            <span class="text-white font-bold">${escapeHtml(dsk.icon)} ${escapeHtml(dsk.name)}</span>
+                            <span class="text-[10px] text-slate-300 block sm:inline sm:ml-1.5">• Est. ${estDmg} DMG (Power ${pwr})</span>
+                        </div>
+                        <span class="${cdRemSec > 0 ? 'text-amber-300' : 'text-emerald-300'} font-bold shrink-0">${cdRemSec > 0 ? `${cdRemSec}s` : 'AKTIF'}</span>
+                    </button>
+                `;
+            }).join('');
+
+            setHtmlIfChanged(skContainer, btActiveSkillHtml + btDynSkillHtml);
         }
 
         function appendBattleLog(msg, tone = 'text-slate-200') {
@@ -12408,6 +12840,305 @@
             renderStatic();
         }
 
+        function grantDynamicCatalogEntryToState(entry, qty = 1, nowMs = Date.now()) {
+            const dc = ensureDynamicCatalogState(worldState);
+            if (!entry || !entry.id) return { ok: false, addedQty: 0, alreadyOwned: false };
+            const norm = normalizeDynamicCatalogEntry(entry);
+            if (!norm) return { ok: false, addedQty: 0, alreadyOwned: false };
+
+            if (norm.category === 'SKILL') {
+                const idx = dc.skills.findIndex(s => s && String(s.id).toLowerCase() === norm.id.toLowerCase());
+                if (idx >= 0) {
+                    dc.skills[idx] = { ...dc.skills[idx], ...norm, acquiredAt: dc.skills[idx].acquiredAt || nowMs };
+                    return { ok: true, addedQty: 0, alreadyOwned: true, entry: dc.skills[idx] };
+                }
+                const skillObj = { ...norm, acquiredAt: nowMs };
+                dc.skills.push(skillObj);
+                return { ok: true, addedQty: 1, alreadyOwned: false, entry: skillObj };
+            }
+
+            const addCount = Math.max(1, parseInt(qty, 10) || 1);
+            const idx = dc.items.findIndex(x => x && String(x.id).toLowerCase() === norm.id.toLowerCase());
+            if (idx >= 0) {
+                dc.items[idx] = {
+                    ...dc.items[idx],
+                    ...norm,
+                    qty: Math.min(999999, Math.max(0, parseInt(dc.items[idx].qty, 10) || 0) + addCount)
+                };
+                return { ok: true, addedQty: addCount, alreadyOwned: false, entry: dc.items[idx] };
+            }
+            const itemObj = { ...norm, qty: Math.min(999999, addCount) };
+            dc.items.push(itemObj);
+            return { ok: true, addedQty: addCount, alreadyOwned: false, entry: itemObj };
+        }
+
+        function buyDynamicCatalogEntry(itemId) {
+            if (!worldState || !worldState.player) return false;
+            const entry = remoteCatalogItems.find(it => it && it.id === itemId && it.inShop);
+            if (!entry) {
+                showToast('Item katalog tidak tersedia di toko saat ini.', true);
+                return false;
+            }
+            if (!worldState.showroom || typeof worldState.showroom !== 'object') {
+                const fl = Math.max(1, parseInt(worldState.player.highestFloor, 10) || 1);
+                worldState.showroom = createDefaultShowroomState(Date.now(), fl);
+            }
+            const c = worldState.player;
+            const sr = worldState.showroom;
+            const dc = ensureDynamicCatalogState(worldState);
+
+            if (entry.category === 'SKILL' && dc.skills.some(s => s && String(s.id).toLowerCase() === entry.id.toLowerCase())) {
+                showToast(`Skill ${entry.name} sudah dimiliki.`, true);
+                return false;
+            }
+
+            const isGold = entry.currency === 'GOLD';
+            const couponOn = isGold && hasActiveGoldenCoupon();
+            const finalPrice = isGold ? getShopPrice(entry.price) : Math.max(0, Math.round(entry.price));
+
+            if (isGold) {
+                if ((Number(c.gold) || 0) < finalPrice) {
+                    showToast(`Gold ALTA kurang! Butuh ${finalPrice.toLocaleString('id-ID')} 🪙.`, true);
+                    return false;
+                }
+                spendGold(c, finalPrice);
+                if (couponOn) consumeGoldenCoupon(entry.name);
+            } else {
+                if ((Number(sr.kasRp) || 0) < finalPrice) {
+                    showToast(`Kas Showroom kurang! Butuh ${formatRp(finalPrice)}.`, true);
+                    return false;
+                }
+                sr.kasRp = Math.max(0, Math.round(Number(sr.kasRp) || 0) - finalPrice);
+                if (sr.dailyStats) sr.dailyStats.expense = (Number(sr.dailyStats.expense) || 0) + finalPrice;
+                logShowroomTx('shop', `Beli Katalog (${entry.category}): ${entry.name} (-${formatRp(finalPrice)}).`, -finalPrice, 0);
+            }
+
+            grantDynamicCatalogEntryToState(entry, 1);
+            userTouchedState = true;
+            const priceLabel = isGold ? `${finalPrice.toLocaleString('id-ID')} Gold${couponOn ? ' • Kupon Emas 1x Gratis' : ''}` : formatRp(finalPrice);
+            addLog(`[TOKO DINAMIS] ${c.name} membeli ${entry.icon} ${entry.name} (-${priceLabel}).`, 'system');
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('unlock');
+            showToast(couponOn ? `🎟️ Kupon Emas dipakai! ${entry.name} gratis!` : `✓ ${entry.icon} ${entry.name} dibeli!`);
+            flushSave({ userAction: true, forceOverwrite: true });
+            renderTokoView();
+            renderStatic();
+            if (typeof renderShowroomHudOnly === 'function') renderShowroomHudOnly();
+            return true;
+        }
+
+        function useDynamicCatalogEntry(itemId) {
+            if (!worldState || !worldState.player) return { ok: false, msg: 'State belum siap.' };
+            if (!worldState.showroom || typeof worldState.showroom !== 'object') {
+                const fl = Math.max(1, parseInt(worldState.player.highestFloor, 10) || 1);
+                worldState.showroom = createDefaultShowroomState(Date.now(), fl);
+            }
+            const c = worldState.player;
+            const sr = worldState.showroom;
+            const dc = ensureDynamicCatalogState(worldState);
+            const idx = dc.items.findIndex(x => x && x.id === itemId);
+            if (idx === -1 || (parseInt(dc.items[idx].qty, 10) || 0) <= 0) {
+                showToast('Stok item kosong!', true);
+                return { ok: false, msg: 'Stok item kosong!' };
+            }
+
+            const owned = dc.items[idx];
+            const verified = findDynamicCatalogEntry(owned.id);
+            const item = verified ? { ...owned, ...verified, qty: owned.qty } : owned;
+
+            if (item.effectType === 'NONE') {
+                showToast(`${item.icon} ${item.name} adalah item koleksi / material.`);
+                return { ok: false, msg: 'Item koleksi tidak bisa dikonsumsi langsung.' };
+            }
+
+            const now = Date.now();
+            const val = Number(item.effectValue) || 0;
+            const durSec = Math.max(0, Number(item.durationSec) || 0);
+            let msg = '';
+
+            if (item.effectType === 'RESTORE_ENERGY') {
+                const st = computeStats(c);
+                const pct = Math.max(1, val) / 100;
+                const hpGain = Math.max(1, Math.round(st.maxHp * pct));
+                const mpGain = Math.max(1, Number((st.maxMp * pct).toFixed(2)));
+                const prevHp = Number(c.hp) || 0;
+                const prevMp = Number(c.mp) || 0;
+                c.hp = Math.min(st.maxHp, prevHp + hpGain);
+                c.mp = Math.min(st.maxMp, Number((prevMp + mpGain).toFixed(2)));
+                if (c.exhausted && c.mp >= Math.ceil(st.maxMp * 0.25)) c.exhausted = false;
+                if (pct >= 1) c.exhausted = false;
+                const actHp = Math.max(0, Math.round(c.hp - prevHp));
+                const actMp = Math.max(0, Number((c.mp - prevMp).toFixed(2)));
+                msg = `${item.icon} ${item.name} memulihkan +${actHp} HP & +${actMp} MP!`;
+            } else if (item.effectType === 'ADD_RP') {
+                const rpGain = Math.max(0, Math.round(val));
+                sr.kasRp = Math.max(0, Math.round(Number(sr.kasRp) || 0) + rpGain);
+                logShowroomTx('bantuan', `Gunakan ${item.name}: +${formatRp(rpGain)} Kas Showroom.`, rpGain, 0, now);
+                msg = `${item.icon} ${item.name} menambahkan +${formatRp(rpGain)} Kas Showroom!`;
+            } else if (item.effectType === 'ADD_GOLD') {
+                const goldGain = Math.max(0, Math.round(val));
+                const prevGold = Math.max(0, parseInt(c.gold, 10) || 0);
+                c.gold = Math.min(GOLD_CAP, prevGold + goldGain);
+                const actGold = Math.max(0, c.gold - prevGold);
+                msg = `${item.icon} ${item.name} menambahkan +${actGold.toLocaleString('id-ID')} Gold ALTA!`;
+            } else if (item.effectType === 'BUFF_INCOME' || item.effectType === 'BUFF_LUCK') {
+                const effDurSec = Math.max(1, durSec || 60);
+                const expiresAt = now + effDurSec * 1000;
+                const existingIdx = dc.buffs.findIndex(b => b && String(b.id).toLowerCase() === item.id.toLowerCase());
+                const buffObj = {
+                    id: item.id,
+                    name: item.name,
+                    icon: item.icon,
+                    effectType: item.effectType,
+                    effectValue: Math.max(1, val),
+                    startedAt: now,
+                    expiresAt
+                };
+                if (existingIdx >= 0) dc.buffs[existingIdx] = buffObj;
+                else dc.buffs.push(buffObj);
+                msg = item.effectType === 'BUFF_INCOME'
+                    ? `${item.icon} ${item.name} aktif! +${val}% Laba Showroom & Gold Menara (${effDurSec}s).`
+                    : `${item.icon} ${item.name} aktif! +${val}% Luck & Drop Rate (${effDurSec}s).`;
+            } else {
+                showToast(`${item.icon} Efek tidak dikenali.`, true);
+                return { ok: false, msg: 'Efek tidak dikenali.' };
+            }
+
+            const nextQty = (parseInt(dc.items[idx].qty, 10) || 1) - 1;
+            if (nextQty <= 0) dc.items.splice(idx, 1);
+            else dc.items[idx].qty = nextQty;
+
+            userTouchedState = true;
+            addLog(`[KATALOG] ${c.name}: ${msg}`, 'system');
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playCombat('heal');
+            showToast(msg);
+            flushSave({ userAction: true, forceOverwrite: true });
+            renderTokoView();
+            renderStatic();
+            if (typeof renderShowroomHudOnly === 'function') renderShowroomHudOnly();
+            if (appMode === 'showroom' && typeof renderShowroomView === 'function') renderShowroomView();
+            return { ok: true, msg };
+        }
+
+        function activateDynamicSkill(skillId, opts = {}) {
+            if (!worldState || !worldState.player) return { ok: false, msg: 'State belum siap.' };
+            const c = worldState.player;
+            const dc = ensureDynamicCatalogState(worldState);
+            const sk = dc.skills.find(s => s && s.id === skillId);
+            if (!sk) {
+                showToast('Skill dinamis tidak ditemukan.', true);
+                return { ok: false, msg: 'Skill tidak dimiliki.' };
+            }
+            if (sk.effectType !== 'SKILL_ACTIVE') {
+                showToast(`${sk.icon} ${sk.name} adalah Skill Pasif yang selalu aktif.`, false);
+                return { ok: false, msg: 'Skill pasif selalu aktif.' };
+            }
+
+            const now = Date.now();
+            const readyAt = Number(dc.cooldowns[sk.id]) || 0;
+            if (readyAt > now) {
+                const remSec = Math.max(1, Math.ceil((readyAt - now) / 1000));
+                const cdMsg = `${sk.name} masih Cooldown (${remSec} detik lagi)!`;
+                showToast(cdMsg, true);
+                if (opts.inBattle && typeof appendBattleLog === 'function') appendBattleLog(cdMsg, 'text-amber-300');
+                return { ok: false, msg: cdMsg, remainingSec: remSec };
+            }
+
+            const cdSec = Math.max(0, Number(sk.durationSec) || 0);
+            if (cdSec > 0) dc.cooldowns[sk.id] = now + cdSec * 1000;
+            const pwr = Math.max(1, Number(sk.effectValue) || 10);
+
+            if (opts.inBattle && worldState.activeBattle && !worldState.activeBattle.finished) {
+                const b = worldState.activeBattle;
+                const m = b.monster;
+                const st = computeStats(c);
+                const offStat = Math.max(st.effective.atk, st.effective.int);
+                const dmg = Math.max(10, Math.round(offStat * (1 + pwr / 100) + pwr * 4));
+                m.hp = Math.max(0, m.hp - dmg);
+                b.hitStreak = (b.hitStreak || 0) + 1;
+                userTouchedState = true;
+                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playCombat('crit');
+                if (typeof triggerArenaImpact === 'function') {
+                    triggerArenaImpact(`${sk.icon} [${sk.name}] -${dmg} HP!`, 'bg-cyan-950/90 border-cyan-400 text-cyan-200', true);
+                }
+                if (typeof appendBattleLog === 'function') {
+                    appendBattleLog(`${sk.icon} [SKILL AKTIF] ${sk.name} menghantam ${m.name}: -${dmg} HP${cdSec > 0 ? ` (CD ${cdSec}s)` : ''}!`, 'text-cyan-300 font-bold');
+                }
+                flushSave({ userAction: true });
+                if (m.hp <= 0 && typeof handleMonsterDefeated === 'function') {
+                    handleMonsterDefeated();
+                    return { ok: true, msg: `Skill ${sk.name} mengalahkan ${m.name}!`, dmg };
+                }
+                if (typeof monsterTurn === 'function') monsterTurn();
+                return { ok: true, msg: `Skill ${sk.name} menghasilkan ${dmg} DMG!`, dmg };
+            }
+
+            const st = computeStats(c);
+            const recPct = Math.min(100, Math.max(5, Math.round(pwr / 2))) / 100;
+            const hpGain = Math.max(1, Math.round(st.maxHp * recPct));
+            const mpGain = Math.max(1, Number((st.maxMp * recPct).toFixed(2)));
+            c.hp = Math.min(st.maxHp, (Number(c.hp) || 0) + hpGain);
+            c.mp = Math.min(st.maxMp, Number(((Number(c.mp) || 0) + mpGain).toFixed(2)));
+            if (c.exhausted && c.mp >= Math.ceil(st.maxMp * 0.25)) c.exhausted = false;
+
+            const surgeId = `__skill_surge_${sk.id}`;
+            const surgeDurSec = 30;
+            const surgeIdx = dc.buffs.findIndex(b => b && b.id === surgeId);
+            const surgeObj = {
+                id: surgeId,
+                name: `${sk.name} (Surge)`,
+                icon: sk.icon,
+                effectType: 'SKILL_ACTIVE_SURGE',
+                effectValue: Math.min(200, Math.max(5, Math.round(pwr))),
+                startedAt: now,
+                expiresAt: now + surgeDurSec * 1000
+            };
+            if (surgeIdx >= 0) dc.buffs[surgeIdx] = surgeObj;
+            else dc.buffs.push(surgeObj);
+
+            userTouchedState = true;
+            const msg = `${sk.icon} ${sk.name} diaktifkan! +${surgeObj.effectValue}% All Stat (${surgeDurSec}s) & pulih HP/MP${cdSec > 0 ? ` • CD ${cdSec}s` : ''}.`;
+            addLog(`[SKILL DINAMIS] ${c.name}: ${msg}`, 'system');
+            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playCombat('overdrive');
+            showToast(msg);
+            flushSave({ userAction: true, forceOverwrite: true });
+            renderStatic();
+            if (typeof renderCharsView === 'function') renderCharsView();
+            if (typeof renderTokoView === 'function') renderTokoView();
+            return { ok: true, msg };
+        }
+
+        function processDynamicCatalogLifecycle(nowMs = Date.now()) {
+            if (!worldState || !worldState.dynamicCatalog) return false;
+            const dc = worldState.dynamicCatalog;
+            let changed = false;
+
+            if (Array.isArray(dc.buffs) && dc.buffs.length > 0) {
+                const kept = [];
+                dc.buffs.forEach(b => {
+                    if (!b || Number(b.expiresAt) <= nowMs) {
+                        if (b && b.name) {
+                            addLog(`[KATALOG] Durasi buff ${b.icon || '✨'} ${b.name} telah berakhir.`, 'system');
+                        }
+                        changed = true;
+                    } else {
+                        kept.push(b);
+                    }
+                });
+                dc.buffs = kept;
+            }
+
+            if (dc.cooldowns && typeof dc.cooldowns === 'object') {
+                Object.keys(dc.cooldowns).forEach(k => {
+                    if ((Number(dc.cooldowns[k]) || 0) <= nowMs) {
+                        delete dc.cooldowns[k];
+                        changed = true;
+                    }
+                });
+            }
+
+            return changed;
+        }
+
         let tokoSkillFilter = 'all';
         let tokoArtFilter = 'all';
         let tokoSellCatFilter = 'all';
@@ -13334,6 +14065,85 @@
                     f ? '<span class="text-[10px] text-emerald-300 font-bold shrink-0">TERFUSI ✓</span>' : btn(`Fusi 🪙 ${fuseCost}`, `fuseItem('${it.id}')`, unlock.appraisal && char.gold >= fuseCost));
             }).join('');
 
+            const dynShopItems = remoteCatalogItems.filter(it => it && it.inShop);
+            const dynPotions = dynShopItems.filter(it => it.category === 'POTION');
+            const dynSkills = dynShopItems.filter(it => it.category === 'SKILL');
+            const dynItems = dynShopItems.filter(it => it.category === 'ITEM');
+            const dcState = (typeof worldState !== 'undefined' && worldState && worldState.dynamicCatalog)
+                ? worldState.dynamicCatalog
+                : { items: [], skills: [], buffs: [], cooldowns: {} };
+            const srKas = (worldState && worldState.showroom && Number.isFinite(Number(worldState.showroom.kasRp)))
+                ? Math.max(0, Math.round(Number(worldState.showroom.kasRp)))
+                : 0;
+
+            const renderDynShopBuyBtn = (it, disabledExtra = false) => {
+                const encId = encodeURIComponent(it.id);
+                if (it.currency === 'GOLD') {
+                    const finalPrice = getShopPrice(it.price);
+                    const canBuy = !disabledExtra && char.gold >= finalPrice;
+                    const lbl = couponOn ? '🎁 0 🪙' : `🪙 ${finalPrice.toLocaleString('id-ID')}`;
+                    return btn(lbl, `buyDynamicCatalogEntry(decodeURIComponent('${encId}'))`, canBuy);
+                }
+                const rpPrice = Math.max(0, Math.round(it.price));
+                const canBuy = !disabledExtra && srKas >= rpPrice;
+                return btn(formatRp(rpPrice), `buyDynamicCatalogEntry(decodeURIComponent('${encId}'))`, canBuy);
+            };
+
+            const dynPotionRows = dynPotions.map(pt => {
+                const ownedObj = (dcState.items || []).find(x => x && String(x.id).toLowerCase() === pt.id.toLowerCase());
+                const ownedQty = ownedObj ? Math.max(0, parseInt(ownedObj.qty, 10) || 0) : 0;
+                const rarCls = getDynamicRarityBadgeClass(pt.rarity);
+                const encId = encodeURIComponent(pt.id);
+                const effTxt = formatDynamicCatalogEffectLabel(pt);
+                const couponBadge = (pt.currency === 'GOLD' && couponOn) ? priceTagHtml(pt.price) : '';
+                return row(
+                    `${escapeHtml(pt.icon)} ${escapeHtml(pt.name)} <span class="px-1 py-0.2 rounded text-[9px] font-bold border ${rarCls}">${escapeHtml(pt.rarity)}</span> <span class="text-slate-400 font-normal">(punya ${ownedQty})</span>`,
+                    `${escapeHtml(pt.description || effTxt)}${pt.description ? ` • <span class="text-cyan-300">${escapeHtml(effTxt)}</span>` : ''}${couponBadge}`,
+                    `<div class="flex flex-col gap-1">${btn('Gunakan', `useDynamicCatalogEntry(decodeURIComponent('${encId}'))`, ownedQty > 0 && pt.effectType !== 'NONE')}${renderDynShopBuyBtn(pt)}</div>`
+                );
+            }).join('');
+
+            const dynSkillRows = dynSkills.map(sk => {
+                const owned = (dcState.skills || []).some(s => s && String(s.id).toLowerCase() === sk.id.toLowerCase());
+                const rarCls = getDynamicRarityBadgeClass(sk.rarity);
+                const effTxt = formatDynamicCatalogEffectLabel(sk);
+                const encId = encodeURIComponent(sk.id);
+                const readyAt = Number((dcState.cooldowns || {})[sk.id]) || 0;
+                const cdRemSec = Math.max(0, Math.ceil((readyAt - now) / 1000));
+                const actionHtml = owned
+                    ? (sk.effectType === 'SKILL_ACTIVE'
+                        ? `<div class="flex flex-col items-end gap-1"><span class="text-[10px] text-emerald-300 font-bold shrink-0">DIMILIKI ✓</span>${btn(cdRemSec > 0 ? `CD ${cdRemSec}s` : 'Aktifkan', `activateDynamicSkill(decodeURIComponent('${encId}'))`, cdRemSec <= 0)}</div>`
+                        : '<span class="text-[10px] text-emerald-300 font-bold shrink-0">DIMILIKI ✓</span>')
+                    : renderDynShopBuyBtn(sk);
+                const couponBadge = (!owned && sk.currency === 'GOLD' && couponOn) ? priceTagHtml(sk.price) : '';
+                return row(
+                    `${escapeHtml(sk.icon)} ${escapeHtml(sk.name)} <span class="px-1 py-0.2 rounded text-[9px] font-bold border ${rarCls}">${escapeHtml(sk.rarity)}</span>`,
+                    `${escapeHtml(sk.description || effTxt)}${sk.description ? ` • <span class="text-cyan-300">${escapeHtml(effTxt)}</span>` : ''}${couponBadge}`,
+                    actionHtml
+                );
+            }).join('');
+
+            const dynItemRows = dynItems.map(it => {
+                const ownedObj = (dcState.items || []).find(x => x && String(x.id).toLowerCase() === it.id.toLowerCase());
+                const ownedQty = ownedObj ? Math.max(0, parseInt(ownedObj.qty, 10) || 0) : 0;
+                const rarCls = getDynamicRarityBadgeClass(it.rarity);
+                const effTxt = formatDynamicCatalogEffectLabel(it);
+                const encId = encodeURIComponent(it.id);
+                const couponBadge = (it.currency === 'GOLD' && couponOn) ? priceTagHtml(it.price) : '';
+                const useBtn = it.effectType !== 'NONE'
+                    ? btn('Gunakan', `useDynamicCatalogEntry(decodeURIComponent('${encId}'))`, ownedQty > 0)
+                    : '';
+                return row(
+                    `${escapeHtml(it.icon)} ${escapeHtml(it.name)} <span class="px-1 py-0.2 rounded text-[9px] font-bold border ${rarCls}">${escapeHtml(it.rarity)}</span> <span class="text-slate-400 font-normal">(punya ${ownedQty})</span>`,
+                    `${escapeHtml(it.description || effTxt)}${it.description ? ` • <span class="text-cyan-300">${escapeHtml(effTxt)}</span>` : ''}${couponBadge}`,
+                    `<div class="flex flex-col gap-1">${useBtn}${renderDynShopBuyBtn(it)}</div>`
+                );
+            }).join('');
+
+            const dynItemSection = dynItemRows
+                ? `<div class="text-cyan-400 font-bold tracking-widest pt-1.5 flex items-center justify-between"><span>ITEM ONLINE</span><span class="count-pill">${dynItems.length} Item</span></div>${dynItemRows}`
+                : '';
+
             const shopPane = document.getElementById('tk-pane-shop');
             const sellPane = document.getElementById('tk-pane-sell');
             const alchemyPane = document.getElementById('tk-pane-alchemy');
@@ -13341,7 +14151,7 @@
             const bmPane = document.getElementById('tk-pane-blackmarket');
 
             setHtmlIfChanged(shopPane,
-                `<div class="text-cyan-400 font-bold tracking-widest">POTION</div>${potionRows}<div class="text-amber-300 font-bold tracking-widest pt-1.5 flex items-center justify-between"><span>SKILL</span><span class="count-pill">${filteredSkills.length} Skill</span></div>${skillFilterBar}<div class="catalog-grid">${skillRows}</div><div class="text-amber-300 font-bold tracking-widest pt-1.5 flex items-center justify-between"><span>SENJATA &amp; ARTEFAK</span><span class="count-pill">${filteredItems.length} Item</span></div>${artFilterBar}<div class="catalog-grid">${itemRows}</div><div class="text-[10px] text-slate-500">Skill juga bisa didapat acak dari Monster Unik di Menara.</div>`);
+                `<div class="text-cyan-400 font-bold tracking-widest">POTION</div>${potionRows}${dynPotionRows}<div class="text-amber-300 font-bold tracking-widest pt-1.5 flex items-center justify-between"><span>SKILL</span><span class="count-pill">${filteredSkills.length + dynSkills.length} Skill</span></div>${skillFilterBar}<div class="catalog-grid">${skillRows}</div>${dynSkillRows ? `<div class="space-y-1.5 pt-1">${dynSkillRows}</div>` : ''}${dynItemSection}<div class="text-amber-300 font-bold tracking-widest pt-1.5 flex items-center justify-between"><span>SENJATA &amp; ARTEFAK</span><span class="count-pill">${filteredItems.length} Item</span></div>${artFilterBar}<div class="catalog-grid">${itemRows}</div><div class="text-[10px] text-slate-500">Skill juga bisa didapat acak dari Monster Unik di Menara.</div>`);
 
             renderTokoSellPane(char, sellPane);
 
@@ -13928,6 +14738,33 @@
                             if (ci && ci.id && q > 0) {
                                 inv.push(row(`🎁 ${escapeHtml(ci.name || ci.id)} ×${q}`, `Kode Item: ${escapeHtml(ci.id)}`, '<span class="text-[10px] text-amber-300 font-bold shrink-0">KLAIM</span>'));
                             }
+                        });
+                    }
+                    const dcStateInv = (worldState && worldState.dynamicCatalog) ? worldState.dynamicCatalog : null;
+                    if (dcStateInv && Array.isArray(dcStateInv.buffs)) {
+                        const nowInv = Date.now();
+                        dcStateInv.buffs.forEach(db => {
+                            if (!db || Number(db.expiresAt) <= nowInv) return;
+                            const remSec = Math.max(1, Math.ceil((Number(db.expiresAt) - nowInv) / 1000));
+                            const bDesc = db.effectType === 'BUFF_INCOME'
+                                ? `+${db.effectValue}% Laba Showroom & Gold`
+                                : db.effectType === 'BUFF_LUCK'
+                                    ? `+${db.effectValue}% Luck & Drop`
+                                    : `+${db.effectValue}% Surge All Stat`;
+                            inv.push(row(`${escapeHtml(db.icon || '✨')} ${escapeHtml(db.name || db.id)} <span class="text-emerald-300 text-[10px]">AKTIF</span>`, `${bDesc} • Sisa ${remSec}s`, `<span class="text-[10px] text-cyan-300 font-bold shrink-0">${remSec}s</span>`));
+                        });
+                    }
+                    if (dcStateInv && Array.isArray(dcStateInv.items)) {
+                        dcStateInv.items.forEach(di => {
+                            const q = Math.max(0, parseInt(di && di.qty, 10) || 0);
+                            if (!di || !di.id || q <= 0) return;
+                            const rarCls = getDynamicRarityBadgeClass(di.rarity);
+                            const effTxt = formatDynamicCatalogEffectLabel(di);
+                            const encId = encodeURIComponent(di.id);
+                            const actBtn = di.effectType !== 'NONE'
+                                ? btn('Gunakan', `useDynamicCatalogEntry(decodeURIComponent('${encId}'))`, q > 0)
+                                : `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold border ${rarCls} shrink-0">${escapeHtml(di.rarity || 'ITEM')}</span>`;
+                            inv.push(row(`${escapeHtml(di.icon || '📦')} ${escapeHtml(di.name || di.id)} ×${q} <span class="px-1 py-0.2 rounded text-[9px] font-bold border ${rarCls}">${escapeHtml(di.rarity || 'COMMON')}</span>`, `${escapeHtml(di.description || effTxt)}${di.description ? ` • ${escapeHtml(effTxt)}` : ''}`, actBtn));
                         });
                     }
                     inv.push(row(`🧪 Potion HP ×${c.potions.hp} • MP ×${c.potions.mp} • O2 ×${c.potions.o2} • Elixir ×${c.potions.elixir || 0}`, c.o2Turns > 0 ? `Buff Oksigen aktif: ${c.o2Turns} giliran` : 'Gunakan di Pasar atau arena', ''));
@@ -15290,14 +16127,16 @@
                 showToast('Tunggu restorasi bengkel selesai sebelum jual cepat!', true);
                 return false;
             }
-            const payout = Math.round(unit.buyPrice * 0.65);
+            const incomeMult = getShowroomIncomeMultiplier(Date.now());
+            const payout = Math.round(unit.buyPrice * 0.65 * incomeMult);
+            const bonusNote = incomeMult > 1 ? ` (+${Math.round((incomeMult - 1) * 100)}% Laba Katalog)` : '';
             sr.kasRp += payout;
             sr.dailyStats.revenue += payout;
             sr.dailyStats.unitsSold += 1;
             sr.garasi.splice(idx, 1);
-            logShowroomTx('sell', `Jual Cepat ke Pengepul (65%): ${unit.name} laku ${formatRp(payout)}.`, payout);
+            logShowroomTx('sell', `Jual Cepat ke Pengepul (65%${bonusNote}): ${unit.name} laku ${formatRp(payout)}.`, payout);
             if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playShowroom('cash-register');
-            showToast(`💸 Jual Cepat Pengepul: +${formatRp(payout)}`);
+            showToast(`💸 Jual Cepat Pengepul: +${formatRp(payout)}${bonusNote}`);
             flushSave({ userAction: true });
             renderShowroomView();
             return true;
@@ -15306,14 +16145,17 @@
         function jalaniMisiMakelarLepas() {
             const sr = worldState && worldState.showroom;
             if (!sr) return 0;
-            const komisi = Math.round((300000 + Math.random() * 200000) / 10000) * 10000;
+            const incomeMult = getShowroomIncomeMultiplier(Date.now());
+            const baseKomisi = Math.round((300000 + Math.random() * 200000) / 10000) * 10000;
+            const komisi = Math.round(baseKomisi * incomeMult);
+            const bonusNote = incomeMult > 1 ? ` (+${Math.round((incomeMult - 1) * 100)}% Laba Katalog)` : '';
             sr.kasRp += komisi;
             sr.reputasiXp += 8;
             sr.dailyStats.brokerageEarned += komisi;
             sr.dailyStats.revenue += komisi;
-            logShowroomTx('broker', `Misi Makelar Lepas berhasil! Komisi +${formatRp(komisi)}.`, komisi);
+            logShowroomTx('broker', `Misi Makelar Lepas berhasil! Komisi +${formatRp(komisi)}${bonusNote}.`, komisi);
             if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playShowroom('cash-register');
-            showToast(`🤝 Komisi Makelar Lepas diterima: +${formatRp(komisi)}!`);
+            showToast(`🤝 Komisi Makelar Lepas diterima: +${formatRp(komisi)}${bonusNote}!`);
             flushSave({ userAction: true });
             renderShowroomView();
             return komisi;
@@ -15749,19 +16591,31 @@
                         }
                         rewardParts.push(`+${qtyAmt}x ${catMatch.name}`);
                     } else {
-                        if (!Array.isArray(c.customInventory)) c.customInventory = [];
-                        const existing = c.customInventory.find(x => x && (String(x.id).toLowerCase() === lowerItem || String(x.name).toLowerCase() === lowerItem));
-                        const displayName = existing && existing.name ? existing.name : formatCustomHelpItemName(itemCodeRaw);
-                        if (existing) {
-                            existing.qty = Math.min(999999, (parseInt(existing.qty, 10) || 0) + qtyAmt);
+                        const dynMatch = findDynamicCatalogEntry(itemCodeRaw, { includeOwned: false });
+                        if (dynMatch) {
+                            const dynRes = grantDynamicCatalogEntryToState(dynMatch, qtyAmt);
+                            if (dynMatch.category === 'SKILL') {
+                                rewardParts.push(dynRes.alreadyOwned
+                                    ? `Skill ${dynMatch.name} (Sudah Dimiliki)`
+                                    : `Skill Dinamis: ${dynMatch.name}`);
+                            } else {
+                                rewardParts.push(`+${qtyAmt.toLocaleString('id-ID')}x ${dynMatch.name}`);
+                            }
                         } else {
-                            c.customInventory.push({
-                                id: itemCodeRaw,
-                                name: displayName,
-                                qty: Math.min(999999, qtyAmt)
-                            });
+                            if (!Array.isArray(c.customInventory)) c.customInventory = [];
+                            const existing = c.customInventory.find(x => x && (String(x.id).toLowerCase() === lowerItem || String(x.name).toLowerCase() === lowerItem));
+                            const displayName = existing && existing.name ? existing.name : formatCustomHelpItemName(itemCodeRaw);
+                            if (existing) {
+                                existing.qty = Math.min(999999, (parseInt(existing.qty, 10) || 0) + qtyAmt);
+                            } else {
+                                c.customInventory.push({
+                                    id: itemCodeRaw,
+                                    name: displayName,
+                                    qty: Math.min(999999, qtyAmt)
+                                });
+                            }
+                            rewardParts.push(`+${qtyAmt}x ${displayName}`);
                         }
-                        rewardParts.push(`+${qtyAmt}x ${displayName}`);
                     }
                 }
             }
@@ -15823,10 +16677,11 @@
                 c.customInventory = [];
                 c.sealed = 0;
                 c.legacyMarks = 0;
+                if (worldState) worldState.dynamicCatalog = createDefaultDynamicCatalogState();
                 if (Array.isArray(c.buildPresets)) {
                     c.buildPresets = c.buildPresets.map(pr => (pr && typeof pr === 'object') ? { ...pr, weapon: null, artifact: null } : pr);
                 }
-                seizeParts.push('Seluruh item inventaris, kupon, & scroll disita (→ 0)');
+                seizeParts.push('Seluruh item inventaris, kupon, scroll, & katalog dinamis disita (→ 0)');
                 return { seizeParts, deltaRp, deltaGold };
             }
 
@@ -16005,27 +16860,77 @@
                             ? `${catMatch.name} disita (-${removedCount} → 0)`
                             : `-${removedCount}x ${catMatch.name}`);
                     } else {
-                        if (!Array.isArray(c.customInventory)) c.customInventory = [];
-                        let removedCount = 0;
-                        let displayName = formatCustomHelpItemName(itemCodeRaw);
-                        const idx = c.customInventory.findIndex(x => x && (String(x.id).toLowerCase() === lowerItem || String(x.name).toLowerCase() === lowerItem));
-                        if (idx >= 0) {
-                            const entry = c.customInventory[idx];
-                            if (entry.name) displayName = entry.name;
-                            const cur = Math.max(0, parseInt(entry.qty, 10) || 0);
-                            if (isWipeItem) {
-                                removedCount = cur;
-                                c.customInventory.splice(idx, 1);
-                            } else {
-                                removedCount = Math.min(cur, qtyAmt);
-                                const left = cur - removedCount;
-                                if (left <= 0) c.customInventory.splice(idx, 1);
-                                else entry.qty = left;
+                        const dynMatch = findDynamicCatalogEntry(itemCodeRaw, { includeOwned: true });
+                        const dc = ensureDynamicCatalogState(worldState);
+                        const dynSkillIdx = dc.skills.findIndex(s => s && (
+                            String(s.id).toLowerCase() === lowerItem
+                            || String(s.name).toLowerCase() === lowerItem
+                            || (dynMatch && String(s.id).toLowerCase() === String(dynMatch.id).toLowerCase())
+                        ));
+                        const dynItemIdx = dc.items.findIndex(x => x && (
+                            String(x.id).toLowerCase() === lowerItem
+                            || String(x.name).toLowerCase() === lowerItem
+                            || (dynMatch && String(x.id).toLowerCase() === String(dynMatch.id).toLowerCase())
+                        ));
+
+                        if (dynSkillIdx >= 0 || (dynMatch && dynMatch.category === 'SKILL')) {
+                            let removedSkillCount = 0;
+                            const dispName = (dynSkillIdx >= 0 && dc.skills[dynSkillIdx].name)
+                                || (dynMatch && dynMatch.name)
+                                || formatCustomHelpItemName(itemCodeRaw);
+                            if (dynSkillIdx >= 0) {
+                                const sk = dc.skills[dynSkillIdx];
+                                if (dc.cooldowns && sk.id) delete dc.cooldowns[sk.id];
+                                dc.skills.splice(dynSkillIdx, 1);
+                                removedSkillCount = 1;
                             }
+                            seizeParts.push(isWipeItem
+                                ? `Skill ${dispName} disita (-${removedSkillCount} → 0)`
+                                : `-${removedSkillCount}x Skill ${dispName}`);
+                        } else if (dynItemIdx >= 0 || (dynMatch && dynMatch.category !== 'SKILL')) {
+                            let removedCount = 0;
+                            const dispName = (dynItemIdx >= 0 && dc.items[dynItemIdx].name)
+                                || (dynMatch && dynMatch.name)
+                                || formatCustomHelpItemName(itemCodeRaw);
+                            if (dynItemIdx >= 0) {
+                                const entry = dc.items[dynItemIdx];
+                                const cur = Math.max(0, parseInt(entry.qty, 10) || 0);
+                                if (isWipeItem) {
+                                    removedCount = cur;
+                                    dc.items.splice(dynItemIdx, 1);
+                                } else {
+                                    removedCount = Math.min(cur, qtyAmt);
+                                    const left = cur - removedCount;
+                                    if (left <= 0) dc.items.splice(dynItemIdx, 1);
+                                    else entry.qty = left;
+                                }
+                            }
+                            seizeParts.push(isWipeItem
+                                ? `${dispName} disita (-${removedCount} → 0)`
+                                : `-${removedCount}x ${dispName}`);
+                        } else {
+                            if (!Array.isArray(c.customInventory)) c.customInventory = [];
+                            let removedCount = 0;
+                            let displayName = formatCustomHelpItemName(itemCodeRaw);
+                            const idx = c.customInventory.findIndex(x => x && (String(x.id).toLowerCase() === lowerItem || String(x.name).toLowerCase() === lowerItem));
+                            if (idx >= 0) {
+                                const entry = c.customInventory[idx];
+                                if (entry.name) displayName = entry.name;
+                                const cur = Math.max(0, parseInt(entry.qty, 10) || 0);
+                                if (isWipeItem) {
+                                    removedCount = cur;
+                                    c.customInventory.splice(idx, 1);
+                                } else {
+                                    removedCount = Math.min(cur, qtyAmt);
+                                    const left = cur - removedCount;
+                                    if (left <= 0) c.customInventory.splice(idx, 1);
+                                    else entry.qty = left;
+                                }
+                            }
+                            seizeParts.push(isWipeItem
+                                ? `${displayName} disita (-${removedCount} → 0)`
+                                : `-${removedCount}x ${displayName}`);
                         }
-                        seizeParts.push(isWipeItem
-                            ? `${displayName} disita (-${removedCount} → 0)`
-                            : `-${removedCount}x ${displayName}`);
                     }
                 }
             }
@@ -17044,6 +17949,96 @@
             }
         }
 
+        async function checkRemoteCatalog() {
+            if (remoteCatalogCheckInProgress || typeof fetch !== 'function') return false;
+            if (typeof crypto === 'undefined' || !crypto || !crypto.subtle || typeof crypto.subtle.verify !== 'function') return false;
+
+            remoteCatalogCheckInProgress = true;
+            const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 3000) : null;
+
+            try {
+                const resp = await fetch(`./catalog.json?t=${Date.now()}`, {
+                    cache: 'no-store',
+                    signal: ctrl ? ctrl.signal : undefined
+                });
+                if (!resp || !resp.ok) return false;
+                const data = await resp.json();
+                if (!data || typeof data !== 'object' || Array.isArray(data) || !Array.isArray(data.items)) return false;
+
+                const publicKey = await getAdminEcdsaPublicKey();
+                const verifiedMap = new Map();
+
+                for (const rawItem of data.items) {
+                    if (!rawItem || typeof rawItem !== 'object') continue;
+                    const sigRaw = String(rawItem.sig ?? '').trim();
+                    if (!sigRaw) continue;
+
+                    const norm = normalizeDynamicCatalogEntry(rawItem);
+                    if (!norm) continue;
+
+                    const rawPayload = `CATALOG|${rawItem.id}|${rawItem.category}|${rawItem.name}|${rawItem.inShop ? 1 : 0}|${rawItem.currency}|${rawItem.price}|${rawItem.effectType}|${rawItem.effectValue}|${rawItem.durationSec}`;
+                    const normSigB64Url = sigRaw.replace(/\+/g, '-').replace(/\//g, '_');
+                    const rawSigBytes = decodeBase64UrlToBytes(normSigB64Url);
+                    const sigBytes = normalizeEcdsaP256SignatureBytes(rawSigBytes);
+                    if (!sigBytes) continue;
+
+                    const isSigValid = await crypto.subtle.verify(
+                        { name: 'ECDSA', hash: 'SHA-256' },
+                        publicKey,
+                        sigBytes,
+                        new TextEncoder().encode(rawPayload)
+                    );
+                    if (!isSigValid) continue;
+
+                    verifiedMap.set(norm.id.toLowerCase(), norm);
+                }
+
+                const nextItems = Array.from(verifiedMap.values());
+                remoteCatalogItems = nextItems;
+                remoteCatalogMeta = {
+                    version: Math.max(1, Number(data.version) || 1),
+                    updatedAt: Math.max(0, Number(data.updatedAt) || 0),
+                    lastFetchedAt: Date.now()
+                };
+
+                if (worldState && worldState.dynamicCatalog) {
+                    const dc = ensureDynamicCatalogState(worldState);
+                    if (Array.isArray(dc.items)) {
+                        dc.items = dc.items.map(owned => {
+                            const updated = verifiedMap.get(String(owned && owned.id || '').toLowerCase());
+                            return updated ? { ...owned, ...updated, qty: owned.qty } : owned;
+                        });
+                    }
+                    if (Array.isArray(dc.skills)) {
+                        dc.skills = dc.skills.map(owned => {
+                            const updated = verifiedMap.get(String(owned && owned.id || '').toLowerCase());
+                            return (updated && updated.category === 'SKILL')
+                                ? { ...owned, ...updated, acquiredAt: owned.acquiredAt }
+                                : owned;
+                        });
+                    }
+                }
+
+                const nextDigest = JSON.stringify(nextItems);
+                if (nextDigest !== lastVerifiedCatalogDigest) {
+                    lastVerifiedCatalogDigest = nextDigest;
+                    try {
+                        if (typeof renderTokoView === 'function') renderTokoView();
+                        if (typeof renderCharsView === 'function') renderCharsView();
+                        if (typeof renderStatic === 'function') renderStatic();
+                        if (typeof renderShowroomHudOnly === 'function') renderShowroomHudOnly();
+                    } catch (_) {}
+                }
+                return true;
+            } catch (e) {
+                return false;
+            } finally {
+                if (timer) clearTimeout(timer);
+                remoteCatalogCheckInProgress = false;
+            }
+        }
+
         async function claimShowroomHelpCode() {
             return submitHelpRedeem('showroom');
         }
@@ -17416,7 +18411,9 @@
             if (idx === -1) return false;
             const unit = sr.garasi[idx];
 
-            const cashGain = Math.max(0, Math.round(s.npcOfferRp));
+            const incomeMult = getShowroomIncomeMultiplier(Date.now());
+            const cashGain = Math.max(0, Math.round(s.npcOfferRp * incomeMult));
+            const bonusNote = incomeMult > 1 ? ` (+${Math.round((incomeMult - 1) * 100)}% Laba Katalog)` : '';
             const goldGain = Math.max(0, Math.round(s.npcGoldOffer || 0));
             const totalValue = cashGain + (goldGain * SHOWROOM_GOLD_RATE_RP);
             const netProfit = totalValue - unit.totalModal;
@@ -17433,15 +18430,15 @@
             if (unfixedDefects > 0) {
                 const penalty = Math.min(0.65, 0.35 + (unfixedDefects - 1) * 0.15);
                 sr.rating = Math.max(1.0, Math.round((sr.rating - penalty) * 100) / 100);
-                logShowroomTx('penalty', `PENALTI RATING (-${penalty.toFixed(2)}⭐): Pembeli komplain cacat tak diperbaiki pada ${unit.name}!`, cashGain, goldGain);
+                logShowroomTx('penalty', `PENALTI RATING (-${penalty.toFixed(2)}⭐): Pembeli komplain cacat tak diperbaiki pada ${unit.name}!${bonusNote}`, cashGain, goldGain);
                 showToast(`⚠️ Unit terjual, tapi cacat tersembunyi ketahuan! Rating turun menjadi ⭐ ${sr.rating.toFixed(2)}`, true);
             } else {
                 const repGain = s.npc.isVip ? 35 : 15;
                 const ratingBoost = s.npc.isVip ? 0.18 : 0.08;
                 sr.reputasiXp += repGain;
                 sr.rating = Math.min(5.0, Math.round((sr.rating + ratingBoost) * 100) / 100);
-                logShowroomTx('sell', `TERJUAL ke ${s.npc.name}: ${unit.name} (${formatRp(cashGain)}${goldGain ? ' + 🪙' + goldGain : ''}, Laba ${formatRp(netProfit)}).`, cashGain, goldGain);
-                showToast(`🤝 DEAL! ${unit.name} terjual (+${formatRp(cashGain)}${goldGain ? ' + 🪙' + goldGain : ''})`);
+                logShowroomTx('sell', `TERJUAL ke ${s.npc.name}: ${unit.name} (${formatRp(cashGain)}${goldGain ? ' + 🪙' + goldGain : ''}${bonusNote}, Laba ${formatRp(netProfit)}).`, cashGain, goldGain);
+                showToast(`🤝 DEAL! ${unit.name} terjual (+${formatRp(cashGain)}${goldGain ? ' + 🪙' + goldGain : ''}${bonusNote})`);
             }
 
             if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playShowroom('cash-register');
@@ -17460,9 +18457,12 @@
             const sr = worldState && worldState.showroom;
             if (!sr) return;
             const shift = getShowroomShift(nowMs);
+            const dynMods = getDynamicCatalogModifiers(nowMs);
             setText('sr-hud-clock', formatClock(nowMs));
             setText('sr-hud-shift-badge', shift.label);
-            setText('sr-hud-shift-desc', shift.window);
+            setText('sr-hud-shift-desc', dynMods.incomeBonusPct > 0
+                ? `${shift.window} • 📈 +${Math.round(dynMods.incomeBonusPct)}% Laba Katalog`
+                : shift.window);
             setText('sr-hud-kas', formatRp(sr.kasRp));
             setText('sr-hud-hari', `Hari #${sr.hariBisnis}`);
             setText('sr-hud-rating', `⭐ ${Number(sr.rating).toFixed(2)} (${sr.reputasiXp} XP)`);
@@ -17567,7 +18567,7 @@
                                     ? `<div class="rounded bg-amber-950/50 border border-amber-400/60 p-2 text-[10px] text-amber-200 font-bold">🔧 Sedang ${escapeHtml(u.restorasi.label)} — Selesai dalam ${restRem}s</div>`
                                     : `<div class="flex justify-between text-[10px] text-slate-300">
                                             <span>Estimasi Nilai Pasar: <strong class="text-emerald-300">${formatRp(estVal)}</strong></span>
-                                            <span>Pengepul (65%): <strong class="text-amber-200">${formatRp(Math.round(u.buyPrice * 0.65))}</strong></span>
+                                            <span>Pengepul (65%): <strong class="text-amber-200">${formatRp(Math.round(u.buyPrice * 0.65 * getShowroomIncomeMultiplier(now)))}</strong></span>
                                        </div>
                                        <div class="grid grid-cols-2 gap-2">
                                             <button type="button" onclick="openShowroomNegotiation('${u.id}')" class="py-1.5 px-2 rounded border border-emerald-400 bg-emerald-950/70 text-emerald-200 text-[11px] font-black">💬 Jual &amp; Tawar Harga</button>
@@ -17757,15 +18757,16 @@
             const batuanChanged = processBatuanLifecycle(now);
             const bantuanChanged = processBantuanLifecycle(now);
             const scrollChanged = processScrollBuffLifecycle(now);
+            const dynCatalogChanged = processDynamicCatalogLifecycle(now);
             const showroomChanged = processShowroomLifecycle(now);
             const regenChanged = processRealtimeRegen(char, now);
 
             if (appMode === 'showroom') {
-                if (showroomChanged) flushSave();
-                if (showroomChanged || now - lastIdleUiAt >= 1000) {
+                if (showroomChanged || dynCatalogChanged) flushSave();
+                if (showroomChanged || dynCatalogChanged || now - lastIdleUiAt >= 1000) {
                     lastIdleUiAt = now;
                     renderShowroomHudOnly(now);
-                    if (showroomChanged || showroomSubTab === 'lelang' || (showroomSubTab === 'garasi' && worldState.showroom.garasi.some(u => u.restorasi)) || (showroomSubTab === 'bengkel' && worldState.showroom.garasi.some(u => u.restorasi))) {
+                    if (showroomChanged || dynCatalogChanged || showroomSubTab === 'lelang' || (showroomSubTab === 'garasi' && worldState.showroom.garasi.some(u => u.restorasi)) || (showroomSubTab === 'bengkel' && worldState.showroom.garasi.some(u => u.restorasi))) {
                         renderShowroomView();
                     }
                 }
@@ -17779,10 +18780,12 @@
                 if (activeTab === 'toko') renderTokoView();
                 if (activeTab === 'chars') renderCharsView();
                 maybeShowSeasonRecapModal();
-            } else if (eventChanged || batuanChanged || scrollChanged || showroomChanged) {
+            } else if (eventChanged || batuanChanged || scrollChanged || dynCatalogChanged || showroomChanged) {
                 flushSave();
                 syncEventNotifDot();
                 if (activeTab === 'toko') renderTokoView();
+                if (activeTab === 'chars') renderCharsView();
+                if (activeTab === 'dungeon') renderDungeonView();
                 if (activeTab === 'dungeon' && dungeonSubTab === 'bantuan') renderBantuanView();
             } else if (bantuanChanged || regenChanged) {
                 if (now - lastTickSaveAt >= 5000) {
@@ -17792,7 +18795,7 @@
             }
             const curHpSec = Math.ceil((HP_REGEN_INTERVAL_MS - (char.hpAccumMs || 0)) / 1000);
             const hpSecChanged = curHpSec !== lastHpTimerSec;
-            if (seasonChanged || eventChanged || batuanChanged || bantuanChanged || scrollChanged || regenChanged || hpSecChanged || now - lastIdleUiAt >= 1000) {
+            if (seasonChanged || eventChanged || batuanChanged || bantuanChanged || scrollChanged || dynCatalogChanged || regenChanged || hpSecChanged || now - lastIdleUiAt >= 1000) {
                 lastHpTimerSec = curHpSec;
                 lastIdleUiAt = now;
                 syncEventNotifDot();
@@ -17830,6 +18833,7 @@
                         checkRemoteBanlist();
                         checkRemoteOnlineGifts();
                         checkRemoteSeizures();
+                        checkRemoteCatalog();
                     });
             } else {
                 hydrateFromIndexedDB()
@@ -17839,6 +18843,7 @@
                         checkRemoteBanlist();
                         checkRemoteOnlineGifts();
                         checkRemoteSeizures();
+                        checkRemoteCatalog();
                     });
             }
 
@@ -17854,6 +18859,7 @@
             setInterval(() => { checkRemoteBanlist(); }, 12000);
             setInterval(() => { checkRemoteOnlineGifts(); }, 20000);
             setInterval(() => { checkRemoteSeizures(); }, 20000);
+            setInterval(() => { checkRemoteCatalog(); }, 30000);
 
             // Sinkronisasi instan saat tab/layar ponsel dibuka kembali
             document.addEventListener('visibilitychange', () => {
