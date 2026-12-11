@@ -19,6 +19,15 @@
       "itemQty": 0,
       "sig": "i_mmkunJySBOSTtkIlY66J03PphxO19EZEd2IyH0U-a4XLrUytEjk3kIGA_FJXGcJKYjcgnZn8msvDqt09PfAA",
       "createdAt": 1796973021661
+    },
+    {
+      "nonce": "T94G9Q",
+      "gold": 1000,
+      "rp": 25000000,
+      "itemCode": "KUPON_EMAS",
+      "itemQty": 1,
+      "sig": "IqKNOYSeZGqV1zxb1FO_8xfKTg-r9OhT8DRQjDQJcxyk0zs4RCS0sw41b8B0igEliVunTXzNHLo7ES1jxBfwNQ",
+      "createdAt": 1796973216701
     }
   ]
 }
