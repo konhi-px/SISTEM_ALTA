@@ -17,6 +17,15 @@
       "itemQty": 1,
       "sig": "hKGBfqSm-zDi728TLek55iVvnQ9rH9W5hk-HRT2XMV2aXK1N4dkeM8mPsw055-bicwOHd5HIYg6lXgCNcisIcw",
       "createdAt": 1796980093524
+    },
+    {
+      "nonce": "K26KJN",
+      "gold": 0,
+      "rp": 0,
+      "itemCode": "SLOT_MOTOR",
+      "itemQty": 100,
+      "sig": "pdxm5hzvDwnIuAVOspv7RRZCOktLs9xBK961DlrgJ2i12kF5OysFNwoGHdS_7Ko_cy9mZBcwAObFZ7ylFGXZaQ",
+      "createdAt": 1796981594726
     }
   ],
   "ALTA-DBKUCS": [
