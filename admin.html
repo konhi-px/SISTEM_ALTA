@@ -277,6 +277,36 @@
         </div>
 
         <div class="card">
+            <div class="row" style="margin-bottom:8px;">
+                <strong style="color:#fbbf24;">📢 Pengumuman Server (Modal Besar)</strong>
+                <span class="pill" id="ann-status-pill">MEMUAT...</span>
+            </div>
+            <label class="lbl" for="ann-title">Judul Pengumuman</label>
+            <input type="text" id="ann-title" placeholder="Pembaruan Server / Maintenance / Bonus">
+            <label class="lbl" for="ann-message">Isi Pesan</label>
+            <input type="text" id="ann-message" placeholder="Pesan pengumuman untuk seluruh pemain ALTA...">
+            <div class="row">
+                <div style="flex:1">
+                    <label class="lbl" for="ann-level">Tingkat</label>
+                    <select id="ann-level">
+                        <option value="info">INFO</option>
+                        <option value="warning">PERINGATAN</option>
+                        <option value="urgent">DARURAT</option>
+                    </select>
+                </div>
+                <div style="flex:1;display:flex;align-items:center;justify-content:space-between;padding-top:16px;">
+                    <span style="font-size:0.78rem;color:#cbd5e1;">Aktifkan</span>
+                    <input type="checkbox" id="ann-active" class="switch">
+                </div>
+            </div>
+            <div class="row-wrap">
+                <button type="button" class="btn btn-primary btn-sm" data-kv-admin-btn onclick="saveKvAnnouncement(true)">📢 Terbitkan Pengumuman</button>
+                <button type="button" class="btn btn-sm" data-kv-admin-btn onclick="saveKvAnnouncement(false)">Matikan</button>
+            </div>
+            <div id="ann-msg" class="status-text"></div>
+        </div>
+
+        <div class="card">
             <label class="lbl" for="kv-ev-id">ID Event (Kosongkan = Otomatis)</label>
             <input type="text" id="kv-ev-id" class="mono" placeholder="EVT_FESTIVAL_ALTA">
 
@@ -614,6 +644,58 @@
             <div id="pk-msg" class="status-text"></div>
         </div>
 
+        <!-- PULIHKAN / EDIT PROGRES PEMAIN & MIGRASI ID -->
+        <div class="card">
+            <div class="row" style="margin-bottom:8px;">
+                <strong style="color:#67e8f9;">🛠️ Pulihkan / Edit Progres Pemain</strong>
+                <span class="pill pill-cyan">ANTI-RESET</span>
+            </div>
+            <div class="row">
+                <div style="flex:2">
+                    <label class="lbl" for="pr-acc-id">ID Akun Target</label>
+                    <input type="text" id="pr-acc-id" class="mono" placeholder="ALTA-XXXXXX">
+                </div>
+                <div style="flex:1;display:flex;align-items:flex-end;margin-bottom:10px;">
+                    <button type="button" class="btn btn-cyan btn-sm btn-full" onclick="loadPlayerForRecovery()">🔍 Muat</button>
+                </div>
+            </div>
+            <div class="row">
+                <div style="flex:2">
+                    <label class="lbl" for="pr-name">Nama Karakter</label>
+                    <input type="text" id="pr-name" placeholder="Petualang ALTA">
+                </div>
+                <div style="flex:1">
+                    <label class="lbl" for="pr-level">Level</label>
+                    <input type="number" id="pr-level" min="1" max="120" value="1">
+                </div>
+            </div>
+            <div class="row">
+                <div style="flex:1">
+                    <label class="lbl" for="pr-gold">Gold</label>
+                    <input type="number" id="pr-gold" min="0" value="0">
+                </div>
+                <div style="flex:1">
+                    <label class="lbl" for="pr-floor">Lantai Terbuka</label>
+                    <input type="number" id="pr-floor" min="1" value="1">
+                </div>
+            </div>
+            <button type="button" class="btn btn-emerald btn-full" data-kv-admin-btn onclick="saveRecoveredPlayerProgress()">
+                💾 Terapkan Pemulihan ke Akun (Force Cloud Restore)
+            </button>
+            <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(148,163,184,0.16);">
+                <label class="lbl" for="pr-migrate-from">Migrasi Save Penuh dari ID Lama → ID Target di Atas</label>
+                <div class="row">
+                    <div style="flex:2">
+                        <input type="text" id="pr-migrate-from" class="mono" placeholder="ID Lama (mis. ALTA-OLD123)">
+                    </div>
+                    <div style="flex:1;margin-bottom:10px;">
+                        <button type="button" class="btn btn-sm btn-full" data-kv-admin-btn onclick="migratePlayerSaveData()">📦 Salin Save</button>
+                    </div>
+                </div>
+            </div>
+            <div id="pr-msg" class="status-text"></div>
+        </div>
+
         <input type="text" id="pk-search" placeholder="🔍 Cari ID Akun (ALTA-...), Nama, atau Kunci..." oninput="renderPlayerKeysList()">
         <div id="player-keys-list"></div>
     </section>
@@ -934,7 +1016,7 @@
     }
 
     async function workerKvGet(key) {
-        const resp = await fetch(`${WORKER_KV_BASE}/get?key=${encodeURIComponent(key)}`, { cache: 'no-store' });
+        const resp = await fetch(`${WORKER_KV_BASE}/get?key=${encodeURIComponent(key)}&t=${Date.now()}`, { cache: 'no-store' });
         const json = await resp.json();
         if (!resp.ok) throw new Error((json && json.error) || 'HTTP ' + resp.status);
         return json && Object.prototype.hasOwnProperty.call(json, 'value') ? json.value : json;
@@ -961,7 +1043,7 @@
     }
 
     async function workerKvList(prefix) {
-        const resp = await fetch(`${WORKER_KV_BASE}/list?prefix=${encodeURIComponent(prefix)}`, { cache: 'no-store' });
+        const resp = await fetch(`${WORKER_KV_BASE}/list?prefix=${encodeURIComponent(prefix)}&t=${Date.now()}`, { cache: 'no-store' });
         const json = await resp.json();
         if (!resp.ok) throw new Error((json && json.error) || 'HTTP ' + resp.status);
         const raw = (json && Array.isArray(json.keys)) ? json.keys : [];
@@ -979,8 +1061,57 @@
         await Promise.all(runners);
     }
 
-    // --- 1. EVENT LIVE CRUD (1x KLIK) ---
+    // --- 1. PENGUMUMAN & EVENT LIVE CRUD (1x KLIK) ---
+    async function loadKvAnnouncement() {
+        const pill = document.getElementById('ann-status-pill');
+        try {
+            const ann = await workerKvGet('config:announcement').catch(() => null);
+            const active = Boolean(ann && ann.active === true);
+            if (ann && typeof ann === 'object') {
+                document.getElementById('ann-title').value = ann.title || '';
+                document.getElementById('ann-message').value = ann.message || '';
+                document.getElementById('ann-level').value = ann.level || 'info';
+                document.getElementById('ann-active').checked = active;
+            }
+            if (pill) {
+                pill.textContent = active ? 'AKTIF' : 'NONAKTIF';
+                pill.className = `pill ${active ? 'pill-ok' : ''}`;
+            }
+        } catch (e) {
+            if (pill) pill.textContent = 'OFFLINE';
+        }
+    }
+
+    async function saveKvAnnouncement(forceActive) {
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Admin');
+        const active = typeof forceActive === 'boolean' ? forceActive : document.getElementById('ann-active').checked;
+        const title = String(document.getElementById('ann-title').value || '').trim() || 'Pengumuman Server ALTA';
+        const message = String(document.getElementById('ann-message').value || '').trim();
+        const level = document.getElementById('ann-level').value || 'info';
+        if (active && !message) return setMsg('ann-msg', 'Isi pesan pengumuman wajib diisi sebelum diterbitkan.', true);
+        try {
+            await workerKvSet('config:announcement', {
+                id: 'ANN_' + Date.now().toString(36).toUpperCase(),
+                title,
+                message,
+                level,
+                active,
+                updatedAt: Date.now()
+            });
+            document.getElementById('ann-active').checked = active;
+            const pill = document.getElementById('ann-status-pill');
+            if (pill) {
+                pill.textContent = active ? 'AKTIF' : 'NONAKTIF';
+                pill.className = `pill ${active ? 'pill-ok' : ''}`;
+            }
+            setMsg('ann-msg', active ? 'Pengumuman server langsung tayang di game!' : 'Pengumuman server dimatikan.');
+        } catch (err) {
+            setMsg('ann-msg', err.message, true);
+        }
+    }
+
     async function refreshKvEvents() {
+        loadKvAnnouncement().catch(() => {});
         const box = document.getElementById('kv-events-list');
         try {
             const keys = await workerKvList('event:');
@@ -1520,8 +1651,14 @@
             const aid = escapeHtml(p.accountId || '');
             const pname = escapeHtml(p.playerName || 'Petualang ALTA');
             const akey = escapeHtml(p.activeKey || 'BELUM ADA KUNCI');
-            const lv = p.level || (p.saveData && p.saveData.level) || 1;
-            const gold = Number(p.gold ?? (p.saveData && p.saveData.gold) ?? 0).toLocaleString('id-ID');
+            const sd = (p.saveData && typeof p.saveData === 'object') ? p.saveData : {};
+            const pl = (sd.player && typeof sd.player === 'object') ? sd.player : {};
+            const lv = p.level || pl.level || 1;
+            const gold = Number(p.gold ?? pl.gold ?? 0).toLocaleString('id-ID');
+            const floor = Number(p.unlockedFloor ?? pl.unlockedFloor ?? 1);
+            const job = escapeHtml(pl.job || p.job || 'Adventurer');
+            const srKas = sd.showroom && Number(sd.showroom.goldVault) ? ` · Kas SR: 🪙 ${Number(sd.showroom.goldVault).toLocaleString('id-ID')}` : '';
+            const upd = p.updatedAt ? new Date(p.updatedAt).toLocaleString('id-ID') : '-';
 
             return `
                 <div class="card">
@@ -1529,15 +1666,117 @@
                         <strong>🗝️ ${pname}</strong>
                         <span class="pill pill-ok">Lv.${lv} · 🪙 ${gold}</span>
                     </div>
-                    <div class="mono status-text" style="background:none;border:none;padding:0;">ID Akun: ${aid}</div>
+                    <div class="mono status-text" style="background:none;border:none;padding:0;margin-bottom:4px;">ID: ${aid} · ${job} · Lantai ${floor}${srKas}</div>
+                    <div class="status-text" style="background:none;border:none;padding:0;margin-bottom:6px;font-size:0.7rem;">Sync: ${escapeHtml(upd)}</div>
                     <code class="mono key-badge">${akey}</code>
                     <div class="row-wrap">
                         <button type="button" class="btn btn-sm btn-cyan" onclick="copyPlayerKey('${akey}')">📋 Salin Kunci</button>
-                        <button type="button" class="btn btn-sm btn-primary" data-kv-admin-btn ${ok ? '' : 'disabled'} onclick="rotatePlayerKey1to1('${aid}')">🔄 Buat Kunci Baru (1:1)</button>
+                        <button type="button" class="btn btn-sm btn-emerald" onclick="loadPlayerForRecovery('${aid}')">🛠️ Pulihkan / Edit</button>
+                        <button type="button" class="btn btn-sm btn-primary" data-kv-admin-btn ${ok ? '' : 'disabled'} onclick="rotatePlayerKey1to1('${aid}')">🔄 Kunci Baru (1:1)</button>
                     </div>
                 </div>
             `;
         }).join('');
+    }
+
+    async function loadPlayerForRecovery(accIdOpt) {
+        const accId = String(accIdOpt || document.getElementById('pr-acc-id').value || '').trim().toUpperCase();
+        if (!accId) return setMsg('pr-msg', 'Masukkan ID Akun Target (ALTA-XXXXXX).', true);
+        document.getElementById('pr-acc-id').value = accId;
+        try {
+            const doc = cachedPlayerRecords.find(x => String(x.accountId || '').toUpperCase() === accId) || await workerKvGet(`player:${accId}`);
+            if (!doc || typeof doc !== 'object') {
+                return setMsg('pr-msg', `Data server untuk ${accId} belum ada (Anda tetap bisa mengisi form atau menyalin dari ID lama).`, true);
+            }
+            const pl = (doc.saveData && doc.saveData.player) ? doc.saveData.player : {};
+            document.getElementById('pr-name').value = doc.playerName || pl.name || '';
+            document.getElementById('pr-level').value = Number(doc.level || pl.level) || 1;
+            document.getElementById('pr-gold').value = Math.max(0, Number(doc.gold ?? pl.gold ?? 0) || 0);
+            document.getElementById('pr-floor').value = Math.max(1, Number(doc.unlockedFloor || pl.unlockedFloor) || 1);
+            setMsg('pr-msg', `Data ${accId} (${doc.playerName || pl.name || 'Petualang'}) berhasil dimuat.`);
+            document.getElementById('pr-acc-id').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } catch (err) {
+            setMsg('pr-msg', 'Gagal memuat akun: ' + err.message, true);
+        }
+    }
+
+    async function saveRecoveredPlayerProgress() {
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Admin');
+        const accId = String(document.getElementById('pr-acc-id').value || '').trim().toUpperCase();
+        if (!/^ALTA-[A-Z0-9]{4,16}$/.test(accId)) return setMsg('pr-msg', 'Format ID Akun target harus ALTA-XXXXXX.', true);
+        const name = String(document.getElementById('pr-name').value || '').trim() || 'Petualang ALTA';
+        const level = Math.max(1, Math.min(120, parseInt(document.getElementById('pr-level').value, 10) || 1));
+        const gold = Math.max(0, Math.floor(Number(document.getElementById('pr-gold').value) || 0));
+        const floor = Math.max(1, parseInt(document.getElementById('pr-floor').value, 10) || 1);
+
+        try {
+            const existing = (await workerKvGet(`player:${accId}`).catch(() => null)) || {};
+            const baseSave = (existing.saveData && typeof existing.saveData === 'object') ? JSON.parse(JSON.stringify(existing.saveData)) : {};
+            if (!baseSave.player || typeof baseSave.player !== 'object') baseSave.player = {};
+            baseSave.accountId = accId;
+            baseSave.player.name = name;
+            baseSave.player.level = level;
+            baseSave.player.gold = gold;
+            baseSave.player.unlockedFloor = floor;
+            baseSave.savedAt = Date.now();
+
+            const payload = {
+                ...existing,
+                accountId: accId,
+                playerName: name,
+                level,
+                gold,
+                unlockedFloor: floor,
+                saveData: baseSave,
+                forceCloudRestore: true,
+                restoredAt: Date.now(),
+                updatedAt: Date.now()
+            };
+            await workerKvSet(`player:${accId}`, payload);
+            setMsg('pr-msg', `✓ Pemulihan ${accId} (Lv.${level}, 🪙 ${gold.toLocaleString('id-ID')}, Lantai ${floor}) aktif! Akan langsung diterapkan di perangkat pemain.`);
+            await refreshPlayerKeys();
+        } catch (err) {
+            setMsg('pr-msg', 'Gagal menyimpan pemulihan: ' + err.message, true);
+        }
+    }
+
+    async function migratePlayerSaveData() {
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Admin');
+        const targetId = String(document.getElementById('pr-acc-id').value || '').trim().toUpperCase();
+        const oldId = String(document.getElementById('pr-migrate-from').value || '').trim().toUpperCase();
+        if (!/^ALTA-[A-Z0-9]{4,16}$/.test(targetId) || !/^ALTA-[A-Z0-9]{4,16}$/.test(oldId)) {
+            return setMsg('pr-msg', 'Isi kedua ID Akun dengan format ALTA-XXXXXX.', true);
+        }
+        if (targetId === oldId) return setMsg('pr-msg', 'ID Lama dan ID Target tidak boleh sama.', true);
+        try {
+            const oldDoc = await workerKvGet(`player:${oldId}`);
+            if (!oldDoc || !oldDoc.saveData) {
+                return setMsg('pr-msg', `Save lengkap di ID lama ${oldId} tidak ditemukan di server.`, true);
+            }
+            const targetDoc = (await workerKvGet(`player:${targetId}`).catch(() => null)) || {};
+            const migratedSave = JSON.parse(JSON.stringify(oldDoc.saveData));
+            migratedSave.accountId = targetId;
+            migratedSave.savedAt = Date.now();
+            const pl = migratedSave.player || {};
+            const payload = {
+                ...targetDoc,
+                accountId: targetId,
+                playerName: oldDoc.playerName || pl.name || targetDoc.playerName || 'Petualang ALTA',
+                level: Number(oldDoc.level || pl.level) || 1,
+                gold: Number(oldDoc.gold ?? pl.gold ?? 0) || 0,
+                unlockedFloor: Number(oldDoc.unlockedFloor || pl.unlockedFloor) || 1,
+                saveData: migratedSave,
+                migratedFrom: oldId,
+                forceCloudRestore: true,
+                restoredAt: Date.now(),
+                updatedAt: Date.now()
+            };
+            await workerKvSet(`player:${targetId}`, payload);
+            setMsg('pr-msg', `✓ Save penuh dari ${oldId} disalin ke ${targetId} dengan Force Cloud Restore!`);
+            await refreshPlayerKeys();
+        } catch (err) {
+            setMsg('pr-msg', 'Migrasi gagal: ' + err.message, true);
+        }
     }
 
     async function copyPlayerKey(keyStr) {
@@ -1724,7 +1963,7 @@
                 return;
             }
             const rooms = await Promise.all(keys.map(k => workerKvGet(k).catch(() => null)));
-            const activeRooms = rooms.filter(r => r && r.status !== 'closed');
+            const activeRooms = rooms.filter(r => r && String(r.status || '').trim().toUpperCase() !== 'CLOSED');
             if (!activeRooms.length) {
                 box.innerHTML = '<div class="card status-text">Semua room sudah ditutup.</div>';
                 return;
@@ -1732,7 +1971,7 @@
             const ok = isAuthorized();
             box.innerHTML = activeRooms.map(r => {
                 const rid = escapeHtml(r.roomId || '');
-                const count = Array.isArray(r.players) ? r.players.length : 0;
+                const count = Array.isArray(r.members) ? r.members.length : (Array.isArray(r.players) ? r.players.length : 0);
                 return `
                     <div class="card row">
                         <div>
@@ -1753,7 +1992,7 @@
         const reason = String(document.getElementById('close-lobby-reason').value || 'Ditutup Admin.').trim();
         const room = await workerKvGet(`room:${roomId}`);
         if (room) {
-            await workerKvSet(`room:${roomId}`, { ...room, status: 'closed', closedReason: reason, updatedAt: Date.now() });
+            await workerKvSet(`room:${roomId}`, { ...room, status: 'CLOSED', closedReason: reason, updatedAt: Date.now() });
         }
         setMsg('lobby-msg', `Room ${roomId} ditutup paksa.`);
         refreshKvRooms();
@@ -1765,8 +2004,8 @@
         const keys = await workerKvList('room:');
         for (const k of keys) {
             const room = await workerKvGet(k).catch(() => null);
-            if (room && room.status !== 'closed') {
-                await workerKvSet(k, { ...room, status: 'closed', closedReason: reason, updatedAt: Date.now() });
+            if (room && String(room.status || '').trim().toUpperCase() !== 'CLOSED') {
+                await workerKvSet(k, { ...room, status: 'CLOSED', closedReason: reason, updatedAt: Date.now() });
             }
         }
         setMsg('lobby-msg', 'Semua room aktif berhasil ditutup.');

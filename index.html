@@ -2116,7 +2116,7 @@
                         <button type="button" id="btn-copy-cloud-key" onclick="ALTA_CLOUD_KEY.copyKey()" class="sys-btn py-2 rounded font-bold text-cyan-200 border-cyan-500/50">📋 Salin Kunci Akun</button>
                     </div>
                     <div class="pt-1 border-t border-amber-400/20 space-y-2">
-                        <input type="text" id="inp-cloud-player-key" spellcheck="false" autocomplete="off" autocapitalize="characters" autocorrect="off" oninput="this.value=this.value.toUpperCase().replace(/\s+/g,'')" onkeydown="if(event.key==='Enter'){event.preventDefault();ALTA_CLOUD_KEY.recoverFromInput();}" class="sys-input w-full rounded px-2.5 py-2 font-mono text-xs border-amber-400/40" placeholder="Masukkan Kunci Akun / Kunci Pengganti dari Admin">
+                        <input type="text" id="inp-cloud-player-key" spellcheck="false" autocomplete="off" autocapitalize="characters" autocorrect="off" oninput="this.value=this.value.toUpperCase().replace(/\s+/g,'')" onkeydown="if(event.key==='Enter'){event.preventDefault();ALTA_CLOUD_KEY.recoverFromInput();}" class="sys-input w-full rounded px-2.5 py-2 font-mono text-xs border-amber-400/40" placeholder="Masukkan Kunci Akun (ALTA-KEY-...) / ID Akun (ALTA-...)">
                         <button type="button" id="btn-recover-cloud-key" onclick="ALTA_CLOUD_KEY.recoverFromInput()" class="w-full py-2.5 px-3 rounded font-mono text-xs font-black tracking-wider bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 border border-amber-200/80 shadow-md hover:brightness-110 active:scale-[0.99] transition">📥 Pulihkan Akun (1:1)</button>
                     </div>
                     <div id="sys-cloud-key-status" class="text-[11px] text-slate-400 min-h-[1rem] leading-snug"></div>
@@ -4159,7 +4159,7 @@
                 }
                 syncPromise = (async () => {
                     lastSyncError = null;
-                    const listRes = await fetchKvJson(`${KV_BASE_URL}/list?prefix=${encodeURIComponent(KV_KEY_PREFIX)}`, {
+                    const listRes = await fetchKvJson(`${KV_BASE_URL}/list?prefix=${encodeURIComponent(KV_KEY_PREFIX)}&t=${Date.now()}`, {
                         method: 'GET',
                         cache: 'no-store'
                     });
@@ -4208,7 +4208,7 @@
                     if (keysToFetch.length > 0) {
                         await runPool(keysToFetch, 6, async (item) => {
                             try {
-                                const getRes = await fetchKvJson(`${KV_BASE_URL}/get?key=${encodeURIComponent(item.key)}`, {
+                                const getRes = await fetchKvJson(`${KV_BASE_URL}/get?key=${encodeURIComponent(item.key)}&t=${Date.now()}`, {
                                     method: 'GET',
                                     cache: 'no-store'
                                 });
@@ -4515,13 +4515,13 @@
 
             async function initAndSync() {
                 await syncCatalogFromKv();
-                // Sinkronisasi ulang ringan setiap 90 detik saat tab aktif agar edit Admin cepat terasa live
+                // Sinkronisasi ulang ringan setiap 10 detik saat tab aktif agar edit Admin langsung live
                 if (typeof setInterval === 'function' && !window.__altaKvPollStarted) {
                     window.__altaKvPollStarted = true;
                     setInterval(() => {
                         if (typeof document !== 'undefined' && document.hidden) return;
                         syncCatalogFromKv({ skipAutoImport: true });
-                    }, 90000);
+                    }, 10000);
                 }
             }
 
@@ -4561,7 +4561,9 @@
         const ALTA_CLOUD_KEY = (() => {
             const KV_BASE_URL = 'https://alta-social-backend.opguwehmc.workers.dev';
             const PLAYER_KEY_STORAGE_KEY = 'ALTA_PLAYER_KEY';
-            const CLOUD_SYNC_THROTTLE_MS = 20000;
+            const RESTORE_TS_PREFIX = 'ALTA_CLOUD_RESTORE_TS_';
+            const CLOUD_SYNC_THROTTLE_MS = 15000;
+            const CLOUD_PULL_POLL_MS = 15000;
             const URGENT_DEBOUNCE_MS = 1200;
             const URGENT_PILLARS = new Set([
                 'level_up', 'combat_clear', 'transaction', 'shop', 'sell',
@@ -4577,14 +4579,36 @@
             let lockToastShown = false;
             let urgentFlag = false;
             let dirty = false;
+            let allowLowerOverwriteOnce = false;
             let lastUploadAt = 0;
+            let lastPullCheckAt = 0;
             let lastVerifiedServerActiveKey = '';
+            let connectionState = 'idle'; // 'idle' | 'syncing' | 'online' | 'offline'
             let syncStatusMsg = '';
             let syncStatusTone = 'info';
             let bootInitPromise = null;
             let uploadTimer = null;
             let uploadPromise = null;
             let recoverInProgress = false;
+
+            function getAppliedRestoreTs(accId) {
+                try {
+                    if (typeof window !== 'undefined' && window.localStorage && accId) {
+                        return Math.max(0, Number(window.localStorage.getItem(RESTORE_TS_PREFIX + normalizeAltaAccountId(accId))) || 0);
+                    }
+                } catch (e) {}
+                return 0;
+            }
+
+            function markAppliedRestoreTs(accId, ts) {
+                const n = Math.max(0, Number(ts) || 0);
+                if (!n || !accId) return;
+                try {
+                    if (typeof window !== 'undefined' && window.localStorage) {
+                        window.localStorage.setItem(RESTORE_TS_PREFIX + normalizeAltaAccountId(accId), String(n));
+                    }
+                } catch (e) {}
+            }
 
             function normalizePlayerKey(val) {
                 return String(val == null ? '' : val).trim().toUpperCase();
@@ -4691,7 +4715,7 @@
             }
 
             async function kvGet(key) {
-                const res = await fetchKvJson(`${KV_BASE_URL}/get?key=${encodeURIComponent(key)}`, {
+                const res = await fetchKvJson(`${KV_BASE_URL}/get?key=${encodeURIComponent(key)}&t=${Date.now()}`, {
                     method: 'GET',
                     cache: 'no-store'
                 });
@@ -4792,7 +4816,13 @@
                     if (lockedByKeyMismatch) {
                         badgeEl.textContent = 'TERKUNCI (1:1)';
                         badgeEl.className = 'text-[10px] px-2 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-500/50 font-bold shrink-0';
-                    } else if (lastUploadAt > 0) {
+                    } else if (connectionState === 'syncing') {
+                        badgeEl.textContent = 'SINKRON...';
+                        badgeEl.className = 'text-[10px] px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-400/50 font-bold shrink-0';
+                    } else if (connectionState === 'offline') {
+                        badgeEl.textContent = 'OFFLINE';
+                        badgeEl.className = 'text-[10px] px-2 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-500/40 font-bold shrink-0';
+                    } else if (connectionState === 'online' || lastUploadAt > 0) {
                         badgeEl.textContent = 'TERHUBUNG';
                         badgeEl.className = 'text-[10px] px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/50 font-bold shrink-0';
                     } else {
@@ -4890,6 +4920,42 @@
                 renderUi();
             }
 
+            function shouldRestoreServerSave(srv, localState, accId, opts = {}) {
+                if (!srv || typeof srv !== 'object' || !srv.saveData || !srv.saveData.player) return '';
+                const restoredTs = Number(srv.restoredAt) || 0;
+                if (srv.forceCloudRestore === true && restoredTs > getAppliedRestoreTs(accId)) {
+                    return 'admin_restore';
+                }
+                let srvState;
+                try {
+                    srvState = sanitizeState(srv.saveData);
+                } catch (e) {
+                    return '';
+                }
+                if (isUntouchedDefaultStarter(srvState)) return '';
+                if (!localState || !localState.player || isUntouchedDefaultStarter(localState)) {
+                    return 'local_starter';
+                }
+                const srvScore = scoreSaveProgress(srvState);
+                const localScore = scoreSaveProgress(localState);
+                const srvLv = Math.max(1, Number(srvState.player.level) || 1);
+                const localLv = Math.max(1, Number(localState.player.level) || 1);
+                const srvSeason = Math.max(1, parseInt(srvState.seasonNumber, 10) || 1);
+                const localSeason = Math.max(1, parseInt(localState.seasonNumber, 10) || 1);
+
+                // Proteksi keras saat boot: jika belum disentuh user & save server jauh lebih tinggi -> pulihkan
+                if (!opts.uploading && srvSeason >= localSeason && srvScore > localScore + 50 && !userTouchedState) {
+                    return 'higher_boot';
+                }
+                // Kunci anti-timpa keras saat auto-sync/upload: dilarang menimpa save server Lv lebih tinggi dengan save lokal yang ter-reset
+                if (!opts.allowLowerOverwrite && !allowLowerOverwriteOnce && srvSeason >= localSeason) {
+                    if (srvLv > localLv + 1 && srvScore > localScore + 1000) {
+                        return 'anti_reset_guard';
+                    }
+                }
+                return '';
+            }
+
             async function uploadSaveToKv(opts = {}) {
                 if (lockedByKeyMismatch) return { ok: false, locked: true };
                 if (!isStateReady || !worldState || !worldState.player || migrationAborted || higherSchemaBlocked) {
@@ -4906,36 +4972,55 @@
                 if (!accId) return { ok: false, noAccountId: true };
 
                 if (uploadPromise) return uploadPromise;
+                connectionState = 'syncing';
+                renderUi();
                 uploadPromise = (async () => {
                     try {
-                        // Cek aturan 1:1 ke KV sebelum menulis agar activeKey pengganti Admin tidak pernah tertimpa
+                        // Cek aturan 1:1 & proteksi anti-timpa ke KV sebelum menulis
                         const existingPlayer = await kvGet(`player:${accId}`);
                         if (existingPlayer.ok && existingPlayer.value) {
                             const srv = existingPlayer.value;
                             const srvKey = isValidPlayerKey(srv.activeKey) ? normalizePlayerKey(srv.activeKey) : '';
                             if (srvKey && srvKey !== localKey) {
+                                connectionState = 'offline';
                                 setLockedState('Kunci Akun ini telah diganti oleh Admin (aturan 1:1). Masukkan kunci pengganti untuk sinkronisasi.');
                                 return { ok: false, locked: true };
                             }
-                            if (isUntouchedDefaultStarter(worldState) && srv.saveData && srv.saveData.player && !isUntouchedDefaultStarter(srv.saveData)) {
+                            const restoreReason = shouldRestoreServerSave(srv, worldState, accId, {
+                                uploading: true,
+                                allowLowerOverwrite: Boolean(opts.allowLowerOverwrite)
+                            });
+                            if (restoreReason) {
+                                const srvName = (srv.saveData && srv.saveData.player && srv.saveData.player.name) || srv.playerName || 'Pemain';
+                                const srvLv = (srv.saveData && srv.saveData.player && srv.saveData.player.level) || srv.level || 1;
+                                const isAdminRestore = restoreReason === 'admin_restore';
                                 await applyRestoredSaveData(
                                     srv.saveData,
                                     accId,
-                                    'Pemulihan Otomatis Kunci Akun 1:1 (Anti-Reset)',
-                                    `🛡️ Progres ${srv.saveData.player.name} (Lv. ${srv.saveData.player.level}) dipulihkan otomatis!`
+                                    isAdminRestore ? 'Pemulihan Paksa Admin ALTA' : 'Pemulihan Otomatis Anti-Reset KV',
+                                    isAdminRestore
+                                        ? `🛠️ Data ${srvName} (Lv. ${srvLv}) dipulihkan dari Admin ALTA!`
+                                        : `🛡️ Data lokal lebih rendah ditolak menimpa Cloud — progres ${srvName} (Lv. ${srvLv}) dipulihkan!`
                                 );
+                                if (srv.restoredAt) markAppliedRestoreTs(accId, srv.restoredAt);
                                 lastUploadAt = Date.now();
+                                lastPullCheckAt = Date.now();
+                                connectionState = 'online';
                                 dirty = false;
                                 urgentFlag = false;
-                                setStatus(`✓ Progres ${worldState.player.name} dipulihkan & terhubung ke KV.`, 'success');
-                                return { ok: true, restored: true };
+                                allowLowerOverwriteOnce = false;
+                                setStatus(`✓ Progres ${worldState.player.name} (Lv. ${worldState.player.level}) dipulihkan & aman dari reset.`, 'success');
+                                return { ok: true, restored: true, reason: restoreReason };
                             }
                         } else if (!existingPlayer.notFound) {
+                            connectionState = 'offline';
+                            renderUi();
                             return { ok: false, networkError: true };
                         }
 
                         const pkeyCheck = await kvGet(`pkey:${localKey}`);
                         if (pkeyCheck.ok && pkeyCheck.value && pkeyCheck.value.active === false) {
+                            connectionState = 'offline';
                             setLockedState('Kunci Akun ini telah dinonaktifkan Admin. Masukkan kunci pengganti dari Admin.');
                             return { ok: false, locked: true };
                         }
@@ -4943,19 +5028,35 @@
                             await kvSet(`pkey:${localKey}`, buildPkeyRecord(accId, worldState.player.name));
                         }
 
+                        // Kunci ekstra: jangan pernah mengunggah data default Lv.1 kosong jika belum pernah ada save server & tidak disentuh user
+                        if (isUntouchedDefaultStarter(worldState) && !existingPlayer.ok && !userTouchedState) {
+                            connectionState = 'online';
+                            dirty = false;
+                            renderUi();
+                            return { ok: true, skippedStarter: true };
+                        }
+
                         const payload = buildPlayerRecord(accId, localKey, worldState);
+                        if (existingPlayer.ok && existingPlayer.value && existingPlayer.value.restoredAt) {
+                            payload.restoredAt = existingPlayer.value.restoredAt;
+                        }
                         const setRes = await kvSet(`player:${accId}`, payload);
                         if (!setRes.ok) {
+                            connectionState = 'offline';
                             setStatus('Gagal sinkronisasi ke server KV (mode lokal tetap aman).', 'info');
                             return { ok: false, status: setRes.status };
                         }
                         lastVerifiedServerActiveKey = localKey;
                         lastUploadAt = Date.now();
+                        lastPullCheckAt = Date.now();
+                        connectionState = 'online';
                         dirty = false;
                         urgentFlag = false;
+                        allowLowerOverwriteOnce = false;
                         setStatus('', 'success');
                         return { ok: true, accountId: accId };
                     } catch (err) {
+                        connectionState = 'offline';
                         setStatus('Koneksi KV terganggu — progres tetap aman tersimpan di perangkat.', 'info');
                         return { ok: false, error: err && err.message ? err.message : 'network' };
                     } finally {
@@ -4965,10 +5066,58 @@
                 return uploadPromise;
             }
 
+            async function checkCloudRestoreAndStatus() {
+                if (lockedByKeyMismatch || !isStateReady || !worldState || !worldState.player) return { ok: false };
+                const accId = isValidAltaAccountId(worldState.accountId) ? normalizeAltaAccountId(worldState.accountId) : '';
+                const localKey = getLocalPlayerKey();
+                if (!accId || !localKey) return { ok: false };
+                try {
+                    const res = await kvGet(`player:${accId}`);
+                    lastPullCheckAt = Date.now();
+                    if (!res.ok || !res.value) {
+                        connectionState = res.notFound ? 'online' : 'offline';
+                        renderUi();
+                        return { ok: res.notFound };
+                    }
+                    connectionState = 'online';
+                    const srv = res.value;
+                    const srvKey = isValidPlayerKey(srv.activeKey) ? normalizePlayerKey(srv.activeKey) : '';
+                    if (srvKey && srvKey !== localKey) {
+                        setLockedState('Kunci Akun ini telah diganti oleh Admin (aturan 1:1). Masukkan kunci pengganti untuk membuka sinkronisasi.');
+                        return { ok: false, locked: true };
+                    }
+                    const restoreReason = shouldRestoreServerSave(srv, worldState, accId, { uploading: false });
+                    if (restoreReason === 'admin_restore' || restoreReason === 'anti_reset_guard' || restoreReason === 'local_starter') {
+                        const srvName = (srv.saveData && srv.saveData.player && srv.saveData.player.name) || srv.playerName || 'Pemain';
+                        const srvLv = (srv.saveData && srv.saveData.player && srv.saveData.player.level) || srv.level || 1;
+                        await applyRestoredSaveData(
+                            srv.saveData,
+                            accId,
+                            restoreReason === 'admin_restore' ? 'Pemulihan Paksa Admin ALTA' : 'Pemulihan Otomatis Anti-Reset KV',
+                            restoreReason === 'admin_restore'
+                                ? `🛠️ Data ${srvName} (Lv. ${srvLv}) dipulihkan oleh Admin ALTA!`
+                                : `🛡️ Progres ${srvName} (Lv. ${srvLv}) dipulihkan otomatis dari Cloud!`
+                        );
+                        if (srv.restoredAt) markAppliedRestoreTs(accId, srv.restoredAt);
+                        dirty = false;
+                        lastUploadAt = Date.now();
+                        setStatus(`✓ Progres ${worldState.player.name} (Lv. ${worldState.player.level}) tersinkronisasi dari server KV.`, 'success');
+                        return { ok: true, restored: true };
+                    }
+                    renderUi();
+                    return { ok: true };
+                } catch (e) {
+                    connectionState = 'offline';
+                    renderUi();
+                    return { ok: false };
+                }
+            }
+
             function scheduleSync(opts = {}) {
                 if (lockedByKeyMismatch || !isStateReady || !worldState || !worldState.player) return;
                 dirty = true;
                 if (opts.urgent) urgentFlag = true;
+                if (opts.allowLowerOverwrite) allowLowerOverwriteOnce = true;
                 if (opts.immediate) {
                     if (uploadTimer) { clearTimeout(uploadTimer); uploadTimer = null; }
                     uploadSaveToKv(opts);
@@ -5039,46 +5188,82 @@
                                     await kvSet(`pkey:${localKey}`, buildPkeyRecord(targetAccId, (srv.saveData && srv.saveData.player && srv.saveData.player.name) || worldState.player.name));
                                 }
 
-                                const srvHasProgress = Boolean(srv.saveData && srv.saveData.player && !isUntouchedDefaultStarter(srv.saveData));
-                                if (srvHasProgress && (isLocalFreshOrReset || (targetAccId !== localAccId && !userTouchedState))) {
+                                const restoreReason = shouldRestoreServerSave(srv, worldState, targetAccId, { uploading: false });
+                                if (restoreReason || (srv.saveData && srv.saveData.player && !isUntouchedDefaultStarter(srv.saveData) && (isLocalFreshOrReset || (targetAccId !== localAccId && !userTouchedState)))) {
                                     await applyRestoredSaveData(
                                         srv.saveData,
                                         targetAccId,
-                                        'Pemulihan Otomatis Kunci Akun 1:1 (Anti-Reset)',
+                                        restoreReason === 'admin_restore' ? 'Pemulihan Paksa Admin ALTA' : 'Pemulihan Otomatis Kunci Akun 1:1 (Anti-Reset)',
                                         `🛡️ Progres ${srv.saveData.player.name} (Lv. ${srv.saveData.player.level}) dipulihkan otomatis dari Cloud!`
                                     );
-                                    addLog(`[KUNCI AKUN 1:1] Save lokal yang ter-reset dipulihkan otomatis dari server KV (${srv.saveData.player.name}, Lv. ${srv.saveData.player.level}).`, 'system');
+                                    if (srv.restoredAt) markAppliedRestoreTs(targetAccId, srv.restoredAt);
+                                    addLog(`[KUNCI AKUN 1:1] Save lokal dipulihkan otomatis dari server KV (${srv.saveData.player.name}, Lv. ${srv.saveData.player.level}).`, 'system');
                                     lastUploadAt = Date.now();
+                                    lastPullCheckAt = Date.now();
+                                    connectionState = 'online';
                                     dirty = false;
                                     setStatus(`✓ Progres ${worldState.player.name} dipulihkan otomatis dari server KV.`, 'success');
                                     return { ok: true, restored: true, accountId: targetAccId };
                                 }
 
+                                connectionState = 'online';
+                                lastPullCheckAt = Date.now();
                                 if (!srv.activeKey || srv.activeKey !== localKey || !isUntouchedDefaultStarter(worldState)) {
                                     await uploadSaveToKv({ immediate: true });
                                 }
                             } else if (playerRes.notFound) {
+                                connectionState = 'online';
+                                lastPullCheckAt = Date.now();
                                 if (pkeyRes.notFound) {
                                     await kvSet(`pkey:${localKey}`, buildPkeyRecord(targetAccId, worldState.player.name));
                                 }
-                                await uploadSaveToKv({ immediate: true });
+                                if (!isUntouchedDefaultStarter(worldState) || userTouchedState) {
+                                    await uploadSaveToKv({ immediate: true });
+                                }
+                            } else {
+                                connectionState = 'offline';
                             }
                         } else {
                             // Pemain belum memiliki ALTA_PLAYER_KEY di localStorage
                             const existingPlayer = await kvGet(`player:${localAccId}`);
-                            if (existingPlayer.ok && existingPlayer.value && isValidPlayerKey(existingPlayer.value.activeKey)) {
-                                setLockedState('Akun ini sudah terikat Kunci Akun 1:1 di server. Masukkan Kunci Akunmu untuk memulihkan & membuka sinkronisasi.');
-                                return { ok: false, locked: true };
-                            }
-                            const newKey = generatePlayerKey();
-                            setLocalPlayerKey(newKey);
-                            localKey = newKey;
-                            if (existingPlayer.notFound || (existingPlayer.ok && existingPlayer.value)) {
-                                await kvSet(`pkey:${newKey}`, buildPkeyRecord(localAccId, worldState.player.name));
+                            if (existingPlayer.ok && existingPlayer.value) {
+                                const srv = existingPlayer.value;
+                                if (isValidPlayerKey(srv.activeKey)) {
+                                    connectionState = 'online';
+                                    setLockedState('Akun ini sudah terikat Kunci Akun 1:1 di server. Masukkan Kunci Akunmu untuk memulihkan & membuka sinkronisasi.');
+                                    return { ok: false, locked: true };
+                                }
+                                // Save server lama belum terikat activeKey -> pulihkan otomatis sebelum membuat key baru!
+                                const newKey = generatePlayerKey();
+                                setLocalPlayerKey(newKey);
+                                localKey = newKey;
+                                await kvSet(`pkey:${newKey}`, buildPkeyRecord(localAccId, (srv.saveData && srv.saveData.player && srv.saveData.player.name) || worldState.player.name));
+                                const restoreReason = shouldRestoreServerSave(srv, worldState, localAccId, { uploading: false });
+                                if (restoreReason) {
+                                    await applyRestoredSaveData(
+                                        srv.saveData,
+                                        localAccId,
+                                        'Pemulihan Otomatis Akun Lama KV',
+                                        `🛡️ Progres lama ${srv.saveData.player.name} (Lv. ${srv.saveData.player.level}) dipulihkan & dikunci 1:1!`
+                                    );
+                                    if (srv.restoredAt) markAppliedRestoreTs(localAccId, srv.restoredAt);
+                                }
                                 await uploadSaveToKv({ immediate: true });
+                            } else if (existingPlayer.notFound) {
+                                const newKey = generatePlayerKey();
+                                setLocalPlayerKey(newKey);
+                                localKey = newKey;
+                                connectionState = 'online';
+                                if (!isUntouchedDefaultStarter(worldState) || userTouchedState) {
+                                    await kvSet(`pkey:${newKey}`, buildPkeyRecord(localAccId, worldState.player.name));
+                                    await uploadSaveToKv({ immediate: true });
+                                }
+                            } else {
+                                connectionState = 'offline';
                             }
                         }
                     } catch (err) {
+                        connectionState = 'offline';
                         if (!localKey) {
                             const fallbackKey = generatePlayerKey();
                             setLocalPlayerKey(fallbackKey);
@@ -5089,10 +5274,13 @@
                             window.__altaCloudKeyPollStarted = true;
                             setInterval(() => {
                                 if (typeof document !== 'undefined' && document.hidden) return;
-                                if (dirty && !lockedByKeyMismatch && (Date.now() - lastUploadAt) >= CLOUD_SYNC_THROTTLE_MS) {
+                                if (lockedByKeyMismatch) return;
+                                if (dirty && (Date.now() - lastUploadAt) >= CLOUD_SYNC_THROTTLE_MS) {
                                     uploadSaveToKv();
+                                } else if ((Date.now() - lastPullCheckAt) >= CLOUD_PULL_POLL_MS) {
+                                    checkCloudRestoreAndStatus();
                                 }
-                            }, CLOUD_SYNC_THROTTLE_MS);
+                            }, 8000);
                         }
                         renderUi();
                     }
@@ -5104,12 +5292,74 @@
                 return bootInitPromise;
             }
 
+            async function recoverByAccountId(rawAccInput) {
+                if (recoverInProgress) return { ok: false, busy: true };
+                const targetAccId = normalizeAltaAccountId(rawAccInput);
+                if (!isValidAltaAccountId(targetAccId)) {
+                    setStatus('Format ID Akun tidak valid. Gunakan ALTA-XXXXXX atau Kunci ALTA-KEY-XXXX-XXXX.', 'error');
+                    return { ok: false, error: 'invalid_format' };
+                }
+                recoverInProgress = true;
+                setStatus(`Mencari data akun ${targetAccId} di server KV...`, 'info');
+                try {
+                    const playerRes = await kvGet(`player:${targetAccId}`);
+                    if (playerRes.notFound || !playerRes.ok || !playerRes.value) {
+                        setStatus(`Akun ${targetAccId} tidak ditemukan di server KV.`, 'error');
+                        try { showToast(`Akun ${targetAccId} tidak ditemukan di KV.`, true); } catch (e) {}
+                        return { ok: false, error: 'player_not_found' };
+                    }
+                    const playerDoc = playerRes.value;
+                    const localKey = getLocalPlayerKey();
+                    const srvActiveKey = isValidPlayerKey(playerDoc.activeKey) ? normalizePlayerKey(playerDoc.activeKey) : '';
+                    if (srvActiveKey && srvActiveKey !== localKey) {
+                        setStatus(`Akun ${targetAccId} terlindungi Kunci 1:1. Masukkan Kunci ALTA-KEY-XXXX-XXXX dari perangkat lama atau Admin.`, 'error');
+                        try { showToast('Akun terlindungi Kunci 1:1 — masukkan ALTA-KEY-XXXX-XXXX.', true); } catch (e) {}
+                        return { ok: false, error: 'requires_player_key' };
+                    }
+                    if (!playerDoc.saveData || !playerDoc.saveData.player) {
+                        setStatus('Data save akun kosong di server KV.', 'error');
+                        return { ok: false, error: 'empty_savedata' };
+                    }
+                    let useKey = srvActiveKey || localKey || generatePlayerKey();
+                    setLocalPlayerKey(useKey);
+                    lockedByKeyMismatch = false;
+                    lockReasonText = '';
+                    lockToastShown = false;
+                    await kvSet(`pkey:${useKey}`, buildPkeyRecord(targetAccId, playerDoc.saveData.player.name));
+                    await applyRestoredSaveData(
+                        playerDoc.saveData,
+                        targetAccId,
+                        'Pemulihan via ID Akun Cloud KV',
+                        `✓ Akun ${playerDoc.saveData.player.name} (Lv. ${playerDoc.saveData.player.level}) berhasil dipulihkan!`
+                    );
+                    if (playerDoc.restoredAt) markAppliedRestoreTs(targetAccId, playerDoc.restoredAt);
+                    const inpEl = typeof document !== 'undefined' ? document.getElementById('inp-cloud-player-key') : null;
+                    if (inpEl) inpEl.value = '';
+                    lastUploadAt = Date.now();
+                    lastPullCheckAt = Date.now();
+                    connectionState = 'online';
+                    dirty = false;
+                    setStatus(`✓ Akun ${worldState.player.name} (${targetAccId}) berhasil dipulihkan dari Cloud KV.`, 'success');
+                    return { ok: true, accountId: targetAccId };
+                } catch (e) {
+                    connectionState = 'offline';
+                    setStatus('Gagal menghubungi server KV.', 'error');
+                    return { ok: false, error: 'network' };
+                } finally {
+                    recoverInProgress = false;
+                    renderUi();
+                }
+            }
+
             async function recoverByKey(rawInput) {
                 if (recoverInProgress) return { ok: false, busy: true };
                 const enteredKey = normalizePlayerKey(rawInput);
+                if (isValidAltaAccountId(enteredKey) && !isValidPlayerKey(enteredKey)) {
+                    return recoverByAccountId(enteredKey);
+                }
                 if (!isValidPlayerKey(enteredKey)) {
-                    setStatus('Format kunci tidak valid. Gunakan format ALTA-KEY-XXXX-XXXX.', 'error');
-                    try { showToast('Format kunci harus ALTA-KEY-XXXX-XXXX.', true); } catch (e) {}
+                    setStatus('Format tidak valid. Masukkan ALTA-KEY-XXXX-XXXX atau ID Akun ALTA-XXXXXX.', 'error');
+                    try { showToast('Format: ALTA-KEY-XXXX-XXXX atau ALTA-XXXXXX.', true); } catch (e) {}
                     return { ok: false, error: 'invalid_format' };
                 }
 
@@ -5243,11 +5493,14 @@
                 markUrgent,
                 notifyLocalStateSealed,
                 flushIfDirty: () => (dirty && !lockedByKeyMismatch) ? uploadSaveToKv({ immediate: true }) : Promise.resolve({ ok: true, skipped: true }),
+                checkCloudRestoreAndStatus,
+                recoverByAccountId,
                 recoverByKey,
                 recoverFromInput,
                 toggleReveal,
                 copyKey,
                 renderUi,
+                getConnectionState: () => connectionState,
                 isLocked: () => lockedByKeyMismatch,
                 getStatusText: () => syncStatusMsg
             };
@@ -5259,13 +5512,18 @@
         const ALTA_SOCIAL_CONFIG = (() => {
             const KV_BASE_URL = 'https://alta-social-backend.opguwehmc.workers.dev';
             const CONFIG_KEY = 'config:release';
+            const ANNOUNCEMENT_KEY = 'config:announcement';
+            const DISMISSED_ANN_KEY = 'ALTA_DISMISSED_ANNOUNCEMENT_ID';
+            const APPLIED_BAN_TS_PREFIX = 'ALTA_APPLIED_BAN_TS_';
             const REQUEST_TIMEOUT_MS = 8000;
-            const RETRY_DELAYS_MS = [1200, 2500];
-            const BACKGROUND_REFRESH_MS = 45000;
+            const RETRY_DELAYS_MS = [1000, 2000];
+            const BACKGROUND_REFRESH_MS = 8000;
 
             let activeConfig = null;
             let banInfo = null;
+            let activeAnnouncement = null;
             let syncedFromKv = false;
+            let connectionState = 'syncing'; // 'syncing' | 'online' | 'offline'
             let lastSyncAt = 0;
             let lastError = '';
             let syncPromise = null;
@@ -5395,17 +5653,6 @@
                 }
             }
 
-            async function fetchFallbackReleaseJson() {
-                const url = `./release.json?t=${Date.now()}`;
-                const json = await fetchJsonNoStore(url, 5000);
-                try {
-                    return normalizeReleaseConfig(json, 'release.json');
-                } catch (normErr) {
-                    console.error('[ALTA_SOCIAL_CONFIG] Skema fallback release.json tidak valid:', normErr.message, json);
-                    throw normErr;
-                }
-            }
-
             function getClientVersion() {
                 return typeof BUILD_VERSION === 'string' ? BUILD_VERSION : 'v15.0.0';
             }
@@ -5426,11 +5673,71 @@
             }
 
             function isSocialBanned() {
-                return Boolean(banInfo && (banInfo.social_ban || banInfo.mode === 'BAN' || banInfo.mode === 'FREEZE'));
+                if (!banInfo || typeof banInfo !== 'object') return false;
+                const mode = String(banInfo.mode || '').toUpperCase();
+                return Boolean(banInfo.social_ban || ['BAN', 'FREEZE', 'SOCIAL_BAN', 'DEDUCT', 'WIPE_ALL'].includes(mode));
             }
 
             function getPolicy() {
                 return activeConfig;
+            }
+
+            function showServerAnnouncementModal(ann) {
+                if (typeof document === 'undefined' || !ann || !ann.active) return;
+                const annId = String(ann.id || ann.updatedAt || '');
+                if (!annId) return;
+                try {
+                    if (window.localStorage && window.localStorage.getItem(DISMISSED_ANN_KEY) === annId) return;
+                } catch (e) {}
+
+                let modal = document.getElementById('modal-server-announcement');
+                if (!modal) {
+                    modal = document.createElement('div');
+                    modal.id = 'modal-server-announcement';
+                    modal.className = 'fixed inset-0 z-[80] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3';
+                    document.body.appendChild(modal);
+                }
+                const lvl = String(ann.level || 'info').toLowerCase();
+                const isImp = lvl === 'important' || lvl === 'warning' || lvl === 'urgent';
+                const safeTitle = String(ann.title || 'Pengumuman Server ALTA').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                const safeMsg = String(ann.message || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+                modal.innerHTML = `
+                    <div class="status-frame rounded-xl w-full max-w-[440px] p-4 sm:p-5 space-y-3 font-mono text-xs border-2 ${isImp ? 'border-amber-400' : 'border-cyan-400/70'}">
+                        <div class="flex items-center justify-between gap-2 pb-2 border-b ${isImp ? 'border-amber-400/40' : 'border-cyan-500/30'}">
+                            <span class="sys-title font-bold text-sm tracking-wider ${isImp ? 'text-amber-300' : 'text-cyan-300'}">${isImp ? '📢 PENGUMUMAN PENTING' : '📣 INFO SERVER ALTA'}</span>
+                            <button type="button" id="btn-close-server-ann-x" class="text-slate-400 hover:text-white text-base px-1">✕</button>
+                        </div>
+                        <div class="text-sm font-extrabold text-white">${safeTitle}</div>
+                        <div class="rounded-lg bg-slate-950/85 border border-slate-800 p-3 text-[12px] text-slate-200 leading-relaxed">${safeMsg}</div>
+                        <button type="button" id="btn-close-server-ann" class="sys-btn w-full py-2.5 rounded font-bold text-xs tracking-wider ${isImp ? 'text-amber-200 border-amber-400/80' : 'text-cyan-200 border-cyan-400/70'}">Mengerti &amp; Tutup</button>
+                    </div>
+                `;
+                modal.classList.remove('hidden');
+                const dismiss = () => {
+                    try { if (window.localStorage) window.localStorage.setItem(DISMISSED_ANN_KEY, annId); } catch (e) {}
+                    modal.classList.add('hidden');
+                };
+                const btnOk = modal.querySelector('#btn-close-server-ann');
+                const btnX = modal.querySelector('#btn-close-server-ann-x');
+                if (btnOk) btnOk.onclick = dismiss;
+                if (btnX) btnX.onclick = dismiss;
+            }
+
+            async function checkAnnouncement() {
+                try {
+                    const url = `${KV_BASE_URL}/get?key=${encodeURIComponent(ANNOUNCEMENT_KEY)}&t=${Date.now()}`;
+                    const json = await fetchJsonNoStore(url, 6000);
+                    const val = (json && Object.prototype.hasOwnProperty.call(json, 'value')) ? json.value : null;
+                    if (val && typeof val === 'object' && val.active === true && String(val.message || '').trim()) {
+                        activeAnnouncement = val;
+                        showServerAnnouncementModal(val);
+                    } else {
+                        activeAnnouncement = null;
+                        const modal = typeof document !== 'undefined' ? document.getElementById('modal-server-announcement') : null;
+                        if (modal) modal.classList.add('hidden');
+                    }
+                } catch (e) {}
+                return activeAnnouncement;
             }
 
             function syncNavAndFeatureVisibility() {
@@ -5466,16 +5773,25 @@
                 }
                 const liveBadge = document.getElementById('friends-live-badge');
                 if (liveBadge) {
-                    liveBadge.textContent = syncedFromKv ? 'LIVE KV' : 'CADANGAN';
+                    if (connectionState === 'online' && syncedFromKv) {
+                        liveBadge.textContent = 'ONLINE KV';
+                        liveBadge.className = 'font-mono text-[10px] px-2 py-0.5 rounded bg-emerald-950/90 border border-emerald-500/45 text-emerald-300 font-bold shrink-0';
+                    } else if (connectionState === 'syncing') {
+                        liveBadge.textContent = 'SINKRON...';
+                        liveBadge.className = 'font-mono text-[10px] px-2 py-0.5 rounded bg-amber-950/90 border border-amber-400/50 text-amber-200 font-bold shrink-0';
+                    } else {
+                        liveBadge.textContent = 'OFFLINE';
+                        liveBadge.className = 'font-mono text-[10px] px-2 py-0.5 rounded bg-rose-950/90 border border-rose-500/50 text-rose-300 font-bold shrink-0';
+                    }
                 }
                 if (typeof window !== 'undefined' && window.AltaSocial && typeof window.AltaSocial.setSocialConfig === 'function') {
                     window.AltaSocial.setSocialConfig(activeConfig, banInfo);
                 }
                 if (!visible && typeof activeTab !== 'undefined' && activeTab === 'friends' && typeof switchView === 'function') {
                     const verOk = isVersionAllowed(activeConfig);
-                    if (typeof showToast === 'function') {
+                    if (typeof showToast === 'function' && activeConfig) {
                         showToast(
-                            !verOk && activeConfig
+                            !verOk
                                 ? `Fitur Sosial memerlukan versi minimal ${activeConfig.social_system.min_client_version}.`
                                 : 'Fitur Sosial & Teman dinonaktifkan oleh Admin.',
                             true
@@ -5483,6 +5799,34 @@
                     }
                     switchView('status');
                 }
+            }
+
+            async function applyGoldSanctionIfNeeded(accId, info) {
+                if (!info || !worldState || !worldState.player) return;
+                const mode = String(info.mode || '').toUpperCase();
+                if (mode !== 'DEDUCT' && mode !== 'WIPE_ALL') return;
+                const banTs = Number(info.bannedAt) || 0;
+                if (!banTs) return;
+                const key = APPLIED_BAN_TS_PREFIX + accId;
+                try {
+                    if (window.localStorage && Number(window.localStorage.getItem(key) || 0) >= banTs) return;
+                } catch (e) {}
+
+                const curGold = Math.max(0, Math.floor(Number(worldState.player.gold) || 0));
+                const rawDeduct = parseInt(info.gold, 10);
+                if (mode === 'WIPE_ALL' || rawDeduct === -1) {
+                    worldState.player.gold = 0;
+                } else if (Number.isFinite(rawDeduct) && rawDeduct > 0) {
+                    worldState.player.gold = Math.max(0, curGold - rawDeduct);
+                }
+                try {
+                    if (window.localStorage) window.localStorage.setItem(key, String(banTs));
+                } catch (e) {}
+                if (typeof ALTA_VAULT !== 'undefined' && ALTA_VAULT.isBootVerified()) {
+                    await ALTA_VAULT.sealCommit('gold', `Sanksi Admin ALTA (${mode})`, { forceOverwrite: true, forceBackup: true });
+                }
+                if (typeof renderStatic === 'function') renderStatic();
+                if (typeof showToast === 'function') showToast(`⛔ Sanksi Admin (${mode}) diterapkan: ${info.reason || ''}`, true);
             }
 
             async function checkBanStatus() {
@@ -5495,6 +5839,7 @@
                     const json = await fetchJsonNoStore(url, 6000);
                     const val = (json && Object.prototype.hasOwnProperty.call(json, 'value')) ? json.value : null;
                     banInfo = (val && typeof val === 'object') ? val : null;
+                    if (banInfo) await applyGoldSanctionIfNeeded(accId, banInfo);
                     syncNavAndFeatureVisibility();
                 } catch (e) {}
                 return banInfo;
@@ -5504,10 +5849,10 @@
                 if (bgRetryTimer || typeof setTimeout !== 'function') return;
                 bgRetryTimer = setTimeout(() => {
                     bgRetryTimer = null;
-                    if (!syncedFromKv) {
+                    if (!syncedFromKv || connectionState === 'offline') {
                         syncConfig({ force: true, fromRetry: true });
                     }
-                }, 15000);
+                }, 6000);
             }
 
             async function syncConfig(opts = {}) {
@@ -5515,6 +5860,11 @@
                 const minInterval = opts.minIntervalMs || 0;
                 if (!opts.force && minInterval > 0 && lastSyncAt > 0 && (Date.now() - lastSyncAt) < minInterval) {
                     return activeConfig;
+                }
+
+                if (!syncedFromKv) {
+                    connectionState = 'syncing';
+                    syncNavAndFeatureVisibility();
                 }
 
                 syncPromise = (async () => {
@@ -5525,6 +5875,7 @@
                             const cfg = await fetchConfigFromKvOnce();
                             activeConfig = cfg;
                             syncedFromKv = true;
+                            connectionState = 'online';
                             lastSyncAt = Date.now();
                             lastError = '';
                             kvSucceeded = true;
@@ -5538,16 +5889,12 @@
                     }
 
                     if (!kvSucceeded) {
-                        try {
-                            const fallbackCfg = await fetchFallbackReleaseJson();
-                            if (!activeConfig) activeConfig = fallbackCfg;
-                            lastSyncAt = Date.now();
-                        } catch (fbErr) {
-                            if (!activeConfig) {
-                                console.error('[ALTA_SOCIAL_CONFIG] Worker KV dan release.json gagal dimuat:', lastError, fbErr && fbErr.message);
-                            }
-                        }
+                        connectionState = 'offline';
+                        console.warn('[ALTA_SOCIAL_CONFIG] Server Cloudflare KV belum dapat dihubungi:', lastError);
                         scheduleBackgroundRetry();
+                    } else {
+                        checkBanStatus().catch(() => {});
+                        checkAnnouncement().catch(() => {});
                     }
 
                     syncNavAndFeatureVisibility();
@@ -5567,7 +5914,7 @@
                 if (typeof setInterval === 'function' && !pollTimer) {
                     pollTimer = setInterval(() => {
                         if (typeof document !== 'undefined' && document.hidden) return;
-                        syncConfig({ minIntervalMs: 30000 });
+                        syncConfig({ minIntervalMs: 6000 });
                     }, BACKGROUND_REFRESH_MS);
                 }
             }
@@ -5575,13 +5922,17 @@
             return {
                 KV_BASE_URL,
                 CONFIG_KEY,
+                ANNOUNCEMENT_KEY,
                 parseSemver,
                 compareSemver,
                 normalizeReleaseConfig,
                 syncConfig,
                 checkBanStatus,
+                checkAnnouncement,
                 init,
                 getPolicy,
+                getAnnouncement: () => activeAnnouncement,
+                getConnectionState: () => connectionState,
                 getBanInfo: () => banInfo,
                 getLastError: () => lastError,
                 isSyncedFromKv: () => syncedFromKv,
@@ -5660,7 +6011,8 @@
             const WORKER_BASE_URL = 'https://alta-social-backend.opguwehmc.workers.dev';
             const REQUEST_TIMEOUT_MS = 10000;
             const ROOM_POLL_INTERVAL_MS = 1000;
-            const BACKGROUND_INBOX_INTERVAL_MS = 15000;
+            const BACKGROUND_INBOX_INTERVAL_MS = 8000;
+            const PRESENCE_ONLINE_MS = 45000;
             const PREFS_STORAGE_KEY = 'ALTA_KV_SOCIAL_PREFS_V1';
             const CLAIMED_TX_STORAGE_PREFIX = 'ALTA_SOCIAL_CLAIMED_TX_V1_';
             const ACTIVE_ROOM_SESSION_KEY = 'ALTA_SOCIAL_ACTIVE_ROOM_V1';
@@ -5689,6 +6041,8 @@
                 showEndedEvents: false,
                 shopItems: [],
                 friends: [],
+                presenceMap: {},
+                friendLookupPreview: null,
                 goldRequests: [],
                 roomInvites: [],
                 inboxEntries: [],
@@ -5701,6 +6055,8 @@
                 recentTxNotes: [],
                 roomPollTimer: null,
                 inboxPollTimer: null,
+                heartbeatTimer: null,
+                lastHeartbeatAt: 0,
                 lastClaimBroadcastAt: 0,
                 lastInviteSentAt: 0,
                 socialConfig: null,
@@ -5837,11 +6193,16 @@
             // ---------- WORKER KV CLIENT ----------
             async function kvFetch(path, options) {
                 const opts = options || {};
+                const method = String(opts.method || 'GET').toUpperCase();
                 const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
                 const timer = controller ? setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS) : null;
                 try {
-                    const resp = await fetch(`${WORKER_BASE_URL}${path}`, {
-                        method: opts.method || 'GET',
+                    let fullUrl = `${WORKER_BASE_URL}${path}`;
+                    if (method === 'GET' || method === 'HEAD') {
+                        fullUrl += (fullUrl.includes('?') ? '&' : '?') + `t=${Date.now()}`;
+                    }
+                    const resp = await fetch(fullUrl, {
+                        method,
                         headers: opts.body ? { 'Content-Type': 'application/json' } : undefined,
                         body: opts.body ? JSON.stringify(opts.body) : undefined,
                         cache: 'no-store',
@@ -5985,7 +6346,16 @@
                 if (!socialBan && globalScope.ALTA_SOCIAL_CONFIG && typeof globalScope.ALTA_SOCIAL_CONFIG.getBanInfo === 'function') {
                     socialBan = globalScope.ALTA_SOCIAL_CONFIG.getBanInfo();
                 }
-                const isSocialBanned = Boolean(socialBan && (socialBan.social_ban || socialBan.mode === 'BAN' || socialBan.mode === 'FREEZE'));
+                const heartbeatRaw = parseInt(ss.heartbeat_interval_seconds, 10);
+                const heartbeatSec = Number.isFinite(heartbeatRaw) ? Math.max(8, Math.min(120, heartbeatRaw)) : 20;
+                const isSocialBanned = Boolean(socialBan && (
+                    socialBan.social_ban ||
+                    socialBan.mode === 'BAN' ||
+                    socialBan.mode === 'FREEZE' ||
+                    socialBan.mode === 'SOCIAL_BAN' ||
+                    socialBan.mode === 'DEDUCT' ||
+                    socialBan.mode === 'WIPE_ALL'
+                ));
                 return {
                     enabled: ss.enabled !== false && versionAllowed,
                     rawEnabled: ss.enabled !== false,
@@ -5997,6 +6367,7 @@
                     max_lobby_size: maxLobby,
                     invite_ttl_seconds: inviteTtl,
                     invite_cooldown_seconds: inviteCd,
+                    heartbeat_interval_seconds: heartbeatSec,
                     min_client_version: String(ss.min_client_version || '15.0.0').trim(),
                     isSocialBanned,
                     banReason: (socialBan && socialBan.reason) ? String(socialBan.reason) : ''
@@ -6712,7 +7083,130 @@
                 }
             }
 
-            // B. TEMAN & MINTA GOLD 1:1
+            // B. TEMAN, PRESENCE ONLINE & MINTA GOLD 1:1
+            function getPresenceBadgeMeta(accountId) {
+                const aid = normalizeAccountId(accountId);
+                const p = aid && state.presenceMap ? state.presenceMap[aid] : null;
+                if (!p || !p.lastSeen) {
+                    return { online: false, status: 'OFFLINE', dot: '⚫', label: 'Offline', color: '#94a3b8' };
+                }
+                const age = Math.max(0, Date.now() - (Number(p.lastSeen) || 0));
+                if (age <= PRESENCE_ONLINE_MS) {
+                    if (p.inRoom) {
+                        return { online: true, status: 'IN_ROOM', dot: '🟡', label: p.roomId ? `Room ${p.roomId}` : 'Dalam Room', color: '#fcd34d' };
+                    }
+                    return { online: true, status: 'ONLINE', dot: '🟢', label: 'Online', color: '#34d399' };
+                }
+                return { online: false, status: 'OFFLINE', dot: '⚫', label: `Offline · ${formatTimeAgo(p.lastSeen)}`, color: '#94a3b8' };
+            }
+
+            async function fetchPresenceMap(accountIds) {
+                const unique = Array.from(new Set((Array.isArray(accountIds) ? accountIds : []).map(normalizeAccountId).filter(isValidTargetAccountId)));
+                if (unique.length === 0) return {};
+                const keys = unique.map(id => `presence:${id}`);
+                const entries = await kvGetMany(keys, 5);
+                for (let i = 0; i < entries.length; i++) {
+                    const e = entries[i];
+                    const id = unique[i];
+                    if (e && e.value && typeof e.value === 'object') {
+                        state.presenceMap[id] = e.value;
+                    }
+                }
+                return state.presenceMap;
+            }
+
+            async function publishPresenceHeartbeat(force) {
+                const snap = getPlayerSnapshot();
+                const pol = getSocialPolicy();
+                if (!snap.ready || snap.locked || !pol.enabled) return false;
+                const now = Date.now();
+                const minMs = Math.max(8000, (pol.heartbeat_interval_seconds || 20) * 1000 - 2000);
+                if (!force && (now - state.lastHeartbeatAt) < minMs) return false;
+                state.lastHeartbeatAt = now;
+                const ws = getWorldState();
+                const p = ws && ws.player ? ws.player : {};
+                try {
+                    const payload = {
+                        accountId: snap.accountId,
+                        playerName: snap.name,
+                        level: snap.level,
+                        job: snap.job,
+                        unlockedFloor: Math.max(1, Number(p.unlockedFloor) || 1),
+                        inRoom: Boolean(state.activeRoomId),
+                        roomId: state.activeRoomId || '',
+                        lastSeen: now
+                    };
+                    await kvSet(`presence:${snap.accountId}`, payload);
+                    state.presenceMap[snap.accountId] = payload;
+                    return true;
+                } catch (e) {
+                    return false;
+                }
+            }
+
+            function stopPresenceHeartbeat() {
+                if (state.heartbeatTimer) {
+                    clearInterval(state.heartbeatTimer);
+                    state.heartbeatTimer = null;
+                }
+            }
+
+            function startPresenceHeartbeat() {
+                stopPresenceHeartbeat();
+                const pol = getSocialPolicy();
+                const ms = Math.max(8000, (pol.heartbeat_interval_seconds || 20) * 1000);
+                state.heartbeatTimer = setInterval(() => {
+                    if (typeof document !== 'undefined' && document.hidden) return;
+                    publishPresenceHeartbeat(false);
+                }, ms);
+            }
+
+            async function lookupFriendPreview(targetIdRaw) {
+                const targetId = normalizeAccountId(targetIdRaw);
+                if (!isValidTargetAccountId(targetId)) {
+                    safeSfx('error');
+                    return safeToast('Format ID Teman harus seperti ALTA-XXXXXX.', true);
+                }
+                state.busyAction = true;
+                renderPortalBody();
+                try {
+                    const [pDoc, presDoc] = await Promise.all([
+                        kvGet(`player:${targetId}`).catch(() => null),
+                        kvGet(`presence:${targetId}`).catch(() => null)
+                    ]);
+                    if (presDoc && typeof presDoc === 'object') {
+                        state.presenceMap[targetId] = presDoc;
+                    }
+                    if (pDoc && typeof pDoc === 'object') {
+                        const sd = pDoc.saveData && pDoc.saveData.player ? pDoc.saveData.player : {};
+                        state.friendLookupPreview = {
+                            found: true,
+                            id: targetId,
+                            name: String(pDoc.playerName || sd.name || targetId).trim().slice(0, 32),
+                            level: Number(pDoc.level || sd.level) || 1,
+                            job: String(sd.job || (presDoc && presDoc.job) || 'Adventurer'),
+                            unlockedFloor: Number(sd.unlockedFloor || (presDoc && presDoc.unlockedFloor)) || 1
+                        };
+                    } else if (presDoc && typeof presDoc === 'object') {
+                        state.friendLookupPreview = {
+                            found: true,
+                            id: targetId,
+                            name: String(presDoc.playerName || targetId).trim().slice(0, 32),
+                            level: Number(presDoc.level) || 1,
+                            job: String(presDoc.job || 'Adventurer'),
+                            unlockedFloor: Number(presDoc.unlockedFloor) || 1
+                        };
+                    } else {
+                        state.friendLookupPreview = { found: false, id: targetId };
+                    }
+                } catch (e) {
+                    state.friendLookupPreview = { found: false, id: targetId };
+                } finally {
+                    state.busyAction = false;
+                    renderPortalBody();
+                }
+            }
+
             async function loadFriendsList() {
                 const snap = getPlayerSnapshot();
                 if (!snap.ready) {
@@ -6729,6 +7223,9 @@
                             name: String(f.name || f.id).trim().slice(0, 32),
                             addedAt: Number(f.addedAt) || Date.now()
                         }));
+                    if (state.friends.length > 0) {
+                        await fetchPresenceMap(state.friends.map(f => f.id)).catch(() => {});
+                    }
                 } catch (e) {
                     state.friends = state.friends || [];
                 }
@@ -7292,7 +7789,7 @@
                 state.availableRooms = entries
                     .filter(e => e && e.value && typeof e.value === 'object')
                     .map(e => ({ key: e.key, ...e.value }))
-                    .filter(r => r.status !== 'CLOSED' && (now - (Number(r.updatedAt) || Number(r.createdAt) || now)) < 6 * 3600 * 1000)
+                    .filter(r => String(r.status || '').trim().toUpperCase() !== 'CLOSED' && (now - (Number(r.updatedAt) || Number(r.createdAt) || now)) < 6 * 3600 * 1000)
                     .sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
             }
 
@@ -7317,13 +7814,15 @@
                 if (!state.activeRoomId) return;
                 try {
                     const room = await kvGet(`room:${state.activeRoomId}`);
-                    if (!room || typeof room !== 'object') {
+                    const roomStatusUpper = room && room.status ? String(room.status).trim().toUpperCase() : '';
+                    if (!room || typeof room !== 'object' || roomStatusUpper === 'CLOSED') {
+                        const closedReason = room && room.closedReason ? String(room.closedReason).trim() : '';
                         state.activeRoom = null;
                         state.activeRoomId = '';
                         state.activeRoomDigest = '';
                         saveActiveRoomSession('');
                         stopRoomPolling();
-                        safeToast('Room telah ditutup oleh Host.', true);
+                        safeToast(closedReason ? `Room ditutup Admin: ${closedReason}` : 'Room telah ditutup oleh Host/Admin.', true);
                         await loadRoomList();
                         renderPortalBody();
                         return;
@@ -7332,6 +7831,13 @@
                     if (forceRender || digest !== state.activeRoomDigest) {
                         state.activeRoom = room;
                         state.activeRoomDigest = digest;
+                        if (Array.isArray(room.members) && room.members.length > 0) {
+                            fetchPresenceMap(room.members.map(m => m.id)).then(() => {
+                                if ((state.modalOpen || isInlineHostActive()) && state.activeScreen === 'room') {
+                                    renderPortalBody();
+                                }
+                            }).catch(() => {});
+                        }
                         if ((state.modalOpen || isInlineHostActive()) && state.activeScreen === 'room') {
                             renderPortalBody();
                         }
@@ -7412,14 +7918,15 @@
                         safeSfx('error');
                         return safeToast(`Room ${roomId} tidak ditemukan.`, true);
                     }
-                    if (room.status === 'CLOSED') {
+                    const roomStatusUpper = String(room.status || '').trim().toUpperCase();
+                    if (roomStatusUpper === 'CLOSED') {
                         safeSfx('error');
-                        return safeToast('Room ini sudah ditutup.', true);
+                        return safeToast(room.closedReason ? `Room ditutup: ${room.closedReason}` : 'Room ini sudah ditutup.', true);
                     }
                     const members = Array.isArray(room.members) ? room.members.slice() : [];
                     const existingIdx = members.findIndex(m => normalizeAccountId(m.id) === snap.accountId);
                     if (existingIdx < 0) {
-                        if (room.status !== 'WAITING') {
+                        if (roomStatusUpper !== 'WAITING') {
                             safeSfx('error');
                             return safeToast('Room sudah dimulai.', true);
                         }
@@ -7578,9 +8085,12 @@
             // ---------- SCREEN LOADER ----------
             async function loadScreenData(screenId, opts) {
                 const forceStatus = opts && opts.withStatus;
-                state.loading = true;
-                state.lastError = '';
-                renderPortalBody();
+                const silent = Boolean(opts && opts.silent);
+                if (!silent) {
+                    state.loading = true;
+                    state.lastError = '';
+                    renderPortalBody();
+                }
                 try {
                     if (forceStatus) {
                         state.backendStatus = await kvStatus();
@@ -7598,7 +8108,7 @@
                         const savedRoom = state.activeRoomId || loadActiveRoomSession();
                         if (savedRoom) {
                             state.activeRoomId = savedRoom;
-                            await pollActiveRoomOnce(true);
+                            await pollActiveRoomOnce(!silent);
                             if (state.activeRoomId) startRoomPolling();
                         } else {
                             await loadRoomList();
@@ -7606,10 +8116,15 @@
                     } else if (screenId === 'events') {
                         await loadLiveEvents();
                     }
+                    state.lastError = '';
                 } catch (err) {
-                    state.lastError = (err && err.message) || 'Tidak dapat terhubung ke server Cloudflare Workers.';
+                    if (!silent) {
+                        state.lastError = (err && err.message) || 'Tidak dapat terhubung ke server Cloudflare Workers.';
+                    }
                 } finally {
-                    state.loading = false;
+                    if (!silent) {
+                        state.loading = false;
+                    }
                     renderPortal();
                 }
             }
@@ -8130,12 +8645,14 @@
                 if (state.goldReqSubTab === 'friends') {
                     const friendRows = state.friends.length === 0
                         ? `<div class="akv-card akv-empty">Belum ada teman tersimpan. Tambahkan ID Teman (ALTA-XXXXXX) di bawah.</div>`
-                        : state.friends.map(f => `
+                        : state.friends.map(f => {
+                            const pres = getPresenceBadgeMeta(f.id);
+                            return `
                             <div class="akv-card">
                                 <div class="akv-row-between">
                                     <div style="min-width:0;">
                                         <div style="font-size:13px;font-weight:800;color:#fef3c7;">${escapeHtml(f.name || f.id)}</div>
-                                        <div style="font-size:11px;color:#94a3b8;">${escapeHtml(f.id)}</div>
+                                        <div style="font-size:11px;color:#94a3b8;">${escapeHtml(f.id)} · <span style="color:${pres.color};font-weight:700;">${pres.dot} ${escapeHtml(pres.label)}</span></div>
                                     </div>
                                     <div style="display:flex;gap:6px;flex-wrap:wrap;">
                                         <button type="button" class="akv-btn akv-btn-cyan" style="min-height:36px;padding:6px 10px;" data-friend-askgold="${escapeHtml(f.id)}" ${!pol.friend_requests_enabled ? 'disabled' : ''}>🪙 Minta Gold</button>
@@ -8143,7 +8660,21 @@
                                     </div>
                                 </div>
                             </div>
-                        `).join('');
+                        `;
+                        }).join('');
+
+                    const pv = state.friendLookupPreview;
+                    const lookupHtml = pv
+                        ? (pv.found
+                            ? (() => {
+                                const pvPres = getPresenceBadgeMeta(pv.id);
+                                return `<div style="padding:8px 10px;border-radius:8px;background:#020617;border:1px solid rgba(52,211,153,0.45);font-size:11px;color:#e2e8f0;">
+                                    <div style="font-weight:800;color:#6ee7b7;">${escapeHtml(pv.name)} (${escapeHtml(pv.id)})</div>
+                                    <div>Lv.${pv.level} · ${escapeHtml(pv.job)} · Lantai ${pv.unlockedFloor} · <span style="color:${pvPres.color};font-weight:700;">${pvPres.dot} ${escapeHtml(pvPres.label)}</span></div>
+                                </div>`;
+                            })()
+                            : `<div style="padding:8px 10px;border-radius:8px;background:#020617;border:1px solid rgba(251,191,36,0.35);font-size:11px;color:#fcd34d;">ID ${escapeHtml(pv.id)} belum tercatat aktif di server KV (masih bisa ditambahkan jika benar).</div>`)
+                        : '';
 
                     body.innerHTML = segHtml + disabledBanner + `
                         <div class="akv-card">
@@ -8153,11 +8684,15 @@
                             </div>
                             <div>
                                 <label class="akv-label" for="akv-add-friend-id">ID Akun Teman</label>
-                                <input id="akv-add-friend-id" type="text" class="akv-input" placeholder="ALTA-XXXXXX" autocomplete="off">
+                                <div style="display:flex;gap:6px;">
+                                    <input id="akv-add-friend-id" type="text" class="akv-input" placeholder="ALTA-XXXXXX" autocomplete="off" style="flex:1;" value="${pv && pv.id ? escapeHtml(pv.id) : ''}">
+                                    <button type="button" id="akv-btn-lookup-friend" class="akv-btn akv-btn-cyan" style="min-height:38px;padding:6px 10px;white-space:nowrap;" ${state.busyAction ? 'disabled' : ''}>🔍 Cek</button>
+                                </div>
                             </div>
+                            ${lookupHtml}
                             <div>
                                 <label class="akv-label" for="akv-add-friend-name">Nama Panggilan (Opsional)</label>
-                                <input id="akv-add-friend-name" type="text" maxlength="32" class="akv-input" placeholder="Otomatis dari server jika kosong">
+                                <input id="akv-add-friend-name" type="text" maxlength="32" class="akv-input" placeholder="Otomatis dari server jika kosong" value="${pv && pv.found ? escapeHtml(pv.name) : ''}">
                             </div>
                             <button type="button" id="akv-btn-add-friend" class="akv-btn akv-btn-gold" ${state.busyAction || !pol.friend_requests_enabled ? 'disabled' : ''}>➕ Tambah Teman</button>
                         </div>
@@ -8229,11 +8764,20 @@
                 if (tabSend) tabSend.addEventListener('click', () => { state.goldReqSubTab = 'send'; renderPortalBody(); });
                 if (tabFriends) tabFriends.addEventListener('click', () => { state.goldReqSubTab = 'friends'; renderPortalBody(); });
 
+                const lookupFriendBtn = document.getElementById('akv-btn-lookup-friend');
+                if (lookupFriendBtn) {
+                    lookupFriendBtn.addEventListener('click', () => {
+                        const fid = (document.getElementById('akv-add-friend-id') || {}).value;
+                        lookupFriendPreview(fid);
+                    });
+                }
+
                 const addFriendBtn = document.getElementById('akv-btn-add-friend');
                 if (addFriendBtn) {
                     addFriendBtn.addEventListener('click', () => {
                         const fid = (document.getElementById('akv-add-friend-id') || {}).value;
                         const fname = (document.getElementById('akv-add-friend-name') || {}).value;
+                        state.friendLookupPreview = null;
                         addFriendById(fid, fname);
                     });
                 }
@@ -8414,10 +8958,11 @@
                             </div>
                             ${members.map(m => {
                                 const hostTag = normalizeAccountId(m.id) === normalizeAccountId(room.hostId) ? ' · HOST' : '';
+                                const mPres = getPresenceBadgeMeta(m.id);
                                 return `
                                     <div class="akv-row-between" style="padding:8px 10px;border-radius:8px;background:#020617;border:1px solid rgba(148,163,184,0.16);">
                                         <div style="min-width:0;">
-                                            <div style="font-size:12px;font-weight:700;color:#f8fafc;">${escapeHtml(m.name)}${hostTag}</div>
+                                            <div style="font-size:12px;font-weight:700;color:#f8fafc;">${mPres.dot} ${escapeHtml(m.name)}${hostTag}</div>
                                             <div style="font-size:11px;color:#94a3b8;">${escapeHtml(m.id)} · Lv.${m.level || 1} ${escapeHtml(m.job || '')}</div>
                                         </div>
                                         <span style="font-size:11px;font-weight:800;color:${m.ready ? '#34d399' : '#94a3b8'};">${m.ready ? 'SIAP' : 'MENUNGGU'}</span>
@@ -8717,7 +9262,10 @@
                     syncAndClaimInbox(false);
                     loadGoldRequests().catch(() => {});
                     loadRoomInvites().catch(() => {});
+                    publishPresenceHeartbeat(true);
                 }, 900);
+
+                startPresenceHeartbeat();
 
                 if (!state.inboxPollTimer) {
                     state.inboxPollTimer = setInterval(() => {
@@ -8725,6 +9273,11 @@
                         syncAndClaimInbox(false);
                         loadGoldRequests().catch(() => {});
                         loadRoomInvites().catch(() => {});
+                        if ((state.modalOpen || isInlineHostActive()) && !state.busyAction && !state.loading) {
+                            if (state.activeScreen !== 'room' || !state.activeRoomId) {
+                                loadScreenData(state.activeScreen, { silent: true }).catch(() => {});
+                            }
+                        }
                     }, BACKGROUND_INBOX_INTERVAL_MS);
                 }
 
@@ -8732,6 +9285,7 @@
                     document.addEventListener('visibilitychange', () => {
                         if (!document.hidden) {
                             syncAndClaimInbox(false);
+                            publishPresenceHeartbeat(false);
                             if ((state.modalOpen || isInlineHostActive()) && state.activeScreen === 'room' && state.activeRoomId) {
                                 pollActiveRoomOnce(false);
                             }
@@ -8776,7 +9330,10 @@
                     isTxClaimed,
                     markTxClaimed,
                     loadFriendsList,
-                    loadRoomInvites
+                    loadRoomInvites,
+                    lookupFriendPreview,
+                    publishPresenceHeartbeat,
+                    fetchPresenceMap
                 }
             };
 
@@ -10090,12 +10647,30 @@
 
         function readPersistentCandidates() {
             const out = [];
+            const seenKeys = new Set();
+            const priorityKeys = [STORAGE_KEY, STORAGE_BACKUP_KEY, STORAGE_RECOVERY_KEY, PRE_V20_BACKUP_KEY, PRE_V19_BACKUP_KEY, ...LEGACY_KEYS];
             try {
                 if (typeof window !== 'undefined' && window.localStorage) {
-                    [STORAGE_KEY, STORAGE_BACKUP_KEY, STORAGE_RECOVERY_KEY, PRE_V20_BACKUP_KEY, PRE_V19_BACKUP_KEY, ...LEGACY_KEYS].forEach(k => {
+                    priorityKeys.forEach(k => {
+                        if (!k || seenKeys.has(k)) return;
+                        seenKeys.add(k);
                         const v = window.localStorage.getItem(k);
                         if (v) out.push({ key: k, raw: v });
                     });
+                    // Pindai seluruh key penyimpanan lokal lain milik ALTA yang mungkin tersisa dari versi lama
+                    for (let i = 0; i < window.localStorage.length; i++) {
+                        const k = window.localStorage.key(i);
+                        if (!k || seenKeys.has(k)) continue;
+                        if (!/^(SISTEM_ALTA|ALTA_)/i.test(k)) continue;
+                        if (/^(ALTA_VAULT_|ALTA_KV_|ALTA_PLAYER_KEY$|ALTA_SOCIAL_|ALTA_CLOUD_|ALTA_DISMISSED_|ALTA_APPLIED_|SISTEM_ALTA_MEMORY_VER|SISTEM_ALTA_COUPON_LOCK|SISTEM_ALTA_SHOP_COUPON)/i.test(k)) {
+                            continue;
+                        }
+                        seenKeys.add(k);
+                        const v = window.localStorage.getItem(k);
+                        if (v && v.length > 40 && v.charAt(0) === '{') {
+                            out.push({ key: k, raw: v });
+                        }
+                    }
                 }
             } catch (e) {
                 // Safari Private Mode dapat memblokir localStorage
@@ -10722,12 +11297,49 @@
             });
         }
 
+        let cachedLiveKvEventsForModal = [];
+        let liveKvEventsModalLoadedAt = 0;
+
+        async function refreshLiveEventsForModal() {
+            try {
+                const kvApi = (typeof window !== 'undefined' && window.AltaSocial && window.AltaSocial.kv) ? window.AltaSocial.kv : null;
+                const base = 'https://alta-social-backend.opguwehmc.workers.dev';
+                const keys = kvApi
+                    ? await kvApi.list('event:')
+                    : await fetch(`${base}/list?prefix=event:&t=${Date.now()}`, { cache: 'no-store' }).then(r => r.json()).then(j => (j && Array.isArray(j.keys) ? j.keys.map(x => typeof x === 'string' ? x : x.name).filter(Boolean) : []));
+                if (!keys || keys.length === 0) {
+                    cachedLiveKvEventsForModal = [];
+                } else {
+                    const loaded = await Promise.all(keys.slice(0, 12).map(async (k) => {
+                        try {
+                            const v = kvApi
+                                ? await kvApi.get(k)
+                                : await fetch(`${base}/get?key=${encodeURIComponent(k)}&t=${Date.now()}`, { cache: 'no-store' }).then(r => r.json()).then(j => (j && Object.prototype.hasOwnProperty.call(j, 'value') ? j.value : j));
+                            return (v && typeof v === 'object') ? { key: k, ...v } : null;
+                        } catch (e) {
+                            return null;
+                        }
+                    }));
+                    cachedLiveKvEventsForModal = loaded.filter(ev => ev && ev.active !== false)
+                        .sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
+                }
+                liveKvEventsModalLoadedAt = Date.now();
+                const modal = document.getElementById('modal-event');
+                if (modal && !modal.classList.contains('hidden')) {
+                    renderEventModal();
+                }
+            } catch (e) {}
+        }
+
         function openEventModal() {
             const now = Date.now();
             processEventLifecycle(now);
             renderEventModal(now);
             const modal = document.getElementById('modal-event');
             if (modal) modal.classList.remove('hidden');
+            if ((now - liveKvEventsModalLoadedAt) > 5000) {
+                refreshLiveEventsForModal();
+            }
         }
 
         function goToShopFromEvent() {
@@ -10740,35 +11352,50 @@
             if (!body || !worldState) return;
             const ev = worldState.event || createDefaultEventState();
 
-            if (ev.goldenCouponUsed) {
-                body.innerHTML = `
-                    <div class="rounded-lg border border-slate-800 bg-slate-950/75 p-4 text-[11px] text-slate-400 text-center">
-                        Tidak ada item event aktif saat ini. Kupon Emas telah digunakan (1x gratis) dan menghilang.
-                    </div>
-                `;
-                return;
-            }
+            const couponHtml = ev.goldenCouponUsed
+                ? `<div class="rounded-lg border border-slate-800 bg-slate-950/75 p-4 text-[11px] text-slate-400 text-center">
+                        Kupon Emas telah digunakan (1x gratis) dan menghilang.
+                   </div>`
+                : (() => {
+                    const isActive = hasActiveGoldenCoupon();
+                    return `
+                        <div class="rounded-lg border ${isActive ? 'border-amber-400 bg-amber-950/35' : 'border-amber-400/65 bg-amber-950/20'} p-3.5 space-y-2.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-extrabold text-amber-300 tracking-wider">🎟️ KUPON EMAS</span>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded border ${
+                                    isActive
+                                        ? 'bg-emerald-950 text-emerald-200 border-emerald-400/60'
+                                        : 'bg-amber-950 text-amber-200 border-amber-400/60'
+                                }">${isActive ? 'AKTIF • SIAP DIPAKAI' : 'SIAP KLAIM'}</span>
+                            </div>
+                            <p class="text-[11px] text-slate-200 leading-snug">
+                                Memberikan <span class="text-amber-300 font-bold">1x pembelian gratis (0 Gold)</span> di Toko untuk item apa saja (Potion, Skill, Senjata, atau Artefak), dan langsung <span class="text-rose-300 font-bold">hilang setelah 1x digunakan</span>.
+                            </p>
+                            ${isActive
+                                ? `<button type="button" onclick="goToShopFromEvent()" class="sys-btn w-full py-2 rounded text-[11px] font-bold text-amber-200 border-amber-400/75">🛒 BUKA TOKO &amp; PAKAI KUPON EMAS</button>`
+                                : `<button type="button" onclick="claimGoldenCoupon()" class="sys-btn w-full py-2 rounded text-[11px] font-bold text-amber-200 border-amber-400/75">🎟️ KLAIM KUPON EMAS (1x GRATIS)</button>`
+                            }
+                        </div>
+                    `;
+                })();
 
-            const isActive = hasActiveGoldenCoupon();
-            body.innerHTML = `
-                <div class="rounded-lg border ${isActive ? 'border-amber-400 bg-amber-950/35' : 'border-amber-400/65 bg-amber-950/20'} p-3.5 space-y-2.5">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="font-extrabold text-amber-300 tracking-wider">🎟️ KUPON EMAS</span>
-                        <span class="text-[10px] font-bold px-2 py-0.5 rounded border ${
-                            isActive
-                                ? 'bg-emerald-950 text-emerald-200 border-emerald-400/60'
-                                : 'bg-amber-950 text-amber-200 border-amber-400/60'
-                        }">${isActive ? 'AKTIF • SIAP DIPAKAI' : 'SIAP KLAIM'}</span>
-                    </div>
-                    <p class="text-[11px] text-slate-200 leading-snug">
-                        Memberikan <span class="text-amber-300 font-bold">1x pembelian gratis (0 Gold)</span> di Toko untuk item apa saja (Potion, Skill, Senjata, atau Artefak), dan langsung <span class="text-rose-300 font-bold">hilang setelah 1x digunakan</span>.
-                    </p>
-                    ${isActive
-                        ? `<button type="button" onclick="goToShopFromEvent()" class="sys-btn w-full py-2 rounded text-[11px] font-bold text-amber-200 border-amber-400/75">🛒 BUKA TOKO &amp; PAKAI KUPON EMAS</button>`
-                        : `<button type="button" onclick="claimGoldenCoupon()" class="sys-btn w-full py-2 rounded text-[11px] font-bold text-amber-200 border-amber-400/75">🎟️ KLAIM KUPON EMAS (1x GRATIS)</button>`
-                    }
-                </div>
-            `;
+            const liveKvHtml = cachedLiveKvEventsForModal.length > 0
+                ? `<div class="space-y-2 pt-1">
+                        <div class="text-[10px] font-mono font-bold text-cyan-300 tracking-widest">📣 EVENT LIVE SERVER</div>
+                        ${cachedLiveKvEventsForModal.map(item => `
+                            <div class="rounded-lg border border-emerald-500/45 bg-emerald-950/20 p-3 space-y-1">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="font-bold text-xs text-amber-200">${escapeHtml(item.title || item.id)}</span>
+                                    <span class="text-[10px] font-bold text-emerald-300">AKTIF</span>
+                                </div>
+                                ${item.description ? `<p class="text-[11px] text-slate-200 leading-snug">${escapeHtml(item.description)}</p>` : ''}
+                                ${item.rewardText ? `<div class="text-[10px] text-amber-300 font-semibold">Hadiah: ${escapeHtml(item.rewardText)}</div>` : ''}
+                            </div>
+                        `).join('')}
+                   </div>`
+                : '';
+
+            body.innerHTML = couponHtml + liveKvHtml;
         }
 
         function createDefaultBatuanState(nowMs = Date.now()) {
@@ -17602,6 +18229,9 @@
 
             addLog(`[RESET LEVEL] ${char.name} mereset level dari Lv. ${oldLv} ke Lv. 1 (EXP 0, SP dikembalikan ke 10). Job, Elemen, Skill, dan progres Menara tetap aman.`, 'system');
             saveState();
+            if (typeof ALTA_CLOUD_KEY !== 'undefined' && typeof ALTA_CLOUD_KEY.scheduleSync === 'function') {
+                ALTA_CLOUD_KEY.scheduleSync({ urgent: true, allowLowerOverwrite: true });
+            }
             renderStatic();
             showToast(`⟲ Level direset ke Lv. 1 (SP: 10)`);
         }
@@ -22315,20 +22945,26 @@
                     unloadFlushDone = false;
                     runRealtimeTick();
                     if (typeof ALTA_SOCIAL_CONFIG !== 'undefined') {
-                        ALTA_SOCIAL_CONFIG.syncConfig({ minIntervalMs: 10000 });
+                        ALTA_SOCIAL_CONFIG.syncConfig({ minIntervalMs: 6000 });
+                    }
+                    if (isStateReady && typeof ALTA_CLOUD_KEY !== 'undefined' && typeof ALTA_CLOUD_KEY.checkCloudRestoreAndStatus === 'function') {
+                        ALTA_CLOUD_KEY.checkCloudRestoreAndStatus();
                     }
                     if (isStateReady && typeof ALTA_KV_CATALOG !== 'undefined') {
-                        ALTA_KV_CATALOG.syncCatalogFromKv({ skipAutoImport: true, minIntervalMs: 15000 });
+                        ALTA_KV_CATALOG.syncCatalogFromKv({ skipAutoImport: true, minIntervalMs: 8000 });
                     }
                 }
             });
             window.addEventListener('focus', () => {
                 runRealtimeTick();
                 if (typeof ALTA_SOCIAL_CONFIG !== 'undefined') {
-                    ALTA_SOCIAL_CONFIG.syncConfig({ minIntervalMs: 10000 });
+                    ALTA_SOCIAL_CONFIG.syncConfig({ minIntervalMs: 6000 });
+                }
+                if (isStateReady && typeof ALTA_CLOUD_KEY !== 'undefined' && typeof ALTA_CLOUD_KEY.checkCloudRestoreAndStatus === 'function') {
+                    ALTA_CLOUD_KEY.checkCloudRestoreAndStatus();
                 }
                 if (isStateReady && typeof ALTA_KV_CATALOG !== 'undefined') {
-                    ALTA_KV_CATALOG.syncCatalogFromKv({ skipAutoImport: true, minIntervalMs: 15000 });
+                    ALTA_KV_CATALOG.syncCatalogFromKv({ skipAutoImport: true, minIntervalMs: 8000 });
                 }
             });
             window.addEventListener('pageshow', () => { unloadFlushDone = false; });

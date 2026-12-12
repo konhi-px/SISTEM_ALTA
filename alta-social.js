@@ -4,7 +4,8 @@
     const WORKER_BASE_URL = 'https://alta-social-backend.opguwehmc.workers.dev';
     const REQUEST_TIMEOUT_MS = 10000;
     const ROOM_POLL_INTERVAL_MS = 1000;
-    const BACKGROUND_INBOX_INTERVAL_MS = 15000;
+    const BACKGROUND_INBOX_INTERVAL_MS = 8000;
+    const PRESENCE_ONLINE_MS = 45000;
     const PREFS_STORAGE_KEY = 'ALTA_KV_SOCIAL_PREFS_V1';
     const CLAIMED_TX_STORAGE_PREFIX = 'ALTA_SOCIAL_CLAIMED_TX_V1_';
     const ACTIVE_ROOM_SESSION_KEY = 'ALTA_SOCIAL_ACTIVE_ROOM_V1';
@@ -33,6 +34,8 @@
         showEndedEvents: false,
         shopItems: [],
         friends: [],
+        presenceMap: {},
+        friendLookupPreview: null,
         goldRequests: [],
         roomInvites: [],
         inboxEntries: [],
@@ -45,6 +48,8 @@
         recentTxNotes: [],
         roomPollTimer: null,
         inboxPollTimer: null,
+        heartbeatTimer: null,
+        lastHeartbeatAt: 0,
         lastClaimBroadcastAt: 0,
         lastInviteSentAt: 0,
         socialConfig: null,
@@ -181,11 +186,16 @@
     // ---------- WORKER KV CLIENT ----------
     async function kvFetch(path, options) {
         const opts = options || {};
+        const method = String(opts.method || 'GET').toUpperCase();
         const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
         const timer = controller ? setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS) : null;
         try {
-            const resp = await fetch(`${WORKER_BASE_URL}${path}`, {
-                method: opts.method || 'GET',
+            let fullUrl = `${WORKER_BASE_URL}${path}`;
+            if (method === 'GET' || method === 'HEAD') {
+                fullUrl += (fullUrl.includes('?') ? '&' : '?') + `t=${Date.now()}`;
+            }
+            const resp = await fetch(fullUrl, {
+                method,
                 headers: opts.body ? { 'Content-Type': 'application/json' } : undefined,
                 body: opts.body ? JSON.stringify(opts.body) : undefined,
                 cache: 'no-store',
@@ -329,7 +339,16 @@
         if (!socialBan && globalScope.ALTA_SOCIAL_CONFIG && typeof globalScope.ALTA_SOCIAL_CONFIG.getBanInfo === 'function') {
             socialBan = globalScope.ALTA_SOCIAL_CONFIG.getBanInfo();
         }
-        const isSocialBanned = Boolean(socialBan && (socialBan.social_ban || socialBan.mode === 'BAN' || socialBan.mode === 'FREEZE'));
+        const heartbeatRaw = parseInt(ss.heartbeat_interval_seconds, 10);
+        const heartbeatSec = Number.isFinite(heartbeatRaw) ? Math.max(8, Math.min(120, heartbeatRaw)) : 20;
+        const isSocialBanned = Boolean(socialBan && (
+            socialBan.social_ban ||
+            socialBan.mode === 'BAN' ||
+            socialBan.mode === 'FREEZE' ||
+            socialBan.mode === 'SOCIAL_BAN' ||
+            socialBan.mode === 'DEDUCT' ||
+            socialBan.mode === 'WIPE_ALL'
+        ));
         return {
             enabled: ss.enabled !== false && versionAllowed,
             rawEnabled: ss.enabled !== false,
@@ -341,6 +360,7 @@
             max_lobby_size: maxLobby,
             invite_ttl_seconds: inviteTtl,
             invite_cooldown_seconds: inviteCd,
+            heartbeat_interval_seconds: heartbeatSec,
             min_client_version: String(ss.min_client_version || '15.0.0').trim(),
             isSocialBanned,
             banReason: (socialBan && socialBan.reason) ? String(socialBan.reason) : ''
@@ -1056,7 +1076,130 @@
         }
     }
 
-    // B. TEMAN & MINTA GOLD 1:1
+    // B. TEMAN, PRESENCE ONLINE & MINTA GOLD 1:1
+    function getPresenceBadgeMeta(accountId) {
+        const aid = normalizeAccountId(accountId);
+        const p = aid && state.presenceMap ? state.presenceMap[aid] : null;
+        if (!p || !p.lastSeen) {
+            return { online: false, status: 'OFFLINE', dot: '⚫', label: 'Offline', color: '#94a3b8' };
+        }
+        const age = Math.max(0, Date.now() - (Number(p.lastSeen) || 0));
+        if (age <= PRESENCE_ONLINE_MS) {
+            if (p.inRoom) {
+                return { online: true, status: 'IN_ROOM', dot: '🟡', label: p.roomId ? `Room ${p.roomId}` : 'Dalam Room', color: '#fcd34d' };
+            }
+            return { online: true, status: 'ONLINE', dot: '🟢', label: 'Online', color: '#34d399' };
+        }
+        return { online: false, status: 'OFFLINE', dot: '⚫', label: `Offline · ${formatTimeAgo(p.lastSeen)}`, color: '#94a3b8' };
+    }
+
+    async function fetchPresenceMap(accountIds) {
+        const unique = Array.from(new Set((Array.isArray(accountIds) ? accountIds : []).map(normalizeAccountId).filter(isValidTargetAccountId)));
+        if (unique.length === 0) return {};
+        const keys = unique.map(id => `presence:${id}`);
+        const entries = await kvGetMany(keys, 5);
+        for (let i = 0; i < entries.length; i++) {
+            const e = entries[i];
+            const id = unique[i];
+            if (e && e.value && typeof e.value === 'object') {
+                state.presenceMap[id] = e.value;
+            }
+        }
+        return state.presenceMap;
+    }
+
+    async function publishPresenceHeartbeat(force) {
+        const snap = getPlayerSnapshot();
+        const pol = getSocialPolicy();
+        if (!snap.ready || snap.locked || !pol.enabled) return false;
+        const now = Date.now();
+        const minMs = Math.max(8000, (pol.heartbeat_interval_seconds || 20) * 1000 - 2000);
+        if (!force && (now - state.lastHeartbeatAt) < minMs) return false;
+        state.lastHeartbeatAt = now;
+        const ws = getWorldState();
+        const p = ws && ws.player ? ws.player : {};
+        try {
+            const payload = {
+                accountId: snap.accountId,
+                playerName: snap.name,
+                level: snap.level,
+                job: snap.job,
+                unlockedFloor: Math.max(1, Number(p.unlockedFloor) || 1),
+                inRoom: Boolean(state.activeRoomId),
+                roomId: state.activeRoomId || '',
+                lastSeen: now
+            };
+            await kvSet(`presence:${snap.accountId}`, payload);
+            state.presenceMap[snap.accountId] = payload;
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function stopPresenceHeartbeat() {
+        if (state.heartbeatTimer) {
+            clearInterval(state.heartbeatTimer);
+            state.heartbeatTimer = null;
+        }
+    }
+
+    function startPresenceHeartbeat() {
+        stopPresenceHeartbeat();
+        const pol = getSocialPolicy();
+        const ms = Math.max(8000, (pol.heartbeat_interval_seconds || 20) * 1000);
+        state.heartbeatTimer = setInterval(() => {
+            if (typeof document !== 'undefined' && document.hidden) return;
+            publishPresenceHeartbeat(false);
+        }, ms);
+    }
+
+    async function lookupFriendPreview(targetIdRaw) {
+        const targetId = normalizeAccountId(targetIdRaw);
+        if (!isValidTargetAccountId(targetId)) {
+            safeSfx('error');
+            return safeToast('Format ID Teman harus seperti ALTA-XXXXXX.', true);
+        }
+        state.busyAction = true;
+        renderPortalBody();
+        try {
+            const [pDoc, presDoc] = await Promise.all([
+                kvGet(`player:${targetId}`).catch(() => null),
+                kvGet(`presence:${targetId}`).catch(() => null)
+            ]);
+            if (presDoc && typeof presDoc === 'object') {
+                state.presenceMap[targetId] = presDoc;
+            }
+            if (pDoc && typeof pDoc === 'object') {
+                const sd = pDoc.saveData && pDoc.saveData.player ? pDoc.saveData.player : {};
+                state.friendLookupPreview = {
+                    found: true,
+                    id: targetId,
+                    name: String(pDoc.playerName || sd.name || targetId).trim().slice(0, 32),
+                    level: Number(pDoc.level || sd.level) || 1,
+                    job: String(sd.job || (presDoc && presDoc.job) || 'Adventurer'),
+                    unlockedFloor: Number(sd.unlockedFloor || (presDoc && presDoc.unlockedFloor)) || 1
+                };
+            } else if (presDoc && typeof presDoc === 'object') {
+                state.friendLookupPreview = {
+                    found: true,
+                    id: targetId,
+                    name: String(presDoc.playerName || targetId).trim().slice(0, 32),
+                    level: Number(presDoc.level) || 1,
+                    job: String(presDoc.job || 'Adventurer'),
+                    unlockedFloor: Number(presDoc.unlockedFloor) || 1
+                };
+            } else {
+                state.friendLookupPreview = { found: false, id: targetId };
+            }
+        } catch (e) {
+            state.friendLookupPreview = { found: false, id: targetId };
+        } finally {
+            state.busyAction = false;
+            renderPortalBody();
+        }
+    }
+
     async function loadFriendsList() {
         const snap = getPlayerSnapshot();
         if (!snap.ready) {
@@ -1073,6 +1216,9 @@
                     name: String(f.name || f.id).trim().slice(0, 32),
                     addedAt: Number(f.addedAt) || Date.now()
                 }));
+            if (state.friends.length > 0) {
+                await fetchPresenceMap(state.friends.map(f => f.id)).catch(() => {});
+            }
         } catch (e) {
             state.friends = state.friends || [];
         }
@@ -1636,7 +1782,7 @@
         state.availableRooms = entries
             .filter(e => e && e.value && typeof e.value === 'object')
             .map(e => ({ key: e.key, ...e.value }))
-            .filter(r => r.status !== 'CLOSED' && (now - (Number(r.updatedAt) || Number(r.createdAt) || now)) < 6 * 3600 * 1000)
+            .filter(r => String(r.status || '').trim().toUpperCase() !== 'CLOSED' && (now - (Number(r.updatedAt) || Number(r.createdAt) || now)) < 6 * 3600 * 1000)
             .sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
     }
 
@@ -1661,13 +1807,15 @@
         if (!state.activeRoomId) return;
         try {
             const room = await kvGet(`room:${state.activeRoomId}`);
-            if (!room || typeof room !== 'object') {
+            const roomStatusUpper = room && room.status ? String(room.status).trim().toUpperCase() : '';
+            if (!room || typeof room !== 'object' || roomStatusUpper === 'CLOSED') {
+                const closedReason = room && room.closedReason ? String(room.closedReason).trim() : '';
                 state.activeRoom = null;
                 state.activeRoomId = '';
                 state.activeRoomDigest = '';
                 saveActiveRoomSession('');
                 stopRoomPolling();
-                safeToast('Room telah ditutup oleh Host.', true);
+                safeToast(closedReason ? `Room ditutup Admin: ${closedReason}` : 'Room telah ditutup oleh Host/Admin.', true);
                 await loadRoomList();
                 renderPortalBody();
                 return;
@@ -1676,6 +1824,13 @@
             if (forceRender || digest !== state.activeRoomDigest) {
                 state.activeRoom = room;
                 state.activeRoomDigest = digest;
+                if (Array.isArray(room.members) && room.members.length > 0) {
+                    fetchPresenceMap(room.members.map(m => m.id)).then(() => {
+                        if ((state.modalOpen || isInlineHostActive()) && state.activeScreen === 'room') {
+                            renderPortalBody();
+                        }
+                    }).catch(() => {});
+                }
                 if ((state.modalOpen || isInlineHostActive()) && state.activeScreen === 'room') {
                     renderPortalBody();
                 }
@@ -1756,14 +1911,15 @@
                 safeSfx('error');
                 return safeToast(`Room ${roomId} tidak ditemukan.`, true);
             }
-            if (room.status === 'CLOSED') {
+            const roomStatusUpper = String(room.status || '').trim().toUpperCase();
+            if (roomStatusUpper === 'CLOSED') {
                 safeSfx('error');
-                return safeToast('Room ini sudah ditutup.', true);
+                return safeToast(room.closedReason ? `Room ditutup: ${room.closedReason}` : 'Room ini sudah ditutup.', true);
             }
             const members = Array.isArray(room.members) ? room.members.slice() : [];
             const existingIdx = members.findIndex(m => normalizeAccountId(m.id) === snap.accountId);
             if (existingIdx < 0) {
-                if (room.status !== 'WAITING') {
+                if (roomStatusUpper !== 'WAITING') {
                     safeSfx('error');
                     return safeToast('Room sudah dimulai.', true);
                 }
@@ -1922,9 +2078,12 @@
     // ---------- SCREEN LOADER ----------
     async function loadScreenData(screenId, opts) {
         const forceStatus = opts && opts.withStatus;
-        state.loading = true;
-        state.lastError = '';
-        renderPortalBody();
+        const silent = Boolean(opts && opts.silent);
+        if (!silent) {
+            state.loading = true;
+            state.lastError = '';
+            renderPortalBody();
+        }
         try {
             if (forceStatus) {
                 state.backendStatus = await kvStatus();
@@ -1942,7 +2101,7 @@
                 const savedRoom = state.activeRoomId || loadActiveRoomSession();
                 if (savedRoom) {
                     state.activeRoomId = savedRoom;
-                    await pollActiveRoomOnce(true);
+                    await pollActiveRoomOnce(!silent);
                     if (state.activeRoomId) startRoomPolling();
                 } else {
                     await loadRoomList();
@@ -1950,10 +2109,15 @@
             } else if (screenId === 'events') {
                 await loadLiveEvents();
             }
+            state.lastError = '';
         } catch (err) {
-            state.lastError = (err && err.message) || 'Tidak dapat terhubung ke server Cloudflare Workers.';
+            if (!silent) {
+                state.lastError = (err && err.message) || 'Tidak dapat terhubung ke server Cloudflare Workers.';
+            }
         } finally {
-            state.loading = false;
+            if (!silent) {
+                state.loading = false;
+            }
             renderPortal();
         }
     }
@@ -2474,12 +2638,14 @@
         if (state.goldReqSubTab === 'friends') {
             const friendRows = state.friends.length === 0
                 ? `<div class="akv-card akv-empty">Belum ada teman tersimpan. Tambahkan ID Teman (ALTA-XXXXXX) di bawah.</div>`
-                : state.friends.map(f => `
+                : state.friends.map(f => {
+                    const pres = getPresenceBadgeMeta(f.id);
+                    return `
                     <div class="akv-card">
                         <div class="akv-row-between">
                             <div style="min-width:0;">
                                 <div style="font-size:13px;font-weight:800;color:#fef3c7;">${escapeHtml(f.name || f.id)}</div>
-                                <div style="font-size:11px;color:#94a3b8;">${escapeHtml(f.id)}</div>
+                                <div style="font-size:11px;color:#94a3b8;">${escapeHtml(f.id)} · <span style="color:${pres.color};font-weight:700;">${pres.dot} ${escapeHtml(pres.label)}</span></div>
                             </div>
                             <div style="display:flex;gap:6px;flex-wrap:wrap;">
                                 <button type="button" class="akv-btn akv-btn-cyan" style="min-height:36px;padding:6px 10px;" data-friend-askgold="${escapeHtml(f.id)}" ${!pol.friend_requests_enabled ? 'disabled' : ''}>🪙 Minta Gold</button>
@@ -2487,7 +2653,21 @@
                             </div>
                         </div>
                     </div>
-                `).join('');
+                `;
+                }).join('');
+
+            const pv = state.friendLookupPreview;
+            const lookupHtml = pv
+                ? (pv.found
+                    ? (() => {
+                        const pvPres = getPresenceBadgeMeta(pv.id);
+                        return `<div style="padding:8px 10px;border-radius:8px;background:#020617;border:1px solid rgba(52,211,153,0.45);font-size:11px;color:#e2e8f0;">
+                            <div style="font-weight:800;color:#6ee7b7;">${escapeHtml(pv.name)} (${escapeHtml(pv.id)})</div>
+                            <div>Lv.${pv.level} · ${escapeHtml(pv.job)} · Lantai ${pv.unlockedFloor} · <span style="color:${pvPres.color};font-weight:700;">${pvPres.dot} ${escapeHtml(pvPres.label)}</span></div>
+                        </div>`;
+                    })()
+                    : `<div style="padding:8px 10px;border-radius:8px;background:#020617;border:1px solid rgba(251,191,36,0.35);font-size:11px;color:#fcd34d;">ID ${escapeHtml(pv.id)} belum tercatat aktif di server KV (masih bisa ditambahkan jika benar).</div>`)
+                : '';
 
             body.innerHTML = segHtml + disabledBanner + `
                 <div class="akv-card">
@@ -2497,11 +2677,15 @@
                     </div>
                     <div>
                         <label class="akv-label" for="akv-add-friend-id">ID Akun Teman</label>
-                        <input id="akv-add-friend-id" type="text" class="akv-input" placeholder="ALTA-XXXXXX" autocomplete="off">
+                        <div style="display:flex;gap:6px;">
+                            <input id="akv-add-friend-id" type="text" class="akv-input" placeholder="ALTA-XXXXXX" autocomplete="off" style="flex:1;" value="${pv && pv.id ? escapeHtml(pv.id) : ''}">
+                            <button type="button" id="akv-btn-lookup-friend" class="akv-btn akv-btn-cyan" style="min-height:38px;padding:6px 10px;white-space:nowrap;" ${state.busyAction ? 'disabled' : ''}>🔍 Cek</button>
+                        </div>
                     </div>
+                    ${lookupHtml}
                     <div>
                         <label class="akv-label" for="akv-add-friend-name">Nama Panggilan (Opsional)</label>
-                        <input id="akv-add-friend-name" type="text" maxlength="32" class="akv-input" placeholder="Otomatis dari server jika kosong">
+                        <input id="akv-add-friend-name" type="text" maxlength="32" class="akv-input" placeholder="Otomatis dari server jika kosong" value="${pv && pv.found ? escapeHtml(pv.name) : ''}">
                     </div>
                     <button type="button" id="akv-btn-add-friend" class="akv-btn akv-btn-gold" ${state.busyAction || !pol.friend_requests_enabled ? 'disabled' : ''}>➕ Tambah Teman</button>
                 </div>
@@ -2573,11 +2757,20 @@
         if (tabSend) tabSend.addEventListener('click', () => { state.goldReqSubTab = 'send'; renderPortalBody(); });
         if (tabFriends) tabFriends.addEventListener('click', () => { state.goldReqSubTab = 'friends'; renderPortalBody(); });
 
+        const lookupFriendBtn = document.getElementById('akv-btn-lookup-friend');
+        if (lookupFriendBtn) {
+            lookupFriendBtn.addEventListener('click', () => {
+                const fid = (document.getElementById('akv-add-friend-id') || {}).value;
+                lookupFriendPreview(fid);
+            });
+        }
+
         const addFriendBtn = document.getElementById('akv-btn-add-friend');
         if (addFriendBtn) {
             addFriendBtn.addEventListener('click', () => {
                 const fid = (document.getElementById('akv-add-friend-id') || {}).value;
                 const fname = (document.getElementById('akv-add-friend-name') || {}).value;
+                state.friendLookupPreview = null;
                 addFriendById(fid, fname);
             });
         }
@@ -2758,10 +2951,11 @@
                     </div>
                     ${members.map(m => {
                         const hostTag = normalizeAccountId(m.id) === normalizeAccountId(room.hostId) ? ' · HOST' : '';
+                        const mPres = getPresenceBadgeMeta(m.id);
                         return `
                             <div class="akv-row-between" style="padding:8px 10px;border-radius:8px;background:#020617;border:1px solid rgba(148,163,184,0.16);">
                                 <div style="min-width:0;">
-                                    <div style="font-size:12px;font-weight:700;color:#f8fafc;">${escapeHtml(m.name)}${hostTag}</div>
+                                    <div style="font-size:12px;font-weight:700;color:#f8fafc;">${mPres.dot} ${escapeHtml(m.name)}${hostTag}</div>
                                     <div style="font-size:11px;color:#94a3b8;">${escapeHtml(m.id)} · Lv.${m.level || 1} ${escapeHtml(m.job || '')}</div>
                                 </div>
                                 <span style="font-size:11px;font-weight:800;color:${m.ready ? '#34d399' : '#94a3b8'};">${m.ready ? 'SIAP' : 'MENUNGGU'}</span>
@@ -3061,7 +3255,10 @@
             syncAndClaimInbox(false);
             loadGoldRequests().catch(() => {});
             loadRoomInvites().catch(() => {});
+            publishPresenceHeartbeat(true);
         }, 900);
+
+        startPresenceHeartbeat();
 
         if (!state.inboxPollTimer) {
             state.inboxPollTimer = setInterval(() => {
@@ -3069,6 +3266,11 @@
                 syncAndClaimInbox(false);
                 loadGoldRequests().catch(() => {});
                 loadRoomInvites().catch(() => {});
+                if ((state.modalOpen || isInlineHostActive()) && !state.busyAction && !state.loading) {
+                    if (state.activeScreen !== 'room' || !state.activeRoomId) {
+                        loadScreenData(state.activeScreen, { silent: true }).catch(() => {});
+                    }
+                }
             }, BACKGROUND_INBOX_INTERVAL_MS);
         }
 
@@ -3076,6 +3278,7 @@
             document.addEventListener('visibilitychange', () => {
                 if (!document.hidden) {
                     syncAndClaimInbox(false);
+                    publishPresenceHeartbeat(false);
                     if ((state.modalOpen || isInlineHostActive()) && state.activeScreen === 'room' && state.activeRoomId) {
                         pollActiveRoomOnce(false);
                     }
@@ -3120,7 +3323,10 @@
             isTxClaimed,
             markTxClaimed,
             loadFriendsList,
-            loadRoomInvites
+            loadRoomInvites,
+            lookupFriendPreview,
+            publishPresenceHeartbeat,
+            fetchPresenceMap
         }
     };
 
