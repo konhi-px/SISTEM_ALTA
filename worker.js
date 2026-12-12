@@ -14,14 +14,23 @@ const CORS_HEADERS = {
     'Expires': '0'
 };
 
-const PRESENCE_ONLINE_WINDOW_MS = 45000;
+const PRESENCE_ONLINE_WINDOW_MS = 180000;
+const PRESENCE_CACHE_MAX_AGE_SEC = 30;
 
-function jsonResponse(payload, status = 200) {
+const CACHEABLE_PRESENCE_HEADERS = {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET, POST, HEAD, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    'Cache-Control': `public, max-age=${PRESENCE_CACHE_MAX_AGE_SEC}`
+};
+
+function jsonResponse(payload, status = 200, extraHeaders = null) {
     return new Response(JSON.stringify(payload), {
         status,
         headers: {
             'Content-Type': 'application/json; charset=utf-8',
-            ...CORS_HEADERS
+            ...CORS_HEADERS,
+            ...(extraHeaders || {})
         }
     });
 }
@@ -121,8 +130,146 @@ function buildFriendThreadKey(a, b) {
     return { key: `chat:friend:${pair[0]}:${pair[1]}`, threadId: `${pair[0]}:${pair[1]}`, participants: pair };
 }
 
+async function touchPresencePiggyback(kv, meta, now) {
+    if (!meta || typeof meta !== 'object') return false;
+    const accountId = normalizeAccountId(meta.accountId);
+    if (!isValidAccountId(accountId)) return false;
+    const hasFullMeta = Boolean(meta.playerName && meta.level !== undefined && meta.job);
+    const existing = hasFullMeta ? null : await kvGetJson(kv, `presence:${accountId}`).catch(() => null);
+    const prev = (existing && typeof existing === 'object') ? existing : {};
+    const payload = {
+        accountId,
+        playerName: String(meta.playerName || prev.playerName || 'Petualang').trim().slice(0, 32) || 'Petualang',
+        level: Math.max(1, Math.min(999, parseInt(meta.level !== undefined ? meta.level : prev.level, 10) || 1)),
+        job: String(meta.job || prev.job || 'Adventurer').trim().slice(0, 32) || 'Adventurer',
+        unlockedFloor: Math.max(1, Math.min(999, parseInt(meta.unlockedFloor !== undefined ? meta.unlockedFloor : prev.unlockedFloor, 10) || 1)),
+        inRoom: meta.inRoom !== undefined ? Boolean(meta.inRoom) : Boolean(prev.inRoom),
+        roomId: meta.roomId !== undefined ? String(meta.roomId || '').trim().slice(0, 24) : String(prev.roomId || ''),
+        online: true,
+        lastSeen: now
+    };
+    await kv.put(`presence:${accountId}`, JSON.stringify(payload), { expirationTtl: 86400 });
+    return true;
+}
+
+function extractPiggybackFromSet(key, body, val) {
+    if (body && body.skipPresencePiggyback === true) return null;
+    if (body && body.presence && typeof body.presence === 'object') {
+        const acc = normalizeAccountId(body.presence.accountId);
+        if (isValidAccountId(acc)) return { ...body.presence, accountId: acc };
+    }
+    if (key.startsWith('player:')) {
+        const acc = normalizeAccountId(key.slice('player:'.length));
+        if (isValidAccountId(acc) && val && typeof val === 'object') {
+            const sd = (val.saveData && val.saveData.player) ? val.saveData.player : {};
+            return {
+                accountId: acc,
+                playerName: val.playerName || sd.name || '',
+                level: val.level || sd.level,
+                job: val.job || sd.job || '',
+                unlockedFloor: val.unlockedFloor || sd.unlockedFloor
+            };
+        }
+    }
+    if (key.startsWith('friends:')) {
+        const acc = normalizeAccountId(key.slice('friends:'.length));
+        if (isValidAccountId(acc)) return { accountId: acc };
+    }
+    return null;
+}
+
+async function handleBatchPresenceRead(request, ctx, kv, rawIdsInput) {
+    const ids = Array.from(new Set(
+        (Array.isArray(rawIdsInput) ? rawIdsInput : String(rawIdsInput || '').split(','))
+            .map(normalizeAccountId)
+            .filter(isValidAccountId)
+    )).sort().slice(0, 60);
+
+    const reqUrl = new URL(request.url);
+    const cacheUrl = new URL(reqUrl.origin + '/presence');
+    cacheUrl.searchParams.set('ids', ids.join(','));
+    const cacheKey = new Request(cacheUrl.toString(), { method: 'GET' });
+    const cache = (typeof caches !== 'undefined' && caches && caches.default) ? caches.default : null;
+
+    if (cache && ids.length > 0) {
+        const cachedResp = await cache.match(cacheKey).catch(() => null);
+        if (cachedResp) {
+            const headers = new Headers(cachedResp.headers);
+            Object.entries(CACHEABLE_PRESENCE_HEADERS).forEach(([k, v]) => headers.set(k, v));
+            headers.set('Content-Type', 'application/json; charset=utf-8');
+            headers.set('X-Alta-Cache', 'HIT');
+            return new Response(cachedResp.body, { status: cachedResp.status, headers });
+        }
+    }
+
+    const now = Date.now();
+    const presence = {};
+    await Promise.all(ids.map(async (id) => {
+        const pres = await kvGetJson(kv, `presence:${id}`).catch(() => null);
+        let pDoc = null;
+        if (!pres || typeof pres !== 'object' || !pres.playerName) {
+            pDoc = await kvGetJson(kv, `player:${id}`).catch(() => null);
+        }
+        const sd = (pDoc && pDoc.saveData && pDoc.saveData.player) ? pDoc.saveData.player : {};
+        const pName = (pres && pres.playerName) || (pDoc && pDoc.playerName) || sd.name || '';
+        const pLevel = (pres && pres.level) || (pDoc && pDoc.level) || sd.level || 1;
+        const pJob = (pres && pres.job) || (pDoc && pDoc.job) || sd.job || '';
+        const pFloor = (pres && pres.unlockedFloor) || (pDoc && pDoc.unlockedFloor) || sd.unlockedFloor || 1;
+        if (pres && typeof pres === 'object') {
+            presence[id] = {
+                ...pres,
+                accountId: id,
+                playerName: pName || id,
+                level: Math.max(1, parseInt(pLevel, 10) || 1),
+                job: pJob || 'Adventurer',
+                unlockedFloor: Math.max(1, parseInt(pFloor, 10) || 1),
+                isOnlineNow: computePresenceOnline(pres, now)
+            };
+        } else if (pDoc && typeof pDoc === 'object') {
+            presence[id] = {
+                accountId: id,
+                playerName: pName || id,
+                level: Math.max(1, parseInt(pLevel, 10) || 1),
+                job: pJob || 'Adventurer',
+                unlockedFloor: Math.max(1, parseInt(pFloor, 10) || 1),
+                inRoom: false,
+                roomId: '',
+                online: false,
+                isOnlineNow: false,
+                lastSeen: Number(pDoc.updatedAt) || 0
+            };
+        }
+    }));
+
+    const responseBody = JSON.stringify({
+        ok: true,
+        presence,
+        cached: false,
+        cacheTtlSeconds: PRESENCE_CACHE_MAX_AGE_SEC,
+        serverTime: now
+    });
+    const resp = new Response(responseBody, {
+        status: 200,
+        headers: {
+            'Content-Type': 'application/json; charset=utf-8',
+            ...CACHEABLE_PRESENCE_HEADERS,
+            'X-Alta-Cache': 'MISS'
+        }
+    });
+
+    if (cache && ids.length > 0) {
+        const putPromise = cache.put(cacheKey, resp.clone()).catch(() => {});
+        if (ctx && typeof ctx.waitUntil === 'function') {
+            ctx.waitUntil(putPromise);
+        } else {
+            await putPromise;
+        }
+    }
+    return resp;
+}
+
 export default {
-    async fetch(request, env) {
+    async fetch(request, env, ctx) {
         if (request.method === 'OPTIONS') {
             return new Response(null, { status: 204, headers: CORS_HEADERS });
         }
@@ -204,8 +351,14 @@ export default {
                     putOpts.expirationTtl = Math.floor(Number(body.expirationTtl));
                 }
 
-                await kv.put(key, serialized, putOpts);
-                return jsonResponse({ ok: true, key, saved: true, updatedAt: Date.now() }, 200);
+                const now = Date.now();
+                const piggyMeta = extractPiggybackFromSet(key, body, val);
+                const writeTasks = [kv.put(key, serialized, putOpts)];
+                if (piggyMeta) {
+                    writeTasks.push(touchPresencePiggyback(kv, piggyMeta, now));
+                }
+                await Promise.all(writeTasks);
+                return jsonResponse({ ok: true, key, saved: true, piggybackUpdated: Boolean(piggyMeta), updatedAt: now }, 200);
             }
 
             if (path === '/delete' && request.method === 'POST') {
@@ -246,48 +399,15 @@ export default {
             }
 
             if (path === '/presence' && request.method === 'GET') {
-                const rawIds = String(url.searchParams.get('ids') || '');
-                const ids = Array.from(new Set(
-                    rawIds.split(',').map(normalizeAccountId).filter(isValidAccountId)
-                )).slice(0, 60);
-                const now = Date.now();
-                const presence = {};
-                await Promise.all(ids.map(async (id) => {
-                    const [pres, pDoc] = await Promise.all([
-                        kvGetJson(kv, `presence:${id}`).catch(() => null),
-                        kvGetJson(kv, `player:${id}`).catch(() => null)
-                    ]);
-                    const sd = (pDoc && pDoc.saveData && pDoc.saveData.player) ? pDoc.saveData.player : {};
-                    const pName = (pres && pres.playerName) || (pDoc && pDoc.playerName) || sd.name || '';
-                    const pLevel = (pres && pres.level) || (pDoc && pDoc.level) || sd.level || 1;
-                    const pJob = (pres && pres.job) || (pDoc && pDoc.job) || sd.job || '';
-                    const pFloor = (pres && pres.unlockedFloor) || (pDoc && pDoc.unlockedFloor) || sd.unlockedFloor || 1;
-                    if (pres && typeof pres === 'object') {
-                        presence[id] = {
-                            ...pres,
-                            accountId: id,
-                            playerName: pName || id,
-                            level: Math.max(1, parseInt(pLevel, 10) || 1),
-                            job: pJob || 'Adventurer',
-                            unlockedFloor: Math.max(1, parseInt(pFloor, 10) || 1),
-                            isOnlineNow: computePresenceOnline(pres, now)
-                        };
-                    } else if (pDoc && typeof pDoc === 'object') {
-                        presence[id] = {
-                            accountId: id,
-                            playerName: pName || id,
-                            level: Math.max(1, parseInt(pLevel, 10) || 1),
-                            job: pJob || 'Adventurer',
-                            unlockedFloor: Math.max(1, parseInt(pFloor, 10) || 1),
-                            inRoom: false,
-                            roomId: '',
-                            online: false,
-                            isOnlineNow: false,
-                            lastSeen: Number(pDoc.updatedAt) || 0
-                        };
-                    }
-                }));
-                return jsonResponse({ ok: true, presence, serverTime: now }, 200);
+                return handleBatchPresenceRead(request, ctx, kv, url.searchParams.get('ids') || '');
+            }
+
+            if (path === '/presence/batch' && request.method === 'POST') {
+                const body = await request.json().catch(() => ({}));
+                const list = Array.isArray(body && body.friendIds)
+                    ? body.friendIds
+                    : (Array.isArray(body && body.ids) ? body.ids : []);
+                return handleBatchPresenceRead(request, ctx, kv, list);
             }
 
             // ---------- ADMIN PROFILE & PRESENCE ----------
@@ -363,8 +483,19 @@ export default {
                     lastReadAt,
                     messages: nextMsgs
                 };
-                await kv.put(key, JSON.stringify(thread));
-                return jsonResponse({ ok: true, threadId, message: msg, thread, serverTime: now }, 200);
+                await Promise.all([
+                    kv.put(key, JSON.stringify(thread)),
+                    touchPresencePiggyback(kv, {
+                        accountId: fromId,
+                        playerName: msg.fromName,
+                        level: msg.fromLevel,
+                        job: body && body.fromJob,
+                        unlockedFloor: body && body.unlockedFloor,
+                        inRoom: body && body.inRoom !== undefined ? Boolean(body.inRoom) : undefined,
+                        roomId: msg.roomId || undefined
+                    }, now)
+                ]);
+                return jsonResponse({ ok: true, threadId, message: msg, thread, piggybackUpdated: true, serverTime: now }, 200);
             }
 
             if (path === '/chat/friend/history' && request.method === 'GET') {
@@ -489,8 +620,17 @@ export default {
                     lastPreview: text.slice(0, 100),
                     messages: nextMsgs
                 };
-                await kv.put(key, JSON.stringify(thread));
-                return jsonResponse({ ok: true, thread, message: msg, serverTime: now }, 200);
+                const chatWrites = [kv.put(key, JSON.stringify(thread))];
+                if (senderRole === 'player') {
+                    chatWrites.push(touchPresencePiggyback(kv, {
+                        accountId,
+                        playerName,
+                        level: playerLevel,
+                        job: playerJob
+                    }, now));
+                }
+                await Promise.all(chatWrites);
+                return jsonResponse({ ok: true, thread, message: msg, piggybackUpdated: senderRole === 'player', serverTime: now }, 200);
             }
 
             if (path === '/chat/admin/history' && request.method === 'GET') {

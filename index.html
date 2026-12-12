@@ -4769,11 +4769,22 @@
             }
 
             async function kvSet(key, value) {
+                const isPlayerSave = String(key || '').startsWith('player:');
+                const lastPiggy = Number(window.__ALTA_LAST_PRESENCE_WRITE_AT || 0);
+                const skipPiggy = !isPlayerSave || (Date.now() - lastPiggy) < 10000;
                 const res = await fetchKvJson(`${KV_BASE_URL}/set`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ key, value })
+                    body: JSON.stringify(skipPiggy ? { key, value, skipPresencePiggyback: true } : { key, value })
                 });
+                if (res.ok && isPlayerSave && !skipPiggy) {
+                    window.__ALTA_LAST_PRESENCE_WRITE_AT = Date.now();
+                    try {
+                        if (window.AltaSocial && typeof window.AltaSocial.resetHeartbeatTimer === 'function') {
+                            window.AltaSocial.resetHeartbeatTimer(true);
+                        }
+                    } catch (e) {}
+                }
                 return { ok: res.ok, status: res.status };
             }
 
@@ -5687,7 +5698,7 @@
                 const inviteCdRaw = parseInt(ss.invite_cooldown_seconds, 10);
                 const inviteCd = Number.isFinite(inviteCdRaw) && inviteCdRaw >= 3 ? inviteCdRaw : 15;
                 const hbRaw = parseInt(ss.heartbeat_interval_seconds, 10);
-                const hbSec = Number.isFinite(hbRaw) && hbRaw >= 5 ? hbRaw : 20;
+                const hbSec = Number.isFinite(hbRaw) ? Math.max(90, Math.min(120, hbRaw)) : 90;
 
                 return {
                     version: String(rawDoc.version || minVer).trim(),
@@ -6122,9 +6133,11 @@
             const REQUEST_TIMEOUT_MS = 10000;
             const ROOM_POLL_INTERVAL_MS = 1000;
             const CHAT_POLL_INTERVAL_MS = 3500;
-            const BACKGROUND_INBOX_INTERVAL_MS = 8000;
-            const PRESENCE_HEARTBEAT_MS = 12000;
-            const PRESENCE_ONLINE_MS = 45000;
+            const BACKGROUND_INBOX_INTERVAL_MS = 20000;
+            const PRESENCE_HEARTBEAT_MS = 90000;
+            const PRESENCE_ONLINE_MS = 180000;
+            const PRESENCE_FETCH_COOLDOWN_MS = 18000;
+            const PIGGYBACK_MIN_GAP_MS = 10000;
             const PREFS_STORAGE_KEY = 'ALTA_KV_SOCIAL_PREFS_V1';
             const CLAIMED_TX_STORAGE_PREFIX = 'ALTA_SOCIAL_CLAIMED_TX_V1_';
             const ACTIVE_ROOM_SESSION_KEY = 'ALTA_SOCIAL_ACTIVE_ROOM_V1';
@@ -6155,6 +6168,8 @@
                 shopItems: [],
                 friends: [],
                 presenceMap: {},
+                presenceFetchedAtById: {},
+                lastFriendsPresenceFetchAt: 0,
                 friendLookupPreview: null,
                 goldRequests: [],
                 roomInvites: [],
@@ -6324,18 +6339,19 @@
             async function kvFetch(path, options) {
                 const opts = options || {};
                 const method = String(opts.method || 'GET').toUpperCase();
+                const allowCache = Boolean(opts.allowCache);
                 const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
                 const timer = controller ? setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS) : null;
                 try {
                     let fullUrl = `${WORKER_BASE_URL}${path}`;
-                    if (method === 'GET' || method === 'HEAD') {
+                    if ((method === 'GET' || method === 'HEAD') && !allowCache) {
                         fullUrl += (fullUrl.includes('?') ? '&' : '?') + `t=${Date.now()}`;
                     }
                     const resp = await fetch(fullUrl, {
                         method,
                         headers: opts.body ? { 'Content-Type': 'application/json' } : undefined,
                         body: opts.body ? JSON.stringify(opts.body) : undefined,
-                        cache: 'no-store',
+                        cache: allowCache ? 'default' : 'no-store',
                         keepalive: Boolean(opts.keepalive),
                         signal: controller ? controller.signal : undefined
                     });
@@ -6372,10 +6388,25 @@
             }
 
             async function kvSet(key, value) {
-                return kvFetch('/set', {
+                const keyStr = String(key);
+                const snap = getPlayerSnapshot();
+                const now = Date.now();
+                const lastWrite = Math.max(state.lastHeartbeatAt || 0, Number(globalScope.__ALTA_LAST_PRESENCE_WRITE_AT || 0));
+                const canPiggyback = !keyStr.startsWith('presence:') && snap.ready && !snap.locked && (now - lastWrite) >= PIGGYBACK_MIN_GAP_MS;
+                const body = { key: keyStr, value };
+                if (canPiggyback) {
+                    body.presence = buildPresencePayload(false);
+                } else {
+                    body.skipPresencePiggyback = true;
+                }
+                const res = await kvFetch('/set', {
                     method: 'POST',
-                    body: { key: String(key), value }
+                    body
                 });
+                if (canPiggyback) {
+                    markPresencePiggybackWritten(body.presence);
+                }
+                return res;
             }
 
             async function kvDelete(key) {
@@ -6482,7 +6513,7 @@
                     socialBan = globalScope.ALTA_SOCIAL_CONFIG.getBanInfo();
                 }
                 const heartbeatRaw = parseInt(ss.heartbeat_interval_seconds, 10);
-                const heartbeatSec = Number.isFinite(heartbeatRaw) ? Math.max(8, Math.min(120, heartbeatRaw)) : 20;
+                const heartbeatSec = Number.isFinite(heartbeatRaw) ? Math.max(90, Math.min(120, heartbeatRaw)) : 90;
                 const isSocialBanned = Boolean(socialBan && (
                     socialBan.social_ban ||
                     socialBan.mode === 'BAN' ||
@@ -7248,20 +7279,21 @@
             function getPresenceBadgeMeta(accountId) {
                 const aid = normalizeAccountId(accountId);
                 const p = aid && state.presenceMap ? state.presenceMap[aid] : null;
-                if (!p || !p.lastSeen) {
+                const lastSeen = Number(p && p.lastSeen) || 0;
+                if (!p || !lastSeen) {
                     return { online: false, status: 'OFFLINE', dotColor: '#64748b', label: 'Offline', color: '#94a3b8' };
                 }
                 if (p.online === false) {
-                    return { online: false, status: 'OFFLINE', dotColor: '#64748b', label: `Offline · ${formatTimeAgo(p.lastSeen)}`, color: '#94a3b8' };
+                    return { online: false, status: 'OFFLINE', dotColor: '#64748b', label: `Offline · ${formatTimeAgo(lastSeen)}`, color: '#94a3b8' };
                 }
-                const age = Math.max(0, Date.now() - (Number(p.lastSeen) || 0));
-                if (p.isOnlineNow === true || age <= PRESENCE_ONLINE_MS) {
+                const age = Math.max(0, Date.now() - lastSeen);
+                if (age <= PRESENCE_ONLINE_MS) {
                     if (p.inRoom) {
                         return { online: true, status: 'IN_ROOM', dotColor: '#fbbf24', label: p.roomId ? `Online · Room ${p.roomId}` : 'Online · Dalam Room', color: '#fcd34d' };
                     }
                     return { online: true, status: 'ONLINE', dotColor: '#22c55e', label: 'Online', color: '#34d399' };
                 }
-                return { online: false, status: 'OFFLINE', dotColor: '#64748b', label: `Offline · ${formatTimeAgo(p.lastSeen)}`, color: '#94a3b8' };
+                return { online: false, status: 'OFFLINE', dotColor: '#64748b', label: `Offline · ${formatTimeAgo(lastSeen)}`, color: '#94a3b8' };
             }
 
             function getAdminPresenceMeta() {
@@ -7321,16 +7353,40 @@
                 return state.adminProfile;
             }
 
-            async function fetchPresenceMap(accountIds) {
-                const unique = Array.from(new Set((Array.isArray(accountIds) ? accountIds : []).map(normalizeAccountId).filter(isValidTargetAccountId)));
-                if (unique.length === 0) return {};
+            function isPresenceFetchContextAllowed(opts) {
+                if (typeof document !== 'undefined' && document.hidden) return false;
+                if (opts && (opts.onDemand || opts.force)) {
+                    return Boolean(state.modalOpen || isInlineHostActive() || state.activeScreen === 'goldreq' || state.activeScreen === 'room');
+                }
+                return Boolean(state.modalOpen || isInlineHostActive());
+            }
+
+            async function fetchPresenceMap(accountIds, opts) {
+                const unique = Array.from(new Set((Array.isArray(accountIds) ? accountIds : []).map(normalizeAccountId).filter(isValidTargetAccountId)))
+                    .sort()
+                    .slice(0, 60);
+                if (unique.length === 0) return state.presenceMap;
+                if (!isPresenceFetchContextAllowed(opts)) return state.presenceMap;
+
+                const now = Date.now();
+                const allFresh = unique.every(id => (now - (Number(state.presenceFetchedAtById[id]) || 0)) < PRESENCE_FETCH_COOLDOWN_MS);
+                if (allFresh) {
+                    return state.presenceMap;
+                }
+
                 try {
-                    const res = await kvFetch(`/presence?ids=${encodeURIComponent(unique.join(','))}`, { method: 'GET' });
+                    const res = await kvFetch(`/presence?ids=${encodeURIComponent(unique.join(','))}`, {
+                        method: 'GET',
+                        allowCache: true
+                    });
                     if (res && res.presence && typeof res.presence === 'object') {
+                        const stampedAt = Date.now();
                         for (let i = 0; i < unique.length; i++) {
                             const id = unique[i];
+                            state.presenceFetchedAtById[id] = stampedAt;
                             if (res.presence[id]) state.presenceMap[id] = res.presence[id];
                         }
+                        state.lastFriendsPresenceFetchAt = stampedAt;
                         return state.presenceMap;
                     }
                 } catch (err) {
@@ -7343,8 +7399,10 @@
                     kvGetMany(presKeys, 5),
                     kvGetMany(playerKeys, 5).catch(() => [])
                 ]);
+                const fallbackAt = Date.now();
                 for (let i = 0; i < unique.length; i++) {
                     const id = unique[i];
+                    state.presenceFetchedAtById[id] = fallbackAt;
                     const presVal = presEntries[i] && presEntries[i].value && typeof presEntries[i].value === 'object' ? presEntries[i].value : null;
                     const pVal = playerEntries[i] && playerEntries[i].value && typeof playerEntries[i].value === 'object' ? playerEntries[i].value : null;
                     const sd = (pVal && pVal.saveData && pVal.saveData.player) ? pVal.saveData.player : {};
@@ -7361,21 +7419,16 @@
                         };
                     }
                 }
+                state.lastFriendsPresenceFetchAt = fallbackAt;
                 return state.presenceMap;
             }
 
-            async function publishPresenceHeartbeat(force, explicitOnline) {
+            function buildPresencePayload(isOfflineBeacon) {
                 const snap = getPlayerSnapshot();
-                const pol = getSocialPolicy();
-                if (!snap.ready || snap.locked || !pol.enabled) return false;
                 const now = Date.now();
-                const isOfflineBeacon = explicitOnline === false;
-                const minMs = Math.max(8000, PRESENCE_HEARTBEAT_MS - 2000);
-                if (!force && !isOfflineBeacon && (now - state.lastHeartbeatAt) < minMs) return false;
-                state.lastHeartbeatAt = now;
                 const ws = getWorldState();
                 const p = ws && ws.player ? ws.player : {};
-                const payload = {
+                return {
                     accountId: snap.accountId,
                     playerName: snap.name,
                     level: snap.level,
@@ -7386,6 +7439,68 @@
                     online: !isOfflineBeacon,
                     lastSeen: isOfflineBeacon ? (now - PRESENCE_ONLINE_MS - 1000) : now
                 };
+            }
+
+            function getHeartbeatIntervalMs() {
+                const pol = getSocialPolicy();
+                const cfgMs = (Number(pol.heartbeat_interval_seconds) || 90) * 1000;
+                return Math.max(90000, Math.min(120000, cfgMs));
+            }
+
+            function stopPresenceHeartbeat() {
+                if (state.heartbeatTimer) {
+                    clearTimeout(state.heartbeatTimer);
+                    state.heartbeatTimer = null;
+                }
+            }
+
+            function resetPresenceHeartbeatTimer(alsoTouchTimestamp) {
+                if (alsoTouchTimestamp) {
+                    const now = Date.now();
+                    state.lastHeartbeatAt = now;
+                    globalScope.__ALTA_LAST_PRESENCE_WRITE_AT = now;
+                }
+                stopPresenceHeartbeat();
+                if (typeof document !== 'undefined' && document.hidden) return;
+                const ms = getHeartbeatIntervalMs();
+                state.heartbeatTimer = setTimeout(() => {
+                    state.heartbeatTimer = null;
+                    if (typeof document !== 'undefined' && document.hidden) return;
+                    publishPresenceHeartbeat(false).finally(() => {
+                        if (typeof document === 'undefined' || !document.hidden) {
+                            resetPresenceHeartbeatTimer(false);
+                        }
+                    });
+                }, ms);
+            }
+
+            function markPresencePiggybackWritten(presenceObj) {
+                const snap = getPlayerSnapshot();
+                const now = Date.now();
+                state.lastHeartbeatAt = now;
+                globalScope.__ALTA_LAST_PRESENCE_WRITE_AT = now;
+                if (snap.ready && presenceObj && typeof presenceObj === 'object') {
+                    state.presenceMap[snap.accountId] = { ...presenceObj, lastSeen: now, online: true };
+                }
+                resetPresenceHeartbeatTimer(false);
+            }
+
+            function startPresenceHeartbeat() {
+                resetPresenceHeartbeatTimer(false);
+            }
+
+            async function publishPresenceHeartbeat(force, explicitOnline) {
+                const snap = getPlayerSnapshot();
+                const pol = getSocialPolicy();
+                if (!snap.ready || snap.locked || !pol.enabled) return false;
+                if (typeof document !== 'undefined' && document.hidden && explicitOnline !== false) return false;
+                const now = Date.now();
+                const isOfflineBeacon = explicitOnline === false;
+                const minMs = Math.max(60000, getHeartbeatIntervalMs() - 5000);
+                if (!force && !isOfflineBeacon && (now - state.lastHeartbeatAt) < minMs) return false;
+                state.lastHeartbeatAt = now;
+                globalScope.__ALTA_LAST_PRESENCE_WRITE_AT = now;
+                const payload = buildPresencePayload(isOfflineBeacon);
                 try {
                     const res = await kvFetch('/presence/heartbeat', {
                         method: 'POST',
@@ -7397,39 +7512,23 @@
                     } else {
                         state.presenceMap[snap.accountId] = payload;
                     }
+                    resetPresenceHeartbeatTimer(false);
                     return true;
                 } catch (err) {
                     if (err && err.status === 404) {
                         try {
                             await kvFetch('/set', {
                                 method: 'POST',
-                                body: { key: `presence:${snap.accountId}`, value: payload },
+                                body: { key: `presence:${snap.accountId}`, value: payload, skipPresencePiggyback: true },
                                 keepalive: isOfflineBeacon
                             });
                             state.presenceMap[snap.accountId] = payload;
+                            resetPresenceHeartbeatTimer(false);
                             return true;
                         } catch (e2) {}
                     }
                     return false;
                 }
-            }
-
-            function stopPresenceHeartbeat() {
-                if (state.heartbeatTimer) {
-                    clearInterval(state.heartbeatTimer);
-                    state.heartbeatTimer = null;
-                }
-            }
-
-            function startPresenceHeartbeat() {
-                stopPresenceHeartbeat();
-                const pol = getSocialPolicy();
-                const cfgMs = (pol.heartbeat_interval_seconds || 12) * 1000;
-                const ms = Math.max(10000, Math.min(15000, cfgMs));
-                state.heartbeatTimer = setInterval(() => {
-                    if (typeof document !== 'undefined' && document.hidden) return;
-                    publishPresenceHeartbeat(false);
-                }, ms);
             }
 
             async function lookupFriendPreview(targetIdRaw) {
@@ -7521,7 +7620,7 @@
                 } catch (e) {}
             }
 
-            async function loadFriendsList() {
+            async function loadFriendsList(opts) {
                 const snap = getPlayerSnapshot();
                 if (!snap.ready) {
                     state.friends = [];
@@ -7538,8 +7637,11 @@
                             addedAt: Number(f.addedAt) || Date.now()
                         }));
                     const tasks = [loadAdminProfile(), loadUnreadSocialSummary()];
-                    if (state.friends.length > 0) {
-                        tasks.push(fetchPresenceMap(state.friends.map(f => f.id)));
+                    const shouldFetchPresence = Boolean(
+                        state.friends.length > 0 && ((opts && opts.onDemand) || state.modalOpen || isInlineHostActive())
+                    );
+                    if (shouldFetchPresence) {
+                        tasks.push(fetchPresenceMap(state.friends.map(f => f.id), { onDemand: Boolean(opts && opts.onDemand) }));
                     }
                     await Promise.all(tasks).catch(() => {});
                 } catch (e) {
@@ -7595,11 +7697,16 @@
 
                 state.chatSending = true;
                 try {
+                    const ws = getWorldState();
+                    const p = ws && ws.player ? ws.player : {};
                     const body = {
                         fromId: snap.accountId,
                         toId: friendId,
                         fromName: snap.name,
                         fromLevel: snap.level,
+                        fromJob: snap.job,
+                        unlockedFloor: Math.max(1, Number(p.unlockedFloor) || 1),
+                        inRoom: Boolean(state.activeRoomId),
                         text,
                         kind: kind || 'text',
                         roomId: roomIdOpt || ''
@@ -7638,6 +7745,7 @@
                         await kvSet(kvKey, thread);
                         sentRes = { ok: true, thread };
                     }
+                    markPresencePiggybackWritten(buildPresencePayload(false));
                     if (sentRes && sentRes.thread && Array.isArray(sentRes.thread.messages)) {
                         state.friendChatMessages = sentRes.thread.messages;
                     } else {
@@ -7742,6 +7850,7 @@
                         await kvSet(kvKey, thread);
                         res = { ok: true, thread };
                     }
+                    markPresencePiggybackWritten(buildPresencePayload(false));
                     if (res && res.thread && Array.isArray(res.thread.messages)) {
                         state.adminChatMessages = res.thread.messages;
                     } else {
@@ -7767,6 +7876,8 @@
 
             function startChatPolling() {
                 stopChatPolling();
+                if (typeof document !== 'undefined' && document.hidden) return;
+                if (!(state.modalOpen || isInlineHostActive())) return;
                 const inFriendChat = state.activeScreen === 'goldreq' && Boolean(state.activeChatFriendId);
                 const inAdminChat = state.activeScreen === 'adminchat';
                 if (!inFriendChat && !inAdminChat) return;
@@ -7786,10 +7897,7 @@
                         ]);
                         updateChatViewIncremental(false);
                     } else if (state.activeScreen === 'goldreq' && state.activeChatFriendId) {
-                        await Promise.all([
-                            fetchPresenceMap([state.activeChatFriendId]),
-                            loadFriendChatHistory(state.activeChatFriendId, { silent: true })
-                        ]);
+                        await loadFriendChatHistory(state.activeChatFriendId, { silent: true });
                         updateChatViewIncremental(false);
                     }
                 } catch (e) {}
@@ -8663,10 +8771,10 @@
                         await loadLimitedShop();
                     } else if (screenId === 'goldreq') {
                         await syncAndClaimInbox(false);
-                        await Promise.all([loadGoldRequests(), loadFriendsList()]);
+                        await Promise.all([loadGoldRequests(), loadFriendsList({ onDemand: true })]);
                         if (state.activeChatFriendId) {
                             await Promise.all([
-                                fetchPresenceMap([state.activeChatFriendId]),
+                                fetchPresenceMap([state.activeChatFriendId], { onDemand: true }),
                                 loadFriendChatHistory(state.activeChatFriendId, { silent: true })
                             ]);
                             startChatPolling();
@@ -8678,7 +8786,7 @@
                         await syncAndClaimInbox(false);
                         await loadMarketplace();
                     } else if (screenId === 'room') {
-                        await Promise.all([loadRoomInvites(), loadFriendsList()]);
+                        await Promise.all([loadRoomInvites(), loadFriendsList({ onDemand: true })]);
                         const savedRoom = state.activeRoomId || loadActiveRoomSession();
                         if (savedRoom) {
                             state.activeRoomId = savedRoom;
@@ -9677,7 +9785,7 @@
                 renderPortalBody();
                 try {
                     await Promise.all([
-                        fetchPresenceMap([friendId]),
+                        fetchPresenceMap([friendId], { onDemand: true }),
                         loadFriendChatHistory(friendId, { silent: false })
                     ]);
                 } catch (e) {}
@@ -10360,12 +10468,18 @@
                 safeSfx('click');
             }
 
+            function pauseSocialActivity() {
+                stopChatPolling();
+                stopRoomPolling();
+            }
+
             function init() {
                 if (state.initialized) return;
                 state.initialized = true;
                 loadPrefs();
 
                 setTimeout(() => {
+                    if (typeof document !== 'undefined' && document.hidden) return;
                     syncAndClaimInbox(false);
                     loadGoldRequests().catch(() => {});
                     loadRoomInvites().catch(() => {});
@@ -10374,35 +10488,43 @@
                     publishPresenceHeartbeat(true);
                 }, 900);
 
-                startPresenceHeartbeat();
+                if (typeof document === 'undefined' || !document.hidden) {
+                    startPresenceHeartbeat();
+                }
 
                 if (!state.inboxPollTimer) {
                     state.inboxPollTimer = setInterval(() => {
                         if (typeof document !== 'undefined' && document.hidden) return;
+                        if (!(state.modalOpen || isInlineHostActive())) return;
                         syncAndClaimInbox(false);
                         loadGoldRequests().catch(() => {});
                         loadRoomInvites().catch(() => {});
                         loadUnreadSocialSummary().catch(() => {});
-                        if ((state.modalOpen || isInlineHostActive()) && !state.busyAction && !state.loading) {
-                            const inChatNow = state.activeScreen === 'adminchat' || (state.activeScreen === 'goldreq' && Boolean(state.activeChatFriendId));
-                            if (!inChatNow && (state.activeScreen !== 'room' || !state.activeRoomId)) {
-                                loadScreenData(state.activeScreen, { silent: true }).catch(() => {});
-                            }
-                        }
                     }, BACKGROUND_INBOX_INTERVAL_MS);
                 }
 
                 if (typeof document !== 'undefined') {
                     document.addEventListener('visibilitychange', () => {
-                        if (!document.hidden) {
+                        if (document.hidden) {
+                            stopPresenceHeartbeat();
+                            stopChatPolling();
+                            stopRoomPolling();
+                            return;
+                        }
+                        resetPresenceHeartbeatTimer(false);
+                        if ((Date.now() - state.lastHeartbeatAt) > 60000) {
+                            publishPresenceHeartbeat(true, true);
+                        }
+                        if (state.modalOpen || isInlineHostActive()) {
                             syncAndClaimInbox(false);
                             loadUnreadSocialSummary().catch(() => {});
-                            publishPresenceHeartbeat(true, true);
-                            if ((state.modalOpen || isInlineHostActive()) && state.activeScreen === 'room' && state.activeRoomId) {
+                            if (state.activeScreen === 'room' && state.activeRoomId) {
                                 pollActiveRoomOnce(false);
+                                startRoomPolling();
                             }
-                            if (state.modalOpen || isInlineHostActive()) {
+                            if (state.activeScreen === 'adminchat' || (state.activeScreen === 'goldreq' && state.activeChatFriendId)) {
                                 pollActiveChatOnce();
+                                startChatPolling();
                             }
                         }
                     });
@@ -10419,15 +10541,11 @@
                 }
                 if (typeof globalScope !== 'undefined' && typeof globalScope.addEventListener === 'function') {
                     globalScope.addEventListener('focus', () => {
-                        if (typeof document !== 'undefined' && !document.hidden) {
-                            publishPresenceHeartbeat(false, true);
+                        if (typeof document !== 'undefined' && document.hidden) return;
+                        resetPresenceHeartbeatTimer(false);
+                        if ((Date.now() - state.lastHeartbeatAt) > 60000) {
+                            publishPresenceHeartbeat(true, true);
                         }
-                    });
-                    globalScope.addEventListener('pagehide', () => {
-                        publishPresenceHeartbeat(true, false);
-                    });
-                    globalScope.addEventListener('beforeunload', () => {
-                        publishPresenceHeartbeat(true, false);
                     });
                 }
             }
@@ -10444,6 +10562,8 @@
                 setSocialConfig,
                 getSocialPolicy,
                 syncInbox: syncAndClaimInbox,
+                resetHeartbeatTimer: resetPresenceHeartbeatTimer,
+                pauseSocialActivity,
                 kv: {
                     status: kvStatus,
                     get: kvGet,
@@ -10463,6 +10583,7 @@
                     loadRoomInvites,
                     lookupFriendPreview,
                     publishPresenceHeartbeat,
+                    resetPresenceHeartbeatTimer,
                     fetchPresenceMap,
                     loadAdminProfile,
                     loadFriendChatHistory,
@@ -14123,6 +14244,10 @@
             });
 
             window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
+
+            if (tabName !== 'friends' && typeof window !== 'undefined' && window.AltaSocial && typeof window.AltaSocial.pauseSocialActivity === 'function') {
+                window.AltaSocial.pauseSocialActivity();
+            }
 
             if (tabName === 'status') {
                 renderStatic();

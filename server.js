@@ -27,7 +27,7 @@ const DEFAULT_SOCIAL_CONFIG = {
   max_lobby_size: 4,
   invite_ttl_seconds: 120,
   invite_cooldown_seconds: 15,
-  heartbeat_interval_seconds: 20,
+  heartbeat_interval_seconds: 90,
   min_client_version: '15.0.0'
 };
 
@@ -1680,7 +1680,7 @@ app.post('/api/v1/admin/release', (req, res) => {
       max_lobby_size: Math.max(2, Math.min(4, Number(s.max_lobby_size) || 4)),
       invite_ttl_seconds: Math.max(15, Math.min(600, Number(s.invite_ttl_seconds) || 120)),
       invite_cooldown_seconds: Math.max(3, Math.min(120, Number(s.invite_cooldown_seconds) || 15)),
-      heartbeat_interval_seconds: Math.max(5, Math.min(120, Number(s.heartbeat_interval_seconds) || 20)),
+      heartbeat_interval_seconds: Math.max(5, Math.min(120, Number(s.heartbeat_interval_seconds) || 90)),
       min_client_version: String(s.min_client_version || '15.0.0')
     }
   };

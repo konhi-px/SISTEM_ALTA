@@ -1372,17 +1372,17 @@
 
             <div class="time-box">
                 <div class="time-box-head">
-                    <span class="time-box-title">💓 Interval Heartbeat Online</span>
-                    <span class="time-box-preview" id="rel-hb-preview">20 Detik</span>
+                    <span class="time-box-title">💓 Interval Heartbeat Online (90–120 dtk)</span>
+                    <span class="time-box-preview" id="rel-hb-preview">1 Menit 30 Detik (90 dtk)</span>
                 </div>
                 <div class="time-grid">
                     <div class="time-unit">
                         <label for="rel-hb-detik">Detik</label>
-                        <input type="number" id="rel-hb-detik" min="0" value="20" oninput="onReleaseTimeChange('rel-hb')">
+                        <input type="number" id="rel-hb-detik" min="0" value="30" oninput="onReleaseTimeChange('rel-hb')">
                     </div>
                     <div class="time-unit">
                         <label for="rel-hb-menit">Menit</label>
-                        <input type="number" id="rel-hb-menit" min="0" value="0" oninput="onReleaseTimeChange('rel-hb')">
+                        <input type="number" id="rel-hb-menit" min="0" value="1" oninput="onReleaseTimeChange('rel-hb')">
                     </div>
                     <div class="time-unit">
                         <label for="rel-hb-jam">Jam</label>
@@ -3204,7 +3204,7 @@
         const maxLobby = Math.max(2, Math.min(4, parseInt(document.getElementById('num-max-lobby').value, 10) || 4));
         const inviteTtl = Math.max(10, Math.round(combineDhmsToSeconds('rel-ttl')) || 120);
         const inviteCd = Math.max(1, Math.round(combineDhmsToSeconds('rel-cd')) || 15);
-        const hbSec = Math.max(5, Math.round(combineDhmsToSeconds('rel-hb')) || 20);
+        const hbSec = Math.max(90, Math.min(120, Math.round(combineDhmsToSeconds('rel-hb')) || 90));
         return {
             version: String(document.getElementById('txt-min-ver').value || '15.0.0').trim(),
             updatedAt: Date.now(),
@@ -3233,7 +3233,7 @@
             if (!doc || !doc.social_system) {
                 setDhmsInputs('rel-ttl', 120);
                 setDhmsInputs('rel-cd', 15);
-                setDhmsInputs('rel-hb', 20);
+                setDhmsInputs('rel-hb', 90);
                 return renderReleaseOutput();
             }
             const s = doc.social_system;
@@ -3246,12 +3246,13 @@
             document.getElementById('txt-min-ver').value = s.min_client_version || '15.0.0';
             setDhmsInputs('rel-ttl', s.invite_ttl_seconds ?? 120);
             setDhmsInputs('rel-cd', s.invite_cooldown_seconds ?? 15);
-            setDhmsInputs('rel-hb', s.heartbeat_interval_seconds ?? 20);
+            const loadedHb = Number(s.heartbeat_interval_seconds);
+            setDhmsInputs('rel-hb', Number.isFinite(loadedHb) ? Math.max(90, Math.min(120, loadedHb)) : 90);
             renderReleaseOutput();
         } catch (e) {
             setDhmsInputs('rel-ttl', 120);
             setDhmsInputs('rel-cd', 15);
-            setDhmsInputs('rel-hb', 20);
+            setDhmsInputs('rel-hb', 90);
             renderReleaseOutput();
         }
     }
@@ -3394,7 +3395,7 @@
     }
 
     // --- 8. STATUS ADMIN REAL-TIME & INBOX CHAT PEMAIN 2-ARAH ---
-    const ADMIN_PRESENCE_WINDOW_MS = 45000;
+    const ADMIN_PRESENCE_WINDOW_MS = 180000;
     const ADMIN_HEARTBEAT_INTERVAL_MS = 12000;
     const ADMIN_CHAT_POLL_MS = 3500;
 
@@ -3984,7 +3985,7 @@
         setDhmsInputs('f-cd', 0);
         setDhmsInputs('rel-ttl', 120);
         setDhmsInputs('rel-cd', 15);
-        setDhmsInputs('rel-hb', 20);
+        setDhmsInputs('rel-hb', 90);
         renderReleaseOutput();
         const targetScreen = getSavedScreenId();
         if (!isAuthorized()) {
