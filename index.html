@@ -6008,9 +6008,15 @@
                     worldState.schemaVersion = SAVE_SCHEMA;
                     compactWorldStateForStorage(worldState);
 
-                    const { userHash, goldHash, uangHash, itemHash, merkleRoot } = await computePillarHashesAsync(worldState);
-                    const prevSeal = (worldState.altaChainSeal && typeof worldState.altaChainSeal === 'object')
-                        ? worldState.altaChainSeal
+                    // Ambil snapshot imutabel sinkron sebelum operasi WebCrypto async
+                    // agar mutasi gameplay saat await (EXP/SP/Job/Lantai/dll.) tidak merusak hash blok.
+                    const snapshot = JSON.parse(JSON.stringify(worldState));
+                    snapshot.schemaVersion = SAVE_SCHEMA;
+                    compactWorldStateForStorage(snapshot);
+
+                    const { userHash, goldHash, uangHash, itemHash, merkleRoot } = await computePillarHashesAsync(snapshot);
+                    const prevSeal = (snapshot.altaChainSeal && typeof snapshot.altaChainSeal === 'object')
+                        ? snapshot.altaChainSeal
                         : null;
                     const isGenesis = Boolean(opts.forceGenesis) || !prevSeal || !prevSeal.blockHash;
                     const txCount = isGenesis ? 1 : (Math.max(1, parseInt(prevSeal.txCount, 10) || 1) + 1);
@@ -6019,7 +6025,7 @@
                     const blockHash = await sha256HexAsync(`${prevBlockHash}|${merkleRoot}|${txCount}|${timestamp}`);
                     const hmacSignature = await signBlockHash(blockHash);
 
-                    worldState.altaChainSeal = {
+                    const newSeal = {
                         version: 1,
                         txCount,
                         prevBlockHash,
@@ -6035,7 +6041,22 @@
                         lastReason: String(reason || '')
                     };
 
-                    const serialized = JSON.stringify(worldState);
+                    snapshot.altaChainSeal = newSeal;
+                    const serialized = JSON.stringify(snapshot);
+
+                    // Tulis localStorage TERLEBIH DAHULU secara sinkron sebelum IndexedDB
+                    // agar __alta_verified_snapshot__ di IDB tidak pernah mendahului localStorage saat refresh manual.
+                    const wroteLocal = writePersistentRaw(serialized, {
+                        ...opts,
+                        forceOverwrite: true,
+                        fromVaultCommit: true
+                    });
+                    if (!wroteLocal) {
+                        return { ok: false, reason: 'Gagal menulis state tersegel ke penyimpanan lokal.' };
+                    }
+
+                    worldState.altaChainSeal = JSON.parse(JSON.stringify(newSeal));
+
                     await idbPutRecord({
                         id: IDB_VERIFIED_SNAPSHOT_ID,
                         raw: serialized,
@@ -6048,12 +6069,6 @@
                         txCount
                     });
 
-                    writePersistentRaw(serialized, {
-                        ...opts,
-                        forceOverwrite: true,
-                        fromVaultCommit: true
-                    });
-
                     if (typeof document !== 'undefined') {
                         setText('sys-storage-status', idbReady ? 'Memori v13 + IndexedDB • ALTA-Chain' : 'Memori v13 + ALTA-Chain');
                     }
@@ -6062,7 +6077,20 @@
                         ALTA_CLOUD_KEY.notifyLocalStateSealed(pillarTag, reason);
                     }
 
-                    return { ok: true, seal: worldState.altaChainSeal, serialized };
+                    const followUpDepth = Number(opts._followUpDepth) || 0;
+                    if (!opts.skipFollowUpSeal && followUpDepth < 3 && bootVerified && hasUnsavedPillarChanges(worldState)) {
+                        Promise.resolve().then(() => {
+                            if (worldState && !migrationAborted && !higherSchemaBlocked && bootVerified && hasUnsavedPillarChanges(worldState)) {
+                                sealCommit('gameplay_sync', 'Sinkronisasi Progres Pasca-Commit ALTA-Chain', {
+                                    ...opts,
+                                    forceGenesis: false,
+                                    _followUpDepth: followUpDepth + 1
+                                });
+                            }
+                        });
+                    }
+
+                    return { ok: true, seal: newSeal, serialized };
                 });
             }
 
@@ -6188,6 +6216,7 @@
                         ? directNoRefCheck
                         : await verifyStateIntegrity(rawCandidate, { referenceHashes });
 
+                    let verifiedObjForIdb = rawCandidate;
                     if (check.status !== 'valid' && check.status !== 'unsealed' && preState) {
                         const sanNoRef = await verifyStateIntegrity(preState);
                         const sanTxCount = (preState.altaChainSeal && Number(preState.altaChainSeal.txCount)) || 0;
@@ -6196,6 +6225,7 @@
                             : await verifyStateIntegrity(preState, { referenceHashes });
                         if (sanCheck.status === 'valid') {
                             check = sanCheck;
+                            verifiedObjForIdb = preState;
                         }
                     }
 
@@ -6204,7 +6234,7 @@
                         if (!verifiedRec || verifiedRec.blockHash !== check.seal.blockHash) {
                             await idbPutRecord({
                                 id: IDB_VERIFIED_SNAPSHOT_ID,
-                                raw: JSON.stringify(rawCandidate),
+                                raw: JSON.stringify(verifiedObjForIdb),
                                 userHash: check.actual.userHash,
                                 goldHash: check.actual.goldHash,
                                 uangHash: check.actual.uangHash,
@@ -17373,6 +17403,9 @@
         function ensureSyncAccountId() {
             if (!worldState) return '';
             if (!isValidAltaAccountId(worldState.accountId)) {
+                if (typeof ALTA_VAULT !== 'undefined' && !ALTA_VAULT.isBootVerified()) {
+                    return '';
+                }
                 worldState.accountId = generateAltaAccountId();
                 idbPutRecord({ id: IDB_ACCOUNT_KEY_ID, accountId: worldState.accountId });
             } else {
