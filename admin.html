@@ -94,6 +94,47 @@
         input:focus, select:focus, textarea:focus { border-color: var(--cyan); }
         textarea { font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; }
 
+        .time-box {
+            background: rgba(7, 11, 19, 0.72);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            border-radius: 10px;
+            padding: 9px 10px;
+            margin-bottom: 10px;
+        }
+        .time-box-head {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 8px; margin-bottom: 7px;
+        }
+        .time-box-title {
+            font-size: 0.74rem; font-weight: 700; color: #cbd5e1;
+        }
+        .time-box-preview {
+            font-size: 0.68rem; color: var(--cyan);
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .time-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+        }
+        .time-unit label {
+            display: block;
+            font-size: 0.65rem;
+            font-weight: 700;
+            color: var(--muted);
+            text-align: center;
+            margin-bottom: 3px;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+        .time-unit input {
+            margin-bottom: 0 !important;
+            padding: 7px 6px !important;
+            text-align: center;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.84rem;
+        }
+
         .btn {
             display: inline-flex; align-items: center; justify-content: center; gap: 5px;
             padding: 9px 13px; border-radius: 9px; font-size: 0.8rem; font-weight: 700;
@@ -215,6 +256,12 @@
         </button>
         <button type="button" class="menu-item" data-nav="sec-kv-catalog" onclick="openScreen('sec-kv-catalog', '🎒 Semua Item (100%)')">
             <span>🎒 Semua Item (100%)</span>
+        </button>
+        <button type="button" class="menu-item" data-nav="sec-kv-gifts" onclick="openScreen('sec-kv-gifts', '🎁 Kirim Hadiah')">
+            <span>🎁 Kirim Hadiah</span>
+        </button>
+        <button type="button" class="menu-item" data-nav="sec-kv-buff" onclick="openScreen('sec-kv-buff', '⚡ BANTU - BUFF')">
+            <span>⚡ BANTU - BUFF</span>
         </button>
         <div class="menu-sep"></div>
         <button type="button" class="menu-item" data-nav="sec-player-keys" onclick="openScreen('sec-player-keys', '🗝️ Kunci Player (1:1)')">
@@ -823,6 +870,196 @@
 
         <div id="admin-rooms-list"></div>
     </section>
+
+    <!-- =====================================================
+         9. LAYAR KIRIM HADIAH (1x KLIK KE KV)
+         ===================================================== -->
+    <section class="screen" id="sec-kv-gifts">
+        <div class="sec-head row">
+            <div>
+                <h2>🎁 Kirim Hadiah</h2>
+                <p>Kirim Gold, Kas Showroom &amp; Item/Skill sekaligus ke KV (1x Klik).</p>
+            </div>
+            <button type="button" class="btn btn-sm" onclick="refreshKvGiftsScreen()">↻ Segarkan</button>
+        </div>
+
+        <div class="card">
+            <label class="lbl" for="kv-gift-target-sel">Pilih Penerima dari Daftar Akun</label>
+            <select id="kv-gift-target-sel" onchange="onGiftTargetSelectChange()">
+                <option value="ALL">🌐 Semua Pemain (ALL)</option>
+            </select>
+
+            <label class="lbl" for="kv-gift-target-id">ID Target (ALL atau ALTA-XXXXXX)</label>
+            <input type="text" id="kv-gift-target-id" class="mono" value="ALL" placeholder="ALL atau ALTA-XXXXXX">
+
+            <div class="row">
+                <div style="flex:1">
+                    <label class="lbl" for="kv-gift-gold">Tambah Gold ALTA</label>
+                    <input type="number" id="kv-gift-gold" min="0" value="0">
+                </div>
+                <div style="flex:1">
+                    <label class="lbl" for="kv-gift-kas">Kas Showroom (Rp)</label>
+                    <input type="number" id="kv-gift-kas" min="0" value="0">
+                </div>
+            </div>
+
+            <div style="background:rgba(7,11,19,0.58);border:1px solid rgba(148,163,184,0.2);border-radius:10px;padding:10px;margin-bottom:10px;">
+                <div class="row" style="margin-bottom:6px;">
+                    <span class="lbl" style="margin:0;color:#67e8f9;">🎒 Pilih Item / Skill / Buff / Hadiah Spesial (100% Katalog)</span>
+                    <span class="pill pill-cyan" id="kv-gift-catalog-count">0 pilihan</span>
+                </div>
+                <div class="row">
+                    <div style="flex:2">
+                        <input type="text" id="kv-gift-item-search" placeholder="🔍 Cari nama atau ID item, skill, buff..." oninput="populateGiftItemDropdown()" style="margin-bottom:8px;">
+                    </div>
+                    <div style="flex:1">
+                        <select id="kv-gift-cat-filter" onchange="populateGiftItemDropdown()" style="margin-bottom:8px;">
+                            <option value="ALL">Semua Kategori</option>
+                            <option value="SPECIAL">✨ Spesial &amp; Progresi</option>
+                            <option value="POTION">🧪 Potion &amp; Elixir</option>
+                            <option value="WEAPON">⚔️ Senjata</option>
+                            <option value="ARMOR">🛡️ Armor &amp; Artefak</option>
+                            <option value="ITEM">🎒 Item &amp; Scroll</option>
+                            <option value="SKILL">⚡ Semua Skill</option>
+                            <option value="BUFF">🔥 Semua Buff (68)</option>
+                            <option value="SHOWROOM">🚗 Showroom (Unit/Mekanik)</option>
+                            <option value="TITLE">🏆 Gelar (Title)</option>
+                            <option value="SHOP">🛒 Toko Terbatas (KV)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row" style="align-items:flex-end;">
+                    <div style="flex:2">
+                        <label class="lbl" for="kv-gift-item-id">Daftar Pilihan (Otomatis Terbaca 100%)</label>
+                        <select id="kv-gift-item-id" style="margin-bottom:0;">
+                            <option value="">-- Tanpa Item --</option>
+                        </select>
+                    </div>
+                    <div style="flex:1">
+                        <label class="lbl" for="kv-gift-item-qty">Jumlah (Qty)</label>
+                        <input type="number" id="kv-gift-item-qty" min="1" value="1" style="margin-bottom:0;">
+                    </div>
+                </div>
+                <div class="row-wrap" style="margin-top:8px;">
+                    <button type="button" class="btn btn-sm btn-cyan" onclick="addGiftItemToBundle()">+ Tambah ke Paket Multi-Item</button>
+                    <button type="button" class="btn btn-sm" onclick="clearGiftBundle()">Kosongkan Paket</button>
+                </div>
+                <div id="kv-gift-bundle-box" class="hidden" style="margin-top:8px;padding-top:8px;border-top:1px dashed rgba(148,163,184,0.24);">
+                    <div style="font-size:0.72rem;font-weight:700;color:#fbbf24;margin-bottom:5px;">📦 Isi Paket Hadiah (<span id="kv-gift-bundle-count">0</span> item):</div>
+                    <div id="kv-gift-bundle-list" class="row-wrap" style="gap:6px;"></div>
+                </div>
+            </div>
+
+            <label class="lbl" for="kv-gift-title">Judul Hadiah</label>
+            <input type="text" id="kv-gift-title" placeholder="Hadiah Spesial dari Admin ALTA">
+
+            <label class="lbl" for="kv-gift-message">Pesan Hadiah</label>
+            <textarea id="kv-gift-message" rows="2" placeholder="Selamat bertualang di Menara ALTA!"></textarea>
+
+            <div class="row-wrap">
+                <button type="button" class="btn btn-primary" style="flex:1;" data-kv-admin-btn onclick="sendKvGift()">🎁 Kirim Hadiah Sekarang (1x Klik)</button>
+                <button type="button" class="btn" onclick="resetKvGiftForm()">Reset</button>
+            </div>
+            <div id="kv-gift-msg" class="status-text"></div>
+        </div>
+
+        <div class="sec-head row" style="margin-top:6px;">
+            <div>
+                <h2 style="font-size:0.96rem;">📜 Riwayat Hadiah Terkirim</h2>
+                <p>Status terkirim, diklaim, dan hapus 1x klik.</p>
+            </div>
+        </div>
+        <div id="kv-gifts-history"></div>
+    </section>
+
+    <!-- =====================================================
+         10. LAYAR BANTU - BUFF (1x KLIK KE KV)
+         ===================================================== -->
+    <section class="screen" id="sec-kv-buff">
+        <div class="sec-head row">
+            <div>
+                <h2>⚡ BANTU - BUFF</h2>
+                <p>Bantuan instan (Heal, Energi, Revive) &amp; semua 68 Buff game ke KV (1x Klik).</p>
+            </div>
+            <button type="button" class="btn btn-sm" onclick="refreshKvBuffScreen()">↻ Segarkan</button>
+        </div>
+
+        <div class="card">
+            <label class="lbl" for="kv-buff-target-sel">Pilih Target Pemain</label>
+            <select id="kv-buff-target-sel" onchange="onBuffTargetSelectChange()">
+                <option value="ALL">🌐 Semua Pemain (ALL)</option>
+            </select>
+
+            <label class="lbl" for="kv-buff-target-id">ID Target (ALL atau ALTA-XXXXXX)</label>
+            <input type="text" id="kv-buff-target-id" class="mono" value="ALL" placeholder="ALL atau ALTA-XXXXXX">
+
+            <div style="font-size:0.78rem;font-weight:700;color:#67e8f9;margin:4px 0 8px;">⚡ Bantuan Instan (Langsung Eksekusi 1x Klik)</div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+                <button type="button" class="btn btn-emerald btn-full" data-kv-admin-btn onclick="sendKvInstantAssist('FULL_HEAL')">💖 Full Heal 100% HP &amp; MP + Hapus Semua Debuff</button>
+                <button type="button" class="btn btn-cyan btn-full" data-kv-admin-btn onclick="sendKvInstantAssist('FULL_ENERGY')">⚡ Pulihkan Energi Menara Penuh</button>
+                <button type="button" class="btn btn-primary btn-full" data-kv-admin-btn onclick="sendKvInstantAssist('INSTANT_REVIVE')">👼 Bangkitkan Karakter (Instant Revive)</button>
+            </div>
+            <div id="kv-buff-instant-msg" class="status-text"></div>
+        </div>
+
+        <div class="card">
+            <div class="row" style="margin-bottom:8px;">
+                <div style="font-size:0.85rem;font-weight:800;color:#fbbf24;">🔥 Kirim Buff Berdurasi (100% Buff ALTA)</div>
+                <span class="pill pill-cyan" id="kv-buff-catalog-count">68 Buff</span>
+            </div>
+            <input type="text" id="kv-buff-search" placeholder="🔍 Cari nama buff (Overdrive, Ilahi, Kegelapan, Vampirisme, EXP...)" oninput="populateAdminBuffDropdown()">
+            <div class="row">
+                <div style="flex:2">
+                    <label class="lbl" for="kv-buff-type">Jenis Buff (Admin, Batuan &amp; 56 Bantuan)</label>
+                    <select id="kv-buff-type" onchange="onAdminBuffTypeChange()"></select>
+                </div>
+                <div style="flex:1">
+                    <label class="lbl" for="kv-buff-value" id="kv-buff-value-label">Nilai Buff (%)</label>
+                    <input type="number" id="kv-buff-value" min="1" value="50">
+                </div>
+            </div>
+            <div id="kv-buff-desc-preview" class="status-text" style="margin-top:0;margin-bottom:10px;font-size:0.74rem;color:#cbd5e1;"></div>
+
+            <div class="time-box">
+                <div class="time-box-head">
+                    <span class="time-box-title">⏱️ Durasi Buff</span>
+                    <span class="time-box-preview" id="kv-buff-dur-preview">10 Menit (600 dtk)</span>
+                </div>
+                <div class="time-grid">
+                    <div class="time-unit">
+                        <label for="kv-buff-dur-detik">Detik</label>
+                        <input type="number" id="kv-buff-dur-detik" min="0" value="0" oninput="updateDhmsPreview('kv-buff-dur')">
+                    </div>
+                    <div class="time-unit">
+                        <label for="kv-buff-dur-menit">Menit</label>
+                        <input type="number" id="kv-buff-dur-menit" min="0" value="10" oninput="updateDhmsPreview('kv-buff-dur')">
+                    </div>
+                    <div class="time-unit">
+                        <label for="kv-buff-dur-jam">Jam</label>
+                        <input type="number" id="kv-buff-dur-jam" min="0" value="0" oninput="updateDhmsPreview('kv-buff-dur')">
+                    </div>
+                    <div class="time-unit">
+                        <label for="kv-buff-dur-hari">Hari</label>
+                        <input type="number" id="kv-buff-dur-hari" min="0" value="0" oninput="updateDhmsPreview('kv-buff-dur')">
+                    </div>
+                </div>
+            </div>
+
+            <label class="lbl" for="kv-buff-title">Catatan / Judul Buff (Opsional)</label>
+            <input type="text" id="kv-buff-title" placeholder="Berkah Admin ALTA">
+
+            <button type="button" class="btn btn-primary btn-full" data-kv-admin-btn onclick="sendKvTimedBuff()">⚡ Aktifkan BUFF Sekarang (1x Klik)</button>
+            <div id="kv-buff-timed-msg" class="status-text"></div>
+        </div>
+
+        <div class="sec-head row" style="margin-top:6px;">
+            <div>
+                <h2 style="font-size:0.96rem;">🔥 Daftar Buff Aktif &amp; Riwayat Bantuan</h2>
+                <p>Sisa durasi live &amp; tombol Cabut Buff 1x klik.</p>
+            </div>
+        </div>
+        <div id="kv-buff-active-list"></div>
+    </section>
 </div>
 
 <script>
@@ -835,12 +1072,67 @@
         'sec-kv-events': '🔥 Event Live',
         'sec-kv-shop': '🛒 Toko Terbatas',
         'sec-kv-catalog': '🎒 Semua Item (100%)',
+        'sec-kv-gifts': '🎁 Kirim Hadiah',
+        'sec-kv-buff': '⚡ BANTU - BUFF',
         'sec-player-keys': '🗝️ Kunci Player (1:1)',
         'sec-release': '📡 Social & Kill-Switch',
         'sec-moderation': '🛡️ Ban & Sita Akun',
         'sec-lobbies': '🚪 Kontrol Room',
         'sec-auth': '🔑 Kunci Admin'
     };
+
+    // --- HELPER KONVERSI WAKTU: DETIK, MENIT, JAM, HARI ---
+    function splitSecondsToDhms(totalSec) {
+        const clean = Math.max(0, Number(totalSec) || 0);
+        const hari = Math.floor(clean / 86400);
+        const remAfterDay = clean - (hari * 86400);
+        const jam = Math.floor(remAfterDay / 3600);
+        const remAfterHour = remAfterDay - (jam * 3600);
+        const menit = Math.floor(remAfterHour / 60);
+        const detik = Math.round((remAfterHour - (menit * 60)) * 100) / 100;
+        return { detik, menit, jam, hari };
+    }
+
+    function combineDhmsToSeconds(prefix) {
+        const d = Math.max(0, Number(document.getElementById(`${prefix}-detik`)?.value) || 0);
+        const m = Math.max(0, Math.floor(Number(document.getElementById(`${prefix}-menit`)?.value) || 0));
+        const j = Math.max(0, Math.floor(Number(document.getElementById(`${prefix}-jam`)?.value) || 0));
+        const h = Math.max(0, Math.floor(Number(document.getElementById(`${prefix}-hari`)?.value) || 0));
+        return Math.round((d + (m * 60) + (j * 3600) + (h * 86400)) * 100) / 100;
+    }
+
+    function formatDurationHuman(totalSec) {
+        const clean = Math.max(0, Number(totalSec) || 0);
+        if (clean <= 0) return '0 detik';
+        const { detik, menit, jam, hari } = splitSecondsToDhms(clean);
+        const parts = [];
+        if (hari > 0) parts.push(`${hari} Hari`);
+        if (jam > 0) parts.push(`${jam} Jam`);
+        if (menit > 0) parts.push(`${menit} Menit`);
+        if (detik > 0) parts.push(`${detik} Detik`);
+        const readable = parts.join(' ') || '0 detik';
+        return clean >= 60 ? `${readable} (${clean.toLocaleString('id-ID')} dtk)` : readable;
+    }
+
+    function updateDhmsPreview(prefix) {
+        const total = combineDhmsToSeconds(prefix);
+        const el = document.getElementById(`${prefix}-preview`);
+        if (el) el.textContent = formatDurationHuman(total);
+        return total;
+    }
+
+    function setDhmsInputs(prefix, totalSec) {
+        const { detik, menit, jam, hari } = splitSecondsToDhms(totalSec);
+        const elD = document.getElementById(`${prefix}-detik`);
+        const elM = document.getElementById(`${prefix}-menit`);
+        const elJ = document.getElementById(`${prefix}-jam`);
+        const elH = document.getElementById(`${prefix}-hari`);
+        if (elD) elD.value = detik;
+        if (elM) elM.value = menit;
+        if (elJ) elJ.value = jam;
+        if (elH) elH.value = hari;
+        updateDhmsPreview(prefix);
+    }
 
     // Database 135 Item & Skill Bawaan Game ALTA
     const ALTA_LEGACY_CATALOG_SEED = [{"id":"hp","name":"Potion HP","icon":"🧪","category":"POTION","price":80,"effect":"Pulihkan 40% HP maks. Bisa membuka Segel Menara.","effectType":"hp_pct","effectValue":40,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"potion"},{"id":"mp","name":"Potion MP","icon":"🧪","category":"POTION","price":80,"effect":"Pulihkan 40% MP maks dan cabut Kelelahan bila MP ≥ 25%.","effectType":"mp_pct","effectValue":40,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"potion"},{"id":"o2","name":"Potion Oksigen Prima","icon":"🫧","category":"POTION","price":100,"effect":"Pulihkan 80% MP. Resep: 2 Potion MP + 100 Gold","effectType":"mp_pct","effectValue":80,"activeDurationSec":12,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"alchemy"},{"id":"elixir","name":"Elixir Pemurni","icon":"✨","category":"POTION","price":200,"effect":"Pulihkan +25% HP & MP serta hapus semua debuff. Resep: 1 Potion HP + 1 Potion MP + 200 Gold","effectType":"heal","effectValue":25,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"alchemy"},{"id":"k1","name":"Pukulan Meteor","icon":"⚡","category":"SKILL","price":300,"effect":"Serangan fisik berat (22 MP)","effectType":"dmg_phys","effectValue":130,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","tier":"Skill","type":"Aktif","effectKind":"dmg_phys","mp":22},{"id":"k2","name":"Panah Cahaya","icon":"⚡","category":"SKILL","price":300,"effect":"Tembakan sihir presisi (24 MP)","effectType":"dmg_mag","effectValue":130,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","tier":"Skill","type":"Aktif","effectKind":"dmg_mag","mp":24},{"id":"k3","name":"Napas Penyembuh","icon":"💚","category":"SKILL","price":350,"effect":"Pulihkan HP & hapus 1 debuff (25 MP)","effectType":"heal","effectValue":25,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","tier":"Skill","type":"Aktif","effectKind":"heal","mp":25},{"id":"k4","name":"Penghancur Baja","icon":"⚡","category":"SKILL","price":1200,"effect":"Tebasan kasta langka (55 MP)","effectType":"dmg_phys","effectValue":180,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","tier":"Unique Skill","type":"Aktif","effectKind":"dmg_phys","mp":55},{"id":"k5","name":"Badai Mana","icon":"⚡","category":"SKILL","price":1200,"effect":"Ledakan sihir kasta langka (60 MP)","effectType":"dmg_mag","effectValue":180,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","tier":"Unique Skill","type":"Aktif","effectKind":"dmg_mag","mp":60},{"id":"k6","name":"Kulit Naga","icon":"💠","category":"SKILL","price":1300,"effect":"Pasif: +10 DEF","effectType":"passive","effectValue":10,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","tier":"Unique Skill","type":"Pasif","mp":0,"passiveStat":"def","passiveVal":10},{"id":"k7","name":"Raja Tebasan","icon":"⚡","category":"SKILL","price":4000,"effect":"Tebasan puncak (110 MP)","effectType":"dmg_phys","effectValue":260,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","tier":"Ultimate Skill","type":"Aktif","effectKind":"dmg_phys","mp":110},{"id":"k8","name":"Ledakan Semesta","icon":"⚡","category":"SKILL","price":4200,"effect":"Sihir puncak (120 MP)","effectType":"dmg_mag","effectValue":260,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","tier":"Ultimate Skill","type":"Aktif","effectKind":"dmg_mag","mp":120},{"id":"S01","name":"Tebasan Cepat","icon":"⚡","category":"SKILL","price":200,"effect":"Menebas musuh dengan 130% ATK fisik.","effectType":"dmg_phys","effectValue":130,"activeDurationSec":0,"cooldownSec":3,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S01","tier":"Tier I","tierCode":"t1","skillKind":"Aktif","type":"Aktif","effectKind":"dmg_phys","mp":8,"meta":"Aktif • 8 MP • CD 3s","spec":{"atkMult":1.3}},{"id":"S02","name":"Tusukan Presisi","icon":"⚡","category":"SKILL","price":230,"effect":"Serangan 125% ATK dengan +15% Crit Rate.","effectType":"dmg_phys","effectValue":125,"activeDurationSec":0,"cooldownSec":4,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S02","tier":"Tier I","tierCode":"t1","skillKind":"Aktif","type":"Aktif","effectKind":"dmg_phys","mp":10,"meta":"Aktif • 10 MP • CD 4s","spec":{"atkMult":1.25,"critRateBonus":15}},{"id":"S03","name":"Perisai Batu","icon":"🔰","category":"SKILL","price":220,"effect":"Meningkatkan +20% DEF selama 6 detik.","effectType":"buff","effectValue":20,"activeDurationSec":6,"cooldownSec":8,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S03","tier":"Tier I","tierCode":"t1","skillKind":"Buff","type":"Aktif","effectKind":"buff","mp":12,"meta":"Buff • 12 MP • CD 8s","spec":{"buffTurns":2,"statMultMap":{"def":0.2}}},{"id":"S04","name":"Bola Api Kecil","icon":"⚡","category":"SKILL","price":240,"effect":"Melontarkan api sebesar 140% ATK.","effectType":"dmg_phys","effectValue":140,"activeDurationSec":0,"cooldownSec":4,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S04","tier":"Tier I","tierCode":"t1","skillKind":"Aktif","type":"Aktif","effectKind":"dmg_phys","mp":12,"meta":"Aktif • 12 MP • CD 4s","spec":{"atkMult":1.4,"applyBurn":true}},{"id":"S05","name":"Pemulihan Ringan","icon":"💚","category":"SKILL","price":260,"effect":"Memulihkan 15% HP maksimal secara instan.","effectType":"heal","effectValue":15,"activeDurationSec":0,"cooldownSec":10,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S05","tier":"Tier I","tierCode":"t1","skillKind":"Heal","type":"Aktif","effectKind":"heal","mp":15,"meta":"Heal • 15 MP • CD 10s","spec":{"healPct":0.15}},{"id":"S06","name":"Langkah Angin","icon":"🔰","category":"SKILL","price":240,"effect":"Menambah +18% AGI selama 8 detik.","effectType":"buff","effectValue":18,"activeDurationSec":9,"cooldownSec":9,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S06","tier":"Tier I","tierCode":"t1","skillKind":"Buff","type":"Aktif","effectKind":"buff","mp":10,"meta":"Buff • 10 MP • CD 9s","spec":{"buffTurns":3,"statMultMap":{"agi":0.18}}},{"id":"S07","name":"Hantaman Gada","icon":"⚡","category":"SKILL","price":280,"effect":"Serangan 145% ATK dan menurunkan 10% DEF musuh.","effectType":"dmg_phys","effectValue":145,"activeDurationSec":0,"cooldownSec":5,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S07","tier":"Tier I","tierCode":"t1","skillKind":"Aktif","type":"Aktif","effectKind":"dmg_phys","mp":14,"meta":"Aktif • 14 MP • CD 5s","spec":{"atkMult":1.45,"defBreakPct":0.1,"defBreakTurns":3}},{"id":"S08","name":"Panah Cahaya","icon":"⚡","category":"SKILL","price":250,"effect":"Tembakan cepat 135% ATK yang tidak bisa dihindari.","effectType":"dmg_phys","effectValue":135,"activeDurationSec":0,"cooldownSec":3.5,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S08","tier":"Tier I","tierCode":"t1","skillKind":"Aktif","type":"Aktif","effectKind":"dmg_phys","mp":11,"meta":"Aktif • 11 MP • CD 3.5s","spec":{"atkMult":1.35,"unavoidable":true}},{"id":"S09","name":"Fokus Tempur","icon":"💠","category":"SKILL","price":320,"effect":"Meningkatkan +6% ATK dasar secara permanen.","effectType":"passive","effectValue":6,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S09","tier":"Tier I","tierCode":"t1","skillKind":"Pasif","type":"Pasif","mp":0,"meta":"Pasif • Permanen","spec":{"statMultMap":{"atk":0.06}}},{"id":"S10","name":"Kulit Baja","icon":"💠","category":"SKILL","price":320,"effect":"Meningkatkan +6% DEF dasar secara permanen.","effectType":"passive","effectValue":6,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S10","tier":"Tier I","tierCode":"t1","skillKind":"Pasif","type":"Pasif","mp":0,"meta":"Pasif • Permanen","spec":{"statMultMap":{"def":0.06}}},{"id":"S11","name":"Meditasi Dasar","icon":"💠","category":"SKILL","price":340,"effect":"Menambah regenerasi +0.15 MP/detik.","effectType":"passive","effectValue":15,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S11","tier":"Tier I","tierCode":"t1","skillKind":"Pasif","type":"Pasif","mp":0,"meta":"Pasif • Permanen","spec":{"mpRegenPerSec":0.15}},{"id":"S12","name":"Tebasan Ganda","icon":"⚡","category":"SKILL","price":680,"effect":"Menyerang 2 kali beruntun masing-masing 95% ATK.","effectType":"dmg_phys","effectValue":95,"activeDurationSec":0,"cooldownSec":5,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S12","tier":"Tier II","tierCode":"t2","skillKind":"Aktif","type":"Aktif","effectKind":"dmg_phys","mp":18,"meta":"Aktif • 18 MP • CD 5s","spec":{"atkMult":0.95,"hits":2}},{"id":"S13","name":"Sengatan Petir","icon":"⚡","category":"SKILL","price":740,"effect":"Memberi 175% ATK dan efek stun 1 detik.","effectType":"dmg_phys","effectValue":175,"activeDurationSec":1,"cooldownSec":6,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S13","tier":"Tier II","tierCode":"t2","skillKind":"Aktif","type":"Aktif","effectKind":"dmg_phys","mp":20,"meta":"Aktif • 20 MP • CD 6s","spec":{"atkMult":1.75,"stunTurns":1}},{"id":"S14","name":"Aura Pemburu","icon":"🔰","category":"SKILL","price":780,"effect":"Menambah +15% ATK dan +10% Crit Rate selama 10 detik.","effectType":"buff","effectValue":15,"activeDurationSec":9,"cooldownSec":12,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S14","tier":"Tier II","tierCode":"t2","skillKind":"Buff","type":"Aktif","effectKind":"buff","mp":22,"meta":"Buff • 22 MP • CD 12s","spec":{"buffTurns":3,"statMultMap":{"atk":0.15},"critRateBonus":10}},{"id":"S15","name":"Dinding Duri","icon":"🔰","category":"SKILL","price":750,"effect":"Memantulkan 20% damage diterima selama 8 detik.","effectType":"buff","effectValue":20,"activeDurationSec":9,"cooldownSec":11,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S15","tier":"Tier II","tierCode":"t2","skillKind":"Buff","type":"Aktif","effectKind":"buff","mp":20,"meta":"Buff • 20 MP • CD 11s","spec":{"buffTurns":3,"reflectPct":0.2}},{"id":"S16","name":"Taring Racun","icon":"⚡","category":"SKILL","price":760,"effect":"130% ATK + racun 25% ATK/detik selama 4 detik.","effectType":"dmg_phys","effectValue":130,"activeDurationSec":4,"cooldownSec":6,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S16","tier":"Tier II","tierCode":"t2","skillKind":"Aktif","type":"Aktif","effectKind":"dmg_phys","mp":18,"meta":"Aktif • 18 MP • CD 6s","spec":{"atkMult":1.3,"poisonTurns":2,"poisonPower":0.25}},{"id":"S17","name":"Gelombang Es","icon":"⚡","category":"SKILL","price":790,"effect":"165% ATK dan memperlambat kecepatan serang musuh.","effectType":"dmg_phys","effectValue":165,"activeDurationSec":0,"cooldownSec":7,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S17","tier":"Tier II","tierCode":"t2","skillKind":"Aktif","type":"Aktif","effectKind":"dmg_phys","mp":22,"meta":"Aktif • 22 MP • CD 7s","spec":{"atkMult":1.65,"slowTurns":2}},{"id":"S18","name":"Siphon Energi","icon":"⚡","category":"SKILL","price":820,"effect":"140% ATK dan memulihkan 12% MP maksimal.","effectType":"dmg_phys","effectValue":140,"activeDurationSec":0,"cooldownSec":7,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S18","tier":"Tier II","tierCode":"t2","skillKind":"Aktif","type":"Aktif","effectKind":"dmg_phys","mp":16,"meta":"Aktif • 16 MP • CD 7s","spec":{"atkMult":1.4,"restoreMpPct":0.12}},{"id":"S19","name":"Doa Kesembuhan","icon":"💚","category":"SKILL","price":840,"effect":"Memulihkan 25% HP maksimal.","effectType":"heal","effectValue":25,"activeDurationSec":0,"cooldownSec":12,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S19","tier":"Tier II","tierCode":"t2","skillKind":"Heal","type":"Aktif","effectKind":"heal","mp":26,"meta":"Heal • 26 MP • CD 12s","spec":{"healPct":0.25}},{"id":"S20","name":"Naluri Kritis","icon":"💠","category":"SKILL","price":900,"effect":"Menambah +8% Crit Rate secara permanen.","effectType":"passive","effectValue":8,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S20","tier":"Tier II","tierCode":"t2","skillKind":"Pasif","type":"Pasif","mp":0,"meta":"Pasif • Permanen","spec":{"critRateBonus":8}},{"id":"S21","name":"Vitalitas Pejuang","icon":"💠","category":"SKILL","price":880,"effect":"Meningkatkan +12% Max HP secara permanen.","effectType":"passive","effectValue":12,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S21","tier":"Tier II","tierCode":"t2","skillKind":"Pasif","type":"Pasif","mp":0,"meta":"Pasif • Permanen","spec":{"maxHpMultBonus":0.12}},{"id":"S22","name":"Pemburu Emas","icon":"💠","category":"SKILL","price":950,"effect":"Menambah perolehan Gold sebesar +10%.","effectType":"passive","effectValue":10,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S22","tier":"Tier II","tierCode":"t2","skillKind":"Pasif","type":"Pasif","mp":0,"meta":"Pasif • Permanen","spec":{"goldMultBonus":0.1}},{"id":"S23","name":"Amukan Badai Pedang","icon":"⚡","category":"SKILL","price":1750,"effect":"3 tebasan cepat masing-masing 85% ATK.","effectType":"dmg_phys","effectValue":85,"activeDurationSec":0,"cooldownSec":7,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S23","tier":"Tier III","tierCode":"t3","skillKind":"Aktif","type":"Aktif","effectKind":"dmg_phys","mp":32,"meta":"Aktif • 32 MP • CD 7s","spec":{"atkMult":0.85,"hits":3}},{"id":"S24","name":"Tombak Penghancur Zirah","icon":"⚡","category":"SKILL","price":1850,"effect":"210% ATK dan mengabaikan 35% DEF target.","effectType":"dmg_phys","effectValue":210,"activeDurationSec":0,"cooldownSec":7,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S24","tier":"Tier III","tierCode":"t3","skillKind":"Aktif","type":"Aktif","effectKind":"dmg_phys","mp":30,"meta":"Aktif • 30 MP • CD 7s","spec":{"atkMult":2.1,"defPenPct":0.35}},{"id":"S25","name":"Ledakan Magma","icon":"⚡","category":"SKILL","price":1900,"effect":"235% ATK disertai luka bakar selama 3 detik.","effectType":"dmg_phys","effectValue":235,"activeDurationSec":4,"cooldownSec":8,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S25","tier":"Tier III","tierCode":"t3","skillKind":"Aktif","type":"Aktif","effectKind":"dmg_phys","mp":35,"meta":"Aktif • 35 MP • CD 8s","spec":{"atkMult":2.35,"burnTurns":2,"burnPower":0.3}},{"id":"S26","name":"Benteng Besi Mutlak","icon":"🔰","category":"SKILL","price":1800,"effect":"Mengurangi 35% damage masuk selama 8 detik.","effectType":"buff","effectValue":35,"activeDurationSec":9,"cooldownSec":14,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S26","tier":"Tier III","tierCode":"t3","skillKind":"Buff","type":"Aktif","effectKind":"buff","mp":30,"meta":"Buff • 30 MP • CD 14s","spec":{"buffTurns":3,"dmgReductionPct":0.35}},{"id":"S27","name":"Hisapan Darah Malam","icon":"⚡","category":"SKILL","price":1950,"effect":"185% ATK dan menyembuhkan 40% dari damage.","effectType":"dmg_phys","effectValue":185,"activeDurationSec":0,"cooldownSec":8,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S27","tier":"Tier III","tierCode":"t3","skillKind":"Aktif","type":"Aktif","effectKind":"dmg_phys","mp":28,"meta":"Aktif • 28 MP • CD 8s","spec":{"atkMult":1.85,"skillLifesteal":0.4}},{"id":"S28","name":"Langkah Bayangan","icon":"🔰","category":"SKILL","price":1880,"effect":"+30% AGI dan +20% Evasion selama 9 detik.","effectType":"buff","effectValue":30,"activeDurationSec":9,"cooldownSec":13,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S28","tier":"Tier III","tierCode":"t3","skillKind":"Buff","type":"Aktif","effectKind":"buff","mp":28,"meta":"Buff • 28 MP • CD 13s","spec":{"buffTurns":3,"statMultMap":{"agi":0.3},"evasionBonus":20}},{"id":"S29","name":"Cahaya Pemurni","icon":"💚","category":"SKILL","price":2000,"effect":"Pulihkan 35% HP dan hapus debuff aktif.","effectType":"heal","effectValue":35,"activeDurationSec":0,"cooldownSec":14,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S29","tier":"Tier III","tierCode":"t3","skillKind":"Heal","type":"Aktif","effectKind":"heal","mp":38,"meta":"Heal • 38 MP • CD 14s","spec":{"healPct":0.35,"cleanseAll":true}},{"id":"S30","name":"Penguasaan Senjata","icon":"💠","category":"SKILL","price":2200,"effect":"Meningkatkan +14% ATK dan +10% Crit DMG.","effectType":"passive","effectValue":14,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S30","tier":"Tier III","tierCode":"t3","skillKind":"Pasif","type":"Pasif","mp":0,"meta":"Pasif • Permanen","spec":{"statMultMap":{"atk":0.14},"critDmgBonus":0.1}},{"id":"S31","name":"Aliran Mana Deras","icon":"💠","category":"SKILL","price":2150,"effect":"Menambah +18% Max MP dan +0.3 MP/detik.","effectType":"passive","effectValue":30,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S31","tier":"Tier III","tierCode":"t3","skillKind":"Pasif","type":"Pasif","mp":0,"meta":"Pasif • Permanen","spec":{"maxMpMultBonus":0.18,"mpRegenPerSec":0.3}},{"id":"S32","name":"Penakluk Menara","icon":"💠","category":"SKILL","price":2300,"effect":"Bonus +12% total damage saat bertarung di Menara.","effectType":"passive","effectValue":12,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S32","tier":"Tier III","tierCode":"t3","skillKind":"Pasif","type":"Pasif","mp":0,"meta":"Pasif • Permanen","spec":{"towerDmgBonus":0.12}},{"id":"S33","name":"Tebasan Bulan Sabit","icon":"⚡","category":"SKILL","price":3700,"effect":"290% ATK dengan jaminan serangan kritis.","effectType":"dmg_phys","effectValue":290,"activeDurationSec":0,"cooldownSec":8,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S33","tier":"Tier IV","tierCode":"t4","skillKind":"Aktif","type":"Aktif","effectKind":"dmg_phys","mp":46,"meta":"Aktif • 46 MP • CD 8s","spec":{"atkMult":2.9,"guaranteedCrit":true}},{"id":"S34","name":"Meteor Jatuh","icon":"⚡","category":"SKILL","price":3950,"effect":"330% ATK dahsyat dan stun musuh 1.5 detik.","effectType":"dmg_phys","effectValue":330,"activeDurationSec":1,"cooldownSec":10,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S34","tier":"Tier IV","tierCode":"t4","skillKind":"Aktif","type":"Aktif","effectKind":"dmg_phys","mp":52,"meta":"Aktif • 52 MP • CD 10s","spec":{"atkMult":3.3,"stunTurns":1}},{"id":"S35","name":"Amukan Raja Iblis","icon":"🔰","category":"SKILL","price":4100,"effect":"+35% ATK dan +25% Atk Speed selama 10 detik.","effectType":"buff","effectValue":35,"activeDurationSec":9,"cooldownSec":16,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S35","tier":"Tier IV","tierCode":"t4","skillKind":"Buff","type":"Aktif","effectKind":"buff","mp":45,"meta":"Buff • 45 MP • CD 16s","spec":{"buffTurns":3,"statMultMap":{"atk":0.35},"doubleHitChance":0.25}},{"id":"S36","name":"Perisai Suci Malaikat","icon":"🔰","category":"SKILL","price":4000,"effect":"Menyerap damage setara 45% Max HP selama 10 detik.","effectType":"buff","effectValue":45,"activeDurationSec":9,"cooldownSec":18,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S36","tier":"Tier IV","tierCode":"t4","skillKind":"Buff","type":"Aktif","effectKind":"buff","mp":48,"meta":"Buff • 48 MP • CD 18s","spec":{"buffTurns":3,"shieldMaxHpPct":0.45}},{"id":"S37","name":"Eksekusi Bayangan","icon":"⚡","category":"SKILL","price":4200,"effect":"260% ATK, menjadi 390% ATK jika HP musuh < 35%.","effectType":"dmg_phys","effectValue":260,"activeDurationSec":0,"cooldownSec":9,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S37","tier":"Tier IV","tierCode":"t4","skillKind":"Aktif","type":"Aktif","effectKind":"dmg_phys","mp":44,"meta":"Aktif • 44 MP • CD 9s","spec":{"atkMult":2.6,"executeThreshold":0.35,"executeAtkMult":3.9}},{"id":"S38","name":"Regenerasi Phoenix","icon":"💚","category":"SKILL","price":4150,"effect":"Pulihkan 50% HP instan + 5% HP/detik selama 4 detik.","effectType":"heal","effectValue":50,"activeDurationSec":4,"cooldownSec":18,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S38","tier":"Tier IV","tierCode":"t4","skillKind":"Heal","type":"Aktif","effectKind":"heal","mp":55,"meta":"Heal • 55 MP • CD 18s","spec":{"healPct":0.5,"hotTurns":4,"hotPct":0.05}},{"id":"S39","name":"Rantai Petir Langit","icon":"⚡","category":"SKILL","price":3900,"effect":"4 sambaran beruntun masing-masing 80% ATK.","effectType":"dmg_phys","effectValue":80,"activeDurationSec":0,"cooldownSec":9,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S39","tier":"Tier IV","tierCode":"t4","skillKind":"Aktif","type":"Aktif","effectKind":"dmg_phys","mp":48,"meta":"Aktif • 48 MP • CD 9s","spec":{"atkMult":0.8,"hits":4}},{"id":"S40","name":"Jiwa Tak Tergoyahkan","icon":"💠","category":"SKILL","price":4300,"effect":"Menambah +20% DEF dan +20% Max HP permanen.","effectType":"passive","effectValue":20,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S40","tier":"Tier IV","tierCode":"t4","skillKind":"Pasif","type":"Pasif","mp":0,"meta":"Pasif • Permanen","spec":{"statMultMap":{"def":0.2},"maxHpMultBonus":0.2}},{"id":"S41","name":"Keahlian Kronos","icon":"💠","category":"SKILL","price":4400,"effect":"Mengurangi cooldown semua skill sebesar 12%.","effectType":"passive","effectValue":12,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S41","tier":"Tier IV","tierCode":"t4","skillKind":"Pasif","type":"Pasif","mp":0,"meta":"Pasif • Permanen","spec":{"cdrPct":0.12}},{"id":"S42","name":"Insting Pembunuh Boss","icon":"💠","category":"SKILL","price":4350,"effect":"Meningkatkan +20% damage terhadap Boss.","effectType":"passive","effectValue":20,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S42","tier":"Tier IV","tierCode":"t4","skillKind":"Pasif","type":"Pasif","mp":0,"meta":"Pasif • Permanen","spec":{"bossDmgBonus":0.2}},{"id":"S43","name":"Penghakiman Surya","icon":"⚡","category":"SKILL","price":6500,"effect":"Ledakan cahaya 420% ATK yang menembus 50% DEF.","effectType":"dmg_phys","effectValue":420,"activeDurationSec":0,"cooldownSec":11,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S43","tier":"Tier V","tierCode":"t5","skillKind":"Aktif","type":"Aktif","effectKind":"dmg_phys","mp":68,"meta":"Aktif • 68 MP • CD 11s","spec":{"atkMult":4.2,"defPenPct":0.5}},{"id":"S44","name":"Tebasan Dimensi Nol","icon":"⚡","category":"SKILL","price":6600,"effect":"5 tebasan kilat masing-masing 90% ATK.","effectType":"dmg_phys","effectValue":90,"activeDurationSec":0,"cooldownSec":10,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S44","tier":"Tier V","tierCode":"t5","skillKind":"Aktif","type":"Aktif","effectKind":"dmg_phys","mp":65,"meta":"Aktif • 65 MP • CD 10s","spec":{"atkMult":0.9,"hits":5}},{"id":"S45","name":"Avatar Dewa Perang","icon":"🔰","category":"SKILL","price":7000,"effect":"+45% ATK, +30% DEF, dan +20% Crit Rate selama 12 detik.","effectType":"buff","effectValue":45,"activeDurationSec":12,"cooldownSec":20,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S45","tier":"Tier V","tierCode":"t5","skillKind":"Buff","type":"Aktif","effectKind":"buff","mp":70,"meta":"Buff • 70 MP • CD 20s","spec":{"buffTurns":4,"statMultMap":{"atk":0.45,"def":0.3},"critRateBonus":20}},{"id":"S46","name":"Keabadian Jiwa ALTA","icon":"💚","category":"SKILL","price":6800,"effect":"Memulihkan 75% HP dan kebal damage selama 2.5 detik.","effectType":"heal","effectValue":75,"activeDurationSec":0,"cooldownSec":22,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S46","tier":"Tier V","tierCode":"t5","skillKind":"Heal","type":"Aktif","effectKind":"heal","mp":75,"meta":"Heal • 75 MP • CD 22s","spec":{"healPct":0.75,"invulnTurns":1}},{"id":"S47","name":"Napas Naga Primordial","icon":"⚡","category":"SKILL","price":6750,"effect":"450% ATK elemen murni dengan efek bakar besar.","effectType":"dmg_phys","effectValue":450,"activeDurationSec":6,"cooldownSec":12,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S47","tier":"Tier V","tierCode":"t5","skillKind":"Aktif","type":"Aktif","effectKind":"dmg_phys","mp":72,"meta":"Aktif • 72 MP • CD 12s","spec":{"atkMult":4.5,"burnTurns":3,"burnPower":0.45}},{"id":"S48","name":"Distorsi Ruang & Waktu","icon":"🔰","category":"SKILL","price":6900,"effect":"Mereset cooldown skill lain dan +35% AGI selama 10 detik.","effectType":"buff","effectValue":35,"activeDurationSec":9,"cooldownSec":18,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S48","tier":"Tier V","tierCode":"t5","skillKind":"Buff","type":"Aktif","effectKind":"buff","mp":60,"meta":"Buff • 60 MP • CD 18s","spec":{"buffTurns":3,"statMultMap":{"agi":0.35},"resetOtherCds":true}},{"id":"S49","name":"Hukuman Langit Terakhir","icon":"⚡","category":"SKILL","price":7200,"effect":"Serangan pemungkas sebesar 500% ATK.","effectType":"dmg_phys","effectValue":500,"activeDurationSec":0,"cooldownSec":14,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S49","tier":"Tier V","tierCode":"t5","skillKind":"Aktif","type":"Aktif","effectKind":"dmg_phys","mp":80,"meta":"Aktif • 80 MP • CD 14s","spec":{"atkMult":5}},{"id":"S50","name":"Otoritas Kaisar Emas","icon":"💠","category":"SKILL","price":7400,"effect":"+22% ATK, +25% Gold Drop, dan +20% EXP permanen.","effectType":"passive","effectValue":22,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S50","tier":"Tier V","tierCode":"t5","skillKind":"Pasif","type":"Pasif","mp":0,"meta":"Pasif • Permanen","spec":{"statMultMap":{"atk":0.22},"goldMultBonus":0.25,"expMultBonus":0.2}},{"id":"S51","name":"Inti Keabadian","icon":"💠","category":"SKILL","price":7100,"effect":"+30% Max HP, +25% Max MP, dan +5% Lifesteal.","effectType":"passive","effectValue":30,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S51","tier":"Tier V","tierCode":"t5","skillKind":"Pasif","type":"Pasif","mp":0,"meta":"Pasif • Permanen","spec":{"maxHpMultBonus":0.3,"maxMpMultBonus":0.25,"lifestealPct":0.05}},{"id":"S52","name":"Warisan Pendiri ALTA","icon":"💠","category":"SKILL","price":7600,"effect":"+18% All Stats dan -15% Cooldown seluruh skill.","effectType":"passive","effectValue":18,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"skill","code":"S52","tier":"Tier V","tierCode":"t5","skillKind":"Pasif","type":"Pasif","mp":0,"meta":"Pasif • Permanen","spec":{"statMultAll":0.18,"cdrPct":0.15}},{"id":"w1","name":"Pedang Besi Alta","icon":"⚔️","category":"WEAPON","price":600,"effect":"Pedang tempaan standar prajurit","effectType":"stats","effectValue":8,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","slot":"weapon","stats":{"atk":8}},{"id":"w2","name":"Tongkat Kristal Mana","icon":"⚔️","category":"WEAPON","price":600,"effect":"Kristal pengikat aliran mana","effectType":"stats","effectValue":10,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","slot":"weapon","stats":{"int":10}},{"id":"w3","name":"Bilah Penjaga Naga","icon":"⚔️","category":"WEAPON","price":2500,"effect":"Ditempa dari sisik naga muda","effectType":"stats","effectValue":25,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","slot":"weapon","stats":{"atk":20,"agi":5}},{"id":"w4","name":"Tongkat Arcane Agung","icon":"⚔️","category":"WEAPON","price":2500,"effect":"Peninggalan penyihir istana","effectType":"stats","effectValue":27,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","slot":"weapon","stats":{"int":22,"vit":5}},{"id":"w5","name":"Pedang Kaisar Matahari","icon":"⚔️","category":"WEAPON","price":7500,"effect":"Senjata Tier Puncak bermandi bara surya","effectType":"stats","effectValue":57,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","slot":"weapon","tier":"Puncak","stats":{"atk":45,"agi":12}},{"id":"w6","name":"Tongkat Kosmos Alta","icon":"⚔️","category":"WEAPON","price":7800,"effect":"Tongkat Tier Puncak pengikat gugus mana","effectType":"stats","effectValue":63,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","slot":"weapon","tier":"Puncak","stats":{"int":48,"vit":15}},{"id":"a1","name":"Jimat Perisai Tua","icon":"🧿","category":"ITEM","price":600,"effect":"Jimat pelindung penjelajah lama","effectType":"stats","effectValue":8,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","slot":"artifact","stats":{"def":8}},{"id":"a2","name":"Cincin Napas Oksigen","icon":"🧿","category":"ITEM","price":700,"effect":"Menstabilkan napas & mana","effectType":"stats","effectValue":12,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","slot":"artifact","stats":{"vit":8,"int":4}},{"id":"a3","name":"Anting Angin Cepat","icon":"🧿","category":"ITEM","price":900,"effect":"Meringankan langkah pemakainya","effectType":"stats","effectValue":12,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","slot":"artifact","stats":{"agi":12}},{"id":"a4","name":"Liontin Keberuntungan","icon":"🧿","category":"ITEM","price":900,"effect":"Menarik keberuntungan di medan tempur","effectType":"stats","effectValue":15,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","slot":"artifact","stats":{"luk":15}},{"id":"a5","name":"Perisai Aegis Abadi","icon":"🛡️","category":"ARMOR","price":7200,"effect":"Artefak Tier Puncak pertahanan absolut","effectType":"stats","effectValue":55,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","slot":"artifact","tier":"Puncak","stats":{"def":35,"vit":20}},{"id":"a6","name":"Mahkota Roh Oksigen","icon":"🧿","category":"ITEM","price":7400,"effect":"Artefak Tier Puncak pemurni napas & takdir","effectType":"stats","effectValue":45,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","slot":"artifact","tier":"Puncak","stats":{"int":25,"luk":20}},{"id":"A01","name":"Cincin Besi Pemula","icon":"🧿","category":"ITEM","price":180,"effect":"Menambah daya serang dasar karakter.","effectType":"stats","effectValue":6,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A01","slot":"artifact","tier":"Tier I","tierCode":"t1","statLabel":"+6 ATK","stats":{"atk":6}},{"id":"A02","name":"Jimat Kulit Serigala","icon":"🧿","category":"ITEM","price":200,"effect":"Memberi perlindungan fisik awal saat menjelajah.","effectType":"stats","effectValue":5,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A02","slot":"artifact","tier":"Tier I","tierCode":"t1","statLabel":"+5 DEF, +30 HP","stats":{"def":5},"bonus":{"maxHpFlat":30}},{"id":"A03","name":"Liontin Embun Pagi","icon":"🧿","category":"ITEM","price":220,"effect":"Mempercepat pemulihan mana ringan.","effectType":"stats","effectValue":25,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A03","slot":"artifact","tier":"Tier I","tierCode":"t1","statLabel":"+25 MP, +0.1/s MP Reg","stats":{},"bonus":{"maxMpFlat":25,"mpRegenPerSec":0.1}},{"id":"A04","name":"Batu Asah Kuno","icon":"🧿","category":"ITEM","price":250,"effect":"Meningkatkan ketajaman serangan kritis.","effectType":"stats","effectValue":4,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A04","slot":"artifact","tier":"Tier I","tierCode":"t1","statLabel":"+4% Crit Rate","stats":{},"bonus":{"critRateBonus":4}},{"id":"A05","name":"Gelang Akar Tua","icon":"🧿","category":"ITEM","price":210,"effect":"Menambah kapasitas darah maksimal.","effectType":"stats","effectValue":60,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A05","slot":"artifact","tier":"Tier I","tierCode":"t1","statLabel":"+60 HP","stats":{},"bonus":{"maxHpFlat":60}},{"id":"A06","name":"Sepatu Kulit Ringan","icon":"🛡️","category":"ARMOR","price":240,"effect":"Meningkatkan kelincahan dan kecepatan gerak.","effectType":"stats","effectValue":5,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A06","slot":"artifact","tier":"Tier I","tierCode":"t1","statLabel":"+5 AGI","stats":{"agi":5}},{"id":"A07","name":"Koin Keberuntungan","icon":"🧿","category":"ITEM","price":300,"effect":"Menambah perolehan Gold dari monster.","effectType":"stats","effectValue":5,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A07","slot":"artifact","tier":"Tier I","tierCode":"t1","statLabel":"+5% Gold Drop","stats":{},"bonus":{"goldMultBonus":0.05}},{"id":"A08","name":"Lentera Redup","icon":"🧿","category":"ITEM","price":320,"effect":"Membantu penyerapan pengalaman tempur.","effectType":"stats","effectValue":5,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A08","slot":"artifact","tier":"Tier I","tierCode":"t1","statLabel":"+5% EXP","stats":{},"bonus":{"expMultBonus":0.05}},{"id":"A09","name":"Perisai Kayu Ek","icon":"🛡️","category":"ARMOR","price":230,"effect":"Mengurangi kerusakan serangan jarak dekat.","effectType":"stats","effectValue":8,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A09","slot":"artifact","tier":"Tier I","tierCode":"t1","statLabel":"+8 DEF","stats":{"def":8}},{"id":"A10","name":"Buku Catatan Petualang","icon":"🧿","category":"ITEM","price":350,"effect":"Memberi peningkatan seimbang pada semua atribut.","effectType":"stats","effectValue":18,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A10","slot":"artifact","tier":"Tier I","tierCode":"t1","statLabel":"+3 All Stats","stats":{"atk":3,"def":3,"agi":3,"int":3,"vit":3,"luk":3}},{"id":"A11","name":"Taring Ganas Rimba","icon":"🧿","category":"ITEM","price":650,"effect":"Serangan lebih agresif terhadap monster elite.","effectType":"stats","effectValue":14,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A11","slot":"artifact","tier":"Tier II","tierCode":"t2","statLabel":"+14 ATK, +3% Crit","stats":{"atk":14},"bonus":{"critRateBonus":3}},{"id":"A12","name":"Zirah Rantai Baja","icon":"🛡️","category":"ARMOR","price":680,"effect":"Pertahanan kokoh untuk lantai Menara menengah.","effectType":"stats","effectValue":15,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A12","slot":"artifact","tier":"Tier II","tierCode":"t2","statLabel":"+15 DEF, +90 HP","stats":{"def":15},"bonus":{"maxHpFlat":90}},{"id":"A13","name":"Kristal Mana Biru","icon":"🧿","category":"ITEM","price":720,"effect":"Menjaga ketersediaan MP untuk rotasi skill.","effectType":"stats","effectValue":70,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A13","slot":"artifact","tier":"Tier II","tierCode":"t2","statLabel":"+70 MP, +0.25/s MP Reg","stats":{},"bonus":{"maxMpFlat":70,"mpRegenPerSec":0.25}},{"id":"A14","name":"Sarung Tangan Bayangan","icon":"🛡️","category":"ARMOR","price":780,"effect":"Mempercepat tempo serangan berturut-turut.","effectType":"stats","effectValue":12,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A14","slot":"artifact","tier":"Tier II","tierCode":"t2","statLabel":"+12 AGI, +6% Crit Rate","stats":{"agi":12},"bonus":{"critRateBonus":6}},{"id":"A15","name":"Kalung Darah Rubah","icon":"🧿","category":"ITEM","price":850,"effect":"Memulihkan sedikit HP setiap kali menyerang.","effectType":"stats","effectValue":160,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A15","slot":"artifact","tier":"Tier II","tierCode":"t2","statLabel":"+160 HP, +2% Lifesteal","stats":{},"bonus":{"maxHpFlat":160,"lifestealPct":0.02}},{"id":"A16","name":"Cincin Api Bara","icon":"🧿","category":"ITEM","price":750,"effect":"Membakar target dengan tambahan daya pukul.","effectType":"stats","effectValue":18,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A16","slot":"artifact","tier":"Tier II","tierCode":"t2","statLabel":"+18 ATK","stats":{"atk":18}},{"id":"A17","name":"Jubah Angin Lembah","icon":"🛡️","category":"ARMOR","price":800,"effect":"Meningkatkan peluang menghindar dari serangan.","effectType":"stats","effectValue":14,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A17","slot":"artifact","tier":"Tier II","tierCode":"t2","statLabel":"+14 AGI, +8% Evasion","stats":{"agi":14},"bonus":{"evasionBonus":8}},{"id":"A18","name":"Kompas Pemburu Harta","icon":"🧿","category":"ITEM","price":900,"effect":"Memperbesar hasil jarahan emas setiap pertarungan.","effectType":"stats","effectValue":12,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A18","slot":"artifact","tier":"Tier II","tierCode":"t2","statLabel":"+12% Gold Drop","stats":{},"bonus":{"goldMultBonus":0.12}},{"id":"A19","name":"Gulungan Latihan Tempur","icon":"🧿","category":"ITEM","price":920,"effect":"Mempercepat kenaikan level karakter.","effectType":"stats","effectValue":10,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A19","slot":"artifact","tier":"Tier II","tierCode":"t2","statLabel":"+10% EXP","stats":{},"bonus":{"expMultBonus":0.1}},{"id":"A20","name":"Medali Penjaga Gerbang","icon":"🧿","category":"ITEM","price":880,"effect":"Keseimbangan serangan dan pertahanan garis depan.","effectType":"stats","effectValue":24,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A20","slot":"artifact","tier":"Tier II","tierCode":"t2","statLabel":"+12 DEF, +12 ATK","stats":{"def":12,"atk":12}},{"id":"A21","name":"Belati Racun Viper","icon":"🧿","category":"ITEM","price":1650,"effect":"Memperparah kerusakan serangan kritis.","effectType":"stats","effectValue":26,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A21","slot":"artifact","tier":"Tier III","tierCode":"t3","statLabel":"+26 ATK, +15% Crit DMG","stats":{"atk":26},"bonus":{"critDmgBonus":0.15}},{"id":"A22","name":"Perisai Kristal Es","icon":"🛡️","category":"ARMOR","price":1700,"effect":"Membekukan momentum serangan musuh.","effectType":"stats","effectValue":26,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A22","slot":"artifact","tier":"Tier III","tierCode":"t3","statLabel":"+26 DEF, +180 HP","stats":{"def":26},"bonus":{"maxHpFlat":180}},{"id":"A23","name":"Mahkota Sihir Bulan","icon":"🧿","category":"ITEM","price":1850,"effect":"Memperkuat seluruh damage berbasis skill.","effectType":"stats","effectValue":140,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A23","slot":"artifact","tier":"Tier III","tierCode":"t3","statLabel":"+140 MP, +12% Skill DMG","stats":{},"bonus":{"maxMpFlat":140,"skillDmgBonus":0.12}},{"id":"A24","name":"Sepatu Kilat Badai","icon":"🛡️","category":"ARMOR","price":1900,"effect":"Menambah kecepatan serang secara signifikan.","effectType":"stats","effectValue":24,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A24","slot":"artifact","tier":"Tier III","tierCode":"t3","statLabel":"+24 AGI, +10% Atk Speed","stats":{"agi":24},"bonus":{"doubleHitChance":0.1}},{"id":"A25","name":"Jantung Golem Batu","icon":"🧿","category":"ITEM","price":1950,"effect":"Daya tahan ekstra tinggi menghadapi boss.","effectType":"stats","effectValue":18,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A25","slot":"artifact","tier":"Tier III","tierCode":"t3","statLabel":"+350 HP, +18 DEF","stats":{"def":18},"bonus":{"maxHpFlat":350}},{"id":"A26","name":"Cincin Vampir Kuno","icon":"🧿","category":"ITEM","price":2100,"effect":"Menyerap energi kehidupan dari setiap tebasan.","effectType":"stats","effectValue":20,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A26","slot":"artifact","tier":"Tier III","tierCode":"t3","statLabel":"+20 ATK, +5% Lifesteal","stats":{"atk":20},"bonus":{"lifestealPct":0.05}},{"id":"A27","name":"Mata Elang Astral","icon":"🧿","category":"ITEM","price":2200,"effect":"Fokus penuh pada ledakan serangan kritis.","effectType":"stats","effectValue":12,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A27","slot":"artifact","tier":"Tier III","tierCode":"t3","statLabel":"+12% Crit Rate, +20% Crit DMG","stats":{},"bonus":{"critRateBonus":12,"critDmgBonus":0.2}},{"id":"A28","name":"Piala Kemakmuran","icon":"🧿","category":"ITEM","price":2300,"effect":"Artefak ekonomi favorit untuk farming panjang.","effectType":"stats","effectValue":48,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A28","slot":"artifact","tier":"Tier III","tierCode":"t3","statLabel":"+20% Gold Drop, +8 All Stats","stats":{"atk":8,"def":8,"agi":8,"int":8,"vit":8,"luk":8},"bonus":{"goldMultBonus":0.2}},{"id":"A29","name":"Kitab Kebijaksanaan","icon":"🧿","category":"ITEM","price":2250,"effect":"Mempercepat progres level dan kapasitas energi.","effectType":"stats","effectValue":18,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A29","slot":"artifact","tier":"Tier III","tierCode":"t3","statLabel":"+18% EXP, +100 MP","stats":{},"bonus":{"expMultBonus":0.18,"maxMpFlat":100}},{"id":"A30","name":"Segel Ksatria Menara","icon":"🧿","category":"ITEM","price":2400,"effect":"Memberi bonus kerusakan khusus melawan Boss.","effectType":"stats","effectValue":15,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A30","slot":"artifact","tier":"Tier III","tierCode":"t3","statLabel":"+15% DMG vs Boss","stats":{},"bonus":{"bossDmgBonus":0.15}},{"id":"A31","name":"Pedang Jiwa Terkutuk","icon":"🧿","category":"ITEM","price":3600,"effect":"Mengorbankan 5% DEF demi kekuatan serangan tinggi.","effectType":"stats","effectValue":36,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A31","slot":"artifact","tier":"Tier IV","tierCode":"t4","statLabel":"+36 ATK, +25% Crit DMG","stats":{"atk":36},"bonus":{"critDmgBonus":0.25,"defPctPenalty":0.05}},{"id":"A32","name":"Baju Zirah Naga Hitam","icon":"🛡️","category":"ARMOR","price":3750,"effect":"Sisik naga yang meredam serangan mematikan.","effectType":"stats","effectValue":34,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A32","slot":"artifact","tier":"Tier IV","tierCode":"t4","statLabel":"+34 DEF, +420 HP","stats":{"def":34},"bonus":{"maxHpFlat":420}},{"id":"A33","name":"Orb Samudra Tak Terbatas","icon":"🧿","category":"ITEM","price":3900,"effect":"Mempercepat waktu pemulihan semua skill aktif.","effectType":"stats","effectValue":240,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A33","slot":"artifact","tier":"Tier IV","tierCode":"t4","statLabel":"+240 MP, -15% Cooldown","stats":{},"bonus":{"maxMpFlat":240,"cdrPct":0.15}},{"id":"A34","name":"Sayap Phoenix Merah","icon":"🧿","category":"ITEM","price":4200,"effect":"Bangkit kembali sekali saat tumbang di pertarungan.","effectType":"stats","effectValue":32,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A34","slot":"artifact","tier":"Tier IV","tierCode":"t4","statLabel":"+32 AGI, +1x Revive (20% HP)","stats":{"agi":32},"bonus":{"reviveOncePct":0.2}},{"id":"A35","name":"Cincin Penguasa Bayangan","icon":"🧿","category":"ITEM","price":4000,"effect":"Peluang melancarkan serangan ganda otomatis.","effectType":"stats","effectValue":30,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A35","slot":"artifact","tier":"Tier IV","tierCode":"t4","statLabel":"+30 ATK, +15% Double Strike","stats":{"atk":30},"bonus":{"doubleHitChance":0.15}},{"id":"A36","name":"Totem Keabadian","icon":"🧿","category":"ITEM","price":3850,"effect":"Regenerasi darah terus-menerus selama bertarung.","effectType":"stats","effectValue":550,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A36","slot":"artifact","tier":"Tier IV","tierCode":"t4","statLabel":"+550 HP, +1.5% HP Regen/s","stats":{},"bonus":{"maxHpFlat":550,"hpRegenPctPerSec":0.015}},{"id":"A37","name":"Mahkota Raja Emas","icon":"🧿","category":"ITEM","price":4300,"effect":"Meningkatkan kekayaan dan seluruh atribut dasar.","effectType":"stats","effectValue":90,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A37","slot":"artifact","tier":"Tier IV","tierCode":"t4","statLabel":"+30% Gold Drop, +15 All Stats","stats":{"atk":15,"def":15,"agi":15,"int":15,"vit":15,"luk":15},"bonus":{"goldMultBonus":0.3}},{"id":"A38","name":"Lentera Jiwa Kuno","icon":"🧿","category":"ITEM","price":4100,"effect":"Menyerap esensi musuh untuk pertumbuhan cepat.","effectType":"stats","effectValue":28,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A38","slot":"artifact","tier":"Tier IV","tierCode":"t4","statLabel":"+28% EXP, +18% Skill DMG","stats":{},"bonus":{"expMultBonus":0.28,"skillDmgBonus":0.18}},{"id":"A39","name":"Perisai Pantulan Cahaya","icon":"🛡️","category":"ARMOR","price":3800,"effect":"Memantulkan sebagian kerusakan kembali ke penyerang.","effectType":"stats","effectValue":30,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A39","slot":"artifact","tier":"Tier IV","tierCode":"t4","statLabel":"+30 DEF, +15% Thorns DMG","stats":{"def":30},"bonus":{"reflectPct":0.15}},{"id":"A40","name":"Cawan Darah Abyss","icon":"🧿","category":"ITEM","price":4150,"effect":"Pemulihan HP agresif untuk pertarungan bertahan.","effectType":"stats","effectValue":28,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A40","slot":"artifact","tier":"Tier IV","tierCode":"t4","statLabel":"+28 ATK, +8% Lifesteal","stats":{"atk":28},"bonus":{"lifestealPct":0.08}},{"id":"A41","name":"Pedang Kaisar Matahari","icon":"🧿","category":"ITEM","price":6500,"effect":"Senjata legendaris dengan pancaran api surya.","effectType":"stats","effectValue":45,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A41","slot":"artifact","tier":"Tier V","tierCode":"t5","statLabel":"+45 ATK, +35% Crit DMG","stats":{"atk":45},"bonus":{"critDmgBonus":0.35}},{"id":"A42","name":"Perisai Aegis Abadi","icon":"🛡️","category":"ARMOR","price":5800,"effect":"Benteng absolut yang menahan gempuran terberat.","effectType":"stats","effectValue":35,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A42","slot":"artifact","tier":"Tier V","tierCode":"t5","statLabel":"+35 DEF, +650 HP","stats":{"def":35},"bonus":{"maxHpFlat":650}},{"id":"A43","name":"Jantung Dunia ALTA","icon":"🧿","category":"ITEM","price":6800,"effect":"Inti energi murni yang membangkitkan potensi penuh.","effectType":"stats","effectValue":168,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A43","slot":"artifact","tier":"Tier V","tierCode":"t5","statLabel":"+28 All Stats, +400 HP","stats":{"atk":28,"def":28,"agi":28,"int":28,"vit":28,"luk":28},"bonus":{"maxHpFlat":400}},{"id":"A44","name":"Mahkota Dewa Perang","icon":"🧿","category":"ITEM","price":6400,"effect":"Dominasi penuh di medan pertempuran Menara.","effectType":"stats","effectValue":42,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A44","slot":"artifact","tier":"Tier V","tierCode":"t5","statLabel":"+42 ATK, +18% Crit Rate","stats":{"atk":42},"bonus":{"critRateBonus":18}},{"id":"A45","name":"Cincin Waktu Kronos","icon":"🧿","category":"ITEM","price":6600,"effect":"Memanipulasi alur waktu demi rotasi skill tanpa jeda.","effectType":"stats","effectValue":35,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A45","slot":"artifact","tier":"Tier V","tierCode":"t5","statLabel":"-25% Cooldown, +35 AGI","stats":{"agi":35},"bonus":{"cdrPct":0.25}},{"id":"A46","name":"Jubah Astral Tanpa Batas","icon":"🛡️","category":"ARMOR","price":6100,"effect":"Menyatukan pertahanan fisik dan kelincahan dimensi.","effectType":"stats","effectValue":32,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A46","slot":"artifact","tier":"Tier V","tierCode":"t5","statLabel":"+32 DEF, +20% Evasion, +300 MP","stats":{"def":32},"bonus":{"evasionBonus":20,"maxMpFlat":300}},{"id":"A47","name":"Singgasana Emas Abadi","icon":"🧿","category":"ITEM","price":7000,"effect":"Artefak puncak untuk efisiensi progres dan kekayaan.","effectType":"stats","effectValue":45,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A47","slot":"artifact","tier":"Tier V","tierCode":"t5","statLabel":"+45% Gold Drop, +35% EXP","stats":{},"bonus":{"goldMultBonus":0.45,"expMultBonus":0.35}},{"id":"A48","name":"Taring Naga Primordial","icon":"🧿","category":"ITEM","price":6550,"effect":"Menembus pertahanan musuh berlapis baja sekalipun.","effectType":"stats","effectValue":40,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A48","slot":"artifact","tier":"Tier V","tierCode":"t5","statLabel":"+40 ATK, +25% Armor Pierce","stats":{"atk":40},"bonus":{"defPenPct":0.25}},{"id":"A49","name":"Cawan Keabadian Surga","icon":"🧿","category":"ITEM","price":6300,"effect":"Menjaga karakter tetap hidup di tengah badai serangan.","effectType":"stats","effectValue":800,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A49","slot":"artifact","tier":"Tier V","tierCode":"t5","statLabel":"+800 HP, +10% Lifesteal","stats":{},"bonus":{"maxHpFlat":800,"lifestealPct":0.1}},{"id":"A50","name":"Relik Jiwa ALTA","icon":"🧿","category":"ITEM","price":7500,"effect":"Artefak tertinggi peninggalan pendiri dunia ALTA.","effectType":"stats","effectValue":210,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"gear","code":"A50","slot":"artifact","tier":"Tier V","tierCode":"t5","statLabel":"+35 All Stats, +25% Boss DMG","stats":{"atk":35,"def":35,"agi":35,"int":35,"vit":35,"luk":35},"bonus":{"bossDmgBonus":0.25}},{"id":"scroll_badai_petir","name":"Sihir Scroll - Badai Petir","icon":"⚡","category":"ITEM","price":0,"effect":"Gulungan sihir petir sekali pakai. Memberikan +500 ATK selama 2 menit waktu tempur, lalu lenyap selamanya.","effectType":"atk_flat","effectValue":500,"activeDurationSec":120,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"scroll","element":"Petir","shortDesc":"+500 ATK langsung ke serangan (durasi hanya berkurang saat bertempur)","exclusiveRedeemOnly":true,"noSell":true,"protected":true},{"id":"bm_elem_shard","name":"Serpihan Elemen Murni","icon":"🕶️","category":"ITEM","price":280,"effect":"Gunakan 1 Serpihan untuk mengubah Elemen Bawaan secara instan (+35% bebas biaya MP).","effectType":"special","effectValue":1,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"blackmarket","rewardKind":"material","key":"elemShards","qty":1,"maxStock":3},{"id":"bm_appraisal_lock","name":"Katalis Pengunci Appraisal","icon":"🕶️","category":"ITEM","price":450,"effect":"Mengunci kategori stat saat melakukan Appraisal Relik agar hasil terarah.","effectType":"special","effectValue":1,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"blackmarket","rewardKind":"material","key":"appraisalLock","qty":1,"maxStock":2},{"id":"bm_coupon_scrap","name":"Serpihan Kupon Emas","icon":"🕶️","category":"ITEM","price":520,"effect":"Kumpulkan 3 Serpihan untuk dirakit menjadi 1 🎟️ Kupon Emas (1x Beli Gratis).","effectType":"special","effectValue":1,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"blackmarket","rewardKind":"material","key":"couponScraps","qty":1,"maxStock":2},{"id":"bm_elixir","name":"Elixir Gelap Selundupan","icon":"🕶️","category":"ITEM","price":260,"effect":"Elixir penuh (100% HP & MP) dengan harga Pasar Gelap terbatas.","effectType":"special","effectValue":1,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"blackmarket","rewardKind":"potion","key":"elixir","qty":1,"maxStock":3},{"id":"cosmetic_aurora","name":"Aura Bingkai Aurora","icon":"🏛️","category":"ITEM","price":3,"effect":"Kosmetik permanen bingkai Status bercahaya biru-emas Aurora ALTA.","effectType":"special","effectValue":1,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"legacy","kind":"cosmetic","className":"v13-cosmetic-aurora"},{"id":"cosmetic_abyss","name":"Aura Bingkai Abyss","icon":"🏛️","category":"ITEM","price":5,"effect":"Kosmetik permanen bingkai Status berenergi ungu AbyssALTA.","effectType":"special","effectValue":1,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"legacy","kind":"cosmetic","className":"v13-cosmetic-abyss"},{"id":"legacy_catalyst","name":"Katalis Pengunci Appraisal ×1","icon":"🏛️","category":"ITEM","price":2,"effect":"Mengunci kategori atribut Appraisal berikutnya agar tidak terbuang sia-sia.","effectType":"special","effectValue":1,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"legacy","kind":"material","key":"appraisalLock","qty":1},{"id":"legacy_shards","name":"Paket 3 Serpihan Elemen","icon":"🏛️","category":"ITEM","price":1,"effect":"Menambah +3 Serpihan Elemen untuk menyelaraskan elemen karakter.","effectType":"special","effectValue":3,"activeDurationSec":0,"cooldownSec":0,"status":"active","updatedAt":"2026-01-01T00:00:00.000Z","sourceGroup":"legacy","kind":"material","key":"elemShards","qty":3}];
@@ -946,6 +1238,8 @@
         if (targetId === 'sec-kv-events') refreshKvEvents();
         if (targetId === 'sec-kv-shop') refreshKvShopItems();
         if (targetId === 'sec-kv-catalog') refreshKvCatalog();
+        if (targetId === 'sec-kv-gifts') refreshKvGiftsScreen();
+        if (targetId === 'sec-kv-buff') refreshKvBuffScreen();
         if (targetId === 'sec-player-keys') refreshPlayerKeys();
         if (targetId === 'sec-release') loadReleaseFromKv();
         if (targetId === 'sec-moderation') refreshBanList();
@@ -2019,8 +2313,824 @@
         } catch (e) { setMsg(msgId, 'Gagal salin otomatis.', true); }
     }
 
+    // --- 8. KIRIM HADIAH (sec-kv-gifts) & BANTU - BUFF (sec-kv-buff) ---
+    const SPECIAL_GIFT_EXTRAS = [
+        { id: 'SLOT_MOBIL', name: 'Slot Garasi Mobil (+Slot)', icon: '🚗', category: 'SPECIAL', effect: 'Menambah kapasitas slot showroom mobil (+1/qty)' },
+        { id: 'SLOT_MOTOR', name: 'Slot Garasi Motor (+Slot)', icon: '🏍️', category: 'SPECIAL', effect: 'Menambah kapasitas slot showroom motor (+1/qty)' },
+        { id: 'POIN_WARISAN', name: 'Poin Warisan ALTA', icon: '👑', category: 'SPECIAL', effect: 'Menambah Poin Warisan karakter' },
+        { id: 'KUPON_EMAS', name: 'Serpihan Kupon Emas', icon: '🎫', category: 'SPECIAL', effect: 'Bahan perakitan Kupon Emas' },
+        { id: 'craftedCoupons', name: 'Kupon Emas Rakitan', icon: '🎟️', category: 'SPECIAL', effect: '1x pembelian gratis di Toko' },
+        { id: 'elemShards', name: 'Serpihan Elemen Murni', icon: '💎', category: 'SPECIAL', effect: 'Ubah elemen karakter instan' },
+        { id: 'appraisalLock', name: 'Katalis Kunci Appraisal', icon: '🔑', category: 'SPECIAL', effect: 'Kunci kategori stat Appraisal' },
+        { id: 'sealed', name: 'Artefak Tersegel', icon: '📦', category: 'SPECIAL', effect: 'Artefak misterius siap appraisal' },
+        { id: 'SP_POINT', name: 'Stat Point (+SP Karakter)', icon: '✨', category: 'SPECIAL', effect: 'Menambah SP (Stat Point) bebas karakter' },
+        { id: 'EXP_POINT', name: 'EXP Karakter (+EXP)', icon: '📈', category: 'SPECIAL', effect: 'Memberikan EXP langsung ke karakter (bisa auto level-up)' },
+        { id: 'REPUTASI_SR', name: 'Reputasi Showroom (+XP)', icon: '⭐', category: 'SPECIAL', effect: 'Menambah Reputasi XP Showroom ALTA' },
+        { id: 'O2_TURNS', name: 'Cadangan Oksigen Menara (+Turn)', icon: '🫧', category: 'SPECIAL', effect: 'Menambah giliran perlindungan zona Hampa Oksigen' },
+        { id: 'scroll_badai_petir', name: 'Sihir Scroll - Badai Petir', icon: '📜', category: 'ITEM', effect: '+500 ATK Flat selama 120 detik saat pertempuran' },
+        { id: 'cosmetic_aurora', name: 'Kosmetik: Aura Bingkai Aurora', icon: '🌌', category: 'SPECIAL', effect: 'Bingkai Status bercahaya biru-emas Aurora ALTA' },
+        { id: 'cosmetic_abyss', name: 'Kosmetik: Aura Bingkai Abyss', icon: '🕳️', category: 'SPECIAL', effect: 'Bingkai Status berenergi ungu AbyssALTA' }
+    ];
+
+    const TITLE_GIFT_EXTRAS = [
+        { id: 'TITLE:t1', name: 'Gelar: Pemula Menara', icon: '🏆', category: 'TITLE', effect: '+2 LUK permanen (Gelar t1)' },
+        { id: 'TITLE:t2', name: 'Gelar: Pemburu Unik', icon: '🏆', category: 'TITLE', effect: '+3 ATK permanen (Gelar t2)' },
+        { id: 'TITLE:t3', name: 'Gelar: Penakluk Lantai 10', icon: '🏆', category: 'TITLE', effect: '+5 VIT permanen (Gelar t3)' },
+        { id: 'TITLE:t4', name: 'Gelar: Kolektor Skill', icon: '🏆', category: 'TITLE', effect: '+5 INT permanen (Gelar t4)' },
+        { id: 'TITLE:t5', name: 'Gelar: Saudagar Alta', icon: '🏆', category: 'TITLE', effect: '+5 LUK permanen (Gelar t5)' },
+        { id: 'TITLE:t6', name: 'Gelar: Penguasa Menara', icon: '🏆', category: 'TITLE', effect: '+8 ATK, +8 DEF, +8 INT permanen (Gelar t6)' }
+    ];
+
+    const EXTRA_SKILL_GIFT_LIST = [
+        { id: 'PRESET:Pernapasan Mana Oksigen', name: 'Pernapasan Mana Oksigen (Grimoire)', icon: '📘', category: 'SKILL', effect: 'Pasif Grimoire: +0.05 Regen MP/s' },
+        { id: 'PRESET:Tebasan Elemen', name: 'Tebasan Elemen (Grimoire)', icon: '📘', category: 'SKILL', effect: 'Aktif Grimoire (20 MP): Serangan fisik elemen' },
+        { id: 'PRESET:Panah Sihir Murni', name: 'Panah Sihir Murni (Grimoire)', icon: '📘', category: 'SKILL', effect: 'Aktif Grimoire (24 MP): Serangan mana berbasis INT' },
+        { id: 'PRESET:Sirkulasi Vitalitas', name: 'Sirkulasi Vitalitas (Grimoire)', icon: '📘', category: 'SKILL', effect: 'Aktif Grimoire (25 MP): Pulihkan HP & netralkan 1 debuff' },
+        { id: 'PRESET:Regenerasi Tubuh Alta', name: 'Regenerasi Tubuh Alta (Grimoire)', icon: '📘', category: 'SKILL', effect: 'Unique Pasif: +1 HP/35s ekstra' },
+        { id: 'PRESET:Ledakan Inti Elemen', name: 'Ledakan Inti Elemen (Grimoire)', icon: '📘', category: 'SKILL', effect: 'Unique Aktif (55 MP): Ledakan mana berbasis INT' },
+        { id: 'PRESET:Otoritas Hukum Alam', name: 'Otoritas Hukum Alam (Grimoire)', icon: '📘', category: 'SKILL', effect: 'Ultimate Aktif (105 MP): Tebasan puncak penggetar ruang' },
+        { id: 'BOSS:F10', name: 'Resonansi Inti Elemen (Boss Lt.10)', icon: '👹', category: 'SKILL', effect: 'Unique Pasif Penguasa Lt.10: +8 INT' },
+        { id: 'BOSS:F20', name: 'Serangan Penghancur Jiwa (Boss Lt.20)', icon: '👹', category: 'SKILL', effect: 'Unique Aktif Penguasa Lt.20 (55 MP)' },
+        { id: 'BOSS:F30', name: 'Baju Zirah Mana Oksigen (Boss Lt.30)', icon: '👹', category: 'SKILL', effect: 'Unique Pasif Penguasa Lt.30: +12 DEF' },
+        { id: 'BOSS:F40', name: 'Badai Sihir Mutlak (Boss Lt.40)', icon: '👹', category: 'SKILL', effect: 'Unique Aktif Penguasa Lt.40 (60 MP)' },
+        { id: 'BOSS:F50', name: 'Dominasi Hukum Alam ALTA (Boss Lt.50)', icon: '👹', category: 'SKILL', effect: 'Ultimate Aktif Penguasa Lt.50 (100 MP)' },
+        { id: 'BOSS:F60', name: 'Keabadian Vitalitas (Boss Lt.60)', icon: '👹', category: 'SKILL', effect: 'Ultimate Pasif Penguasa Lt.60: +2 HP Regen' },
+        { id: 'BOSS:F70', name: 'Langkah Melampaui Cahaya (Boss Lt.70)', icon: '👹', category: 'SKILL', effect: 'Ultimate Pasif Penguasa Lt.70: +20 AGI' },
+        { id: 'BOSS:F80', name: 'Tebasan Pemutus Takdir (Boss Lt.80)', icon: '👹', category: 'SKILL', effect: 'Ultimate Aktif Penguasa Lt.80 (110 MP)' },
+        { id: 'BOSS:F90', name: 'Paru-Paru Dunia (Boss Lt.90)', icon: '👹', category: 'SKILL', effect: 'Ultimate Pasif Penguasa Lt.90: +2 MP Regen' },
+        { id: 'BOSS:F100', name: 'Otoritas Penguasa Puncak ALTA (Boss Lt.100)', icon: '👑', category: 'SKILL', effect: 'Ultimate Aktif Penguasa Lt.100 (125 MP)' },
+        { id: 'JOB:Hero', name: 'Skill Job Eksklusif: Tebasan Pahlawan', icon: '🗡️', category: 'SKILL', effect: 'Skill Khusus Job Hero (45 MP)' },
+        { id: 'JOB:Saint', name: 'Skill Job Eksklusif: Penghakiman Suci', icon: '✝️', category: 'SKILL', effect: 'Skill Khusus Job Saint (55 MP)' },
+        { id: 'JOB:Raja Iblis', name: 'Skill Job Eksklusif: Gerhana Kehancuran', icon: '😈', category: 'SKILL', effect: 'Skill Khusus Job Raja Iblis (65 MP)' }
+    ];
+
+    const SHOWROOM_GIFT_EXTRAS = [
+        { id: 'VEH:motor_beat', name: 'Motor: Honda Beat Deluxe 2022', icon: '🏍️', category: 'SHOWROOM', effect: 'Unit Komuter Harian (Rp 12,5 Jt)' },
+        { id: 'VEH:motor_vario', name: 'Motor: Vario 160 ABS 2023', icon: '🏍️', category: 'SHOWROOM', effect: 'Unit Komuter Harian (Rp 19,5 Jt)' },
+        { id: 'VEH:motor_nmax', name: 'Motor: Yamaha NMAX Turbo 2024', icon: '🏍️', category: 'SHOWROOM', effect: 'Unit Komuter Harian (Rp 27 Jt)' },
+        { id: 'VEH:mobil_brio', name: 'Mobil: Honda Brio Satya E 2020', icon: '🚗', category: 'SHOWROOM', effect: 'Unit Komuter Harian (Rp 118 Jt)' },
+        { id: 'VEH:mobil_avanza', name: 'Mobil: Toyota Avanza G 2019', icon: '🚗', category: 'SHOWROOM', effect: 'Unit Komuter Harian (Rp 145 Jt)' },
+        { id: 'VEH:mobil_agya', name: 'Mobil: Agya GR Sport 2022', icon: '🚗', category: 'SHOWROOM', effect: 'Unit Komuter Harian (Rp 132 Jt)' },
+        { id: 'VEH:motor_zx25r', name: 'Motor: Ninja ZX-25R Akrapovic', icon: '🏍️', category: 'SHOWROOM', effect: 'Unit Sport / Modifikasi (Rp 88 Jt)' },
+        { id: 'VEH:motor_vespa', name: 'Motor: Vespa Sprint S Ohlins Mod', icon: '🏍️', category: 'SHOWROOM', effect: 'Unit Sport / Modifikasi (Rp 52 Jt)' },
+        { id: 'VEH:mobil_civic_turbo', name: 'Mobil: Civic Hatchback RS Turbo', icon: '🏎️', category: 'SHOWROOM', effect: 'Unit Sport / Modifikasi (Rp 345 Jt)' },
+        { id: 'VEH:mobil_brz', name: 'Mobil: Subaru BRZ Widebody Mod', icon: '🏎️', category: 'SHOWROOM', effect: 'Unit Sport / Modifikasi (Rp 480 Jt)' },
+        { id: 'VEH:motor_rxking', name: 'Motor: RX-King Master 1997 NOS', icon: '🏍️', category: 'SHOWROOM', effect: 'Unit Klasik Kolektor (Rp 58 Jt)' },
+        { id: 'VEH:motor_nsr', name: 'Motor: Honda NSR 150 SP Repsol', icon: '🏍️', category: 'SHOWROOM', effect: 'Unit Klasik Kolektor (Rp 135 Jt)' },
+        { id: 'VEH:mobil_estilo', name: 'Mobil: Honda Civic Estilo EG6 95', icon: '🚘', category: 'SHOWROOM', effect: 'Unit Klasik Kolektor (Rp 275 Jt)' },
+        { id: 'VEH:mobil_fj40', name: 'Mobil: Land Cruiser Hardtop FJ40', icon: '🚙', category: 'SHOWROOM', effect: 'Unit Klasik Kolektor (Rp 410 Jt)' },
+        { id: 'VEH:motor_volt_aether', name: 'Motor: Volt-Blade Aether EV-R', icon: '⚡', category: 'SHOWROOM', effect: 'Unit Aether-Hybrid (Rp 165 Jt)' },
+        { id: 'VEH:mobil_chronos', name: 'Mobil: Alta-E Chronos Hybrid GT', icon: '🚀', category: 'SHOWROOM', effect: 'Unit Aether-Hybrid (Rp 640 Jt)' },
+        { id: 'MEK:mek_budi', name: 'Mekanik: Bang Budi (Senior Mesin)', icon: '🔧', category: 'SHOWROOM', effect: 'Mekanik Showroom: +20% Speed, +15% Diagnostik' },
+        { id: 'MEK:mek_raka', name: 'Mekanik: Raka Detailing (Bodi & Cat)', icon: '🔧', category: 'SHOWROOM', effect: 'Mekanik Showroom: -14% Harga Part, +15% Speed' },
+        { id: 'MEK:mek_dimas', name: 'Mekanik: Dimas Scanner (Diagnostik Pro)', icon: '🔧', category: 'SHOWROOM', effect: 'Mekanik Showroom: +28% Diagnostik ECU' },
+        { id: 'MEK:mek_surya', name: 'Mekanik: Koh Surya (Master Restorasi)', icon: '👨‍🔧', category: 'SHOWROOM', effect: 'Master Mekanik: +28% Speed, -18% Part, +22% Diag' }
+    ];
+
+    const ADMIN_BUFF_CATALOG = [
+        // 10 Buff Inti Admin
+        { id: 'BUFF_ALL_STATS', group: 'ADMIN', icon: '🌟', name: 'BUFF_ALL_STATS (+Semua Stat %)', defaultVal: 50, durationSec: 600, desc: 'Menambah seluruh stat tempur (ATK, DEF, AGI, INT, VIT, LUK) sesuai persentase.' },
+        { id: 'BUFF_ATK', group: 'ADMIN', icon: '⚔️', name: 'BUFF_ATK (+ATK %)', defaultVal: 50, durationSec: 600, desc: 'Meningkatkan ATK tempur sesuai persentase.' },
+        { id: 'BUFF_DEF', group: 'ADMIN', icon: '🛡️', name: 'BUFF_DEF (+DEF %)', defaultVal: 50, durationSec: 600, desc: 'Meningkatkan DEF pertahanan sesuai persentase.' },
+        { id: 'BUFF_AGI', group: 'ADMIN', icon: '💨', name: 'BUFF_AGI (+AGI %)', defaultVal: 50, durationSec: 600, desc: 'Meningkatkan kecepatan & menghindar (AGI) sesuai persentase.' },
+        { id: 'BUFF_HP', group: 'ADMIN', icon: '❤️', name: 'BUFF_HP (+Max HP %)', defaultVal: 50, durationSec: 600, desc: 'Meningkatkan kapasitas Max HP sesuai persentase.' },
+        { id: 'BUFF_MP', group: 'ADMIN', icon: '💧', name: 'BUFF_MP (+Max MP %)', defaultVal: 50, durationSec: 600, desc: 'Meningkatkan kapasitas Max MP sesuai persentase.' },
+        { id: 'BUFF_CRIT', group: 'ADMIN', icon: '🎯', name: 'BUFF_CRIT (+Crit Rate & DMG %)', defaultVal: 35, durationSec: 600, desc: 'Menambah Crit Rate & Crit Damage sesuai persentase.' },
+        { id: 'BOOST_GOLD', group: 'ADMIN', icon: '🪙', name: 'BOOST_GOLD (+Drop Gold %)', defaultVal: 100, durationSec: 600, desc: 'Melipatgandakan perolehan Gold Menara sesuai persentase.' },
+        { id: 'BOOST_EXP', group: 'ADMIN', icon: '✨', name: 'BOOST_EXP (+EXP %)', defaultVal: 100, durationSec: 600, desc: 'Melipatgandakan perolehan EXP monster sesuai persentase.' },
+        { id: 'INVULNERABLE', group: 'ADMIN', icon: '👼', name: 'INVULNERABLE (Kebal Damage 100%)', defaultVal: 100, durationSec: 600, desc: 'Kebal mutlak terhadap seluruh serangan monster & debuff.' },
+        // 2 Buff Batuan Eksklusif
+        { id: 'STONE:stone_darkness', group: 'STONE', icon: '🌑', name: 'Buff Kegelapan (Batuan)', defaultVal: 100, durationSec: 1200, desc: 'Kekuatan asli: Stat +99% selama 20 Menit (100% = kekuatan penuh).' },
+        { id: 'STONE:stone_divine', group: 'STONE', icon: '✨', name: 'Buff Cahaya Ilahi (Batuan)', defaultVal: 100, durationSec: 900, desc: 'Kekuatan asli: Status +100% selama 15 Menit (100% = kekuatan penuh).' },
+        // 56 Buff Bantuan Game (6 Klasik + 50 Kategori I-V)
+        { id: 'BANTUAN:divine_shield', group: 'bantuan_pertahanan', icon: '🛡️', name: 'Perisai Ilahi [Tier V]', defaultVal: 100, durationSec: 600, desc: 'Kebal 100% Serangan & Debuff Elemen.' },
+        { id: 'BANTUAN:overdrive_all', group: 'bantuan_taktis', icon: '⚡', name: 'Overdrive Tempur [Tier IV]', defaultVal: 100, durationSec: 120, desc: '+50% Semua Stat Tempur (ATK/DEF/AGI/INT/VIT/LUK).' },
+        { id: 'BANTUAN:wrath_offense', group: 'bantuan_agresi', icon: '🔥', name: 'Amukan Serangan [Tier III]', defaultVal: 100, durationSec: 120, desc: '+75% ATK & INT.' },
+        { id: 'BANTUAN:iron_bastion', group: 'bantuan_pertahanan', icon: '🏰', name: 'Zirah Baja [Tier III]', defaultVal: 100, durationSec: 180, desc: '+75% DEF & VIT.' },
+        { id: 'BANTUAN:element_resonance', group: 'bantuan_taktis', icon: '🌀', name: 'Resonansi Elemen [Tier IV]', defaultVal: 100, durationSec: 180, desc: 'Keunggulan Elemen 1.5x → 2.0x.' },
+        { id: 'BANTUAN:pure_oxygen', group: 'bantuan_regenerasi', icon: '🫧', name: 'Aliran Oksigen Murni [Tier IV]', defaultVal: 100, durationSec: 120, desc: '+0.5 MP/s & Kebal Kelelahan.' },
+        { id: 'BANTUAN:wolf_fang', group: 'bantuan_agresi', icon: '🐺', name: 'Taring Serigala [Tier I]', defaultVal: 100, durationSec: 1500, desc: '+15% ATK.' },
+        { id: 'BANTUAN:eagle_eye', group: 'bantuan_agresi', icon: '🦅', name: 'Mata Elang [Tier I]', defaultVal: 100, durationSec: 1500, desc: '+18% Crit Rate.' },
+        { id: 'BANTUAN:flash_slash', group: 'bantuan_agresi', icon: '⚡', name: 'Tebasan Kilat [Tier II]', defaultVal: 100, durationSec: 1200, desc: '+15% AGI & +15% Double Hit.' },
+        { id: 'BANTUAN:ember_wrath', group: 'bantuan_agresi', icon: '🔥', name: 'Bara Amarah [Tier II]', defaultVal: 100, durationSec: 1200, desc: '+12% ATK & +10% Crit Rate.' },
+        { id: 'BANTUAN:berserker_rage', group: 'bantuan_agresi', icon: '💢', name: 'Amukan Berserker [Tier II]', defaultVal: 100, durationSec: 1200, desc: '+30% ATK, -10% DEF.' },
+        { id: 'BANTUAN:fatal_exec', group: 'bantuan_agresi', icon: '💀', name: 'Eksekusi Fatal [Tier III]', defaultVal: 100, durationSec: 900, desc: '+45% Crit Damage.' },
+        { id: 'BANTUAN:killer_instinct', group: 'bantuan_agresi', icon: '🗡️', name: 'Naluri Pembunuh [Tier III]', defaultVal: 100, durationSec: 900, desc: '+35% DMG ke Musuh HP < 30%.' },
+        { id: 'BANTUAN:armor_breaker', group: 'bantuan_agresi', icon: '🔨', name: 'Pemecah Zirah [Tier III]', defaultVal: 100, durationSec: 900, desc: 'Menembus 20% DEF Musuh.' },
+        { id: 'BANTUAN:king_hunter', group: 'bantuan_agresi', icon: '👑', name: 'Pemburu Raja [Tier IV]', defaultVal: 100, durationSec: 720, desc: '+30% DMG ke Penguasa Lantai (Boss).' },
+        { id: 'BANTUAN:crit_overdrive', group: 'bantuan_agresi', icon: '🎯', name: 'Overdrive Kritis [Tier V]', defaultVal: 100, durationSec: 480, desc: '+25% Crit Rate & +55% Crit Damage.' },
+        { id: 'BANTUAN:steel_skin', group: 'bantuan_pertahanan', icon: '🛡️', name: 'Kulit Baja [Tier I]', defaultVal: 100, durationSec: 1500, desc: '+20% DEF.' },
+        { id: 'BANTUAN:giant_heart', group: 'bantuan_pertahanan', icon: '❤️', name: 'Jantung Raksasa [Tier I]', defaultVal: 100, durationSec: 1500, desc: '+25% Max HP.' },
+        { id: 'BANTUAN:shadow_reflex', group: 'bantuan_pertahanan', icon: '💨', name: 'Refleks Bayangan [Tier II]', defaultVal: 100, durationSec: 1200, desc: '+12% Evasion (Menghindar).' },
+        { id: 'BANTUAN:thorn_armor', group: 'bantuan_pertahanan', icon: '🌵', name: 'Zirah Duri [Tier II]', defaultVal: 100, durationSec: 1200, desc: 'Memantulkan 15% Damage Masuk.' },
+        { id: 'BANTUAN:turtle_shell', group: 'bantuan_pertahanan', icon: '🐢', name: 'Tempurung Kura-Kura [Tier II]', defaultVal: 100, durationSec: 1200, desc: '+35% DEF, -10% Speed.' },
+        { id: 'BANTUAN:aether_shield', group: 'bantuan_pertahanan', icon: '🔰', name: 'Perisai Aether [Tier III]', defaultVal: 100, durationSec: 900, desc: 'Reduksi 18% Semua Damage.' },
+        { id: 'BANTUAN:eternal_bastion', group: 'bantuan_pertahanan', icon: '🏯', name: 'Benteng Abadi [Tier III]', defaultVal: 100, durationSec: 900, desc: '+25% DEF & +20% Max HP.' },
+        { id: 'BANTUAN:boss_ward', group: 'bantuan_pertahanan', icon: '🧿', name: 'Penangkal Boss [Tier IV]', defaultVal: 100, durationSec: 720, desc: '-30% Damage dari Boss.' },
+        { id: 'BANTUAN:iron_will', group: 'bantuan_pertahanan', icon: '🧱', name: 'Tekad Baja [Tier IV]', defaultVal: 100, durationSec: 600, desc: 'Kebal 1x Serangan Mematikan (sisa 1 HP).' },
+        { id: 'BANTUAN:divine_aegis', group: 'bantuan_pertahanan', icon: '👼', name: 'Aegis Ilahi [Tier V]', defaultVal: 100, durationSec: 480, desc: '-30% Damage Masuk & +25% DEF.' },
+        { id: 'BANTUAN:breath_of_life', group: 'bantuan_regenerasi', icon: '💚', name: 'Napas Kehidupan [Tier I]', defaultVal: 100, durationSec: 1500, desc: '+35% HP Regen Tempur.' },
+        { id: 'BANTUAN:mana_spring', group: 'bantuan_regenerasi', icon: '💧', name: 'Mata Air Mana [Tier I]', defaultVal: 100, durationSec: 1500, desc: '+40% MP Regen Tempur.' },
+        { id: 'BANTUAN:astral_efficiency', group: 'bantuan_regenerasi', icon: '✨', name: 'Efisiensi Astral [Tier II]', defaultVal: 100, durationSec: 1200, desc: '-20% Konsumsi MP Skill.' },
+        { id: 'BANTUAN:harmony_flow', group: 'bantuan_regenerasi', icon: '🌊', name: 'Aliran Harmoni [Tier II]', defaultVal: 100, durationSec: 1200, desc: '+25% HP & MP Regen.' },
+        { id: 'BANTUAN:sacred_dew', group: 'bantuan_regenerasi', icon: '🌿', name: 'Tetes Embun Suci [Tier II]', defaultVal: 100, durationSec: 1200, desc: 'Pulih +3% Max HP per Kill.' },
+        { id: 'BANTUAN:soul_siphon', group: 'bantuan_regenerasi', icon: '🔮', name: 'Penyerap Jiwa [Tier II]', defaultVal: 100, durationSec: 1200, desc: 'Pulih +5% Max MP per Kill.' },
+        { id: 'BANTUAN:minor_vampirism', group: 'bantuan_regenerasi', icon: '🩸', name: 'Vampirisme Minor [Tier III]', defaultVal: 100, durationSec: 900, desc: 'Lifesteal 6% dari Serangan.' },
+        { id: 'BANTUAN:ocean_core', group: 'bantuan_regenerasi', icon: '💠', name: 'Inti Samudra [Tier III]', defaultVal: 100, durationSec: 900, desc: '+60% MP Regen & -15% Biaya MP.' },
+        { id: 'BANTUAN:dragon_blood', group: 'bantuan_regenerasi', icon: '🐉', name: 'Darah Naga [Tier IV]', defaultVal: 100, durationSec: 720, desc: '+50% HP Regen & +8% Lifesteal.' },
+        { id: 'BANTUAN:rebirth_blessing', group: 'bantuan_regenerasi', icon: '🕊️', name: 'Kelahiran Kembali [Tier V]', defaultVal: 100, durationSec: 480, desc: '+45% HP/MP Regen & +10% Lifesteal.' },
+        { id: 'BANTUAN:scholar_mind', group: 'bantuan_progresi', icon: '📚', name: 'Nalar Cendekia [Tier I]', defaultVal: 100, durationSec: 1500, desc: '+25% EXP.' },
+        { id: 'BANTUAN:gold_pouch', group: 'bantuan_progresi', icon: '🪙', name: 'Kantung Emas [Tier I]', defaultVal: 100, durationSec: 1500, desc: '+25% Gold.' },
+        { id: 'BANTUAN:scavenger_eye', group: 'bantuan_progresi', icon: '🔍', name: 'Mata Pemulung [Tier II]', defaultVal: 100, durationSec: 1200, desc: '+15% Drop Item & Material.' },
+        { id: 'BANTUAN:midas_touch', group: 'bantuan_progresi', icon: '👑', name: 'Sentuhan Midas [Tier II]', defaultVal: 100, durationSec: 1200, desc: '+20% Gold & +15% EXP.' },
+        { id: 'BANTUAN:stone_seeker', group: 'bantuan_progresi', icon: '💎', name: 'Pencari Batuan [Tier III]', defaultVal: 100, durationSec: 900, desc: '+25% Peluang Drop Fragmen.' },
+        { id: 'BANTUAN:merchant_instinct', group: 'bantuan_progresi', icon: '💰', name: 'Insting Saudagar [Tier III]', defaultVal: 100, durationSec: 900, desc: '+40% Gold.' },
+        { id: 'BANTUAN:fortune_blessing', group: 'bantuan_progresi', icon: '🍀', name: 'Berkah Keberuntungan [Tier III]', defaultVal: 100, durationSec: 900, desc: '+20% Drop Rate & Gold.' },
+        { id: 'BANTUAN:rankup_catalyst', group: 'bantuan_progresi', icon: '🚀', name: 'Katalis Naik Kelas [Tier IV]', defaultVal: 100, durationSec: 720, desc: '+35% EXP & +15% Drop Rate.' },
+        { id: 'BANTUAN:season_accel', group: 'bantuan_progresi', icon: '⏱️', name: 'Akselerasi Season [Tier IV]', defaultVal: 100, durationSec: 600, desc: '+50% EXP.' },
+        { id: 'BANTUAN:tower_treasure', group: 'bantuan_progresi', icon: '🏆', name: 'Harta Karun Menara [Tier V]', defaultVal: 100, durationSec: 480, desc: '+50% Gold, +35% EXP & +20% Drop.' },
+        { id: 'BANTUAN:auto_focus', group: 'bantuan_taktis', icon: '🤖', name: 'Fokus Otomatis [Tier I]', defaultVal: 100, durationSec: 1800, desc: '+15% Damage Auto-Serang.' },
+        { id: 'BANTUAN:machine_efficiency', group: 'bantuan_taktis', icon: '⚙️', name: 'Efisiensi Mesin [Tier I]', defaultVal: 100, durationSec: 1800, desc: '+20% Regen & +10% DEF.' },
+        { id: 'BANTUAN:survival_instinct', group: 'bantuan_taktis', icon: '🫀', name: 'Insting Bertahan [Tier II]', defaultVal: 100, durationSec: 1200, desc: '+30% DEF & Regen saat HP < 40%.' },
+        { id: 'BANTUAN:phantom_step', group: 'bantuan_taktis', icon: '👻', name: 'Langkah Hantu [Tier II]', defaultVal: 100, durationSec: 1200, desc: '+15% SPD & +10% Evasion.' },
+        { id: 'BANTUAN:chain_combo', group: 'bantuan_taktis', icon: '⛓️', name: 'Kombo Berantai [Tier III]', defaultVal: 100, durationSec: 900, desc: '+2% Damage per Hit Beruntun.' },
+        { id: 'BANTUAN:climber_protocol', group: 'bantuan_taktis', icon: '🧗', name: 'Protokol Pendaki [Tier III]', defaultVal: 100, durationSec: 900, desc: '+25% Damage di Lantai Baru.' },
+        { id: 'BANTUAN:yinyang_balance', group: 'bantuan_taktis', icon: '☯️', name: 'Keseimbangan Yin-Yang [Tier III]', defaultVal: 100, durationSec: 900, desc: '+15% Semua Stat Dasar.' },
+        { id: 'BANTUAN:darkness_resonance', group: 'bantuan_taktis', icon: '🌑', name: 'Resonansi Kegelapan [Tier IV]', defaultVal: 100, durationSec: 720, desc: '+25% Efek Batuan Kegelapan.' },
+        { id: 'BANTUAN:light_resonance', group: 'bantuan_taktis', icon: '🌟', name: 'Resonansi Cahaya [Tier IV]', defaultVal: 100, durationSec: 720, desc: '+25% Efek Batuan Cahaya Ilahi.' },
+        { id: 'BANTUAN:system_singularity', group: 'bantuan_taktis', icon: '🌌', name: 'Singularity Sistem [Tier V]', defaultVal: 100, durationSec: 360, desc: '+25% Semua Stat, EXP & Gold.' }
+    ];
+
+    const BUFF_META_MAP = Object.create(null);
+    ADMIN_BUFF_CATALOG.forEach(b => {
+        BUFF_META_MAP[b.id] = { icon: b.icon, label: b.name, desc: b.desc, group: b.group, defaultVal: b.defaultVal, durationSec: b.durationSec };
+    });
+
+    const INSTANT_ASSIST_META = {
+        FULL_HEAL: { icon: '💖', label: 'Full Heal 100% HP & MP + Hapus Semua Debuff' },
+        FULL_ENERGY: { icon: '⚡', label: 'Pulihkan Energi Menara Penuh' },
+        INSTANT_REVIVE: { icon: '👼', label: 'Bangkitkan Karakter (Instant Revive)' }
+    };
+
+    let cachedKvGifts = [];
+    let cachedKvBuffs = [];
+    let cachedShopGiftItems = [];
+    let kvGiftBundle = [];
+
+    async function ensurePlayersLoadedForTargets(force = false) {
+        if (!force && cachedPlayerRecords.length > 0) return cachedPlayerRecords;
+        try {
+            const keys = await workerKvList('player:');
+            const loaded = [];
+            await runPool(keys, 6, async (k) => {
+                const val = await workerKvGet(k).catch(() => null);
+                if (val && typeof val === 'object') {
+                    const accountId = val.accountId || k.replace(/^player:/, '');
+                    loaded.push({ ...val, accountId });
+                }
+            });
+            cachedPlayerRecords = loaded.sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
+        } catch (_) {}
+        return cachedPlayerRecords;
+    }
+
+    function populateTargetSelect(selectId, inputId) {
+        const sel = document.getElementById(selectId);
+        const inp = document.getElementById(inputId);
+        if (!sel) return;
+        const curVal = inp ? String(inp.value || 'ALL').trim().toUpperCase() : String(sel.value || 'ALL').trim().toUpperCase();
+        const opts = ['<option value="ALL">🌐 Semua Pemain (ALL)</option>'];
+        cachedPlayerRecords.forEach(p => {
+            const aid = String(p.accountId || '').trim().toUpperCase();
+            if (!aid) return;
+            const sd = (p.saveData && p.saveData.player) ? p.saveData.player : {};
+            const pname = p.playerName || sd.name || 'Petualang ALTA';
+            const lv = p.level || sd.level || 1;
+            opts.push(`<option value="${escapeHtml(aid)}">👤 ${escapeHtml(pname)} (${escapeHtml(aid)} · Lv.${lv})</option>`);
+        });
+        sel.innerHTML = opts.join('');
+        const matched = Array.from(sel.options).some(o => o.value === curVal);
+        sel.value = matched ? curVal : 'ALL';
+    }
+
+    function onGiftTargetSelectChange() {
+        const sel = document.getElementById('kv-gift-target-sel');
+        const inp = document.getElementById('kv-gift-target-id');
+        if (sel && inp) inp.value = sel.value || 'ALL';
+    }
+
+    function onBuffTargetSelectChange() {
+        const sel = document.getElementById('kv-buff-target-sel');
+        const inp = document.getElementById('kv-buff-target-id');
+        if (sel && inp) inp.value = sel.value || 'ALL';
+    }
+
+    function normalizeAdminTargetId(raw) {
+        const up = String(raw || '').trim().toUpperCase();
+        if (!up || up === 'ALL') return 'ALL';
+        if (!/^ALTA-[A-Z0-9]{4,16}$/.test(up)) return null;
+        return up;
+    }
+
+    function resolveTargetDisplayName(targetId) {
+        if (targetId === 'ALL') return 'Semua Pemain (ALL)';
+        const found = cachedPlayerRecords.find(p => String(p.accountId || '').toUpperCase() === targetId);
+        return found && found.playerName ? `${found.playerName} (${targetId})` : targetId;
+    }
+
+    function getGiftCatalogOptions() {
+        const merged = getMergedCatalogList().filter(it => (it.status || 'active').toLowerCase() !== 'deleted');
+        const map = new Map();
+        SPECIAL_GIFT_EXTRAS.forEach(sp => map.set(sp.id, sp));
+        TITLE_GIFT_EXTRAS.forEach(tl => map.set(tl.id, tl));
+        merged.forEach(it => map.set(it.id, it));
+        EXTRA_SKILL_GIFT_LIST.forEach(sk => { if (!map.has(sk.id)) map.set(sk.id, sk); });
+        SHOWROOM_GIFT_EXTRAS.forEach(sr => map.set(sr.id, sr));
+        cachedShopGiftItems.forEach(si => {
+            if (!si || !si.id) return;
+            const sid = String(si.id).trim();
+            if (!map.has(sid)) {
+                map.set(sid, {
+                    id: sid,
+                    name: `${si.name || sid} (Toko Terbatas)`,
+                    icon: si.icon || '🛒',
+                    category: 'SHOP',
+                    rawCategory: si.category || 'ITEM',
+                    rarity: si.rarity || 'RARE',
+                    effectType: si.effectType || 'NONE',
+                    effectValue: Number(si.effectValue) || 0,
+                    activeDurationSec: Number(si.activeDurationSec) || 0,
+                    cooldownSec: Number(si.cooldownSec) || 0,
+                    effect: si.description || 'Item dari Toko Terbatas KV'
+                });
+            }
+        });
+        ADMIN_BUFF_CATALOG.forEach(bf => {
+            const bid = `BUFF:${bf.id}`;
+            map.set(bid, {
+                id: bid,
+                name: `Buff: ${bf.name}`,
+                icon: bf.icon || '⚡',
+                category: 'BUFF',
+                effectType: 'BUFF',
+                effectValue: bf.defaultVal,
+                activeDurationSec: bf.durationSec,
+                effect: `${bf.desc} (1 Qty = ${formatDurationHuman(bf.durationSec)})`
+            });
+        });
+        return Array.from(map.values());
+    }
+
+    function populateGiftItemDropdown() {
+        const sel = document.getElementById('kv-gift-item-id');
+        if (!sel) return;
+        const prev = sel.value;
+        const searchQ = String((document.getElementById('kv-gift-item-search') && document.getElementById('kv-gift-item-search').value) || '').trim().toLowerCase();
+        const catFilter = String((document.getElementById('kv-gift-cat-filter') && document.getElementById('kv-gift-cat-filter').value) || 'ALL').toUpperCase();
+
+        const all = getGiftCatalogOptions();
+        const countBadge = document.getElementById('kv-gift-catalog-count');
+        if (countBadge) countBadge.textContent = `${all.length} pilihan`;
+
+        const filtered = all.filter(it => {
+            const cat = String(it.category || 'ITEM').toUpperCase();
+            if (catFilter !== 'ALL' && cat !== catFilter) return false;
+            if (searchQ) {
+                const hay = `${it.id} ${it.name || ''} ${it.effect || ''} ${it.tier || ''} ${cat}`.toLowerCase();
+                if (!hay.includes(searchQ)) return false;
+            }
+            return true;
+        });
+
+        const groups = {
+            SPECIAL: { label: '✨ Hadiah Spesial, Poin, Scroll & Kosmetik', items: [] },
+            POTION: { label: '🧪 Potion & Elixir', items: [] },
+            WEAPON: { label: '⚔️ Senjata', items: [] },
+            ARMOR: { label: '🛡️ Armor & Pelindung', items: [] },
+            ITEM: { label: '🎒 Artefak, Material & Item', items: [] },
+            SKILL: { label: '⚡ Semua Skill (Katalog, Grimoire, Boss & Job)', items: [] },
+            BUFF: { label: '🔥 Semua Buff (Admin, Batuan & 56 Bantuan)', items: [] },
+            SHOWROOM: { label: '🚗 Showroom (Kendaraan & Mekanik)', items: [] },
+            TITLE: { label: '🏆 Gelar (Title) Permanen', items: [] },
+            SHOP: { label: '🛒 Item Toko Terbatas (KV)', items: [] }
+        };
+        filtered.forEach(it => {
+            const cat = String(it.category || 'ITEM').toUpperCase();
+            if (groups[cat]) groups[cat].items.push(it);
+            else groups.ITEM.items.push(it);
+        });
+        let html = `<option value="">-- Tanpa Item (${filtered.length} cocok) --</option>`;
+        Object.keys(groups).forEach(gk => {
+            const g = groups[gk];
+            if (!g.items.length) return;
+            html += `<optgroup label="${escapeHtml(g.label)} (${g.items.length})">`;
+            g.items.forEach(it => {
+                html += `<option value="${escapeHtml(it.id)}">${escapeHtml(it.icon || '📦')} ${escapeHtml(it.name || it.id)} [${escapeHtml(it.id)}]</option>`;
+            });
+            html += '</optgroup>';
+        });
+        sel.innerHTML = html;
+        if (prev && Array.from(sel.options).some(o => o.value === prev)) {
+            sel.value = prev;
+        } else if (searchQ && filtered.length > 0) {
+            sel.value = filtered[0].id;
+        }
+    }
+
+    function renderGiftBundleList() {
+        const box = document.getElementById('kv-gift-bundle-box');
+        const listEl = document.getElementById('kv-gift-bundle-list');
+        const cntEl = document.getElementById('kv-gift-bundle-count');
+        if (!box || !listEl || !cntEl) return;
+        cntEl.textContent = String(kvGiftBundle.length);
+        if (!kvGiftBundle.length) {
+            box.classList.add('hidden');
+            listEl.innerHTML = '';
+            return;
+        }
+        box.classList.remove('hidden');
+        listEl.innerHTML = kvGiftBundle.map((b, idx) => `
+            <span class="item-chip">
+                ${escapeHtml(b.itemIcon || '📦')} ${escapeHtml(b.itemName || b.itemId)} ×${Number(b.qty) || 1}
+                <button type="button" onclick="removeGiftBundleAt(${idx})" title="Hapus">×</button>
+            </span>
+        `).join('');
+    }
+
+    function addGiftItemToBundle() {
+        const sel = document.getElementById('kv-gift-item-id');
+        const qtyInp = document.getElementById('kv-gift-item-qty');
+        const itemId = sel ? String(sel.value || '').trim() : '';
+        const qty = Math.max(1, Math.floor(Number(qtyInp && qtyInp.value) || 1));
+        if (!itemId) return setMsg('kv-gift-msg', 'Pilih item/skill/buff terlebih dahulu sebelum ditambahkan ke paket.', true);
+
+        const catEntry = getGiftCatalogOptions().find(x => String(x.id) === itemId);
+        const existing = kvGiftBundle.find(x => x.itemId === itemId);
+        if (existing) {
+            existing.qty += qty;
+        } else {
+            kvGiftBundle.push({
+                itemId,
+                itemCode: itemId,
+                itemName: catEntry ? (catEntry.name || itemId) : itemId,
+                itemIcon: catEntry ? (catEntry.icon || '📦') : '📦',
+                itemCategory: catEntry ? (catEntry.rawCategory || catEntry.category || 'ITEM') : 'ITEM',
+                itemRarity: catEntry ? (catEntry.rarity || 'RARE') : 'RARE',
+                effectType: catEntry ? (catEntry.effectType || 'NONE') : 'NONE',
+                effectValue: catEntry ? (Number(catEntry.effectValue) || 0) : 0,
+                activeDurationSec: catEntry ? (Number(catEntry.activeDurationSec) || 0) : 0,
+                cooldownSec: catEntry ? (Number(catEntry.cooldownSec) || 0) : 0,
+                itemDescription: catEntry ? (catEntry.effect || catEntry.description || '') : '',
+                qty
+            });
+        }
+        if (sel) sel.value = '';
+        if (qtyInp) qtyInp.value = '1';
+        renderGiftBundleList();
+        setMsg('kv-gift-msg', `Ditambahkan ke paket (${kvGiftBundle.length} jenis item). Klik Kirim Hadiah jika sudah selesai.`, false);
+    }
+
+    function removeGiftBundleAt(idx) {
+        if (idx >= 0 && idx < kvGiftBundle.length) {
+            kvGiftBundle.splice(idx, 1);
+            renderGiftBundleList();
+        }
+    }
+
+    function clearGiftBundle() {
+        kvGiftBundle = [];
+        renderGiftBundleList();
+    }
+
+    async function refreshKvGiftsScreen() {
+        const histBox = document.getElementById('kv-gifts-history');
+        try {
+            const [, , shopKeys] = await Promise.all([
+                ensurePlayersLoadedForTargets(true),
+                Object.keys(kvItemsMap).length === 0 ? refreshKvCatalog() : Promise.resolve(),
+                workerKvList('shop:item:').catch(() => [])
+            ]);
+            const shopItems = [];
+            await runPool(shopKeys, 6, async (sk) => {
+                const sv = await workerKvGet(sk).catch(() => null);
+                if (sv && typeof sv === 'object') shopItems.push(sv);
+            });
+            cachedShopGiftItems = shopItems;
+
+            populateTargetSelect('kv-gift-target-sel', 'kv-gift-target-id');
+            populateGiftItemDropdown();
+
+            const [giftKeys, claimKeys] = await Promise.all([
+                workerKvList('gift:'),
+                workerKvList('giftclaim:').catch(() => [])
+            ]);
+            const claimCounts = Object.create(null);
+            claimKeys.forEach(ck => {
+                const rest = ck.slice('giftclaim:'.length);
+                const idx = rest.lastIndexOf(':');
+                const gid = idx > 0 ? rest.slice(0, idx) : rest;
+                if (gid) claimCounts[gid] = (claimCounts[gid] || 0) + 1;
+            });
+
+            const loaded = [];
+            await runPool(giftKeys, 6, async (k) => {
+                const val = await workerKvGet(k).catch(() => null);
+                if (val && typeof val === 'object') {
+                    const gid = val.giftId || k.split(':').slice(2).join(':');
+                    loaded.push({ key: k, ...val, giftId: gid, claimCount: claimCounts[gid] || 0 });
+                }
+            });
+            cachedKvGifts = loaded.sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
+
+            if (!cachedKvGifts.length) {
+                histBox.innerHTML = '<div class="card status-text">Belum ada riwayat hadiah yang dikirim.</div>';
+                return;
+            }
+            const ok = isAuthorized();
+            histBox.innerHTML = cachedKvGifts.map(g => {
+                const safeKey = escapeHtml(g.key);
+                const tid = String(g.targetId || 'ALL').toUpperCase();
+                const isAll = tid === 'ALL';
+                const statusBadge = isAll
+                    ? `<span class="pill pill-cyan">🌐 Diklaim ${g.claimCount || 0} pemain</span>`
+                    : (g.claimed ? '<span class="pill pill-ok">✅ Diklaim</span>' : '<span class="pill pill-warn">⏳ Terkirim</span>');
+                const parts = [];
+                if (Number(g.gold) > 0) parts.push(`🪙 +${Number(g.gold).toLocaleString('id-ID')} Gold`);
+                const kasAmt = Number(g.goldVault ?? g.kasRp ?? g.rp ?? 0);
+                if (kasAmt > 0) parts.push(`🏦 +Rp ${kasAmt.toLocaleString('id-ID')} Kas`);
+                if (Array.isArray(g.items) && g.items.length > 0) {
+                    g.items.forEach(it => {
+                        if (it && it.itemId && Number(it.qty || 1) > 0) {
+                            parts.push(`${escapeHtml(it.itemIcon || '📦')} ${escapeHtml(it.itemName || it.itemId)} ×${Number(it.qty || 1)}`);
+                        }
+                    });
+                } else if (g.itemId && Number(g.itemQty) > 0) {
+                    parts.push(`${escapeHtml(g.itemIcon || '📦')} ${escapeHtml(g.itemName || g.itemId)} ×${Number(g.itemQty)}`);
+                }
+                const ts = g.createdAt ? new Date(g.createdAt).toLocaleString('id-ID') : '-';
+
+                return `
+                    <div class="card">
+                        <div class="row" style="margin-bottom:5px;">
+                            <strong>🎁 ${escapeHtml(g.title || 'Hadiah Admin')}</strong>
+                            ${statusBadge}
+                        </div>
+                        <div class="mono status-text" style="background:none;border:none;padding:0;margin-bottom:4px;font-size:0.74rem;color:#67e8f9;">Target: ${escapeHtml(g.targetName || resolveTargetDisplayName(tid))} · ${escapeHtml(ts)}</div>
+                        <div class="status-text" style="background:none;border:none;padding:0;margin-bottom:5px;color:#fde68a;">${parts.join(' · ') || '-'}</div>
+                        ${g.message ? `<div class="status-text" style="background:none;border:none;padding:0;margin-bottom:8px;font-size:0.78rem;">"${escapeHtml(g.message)}"</div>` : ''}
+                        <div class="row-wrap">
+                            <button type="button" class="btn btn-sm btn-danger" data-kv-admin-btn ${ok ? '' : 'disabled'} onclick="deleteKvGift('${safeKey}')">🗑️ Hapus</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        } catch (err) {
+            histBox.innerHTML = `<div class="card status-text status-err">Gagal memuat riwayat hadiah: ${escapeHtml(err.message)}</div>`;
+        }
+    }
+
+    function resetKvGiftForm() {
+        document.getElementById('kv-gift-gold').value = '0';
+        document.getElementById('kv-gift-kas').value = '0';
+        const srch = document.getElementById('kv-gift-item-search');
+        if (srch) srch.value = '';
+        const cf = document.getElementById('kv-gift-cat-filter');
+        if (cf) cf.value = 'ALL';
+        populateGiftItemDropdown();
+        document.getElementById('kv-gift-item-id').value = '';
+        document.getElementById('kv-gift-item-qty').value = '1';
+        document.getElementById('kv-gift-title').value = '';
+        document.getElementById('kv-gift-message').value = '';
+        clearGiftBundle();
+    }
+
+    async function sendKvGift() {
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Admin');
+        if (isBusy) return;
+        const targetId = normalizeAdminTargetId(document.getElementById('kv-gift-target-id').value);
+        if (!targetId) return setMsg('kv-gift-msg', 'ID Target harus ALL atau format ALTA-XXXXXX.', true);
+
+        const gold = Math.max(0, Math.floor(Number(document.getElementById('kv-gift-gold').value) || 0));
+        const kasShowroom = Math.max(0, Math.round(Number(document.getElementById('kv-gift-kas').value) || 0));
+        const selectedId = String(document.getElementById('kv-gift-item-id').value || '').trim();
+        const selectedQty = selectedId ? Math.max(1, Math.floor(Number(document.getElementById('kv-gift-item-qty').value) || 1)) : 0;
+
+        const itemsToSend = kvGiftBundle.map(b => ({ ...b }));
+        if (selectedId && selectedQty > 0) {
+            const catEntry = getGiftCatalogOptions().find(x => String(x.id) === selectedId);
+            const dup = itemsToSend.find(x => x.itemId === selectedId);
+            if (dup) {
+                dup.qty += selectedQty;
+            } else {
+                itemsToSend.push({
+                    itemId: selectedId,
+                    itemCode: selectedId,
+                    itemName: catEntry ? (catEntry.name || selectedId) : selectedId,
+                    itemIcon: catEntry ? (catEntry.icon || '📦') : '📦',
+                    itemCategory: catEntry ? (catEntry.rawCategory || catEntry.category || 'ITEM') : 'ITEM',
+                    itemRarity: catEntry ? (catEntry.rarity || 'RARE') : 'RARE',
+                    effectType: catEntry ? (catEntry.effectType || 'NONE') : 'NONE',
+                    effectValue: catEntry ? (Number(catEntry.effectValue) || 0) : 0,
+                    activeDurationSec: catEntry ? (Number(catEntry.activeDurationSec) || 0) : 0,
+                    cooldownSec: catEntry ? (Number(catEntry.cooldownSec) || 0) : 0,
+                    itemDescription: catEntry ? (catEntry.effect || catEntry.description || '') : '',
+                    qty: selectedQty
+                });
+            }
+        }
+
+        if (gold <= 0 && kasShowroom <= 0 && itemsToSend.length === 0) {
+            return setMsg('kv-gift-msg', 'Isi minimal satu hadiah: Gold, Kas Showroom, atau Item/Skill/Buff.', true);
+        }
+
+        const firstItem = itemsToSend[0] || null;
+        const giftId = 'GFT_' + Date.now().toString(36).toUpperCase() + '_' + Math.random().toString(36).slice(2, 6).toUpperCase();
+        const title = String(document.getElementById('kv-gift-title').value || '').trim() || 'Hadiah Spesial dari Admin ALTA';
+        const message = String(document.getElementById('kv-gift-message').value || '').trim() || 'Selamat! Hadiah dari Admin telah tiba di akunmu.';
+        const targetName = resolveTargetDisplayName(targetId);
+
+        const payload = {
+            giftId,
+            nonce: giftId,
+            targetId,
+            targetName,
+            gold,
+            goldVault: kasShowroom,
+            kasRp: kasShowroom,
+            rp: kasShowroom,
+            itemId: firstItem ? firstItem.itemId : '',
+            itemCode: firstItem ? firstItem.itemCode : '',
+            itemName: firstItem ? firstItem.itemName : '',
+            itemIcon: firstItem ? firstItem.itemIcon : '📦',
+            itemCategory: firstItem ? firstItem.itemCategory : 'ITEM',
+            itemRarity: firstItem ? firstItem.itemRarity : 'RARE',
+            effectType: firstItem ? firstItem.effectType : 'NONE',
+            effectValue: firstItem ? firstItem.effectValue : 0,
+            activeDurationSec: firstItem ? firstItem.activeDurationSec : 0,
+            cooldownSec: firstItem ? firstItem.cooldownSec : 0,
+            itemDescription: firstItem ? firstItem.itemDescription : '',
+            itemQty: firstItem ? firstItem.qty : 0,
+            items: itemsToSend,
+            title,
+            message,
+            claimed: false,
+            createdAt: Date.now(),
+            updatedAt: Date.now()
+        };
+
+        isBusy = true;
+        try {
+            await workerKvSet(`gift:${targetId}:${giftId}`, payload);
+            setMsg('kv-gift-msg', `🎁 Hadiah "${title}" (${itemsToSend.length} item) berhasil dikirim ke ${targetName}!`);
+            resetKvGiftForm();
+            await refreshKvGiftsScreen();
+        } catch (err) {
+            setMsg('kv-gift-msg', 'Gagal mengirim hadiah: ' + err.message, true);
+        } finally {
+            isBusy = false;
+        }
+    }
+
+    async function deleteKvGift(kvKey) {
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Admin');
+        try {
+            await workerKvDelete(kvKey);
+            setMsg('kv-gift-msg', 'Riwayat hadiah dihapus dari KV.', false, true);
+            await refreshKvGiftsScreen();
+        } catch (err) {
+            setMsg('kv-gift-msg', 'Gagal menghapus hadiah: ' + err.message, true);
+        }
+    }
+
+    function populateAdminBuffDropdown() {
+        const sel = document.getElementById('kv-buff-type');
+        if (!sel) return;
+        const prev = sel.value;
+        const q = String((document.getElementById('kv-buff-search') && document.getElementById('kv-buff-search').value) || '').trim().toLowerCase();
+        const filtered = ADMIN_BUFF_CATALOG.filter(b => {
+            if (!q) return true;
+            return `${b.id} ${b.name} ${b.desc} ${b.group}`.toLowerCase().includes(q);
+        });
+        const countEl = document.getElementById('kv-buff-catalog-count');
+        if (countEl) countEl.textContent = `${ADMIN_BUFF_CATALOG.length} Buff`;
+
+        const groupOrder = [
+            { key: 'ADMIN', label: '⚡ Buff Inti Admin (Stat / Gold / EXP / Kebal)' },
+            { key: 'STONE', label: '🪨 Buff Batuan Eksklusif (Kegelapan & Cahaya Ilahi)' },
+            { key: 'bantuan_agresi', label: '⚔️ Bantuan Kategori Agresi' },
+            { key: 'bantuan_pertahanan', label: '🛡️ Bantuan Kategori Pertahanan' },
+            { key: 'bantuan_regenerasi', label: '💚 Bantuan Kategori Regenerasi' },
+            { key: 'bantuan_progresi', label: '💰 Bantuan Kategori Progresi' },
+            { key: 'bantuan_taktis', label: '🎯 Bantuan Kategori Taktis' }
+        ];
+        let html = '';
+        groupOrder.forEach(gr => {
+            const list = filtered.filter(b => b.group === gr.key);
+            if (!list.length) return;
+            html += `<optgroup label="${escapeHtml(gr.label)} (${list.length})">`;
+            list.forEach(b => {
+                html += `<option value="${escapeHtml(b.id)}">${escapeHtml(b.icon)} ${escapeHtml(b.name)}</option>`;
+            });
+            html += '</optgroup>';
+        });
+        if (!html) html = '<option value="BUFF_ALL_STATS">🌟 BUFF_ALL_STATS (Tidak ada yang cocok)</option>';
+        sel.innerHTML = html;
+        if (prev && Array.from(sel.options).some(o => o.value === prev)) {
+            sel.value = prev;
+        }
+        onAdminBuffTypeChange(false);
+    }
+
+    function onAdminBuffTypeChange(applyDefaults = true) {
+        const sel = document.getElementById('kv-buff-type');
+        const valInp = document.getElementById('kv-buff-value');
+        const valLbl = document.getElementById('kv-buff-value-label');
+        const descEl = document.getElementById('kv-buff-desc-preview');
+        if (!sel) return;
+        const entry = ADMIN_BUFF_CATALOG.find(b => b.id === sel.value);
+        if (!entry) return;
+        const isNative = entry.group !== 'ADMIN';
+        if (valLbl) {
+            valLbl.textContent = isNative ? 'Skala Efek (%)' : 'Nilai Buff (%)';
+        }
+        if (applyDefaults && valInp) {
+            valInp.value = String(entry.defaultVal);
+            if (entry.durationSec > 0) setDhmsInputs('kv-buff-dur', entry.durationSec);
+        }
+        if (descEl) {
+            descEl.textContent = isNative
+                ? `${entry.icon} ${entry.desc} (100% = kekuatan asli, 200% = 2× lipat!)`
+                : `${entry.icon} ${entry.desc}`;
+        }
+    }
+
+    async function refreshKvBuffScreen() {
+        const listBox = document.getElementById('kv-buff-active-list');
+        try {
+            await ensurePlayersLoadedForTargets(true);
+            populateTargetSelect('kv-buff-target-sel', 'kv-buff-target-id');
+            populateAdminBuffDropdown();
+            updateDhmsPreview('kv-buff-dur');
+
+            const keys = await workerKvList('buff:');
+            const loaded = [];
+            await runPool(keys, 6, async (k) => {
+                const val = await workerKvGet(k).catch(() => null);
+                if (val && typeof val === 'object') loaded.push({ key: k, ...val });
+            });
+            cachedKvBuffs = loaded.sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
+
+            const now = Date.now();
+            const activeTimed = cachedKvBuffs.filter(b => b.kind !== 'INSTANT' && b.active !== false && Number(b.expiresAt) > now);
+            const recentInstant = cachedKvBuffs.filter(b => b.kind === 'INSTANT').slice(0, 12);
+
+            if (!activeTimed.length && !recentInstant.length) {
+                listBox.innerHTML = '<div class="card status-text">Belum ada buff aktif atau riwayat bantuan instan di KV.</div>';
+                return;
+            }
+            const ok = isAuthorized();
+            const cards = [];
+            activeTimed.forEach(b => {
+                const remSec = Math.max(1, Math.ceil((Number(b.expiresAt) - now) / 1000));
+                const meta = BUFF_META_MAP[b.buffType] || { icon: '⚡', label: b.buffType };
+                const isNativeBuff = String(b.buffType || '').startsWith('BANTUAN:') || String(b.buffType || '').startsWith('STONE:');
+                const valText = b.buffType === 'INVULNERABLE' || String(b.buffType).toLowerCase() === 'bantuan:divine_shield'
+                    ? 'Kebal 100% DMG'
+                    : (isNativeBuff ? `Skala ${Number(b.value || 100)}% (${meta.desc || 'Efek Aktif'})` : `+${Number(b.value || 0)}%`);
+                cards.push(`
+                    <div class="card" style="border-color:rgba(251,191,36,0.45);">
+                        <div class="row" style="margin-bottom:5px;">
+                            <strong>${escapeHtml(b.icon || meta.icon)} ${escapeHtml(b.title || meta.label)}</strong>
+                            <span class="pill pill-ok">AKTIF · ${escapeHtml(formatDurationHuman(remSec))}</span>
+                        </div>
+                        <div class="mono status-text" style="background:none;border:none;padding:0;margin-bottom:4px;font-size:0.74rem;color:#67e8f9;">Target: ${escapeHtml(b.targetName || resolveTargetDisplayName(b.targetId || 'ALL'))}</div>
+                        <div class="status-text" style="background:none;border:none;padding:0;margin-bottom:8px;color:#fde68a;">${escapeHtml(b.buffType)} · Efek: ${escapeHtml(valText)}</div>
+                        <div class="row-wrap">
+                            <button type="button" class="btn btn-sm btn-danger" data-kv-admin-btn ${ok ? '' : 'disabled'} onclick="revokeKvBuff('${escapeHtml(b.key)}')">🚫 Cabut Buff</button>
+                        </div>
+                    </div>
+                `);
+            });
+            recentInstant.forEach(b => {
+                const meta = INSTANT_ASSIST_META[b.action] || { icon: '⚡', label: b.action };
+                const ts = b.createdAt ? new Date(b.createdAt).toLocaleString('id-ID') : '-';
+                cards.push(`
+                    <div class="card">
+                        <div class="row" style="margin-bottom:4px;">
+                            <strong>${escapeHtml(b.icon || meta.icon)} ${escapeHtml(b.label || meta.label)}</strong>
+                            <span class="pill ${b.executed ? 'pill-ok' : 'pill-cyan'}">${b.executed ? '✅ Dieksekusi' : 'INSTAN'}</span>
+                        </div>
+                        <div class="mono status-text" style="background:none;border:none;padding:0;margin-bottom:8px;font-size:0.72rem;">Target: ${escapeHtml(b.targetName || resolveTargetDisplayName(b.targetId || 'ALL'))} · ${escapeHtml(ts)}</div>
+                        <div class="row-wrap">
+                            <button type="button" class="btn btn-sm" data-kv-admin-btn ${ok ? '' : 'disabled'} onclick="revokeKvBuff('${escapeHtml(b.key)}')">🗑️ Hapus Log</button>
+                        </div>
+                    </div>
+                `);
+            });
+            listBox.innerHTML = cards.join('');
+        } catch (err) {
+            listBox.innerHTML = `<div class="card status-text status-err">Gagal memuat daftar buff: ${escapeHtml(err.message)}</div>`;
+        }
+    }
+
+    async function sendKvInstantAssist(action) {
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Admin');
+        if (isBusy) return;
+        const targetId = normalizeAdminTargetId(document.getElementById('kv-buff-target-id').value);
+        if (!targetId) return setMsg('kv-buff-instant-msg', 'ID Target harus ALL atau format ALTA-XXXXXX.', true);
+
+        const meta = INSTANT_ASSIST_META[action];
+        if (!meta) return;
+        const buffId = 'INS_' + Date.now().toString(36).toUpperCase() + '_' + Math.random().toString(36).slice(2, 6).toUpperCase();
+        const targetName = resolveTargetDisplayName(targetId);
+        const now = Date.now();
+
+        isBusy = true;
+        try {
+            await workerKvSet(`buff:${targetId}:${buffId}`, {
+                buffId,
+                kind: 'INSTANT',
+                action,
+                icon: meta.icon,
+                label: meta.label,
+                targetId,
+                targetName,
+                executed: false,
+                createdAt: now,
+                updatedAt: now
+            });
+            setMsg('kv-buff-instant-msg', `${meta.icon} ${meta.label} dikirim ke ${targetName}!`);
+            await refreshKvBuffScreen();
+        } catch (err) {
+            setMsg('kv-buff-instant-msg', 'Gagal mengirim bantuan instan: ' + err.message, true);
+        } finally {
+            isBusy = false;
+        }
+    }
+
+    async function sendKvTimedBuff() {
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Admin');
+        if (isBusy) return;
+        const targetId = normalizeAdminTargetId(document.getElementById('kv-buff-target-id').value);
+        if (!targetId) return setMsg('kv-buff-timed-msg', 'ID Target harus ALL atau format ALTA-XXXXXX.', true);
+
+        const buffType = document.getElementById('kv-buff-type').value;
+        const meta = BUFF_META_MAP[buffType] || { icon: '⚡', label: buffType };
+        const value = buffType === 'INVULNERABLE' || buffType.toLowerCase() === 'bantuan:divine_shield'
+            ? 100
+            : Math.max(1, Number(document.getElementById('kv-buff-value').value) || 0);
+        const durationSec = combineDhmsToSeconds('kv-buff-dur');
+        if (durationSec <= 0) return setMsg('kv-buff-timed-msg', 'Durasi buff harus lebih dari 0 detik.', true);
+
+        const buffId = 'BUF_' + Date.now().toString(36).toUpperCase() + '_' + Math.random().toString(36).slice(2, 6).toUpperCase();
+        const targetName = resolveTargetDisplayName(targetId);
+        const title = String(document.getElementById('kv-buff-title').value || '').trim() || meta.label;
+        const now = Date.now();
+        const expiresAt = now + Math.round(durationSec * 1000);
+
+        isBusy = true;
+        try {
+            await workerKvSet(`buff:${targetId}:${buffId}`, {
+                buffId,
+                kind: 'TIMED',
+                buffType,
+                buffLabel: meta.label,
+                icon: meta.icon,
+                title,
+                value,
+                durationSec,
+                targetId,
+                targetName,
+                active: true,
+                createdAt: now,
+                expiresAt,
+                updatedAt: now
+            });
+            setMsg('kv-buff-timed-msg', `${meta.icon} ${meta.label} (${value}%) aktif selama ${formatDurationHuman(durationSec)} untuk ${targetName}!`);
+            await refreshKvBuffScreen();
+        } catch (err) {
+            setMsg('kv-buff-timed-msg', 'Gagal mengaktifkan buff: ' + err.message, true);
+        } finally {
+            isBusy = false;
+        }
+    }
+
+    async function revokeKvBuff(kvKey) {
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Admin');
+        try {
+            await workerKvDelete(kvKey);
+            setMsg('kv-buff-timed-msg', 'Buff berhasil dicabut dari server KV.');
+            await refreshKvBuffScreen();
+        } catch (err) {
+            setMsg('kv-buff-timed-msg', 'Gagal mencabut buff: ' + err.message, true);
+        }
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
         syncAdminUiState();
+        populateGiftItemDropdown();
+        populateAdminBuffDropdown();
+        setDhmsInputs('kv-buff-dur', 600);
         renderReleaseOutput();
         const targetScreen = getSavedScreenId();
         if (!isAuthorized()) {

@@ -512,6 +512,12 @@
         <button type="button" class="menu-item" data-nav="sec-kv-catalog" onclick="openScreen('sec-kv-catalog', '🎒 Semua Item (100%)')">
             <span>🎒 Semua Item (100%)</span>
         </button>
+        <button type="button" class="menu-item" data-nav="sec-kv-gifts" onclick="openScreen('sec-kv-gifts', '🎁 Kirim Hadiah')">
+            <span>🎁 Kirim Hadiah</span>
+        </button>
+        <button type="button" class="menu-item" data-nav="sec-kv-buff" onclick="openScreen('sec-kv-buff', '⚡ BANTU - BUFF')">
+            <span>⚡ BANTU - BUFF</span>
+        </button>
         <div class="menu-sep"></div>
         <button type="button" class="menu-item" data-nav="sec-admin-chat" onclick="openScreen('sec-admin-chat', '💬 Inbox & Chat Pemain')">
             <span>💬 Inbox &amp; Chat Pemain</span>
@@ -1563,6 +1569,196 @@
             </div>
         </div>
     </section>
+
+    <!-- =====================================================
+         10. LAYAR KIRIM HADIAH (1x KLIK KE KV)
+         ===================================================== -->
+    <section class="screen" id="sec-kv-gifts">
+        <div class="sec-head row">
+            <div>
+                <h2>🎁 Kirim Hadiah</h2>
+                <p>Kirim Gold, Kas Showroom &amp; Item/Skill sekaligus ke KV (1x Klik).</p>
+            </div>
+            <button type="button" class="btn btn-sm" onclick="refreshKvGiftsScreen()">↻ Segarkan</button>
+        </div>
+
+        <div class="card">
+            <label class="lbl" for="kv-gift-target-sel">Pilih Penerima dari Daftar Akun</label>
+            <select id="kv-gift-target-sel" onchange="onGiftTargetSelectChange()">
+                <option value="ALL">🌐 Semua Pemain (ALL)</option>
+            </select>
+
+            <label class="lbl" for="kv-gift-target-id">ID Target (ALL atau ALTA-XXXXXX)</label>
+            <input type="text" id="kv-gift-target-id" class="mono" value="ALL" placeholder="ALL atau ALTA-XXXXXX">
+
+            <div class="row">
+                <div style="flex:1">
+                    <label class="lbl" for="kv-gift-gold">Tambah Gold ALTA</label>
+                    <input type="number" id="kv-gift-gold" min="0" value="0">
+                </div>
+                <div style="flex:1">
+                    <label class="lbl" for="kv-gift-kas">Kas Showroom (Rp)</label>
+                    <input type="number" id="kv-gift-kas" min="0" value="0">
+                </div>
+            </div>
+
+            <div style="background:rgba(7,11,19,0.58);border:1px solid rgba(148,163,184,0.2);border-radius:10px;padding:10px;margin-bottom:10px;">
+                <div class="row" style="margin-bottom:6px;">
+                    <span class="lbl" style="margin:0;color:#67e8f9;">🎒 Pilih Item / Skill / Buff / Hadiah Spesial (100% Katalog)</span>
+                    <span class="pill pill-cyan" id="kv-gift-catalog-count">0 pilihan</span>
+                </div>
+                <div class="row">
+                    <div style="flex:2">
+                        <input type="text" id="kv-gift-item-search" placeholder="🔍 Cari nama atau ID item, skill, buff..." oninput="populateGiftItemDropdown()" style="margin-bottom:8px;">
+                    </div>
+                    <div style="flex:1">
+                        <select id="kv-gift-cat-filter" onchange="populateGiftItemDropdown()" style="margin-bottom:8px;">
+                            <option value="ALL">Semua Kategori</option>
+                            <option value="SPECIAL">✨ Spesial &amp; Progresi</option>
+                            <option value="POTION">🧪 Potion &amp; Elixir</option>
+                            <option value="WEAPON">⚔️ Senjata</option>
+                            <option value="ARMOR">🛡️ Armor &amp; Artefak</option>
+                            <option value="ITEM">🎒 Item &amp; Scroll</option>
+                            <option value="SKILL">⚡ Semua Skill</option>
+                            <option value="BUFF">🔥 Semua Buff (68)</option>
+                            <option value="SHOWROOM">🚗 Showroom (Unit/Mekanik)</option>
+                            <option value="TITLE">🏆 Gelar (Title)</option>
+                            <option value="SHOP">🛒 Toko Terbatas (KV)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row" style="align-items:flex-end;">
+                    <div style="flex:2">
+                        <label class="lbl" for="kv-gift-item-id">Daftar Pilihan (Otomatis Terbaca 100%)</label>
+                        <select id="kv-gift-item-id" style="margin-bottom:0;">
+                            <option value="">-- Tanpa Item --</option>
+                        </select>
+                    </div>
+                    <div style="flex:1">
+                        <label class="lbl" for="kv-gift-item-qty">Jumlah (Qty)</label>
+                        <input type="number" id="kv-gift-item-qty" min="1" value="1" style="margin-bottom:0;">
+                    </div>
+                </div>
+                <div class="row-wrap" style="margin-top:8px;">
+                    <button type="button" class="btn btn-sm btn-cyan" onclick="addGiftItemToBundle()">+ Tambah ke Paket Multi-Item</button>
+                    <button type="button" class="btn btn-sm" onclick="clearGiftBundle()">Kosongkan Paket</button>
+                </div>
+                <div id="kv-gift-bundle-box" class="hidden" style="margin-top:8px;padding-top:8px;border-top:1px dashed rgba(148,163,184,0.24);">
+                    <div style="font-size:0.72rem;font-weight:700;color:#fbbf24;margin-bottom:5px;">📦 Isi Paket Hadiah (<span id="kv-gift-bundle-count">0</span> item):</div>
+                    <div id="kv-gift-bundle-list" class="row-wrap" style="gap:6px;"></div>
+                </div>
+            </div>
+
+            <label class="lbl" for="kv-gift-title">Judul Hadiah</label>
+            <input type="text" id="kv-gift-title" placeholder="Hadiah Spesial dari Admin ALTA">
+
+            <label class="lbl" for="kv-gift-message">Pesan Hadiah</label>
+            <textarea id="kv-gift-message" rows="2" placeholder="Selamat bertualang di Menara ALTA!"></textarea>
+
+            <div class="row-wrap">
+                <button type="button" class="btn btn-primary" style="flex:1;" data-kv-admin-btn onclick="sendKvGift()">🎁 Kirim Hadiah Sekarang (1x Klik)</button>
+                <button type="button" class="btn" onclick="resetKvGiftForm()">Reset</button>
+            </div>
+            <div id="kv-gift-msg" class="status-text"></div>
+        </div>
+
+        <div class="sec-head row" style="margin-top:6px;">
+            <div>
+                <h2 style="font-size:0.96rem;">📜 Riwayat Hadiah Terkirim</h2>
+                <p>Status terkirim, diklaim, dan hapus 1x klik.</p>
+            </div>
+        </div>
+        <div id="kv-gifts-history"></div>
+    </section>
+
+    <!-- =====================================================
+         11. LAYAR BANTU - BUFF (1x KLIK KE KV)
+         ===================================================== -->
+    <section class="screen" id="sec-kv-buff">
+        <div class="sec-head row">
+            <div>
+                <h2>⚡ BANTU - BUFF</h2>
+                <p>Bantuan instan (Heal, Energi, Revive) &amp; semua 68 Buff game ke KV (1x Klik).</p>
+            </div>
+            <button type="button" class="btn btn-sm" onclick="refreshKvBuffScreen()">↻ Segarkan</button>
+        </div>
+
+        <div class="card">
+            <label class="lbl" for="kv-buff-target-sel">Pilih Target Pemain</label>
+            <select id="kv-buff-target-sel" onchange="onBuffTargetSelectChange()">
+                <option value="ALL">🌐 Semua Pemain (ALL)</option>
+            </select>
+
+            <label class="lbl" for="kv-buff-target-id">ID Target (ALL atau ALTA-XXXXXX)</label>
+            <input type="text" id="kv-buff-target-id" class="mono" value="ALL" placeholder="ALL atau ALTA-XXXXXX">
+
+            <div style="font-size:0.78rem;font-weight:700;color:#67e8f9;margin:4px 0 8px;">⚡ Bantuan Instan (Langsung Eksekusi 1x Klik)</div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+                <button type="button" class="btn btn-emerald btn-full" data-kv-admin-btn onclick="sendKvInstantAssist('FULL_HEAL')">💖 Full Heal 100% HP &amp; MP + Hapus Semua Debuff</button>
+                <button type="button" class="btn btn-cyan btn-full" data-kv-admin-btn onclick="sendKvInstantAssist('FULL_ENERGY')">⚡ Pulihkan Energi Menara Penuh</button>
+                <button type="button" class="btn btn-primary btn-full" data-kv-admin-btn onclick="sendKvInstantAssist('INSTANT_REVIVE')">👼 Bangkitkan Karakter (Instant Revive)</button>
+            </div>
+            <div id="kv-buff-instant-msg" class="status-text"></div>
+        </div>
+
+        <div class="card">
+            <div class="row" style="margin-bottom:8px;">
+                <div style="font-size:0.85rem;font-weight:800;color:#fbbf24;">🔥 Kirim Buff Berdurasi (100% Buff ALTA)</div>
+                <span class="pill pill-cyan" id="kv-buff-catalog-count">68 Buff</span>
+            </div>
+            <input type="text" id="kv-buff-search" placeholder="🔍 Cari nama buff (Overdrive, Ilahi, Kegelapan, Vampirisme, EXP...)" oninput="populateAdminBuffDropdown()">
+            <div class="row">
+                <div style="flex:2">
+                    <label class="lbl" for="kv-buff-type">Jenis Buff (Admin, Batuan &amp; 56 Bantuan)</label>
+                    <select id="kv-buff-type" onchange="onAdminBuffTypeChange()"></select>
+                </div>
+                <div style="flex:1">
+                    <label class="lbl" for="kv-buff-value" id="kv-buff-value-label">Nilai Buff (%)</label>
+                    <input type="number" id="kv-buff-value" min="1" value="50">
+                </div>
+            </div>
+            <div id="kv-buff-desc-preview" class="status-text" style="margin-top:0;margin-bottom:10px;font-size:0.74rem;color:#cbd5e1;"></div>
+
+            <div class="time-box">
+                <div class="time-box-head">
+                    <span class="time-box-title">⏱️ Durasi Buff</span>
+                    <span class="time-box-preview" id="kv-buff-dur-preview">10 Menit (600 dtk)</span>
+                </div>
+                <div class="time-grid">
+                    <div class="time-unit">
+                        <label for="kv-buff-dur-detik">Detik</label>
+                        <input type="number" id="kv-buff-dur-detik" min="0" value="0" oninput="updateDhmsPreview('kv-buff-dur')">
+                    </div>
+                    <div class="time-unit">
+                        <label for="kv-buff-dur-menit">Menit</label>
+                        <input type="number" id="kv-buff-dur-menit" min="0" value="10" oninput="updateDhmsPreview('kv-buff-dur')">
+                    </div>
+                    <div class="time-unit">
+                        <label for="kv-buff-dur-jam">Jam</label>
+                        <input type="number" id="kv-buff-dur-jam" min="0" value="0" oninput="updateDhmsPreview('kv-buff-dur')">
+                    </div>
+                    <div class="time-unit">
+                        <label for="kv-buff-dur-hari">Hari</label>
+                        <input type="number" id="kv-buff-dur-hari" min="0" value="0" oninput="updateDhmsPreview('kv-buff-dur')">
+                    </div>
+                </div>
+            </div>
+
+            <label class="lbl" for="kv-buff-title">Catatan / Judul Buff (Opsional)</label>
+            <input type="text" id="kv-buff-title" placeholder="Berkah Admin ALTA">
+
+            <button type="button" class="btn btn-primary btn-full" data-kv-admin-btn onclick="sendKvTimedBuff()">⚡ Aktifkan BUFF Sekarang (1x Klik)</button>
+            <div id="kv-buff-timed-msg" class="status-text"></div>
+        </div>
+
+        <div class="sec-head row" style="margin-top:6px;">
+            <div>
+                <h2 style="font-size:0.96rem;">🔥 Daftar Buff Aktif &amp; Riwayat Bantuan</h2>
+                <p>Sisa durasi live &amp; tombol Cabut Buff 1x klik.</p>
+            </div>
+        </div>
+        <div id="kv-buff-active-list"></div>
+    </section>
 </div>
 
 <script>
@@ -1575,6 +1771,8 @@
         'sec-kv-events': '🔥 Event Live',
         'sec-kv-shop': '🛒 Toko Terbatas',
         'sec-kv-catalog': '🎒 Semua Item (100%)',
+        'sec-kv-gifts': '🎁 Kirim Hadiah',
+        'sec-kv-buff': '⚡ BANTU - BUFF',
         'sec-admin-chat': '💬 Inbox & Chat Pemain',
         'sec-player-keys': '🗝️ Kunci Player (1:1)',
         'sec-release': '📡 Social & Kill-Switch',
@@ -1742,6 +1940,8 @@
         if (targetId === 'sec-kv-events') refreshKvEvents();
         if (targetId === 'sec-kv-shop') refreshKvShopItems();
         if (targetId === 'sec-kv-catalog') refreshKvCatalog();
+        if (targetId === 'sec-kv-gifts') refreshKvGiftsScreen();
+        if (targetId === 'sec-kv-buff') refreshKvBuffScreen();
         if (targetId === 'sec-admin-chat') {
             loadAdminProfileFromServer().catch(() => {});
             refreshAdminChatInbox().catch(() => {});
@@ -3968,6 +4168,816 @@
         }
     }
 
+    // --- 8. KIRIM HADIAH (sec-kv-gifts) & BANTU - BUFF (sec-kv-buff) ---
+    const SPECIAL_GIFT_EXTRAS = [
+        { id: 'SLOT_MOBIL', name: 'Slot Garasi Mobil (+Slot)', icon: '🚗', category: 'SPECIAL', effect: 'Menambah kapasitas slot showroom mobil (+1/qty)' },
+        { id: 'SLOT_MOTOR', name: 'Slot Garasi Motor (+Slot)', icon: '🏍️', category: 'SPECIAL', effect: 'Menambah kapasitas slot showroom motor (+1/qty)' },
+        { id: 'POIN_WARISAN', name: 'Poin Warisan ALTA', icon: '👑', category: 'SPECIAL', effect: 'Menambah Poin Warisan karakter' },
+        { id: 'KUPON_EMAS', name: 'Serpihan Kupon Emas', icon: '🎫', category: 'SPECIAL', effect: 'Bahan perakitan Kupon Emas' },
+        { id: 'craftedCoupons', name: 'Kupon Emas Rakitan', icon: '🎟️', category: 'SPECIAL', effect: '1x pembelian gratis di Toko' },
+        { id: 'elemShards', name: 'Serpihan Elemen Murni', icon: '💎', category: 'SPECIAL', effect: 'Ubah elemen karakter instan' },
+        { id: 'appraisalLock', name: 'Katalis Kunci Appraisal', icon: '🔑', category: 'SPECIAL', effect: 'Kunci kategori stat Appraisal' },
+        { id: 'sealed', name: 'Artefak Tersegel', icon: '📦', category: 'SPECIAL', effect: 'Artefak misterius siap appraisal' },
+        { id: 'SP_POINT', name: 'Stat Point (+SP Karakter)', icon: '✨', category: 'SPECIAL', effect: 'Menambah SP (Stat Point) bebas karakter' },
+        { id: 'EXP_POINT', name: 'EXP Karakter (+EXP)', icon: '📈', category: 'SPECIAL', effect: 'Memberikan EXP langsung ke karakter (bisa auto level-up)' },
+        { id: 'REPUTASI_SR', name: 'Reputasi Showroom (+XP)', icon: '⭐', category: 'SPECIAL', effect: 'Menambah Reputasi XP Showroom ALTA' },
+        { id: 'O2_TURNS', name: 'Cadangan Oksigen Menara (+Turn)', icon: '🫧', category: 'SPECIAL', effect: 'Menambah giliran perlindungan zona Hampa Oksigen' },
+        { id: 'scroll_badai_petir', name: 'Sihir Scroll - Badai Petir', icon: '📜', category: 'ITEM', effect: '+500 ATK Flat selama 120 detik saat pertempuran' },
+        { id: 'cosmetic_aurora', name: 'Kosmetik: Aura Bingkai Aurora', icon: '🌌', category: 'SPECIAL', effect: 'Bingkai Status bercahaya biru-emas Aurora ALTA' },
+        { id: 'cosmetic_abyss', name: 'Kosmetik: Aura Bingkai Abyss', icon: '🕳️', category: 'SPECIAL', effect: 'Bingkai Status berenergi ungu AbyssALTA' }
+    ];
+
+    const TITLE_GIFT_EXTRAS = [
+        { id: 'TITLE:t1', name: 'Gelar: Pemula Menara', icon: '🏆', category: 'TITLE', effect: '+2 LUK permanen (Gelar t1)' },
+        { id: 'TITLE:t2', name: 'Gelar: Pemburu Unik', icon: '🏆', category: 'TITLE', effect: '+3 ATK permanen (Gelar t2)' },
+        { id: 'TITLE:t3', name: 'Gelar: Penakluk Lantai 10', icon: '🏆', category: 'TITLE', effect: '+5 VIT permanen (Gelar t3)' },
+        { id: 'TITLE:t4', name: 'Gelar: Kolektor Skill', icon: '🏆', category: 'TITLE', effect: '+5 INT permanen (Gelar t4)' },
+        { id: 'TITLE:t5', name: 'Gelar: Saudagar Alta', icon: '🏆', category: 'TITLE', effect: '+5 LUK permanen (Gelar t5)' },
+        { id: 'TITLE:t6', name: 'Gelar: Penguasa Menara', icon: '🏆', category: 'TITLE', effect: '+8 ATK, +8 DEF, +8 INT permanen (Gelar t6)' }
+    ];
+
+    const EXTRA_SKILL_GIFT_LIST = [
+        { id: 'PRESET:Pernapasan Mana Oksigen', name: 'Pernapasan Mana Oksigen (Grimoire)', icon: '📘', category: 'SKILL', effect: 'Pasif Grimoire: +0.05 Regen MP/s' },
+        { id: 'PRESET:Tebasan Elemen', name: 'Tebasan Elemen (Grimoire)', icon: '📘', category: 'SKILL', effect: 'Aktif Grimoire (20 MP): Serangan fisik elemen' },
+        { id: 'PRESET:Panah Sihir Murni', name: 'Panah Sihir Murni (Grimoire)', icon: '📘', category: 'SKILL', effect: 'Aktif Grimoire (24 MP): Serangan mana berbasis INT' },
+        { id: 'PRESET:Sirkulasi Vitalitas', name: 'Sirkulasi Vitalitas (Grimoire)', icon: '📘', category: 'SKILL', effect: 'Aktif Grimoire (25 MP): Pulihkan HP & netralkan 1 debuff' },
+        { id: 'PRESET:Regenerasi Tubuh Alta', name: 'Regenerasi Tubuh Alta (Grimoire)', icon: '📘', category: 'SKILL', effect: 'Unique Pasif: +1 HP/35s ekstra' },
+        { id: 'PRESET:Ledakan Inti Elemen', name: 'Ledakan Inti Elemen (Grimoire)', icon: '📘', category: 'SKILL', effect: 'Unique Aktif (55 MP): Ledakan mana berbasis INT' },
+        { id: 'PRESET:Otoritas Hukum Alam', name: 'Otoritas Hukum Alam (Grimoire)', icon: '📘', category: 'SKILL', effect: 'Ultimate Aktif (105 MP): Tebasan puncak penggetar ruang' },
+        { id: 'BOSS:F10', name: 'Resonansi Inti Elemen (Boss Lt.10)', icon: '👹', category: 'SKILL', effect: 'Unique Pasif Penguasa Lt.10: +8 INT' },
+        { id: 'BOSS:F20', name: 'Serangan Penghancur Jiwa (Boss Lt.20)', icon: '👹', category: 'SKILL', effect: 'Unique Aktif Penguasa Lt.20 (55 MP)' },
+        { id: 'BOSS:F30', name: 'Baju Zirah Mana Oksigen (Boss Lt.30)', icon: '👹', category: 'SKILL', effect: 'Unique Pasif Penguasa Lt.30: +12 DEF' },
+        { id: 'BOSS:F40', name: 'Badai Sihir Mutlak (Boss Lt.40)', icon: '👹', category: 'SKILL', effect: 'Unique Aktif Penguasa Lt.40 (60 MP)' },
+        { id: 'BOSS:F50', name: 'Dominasi Hukum Alam ALTA (Boss Lt.50)', icon: '👹', category: 'SKILL', effect: 'Ultimate Aktif Penguasa Lt.50 (100 MP)' },
+        { id: 'BOSS:F60', name: 'Keabadian Vitalitas (Boss Lt.60)', icon: '👹', category: 'SKILL', effect: 'Ultimate Pasif Penguasa Lt.60: +2 HP Regen' },
+        { id: 'BOSS:F70', name: 'Langkah Melampaui Cahaya (Boss Lt.70)', icon: '👹', category: 'SKILL', effect: 'Ultimate Pasif Penguasa Lt.70: +20 AGI' },
+        { id: 'BOSS:F80', name: 'Tebasan Pemutus Takdir (Boss Lt.80)', icon: '👹', category: 'SKILL', effect: 'Ultimate Aktif Penguasa Lt.80 (110 MP)' },
+        { id: 'BOSS:F90', name: 'Paru-Paru Dunia (Boss Lt.90)', icon: '👹', category: 'SKILL', effect: 'Ultimate Pasif Penguasa Lt.90: +2 MP Regen' },
+        { id: 'BOSS:F100', name: 'Otoritas Penguasa Puncak ALTA (Boss Lt.100)', icon: '👑', category: 'SKILL', effect: 'Ultimate Aktif Penguasa Lt.100 (125 MP)' },
+        { id: 'JOB:Hero', name: 'Skill Job Eksklusif: Tebasan Pahlawan', icon: '🗡️', category: 'SKILL', effect: 'Skill Khusus Job Hero (45 MP)' },
+        { id: 'JOB:Saint', name: 'Skill Job Eksklusif: Penghakiman Suci', icon: '✝️', category: 'SKILL', effect: 'Skill Khusus Job Saint (55 MP)' },
+        { id: 'JOB:Raja Iblis', name: 'Skill Job Eksklusif: Gerhana Kehancuran', icon: '😈', category: 'SKILL', effect: 'Skill Khusus Job Raja Iblis (65 MP)' }
+    ];
+
+    const SHOWROOM_GIFT_EXTRAS = [
+        { id: 'VEH:motor_beat', name: 'Motor: Honda Beat Deluxe 2022', icon: '🏍️', category: 'SHOWROOM', effect: 'Unit Komuter Harian (Rp 12,5 Jt)' },
+        { id: 'VEH:motor_vario', name: 'Motor: Vario 160 ABS 2023', icon: '🏍️', category: 'SHOWROOM', effect: 'Unit Komuter Harian (Rp 19,5 Jt)' },
+        { id: 'VEH:motor_nmax', name: 'Motor: Yamaha NMAX Turbo 2024', icon: '🏍️', category: 'SHOWROOM', effect: 'Unit Komuter Harian (Rp 27 Jt)' },
+        { id: 'VEH:mobil_brio', name: 'Mobil: Honda Brio Satya E 2020', icon: '🚗', category: 'SHOWROOM', effect: 'Unit Komuter Harian (Rp 118 Jt)' },
+        { id: 'VEH:mobil_avanza', name: 'Mobil: Toyota Avanza G 2019', icon: '🚗', category: 'SHOWROOM', effect: 'Unit Komuter Harian (Rp 145 Jt)' },
+        { id: 'VEH:mobil_agya', name: 'Mobil: Agya GR Sport 2022', icon: '🚗', category: 'SHOWROOM', effect: 'Unit Komuter Harian (Rp 132 Jt)' },
+        { id: 'VEH:motor_zx25r', name: 'Motor: Ninja ZX-25R Akrapovic', icon: '🏍️', category: 'SHOWROOM', effect: 'Unit Sport / Modifikasi (Rp 88 Jt)' },
+        { id: 'VEH:motor_vespa', name: 'Motor: Vespa Sprint S Ohlins Mod', icon: '🏍️', category: 'SHOWROOM', effect: 'Unit Sport / Modifikasi (Rp 52 Jt)' },
+        { id: 'VEH:mobil_civic_turbo', name: 'Mobil: Civic Hatchback RS Turbo', icon: '🏎️', category: 'SHOWROOM', effect: 'Unit Sport / Modifikasi (Rp 345 Jt)' },
+        { id: 'VEH:mobil_brz', name: 'Mobil: Subaru BRZ Widebody Mod', icon: '🏎️', category: 'SHOWROOM', effect: 'Unit Sport / Modifikasi (Rp 480 Jt)' },
+        { id: 'VEH:motor_rxking', name: 'Motor: RX-King Master 1997 NOS', icon: '🏍️', category: 'SHOWROOM', effect: 'Unit Klasik Kolektor (Rp 58 Jt)' },
+        { id: 'VEH:motor_nsr', name: 'Motor: Honda NSR 150 SP Repsol', icon: '🏍️', category: 'SHOWROOM', effect: 'Unit Klasik Kolektor (Rp 135 Jt)' },
+        { id: 'VEH:mobil_estilo', name: 'Mobil: Honda Civic Estilo EG6 95', icon: '🚘', category: 'SHOWROOM', effect: 'Unit Klasik Kolektor (Rp 275 Jt)' },
+        { id: 'VEH:mobil_fj40', name: 'Mobil: Land Cruiser Hardtop FJ40', icon: '🚙', category: 'SHOWROOM', effect: 'Unit Klasik Kolektor (Rp 410 Jt)' },
+        { id: 'VEH:motor_volt_aether', name: 'Motor: Volt-Blade Aether EV-R', icon: '⚡', category: 'SHOWROOM', effect: 'Unit Aether-Hybrid (Rp 165 Jt)' },
+        { id: 'VEH:mobil_chronos', name: 'Mobil: Alta-E Chronos Hybrid GT', icon: '🚀', category: 'SHOWROOM', effect: 'Unit Aether-Hybrid (Rp 640 Jt)' },
+        { id: 'MEK:mek_budi', name: 'Mekanik: Bang Budi (Senior Mesin)', icon: '🔧', category: 'SHOWROOM', effect: 'Mekanik Showroom: +20% Speed, +15% Diagnostik' },
+        { id: 'MEK:mek_raka', name: 'Mekanik: Raka Detailing (Bodi & Cat)', icon: '🔧', category: 'SHOWROOM', effect: 'Mekanik Showroom: -14% Harga Part, +15% Speed' },
+        { id: 'MEK:mek_dimas', name: 'Mekanik: Dimas Scanner (Diagnostik Pro)', icon: '🔧', category: 'SHOWROOM', effect: 'Mekanik Showroom: +28% Diagnostik ECU' },
+        { id: 'MEK:mek_surya', name: 'Mekanik: Koh Surya (Master Restorasi)', icon: '👨‍🔧', category: 'SHOWROOM', effect: 'Master Mekanik: +28% Speed, -18% Part, +22% Diag' }
+    ];
+
+    const ADMIN_BUFF_CATALOG = [
+        { id: 'BUFF_ALL_STATS', group: 'ADMIN', icon: '🌟', name: 'BUFF_ALL_STATS (+Semua Stat %)', defaultVal: 50, durationSec: 600, desc: 'Menambah seluruh stat tempur (ATK, DEF, AGI, INT, VIT, LUK) sesuai persentase.' },
+        { id: 'BUFF_ATK', group: 'ADMIN', icon: '⚔️', name: 'BUFF_ATK (+ATK %)', defaultVal: 50, durationSec: 600, desc: 'Meningkatkan ATK tempur sesuai persentase.' },
+        { id: 'BUFF_DEF', group: 'ADMIN', icon: '🛡️', name: 'BUFF_DEF (+DEF %)', defaultVal: 50, durationSec: 600, desc: 'Meningkatkan DEF pertahanan sesuai persentase.' },
+        { id: 'BUFF_AGI', group: 'ADMIN', icon: '💨', name: 'BUFF_AGI (+AGI %)', defaultVal: 50, durationSec: 600, desc: 'Meningkatkan kecepatan & menghindar (AGI) sesuai persentase.' },
+        { id: 'BUFF_HP', group: 'ADMIN', icon: '❤️', name: 'BUFF_HP (+Max HP %)', defaultVal: 50, durationSec: 600, desc: 'Meningkatkan kapasitas Max HP sesuai persentase.' },
+        { id: 'BUFF_MP', group: 'ADMIN', icon: '💧', name: 'BUFF_MP (+Max MP %)', defaultVal: 50, durationSec: 600, desc: 'Meningkatkan kapasitas Max MP sesuai persentase.' },
+        { id: 'BUFF_CRIT', group: 'ADMIN', icon: '🎯', name: 'BUFF_CRIT (+Crit Rate & DMG %)', defaultVal: 35, durationSec: 600, desc: 'Menambah Crit Rate & Crit Damage sesuai persentase.' },
+        { id: 'BOOST_GOLD', group: 'ADMIN', icon: '🪙', name: 'BOOST_GOLD (+Drop Gold %)', defaultVal: 100, durationSec: 600, desc: 'Melipatgandakan perolehan Gold Menara sesuai persentase.' },
+        { id: 'BOOST_EXP', group: 'ADMIN', icon: '✨', name: 'BOOST_EXP (+EXP %)', defaultVal: 100, durationSec: 600, desc: 'Melipatgandakan perolehan EXP monster sesuai persentase.' },
+        { id: 'INVULNERABLE', group: 'ADMIN', icon: '👼', name: 'INVULNERABLE (Kebal Damage 100%)', defaultVal: 100, durationSec: 600, desc: 'Kebal mutlak terhadap seluruh serangan monster & debuff.' },
+        { id: 'STONE:stone_darkness', group: 'STONE', icon: '🌑', name: 'Buff Kegelapan (Batuan)', defaultVal: 100, durationSec: 1200, desc: 'Kekuatan asli: Stat +99% selama 20 Menit (100% = kekuatan penuh).' },
+        { id: 'STONE:stone_divine', group: 'STONE', icon: '✨', name: 'Buff Cahaya Ilahi (Batuan)', defaultVal: 100, durationSec: 900, desc: 'Kekuatan asli: Status +100% selama 15 Menit (100% = kekuatan penuh).' },
+        { id: 'BANTUAN:divine_shield', group: 'bantuan_pertahanan', icon: '🛡️', name: 'Perisai Ilahi [Tier V]', defaultVal: 100, durationSec: 600, desc: 'Kebal 100% Serangan & Debuff Elemen.' },
+        { id: 'BANTUAN:overdrive_all', group: 'bantuan_taktis', icon: '⚡', name: 'Overdrive Tempur [Tier IV]', defaultVal: 100, durationSec: 120, desc: '+50% Semua Stat Tempur (ATK/DEF/AGI/INT/VIT/LUK).' },
+        { id: 'BANTUAN:wrath_offense', group: 'bantuan_agresi', icon: '🔥', name: 'Amukan Serangan [Tier III]', defaultVal: 100, durationSec: 120, desc: '+75% ATK & INT.' },
+        { id: 'BANTUAN:iron_bastion', group: 'bantuan_pertahanan', icon: '🏰', name: 'Zirah Baja [Tier III]', defaultVal: 100, durationSec: 180, desc: '+75% DEF & VIT.' },
+        { id: 'BANTUAN:element_resonance', group: 'bantuan_taktis', icon: '🌀', name: 'Resonansi Elemen [Tier IV]', defaultVal: 100, durationSec: 180, desc: 'Keunggulan Elemen 1.5x → 2.0x.' },
+        { id: 'BANTUAN:pure_oxygen', group: 'bantuan_regenerasi', icon: '🫧', name: 'Aliran Oksigen Murni [Tier IV]', defaultVal: 100, durationSec: 120, desc: '+0.5 MP/s & Kebal Kelelahan.' },
+        { id: 'BANTUAN:wolf_fang', group: 'bantuan_agresi', icon: '🐺', name: 'Taring Serigala [Tier I]', defaultVal: 100, durationSec: 1500, desc: '+15% ATK.' },
+        { id: 'BANTUAN:eagle_eye', group: 'bantuan_agresi', icon: '🦅', name: 'Mata Elang [Tier I]', defaultVal: 100, durationSec: 1500, desc: '+18% Crit Rate.' },
+        { id: 'BANTUAN:flash_slash', group: 'bantuan_agresi', icon: '⚡', name: 'Tebasan Kilat [Tier II]', defaultVal: 100, durationSec: 1200, desc: '+15% AGI & +15% Double Hit.' },
+        { id: 'BANTUAN:ember_wrath', group: 'bantuan_agresi', icon: '🔥', name: 'Bara Amarah [Tier II]', defaultVal: 100, durationSec: 1200, desc: '+12% ATK & +10% Crit Rate.' },
+        { id: 'BANTUAN:berserker_rage', group: 'bantuan_agresi', icon: '💢', name: 'Amukan Berserker [Tier II]', defaultVal: 100, durationSec: 1200, desc: '+30% ATK, -10% DEF.' },
+        { id: 'BANTUAN:fatal_exec', group: 'bantuan_agresi', icon: '💀', name: 'Eksekusi Fatal [Tier III]', defaultVal: 100, durationSec: 900, desc: '+45% Crit Damage.' },
+        { id: 'BANTUAN:killer_instinct', group: 'bantuan_agresi', icon: '🗡️', name: 'Naluri Pembunuh [Tier III]', defaultVal: 100, durationSec: 900, desc: '+35% DMG ke Musuh HP < 30%.' },
+        { id: 'BANTUAN:armor_breaker', group: 'bantuan_agresi', icon: '🔨', name: 'Pemecah Zirah [Tier III]', defaultVal: 100, durationSec: 900, desc: 'Menembus 20% DEF Musuh.' },
+        { id: 'BANTUAN:king_hunter', group: 'bantuan_agresi', icon: '👑', name: 'Pemburu Raja [Tier IV]', defaultVal: 100, durationSec: 720, desc: '+30% DMG ke Penguasa Lantai (Boss).' },
+        { id: 'BANTUAN:crit_overdrive', group: 'bantuan_agresi', icon: '🎯', name: 'Overdrive Kritis [Tier V]', defaultVal: 100, durationSec: 480, desc: '+25% Crit Rate & +55% Crit Damage.' },
+        { id: 'BANTUAN:steel_skin', group: 'bantuan_pertahanan', icon: '🛡️', name: 'Kulit Baja [Tier I]', defaultVal: 100, durationSec: 1500, desc: '+20% DEF.' },
+        { id: 'BANTUAN:giant_heart', group: 'bantuan_pertahanan', icon: '❤️', name: 'Jantung Raksasa [Tier I]', defaultVal: 100, durationSec: 1500, desc: '+25% Max HP.' },
+        { id: 'BANTUAN:shadow_reflex', group: 'bantuan_pertahanan', icon: '💨', name: 'Refleks Bayangan [Tier II]', defaultVal: 100, durationSec: 1200, desc: '+12% Evasion (Menghindar).' },
+        { id: 'BANTUAN:thorn_armor', group: 'bantuan_pertahanan', icon: '🌵', name: 'Zirah Duri [Tier II]', defaultVal: 100, durationSec: 1200, desc: 'Memantulkan 15% Damage Masuk.' },
+        { id: 'BANTUAN:turtle_shell', group: 'bantuan_pertahanan', icon: '🐢', name: 'Tempurung Kura-Kura [Tier II]', defaultVal: 100, durationSec: 1200, desc: '+35% DEF, -10% Speed.' },
+        { id: 'BANTUAN:aether_shield', group: 'bantuan_pertahanan', icon: '🔰', name: 'Perisai Aether [Tier III]', defaultVal: 100, durationSec: 900, desc: 'Reduksi 18% Semua Damage.' },
+        { id: 'BANTUAN:eternal_bastion', group: 'bantuan_pertahanan', icon: '🏯', name: 'Benteng Abadi [Tier III]', defaultVal: 100, durationSec: 900, desc: '+25% DEF & +20% Max HP.' },
+        { id: 'BANTUAN:boss_ward', group: 'bantuan_pertahanan', icon: '🧿', name: 'Penangkal Boss [Tier IV]', defaultVal: 100, durationSec: 720, desc: '-30% Damage dari Boss.' },
+        { id: 'BANTUAN:iron_will', group: 'bantuan_pertahanan', icon: '🧱', name: 'Tekad Baja [Tier IV]', defaultVal: 100, durationSec: 600, desc: 'Kebal 1x Serangan Mematikan (sisa 1 HP).' },
+        { id: 'BANTUAN:divine_aegis', group: 'bantuan_pertahanan', icon: '👼', name: 'Aegis Ilahi [Tier V]', defaultVal: 100, durationSec: 480, desc: '-30% Damage Masuk & +25% DEF.' },
+        { id: 'BANTUAN:breath_of_life', group: 'bantuan_regenerasi', icon: '💚', name: 'Napas Kehidupan [Tier I]', defaultVal: 100, durationSec: 1500, desc: '+35% HP Regen Tempur.' },
+        { id: 'BANTUAN:mana_spring', group: 'bantuan_regenerasi', icon: '💧', name: 'Mata Air Mana [Tier I]', defaultVal: 100, durationSec: 1500, desc: '+40% MP Regen Tempur.' },
+        { id: 'BANTUAN:astral_efficiency', group: 'bantuan_regenerasi', icon: '✨', name: 'Efisiensi Astral [Tier II]', defaultVal: 100, durationSec: 1200, desc: '-20% Konsumsi MP Skill.' },
+        { id: 'BANTUAN:harmony_flow', group: 'bantuan_regenerasi', icon: '🌊', name: 'Aliran Harmoni [Tier II]', defaultVal: 100, durationSec: 1200, desc: '+25% HP & MP Regen.' },
+        { id: 'BANTUAN:sacred_dew', group: 'bantuan_regenerasi', icon: '🌿', name: 'Tetes Embun Suci [Tier II]', defaultVal: 100, durationSec: 1200, desc: 'Pulih +3% Max HP per Kill.' },
+        { id: 'BANTUAN:soul_siphon', group: 'bantuan_regenerasi', icon: '🔮', name: 'Penyerap Jiwa [Tier II]', defaultVal: 100, durationSec: 1200, desc: 'Pulih +5% Max MP per Kill.' },
+        { id: 'BANTUAN:minor_vampirism', group: 'bantuan_regenerasi', icon: '🩸', name: 'Vampirisme Minor [Tier III]', defaultVal: 100, durationSec: 900, desc: 'Lifesteal 6% dari Serangan.' },
+        { id: 'BANTUAN:ocean_core', group: 'bantuan_regenerasi', icon: '💠', name: 'Inti Samudra [Tier III]', defaultVal: 100, durationSec: 900, desc: '+60% MP Regen & -15% Biaya MP.' },
+        { id: 'BANTUAN:dragon_blood', group: 'bantuan_regenerasi', icon: '🐉', name: 'Darah Naga [Tier IV]', defaultVal: 100, durationSec: 720, desc: '+50% HP Regen & +8% Lifesteal.' },
+        { id: 'BANTUAN:rebirth_blessing', group: 'bantuan_regenerasi', icon: '🕊️', name: 'Kelahiran Kembali [Tier V]', defaultVal: 100, durationSec: 480, desc: '+45% HP/MP Regen & +10% Lifesteal.' },
+        { id: 'BANTUAN:scholar_mind', group: 'bantuan_progresi', icon: '📚', name: 'Nalar Cendekia [Tier I]', defaultVal: 100, durationSec: 1500, desc: '+25% EXP.' },
+        { id: 'BANTUAN:gold_pouch', group: 'bantuan_progresi', icon: '🪙', name: 'Kantung Emas [Tier I]', defaultVal: 100, durationSec: 1500, desc: '+25% Gold.' },
+        { id: 'BANTUAN:scavenger_eye', group: 'bantuan_progresi', icon: '🔍', name: 'Mata Pemulung [Tier II]', defaultVal: 100, durationSec: 1200, desc: '+15% Drop Item & Material.' },
+        { id: 'BANTUAN:midas_touch', group: 'bantuan_progresi', icon: '👑', name: 'Sentuhan Midas [Tier II]', defaultVal: 100, durationSec: 1200, desc: '+20% Gold & +15% EXP.' },
+        { id: 'BANTUAN:stone_seeker', group: 'bantuan_progresi', icon: '💎', name: 'Pencari Batuan [Tier III]', defaultVal: 100, durationSec: 900, desc: '+25% Peluang Drop Fragmen.' },
+        { id: 'BANTUAN:merchant_instinct', group: 'bantuan_progresi', icon: '💰', name: 'Insting Saudagar [Tier III]', defaultVal: 100, durationSec: 900, desc: '+40% Gold.' },
+        { id: 'BANTUAN:fortune_blessing', group: 'bantuan_progresi', icon: '🍀', name: 'Berkah Keberuntungan [Tier III]', defaultVal: 100, durationSec: 900, desc: '+20% Drop Rate & Gold.' },
+        { id: 'BANTUAN:rankup_catalyst', group: 'bantuan_progresi', icon: '🚀', name: 'Katalis Naik Kelas [Tier IV]', defaultVal: 100, durationSec: 720, desc: '+35% EXP & +15% Drop Rate.' },
+        { id: 'BANTUAN:season_accel', group: 'bantuan_progresi', icon: '⏱️', name: 'Akselerasi Season [Tier IV]', defaultVal: 100, durationSec: 600, desc: '+50% EXP.' },
+        { id: 'BANTUAN:tower_treasure', group: 'bantuan_progresi', icon: '🏆', name: 'Harta Karun Menara [Tier V]', defaultVal: 100, durationSec: 480, desc: '+50% Gold, +35% EXP & +20% Drop.' },
+        { id: 'BANTUAN:auto_focus', group: 'bantuan_taktis', icon: '🤖', name: 'Fokus Otomatis [Tier I]', defaultVal: 100, durationSec: 1800, desc: '+15% Damage Auto-Serang.' },
+        { id: 'BANTUAN:machine_efficiency', group: 'bantuan_taktis', icon: '⚙️', name: 'Efisiensi Mesin [Tier I]', defaultVal: 100, durationSec: 1800, desc: '+20% Regen & +10% DEF.' },
+        { id: 'BANTUAN:survival_instinct', group: 'bantuan_taktis', icon: '🫀', name: 'Insting Bertahan [Tier II]', defaultVal: 100, durationSec: 1200, desc: '+30% DEF & Regen saat HP < 40%.' },
+        { id: 'BANTUAN:phantom_step', group: 'bantuan_taktis', icon: '👻', name: 'Langkah Hantu [Tier II]', defaultVal: 100, durationSec: 1200, desc: '+15% SPD & +10% Evasion.' },
+        { id: 'BANTUAN:chain_combo', group: 'bantuan_taktis', icon: '⛓️', name: 'Kombo Berantai [Tier III]', defaultVal: 100, durationSec: 900, desc: '+2% Damage per Hit Beruntun.' },
+        { id: 'BANTUAN:climber_protocol', group: 'bantuan_taktis', icon: '🧗', name: 'Protokol Pendaki [Tier III]', defaultVal: 100, durationSec: 900, desc: '+25% Damage di Lantai Baru.' },
+        { id: 'BANTUAN:yinyang_balance', group: 'bantuan_taktis', icon: '☯️', name: 'Keseimbangan Yin-Yang [Tier III]', defaultVal: 100, durationSec: 900, desc: '+15% Semua Stat Dasar.' },
+        { id: 'BANTUAN:darkness_resonance', group: 'bantuan_taktis', icon: '🌑', name: 'Resonansi Kegelapan [Tier IV]', defaultVal: 100, durationSec: 720, desc: '+25% Efek Batuan Kegelapan.' },
+        { id: 'BANTUAN:light_resonance', group: 'bantuan_taktis', icon: '🌟', name: 'Resonansi Cahaya [Tier IV]', defaultVal: 100, durationSec: 720, desc: '+25% Efek Batuan Cahaya Ilahi.' },
+        { id: 'BANTUAN:system_singularity', group: 'bantuan_taktis', icon: '🌌', name: 'Singularity Sistem [Tier V]', defaultVal: 100, durationSec: 360, desc: '+25% Semua Stat, EXP & Gold.' }
+    ];
+
+    const BUFF_META_MAP = Object.create(null);
+    ADMIN_BUFF_CATALOG.forEach(b => {
+        BUFF_META_MAP[b.id] = { icon: b.icon, label: b.name, desc: b.desc, group: b.group, defaultVal: b.defaultVal, durationSec: b.durationSec };
+    });
+
+    const INSTANT_ASSIST_META = {
+        FULL_HEAL: { icon: '💖', label: 'Full Heal 100% HP & MP + Hapus Semua Debuff' },
+        FULL_ENERGY: { icon: '⚡', label: 'Pulihkan Energi Menara Penuh' },
+        INSTANT_REVIVE: { icon: '👼', label: 'Bangkitkan Karakter (Instant Revive)' }
+    };
+
+    let cachedKvGifts = [];
+    let cachedKvBuffs = [];
+    let cachedShopGiftItems = [];
+    let kvGiftBundle = [];
+
+    async function ensurePlayersLoadedForTargets(force = false) {
+        if (!force && cachedPlayerRecords.length > 0) return cachedPlayerRecords;
+        try {
+            const keys = await workerKvList('player:');
+            const loaded = [];
+            await runPool(keys, 6, async (k) => {
+                const val = await workerKvGet(k).catch(() => null);
+                if (val && typeof val === 'object') {
+                    const accountId = val.accountId || k.replace(/^player:/, '');
+                    loaded.push({ ...val, accountId });
+                }
+            });
+            cachedPlayerRecords = loaded.sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
+        } catch (_) {}
+        return cachedPlayerRecords;
+    }
+
+    function populateTargetSelect(selectId, inputId) {
+        const sel = document.getElementById(selectId);
+        const inp = document.getElementById(inputId);
+        if (!sel) return;
+        const curVal = inp ? String(inp.value || 'ALL').trim().toUpperCase() : String(sel.value || 'ALL').trim().toUpperCase();
+        const opts = ['<option value="ALL">🌐 Semua Pemain (ALL)</option>'];
+        cachedPlayerRecords.forEach(p => {
+            const aid = String(p.accountId || '').trim().toUpperCase();
+            if (!aid) return;
+            const sd = (p.saveData && p.saveData.player) ? p.saveData.player : {};
+            const pname = p.playerName || sd.name || 'Petualang ALTA';
+            const lv = p.level || sd.level || 1;
+            opts.push(`<option value="${escapeHtml(aid)}">👤 ${escapeHtml(pname)} (${escapeHtml(aid)} · Lv.${lv})</option>`);
+        });
+        sel.innerHTML = opts.join('');
+        const matched = Array.from(sel.options).some(o => o.value === curVal);
+        sel.value = matched ? curVal : 'ALL';
+    }
+
+    function onGiftTargetSelectChange() {
+        const sel = document.getElementById('kv-gift-target-sel');
+        const inp = document.getElementById('kv-gift-target-id');
+        if (sel && inp) inp.value = sel.value || 'ALL';
+    }
+
+    function onBuffTargetSelectChange() {
+        const sel = document.getElementById('kv-buff-target-sel');
+        const inp = document.getElementById('kv-buff-target-id');
+        if (sel && inp) inp.value = sel.value || 'ALL';
+    }
+
+    function normalizeAdminTargetId(raw) {
+        const up = String(raw || '').trim().toUpperCase();
+        if (!up || up === 'ALL') return 'ALL';
+        if (!/^ALTA-[A-Z0-9]{4,16}$/.test(up)) return null;
+        return up;
+    }
+
+    function resolveTargetDisplayName(targetId) {
+        if (targetId === 'ALL') return 'Semua Pemain (ALL)';
+        const found = cachedPlayerRecords.find(p => String(p.accountId || '').toUpperCase() === targetId);
+        return found && found.playerName ? `${found.playerName} (${targetId})` : targetId;
+    }
+
+    function getGiftCatalogOptions() {
+        const merged = getMergedCatalogList().filter(it => (it.status || 'active').toLowerCase() !== 'deleted');
+        const map = new Map();
+        SPECIAL_GIFT_EXTRAS.forEach(sp => map.set(sp.id, sp));
+        TITLE_GIFT_EXTRAS.forEach(tl => map.set(tl.id, tl));
+        merged.forEach(it => map.set(it.id, it));
+        EXTRA_SKILL_GIFT_LIST.forEach(sk => { if (!map.has(sk.id)) map.set(sk.id, sk); });
+        SHOWROOM_GIFT_EXTRAS.forEach(sr => map.set(sr.id, sr));
+        cachedShopGiftItems.forEach(si => {
+            if (!si || !si.id) return;
+            const sid = String(si.id).trim();
+            if (!map.has(sid)) {
+                map.set(sid, {
+                    id: sid,
+                    name: `${si.name || sid} (Toko Terbatas)`,
+                    icon: si.icon || '🛒',
+                    category: 'SHOP',
+                    rawCategory: si.category || 'ITEM',
+                    rarity: si.rarity || 'RARE',
+                    effectType: si.effectType || 'NONE',
+                    effectValue: Number(si.effectValue) || 0,
+                    activeDurationSec: Number(si.activeDurationSec) || 0,
+                    cooldownSec: Number(si.cooldownSec) || 0,
+                    effect: si.description || 'Item dari Toko Terbatas KV'
+                });
+            }
+        });
+        ADMIN_BUFF_CATALOG.forEach(bf => {
+            const bid = `BUFF:${bf.id}`;
+            map.set(bid, {
+                id: bid,
+                name: `Buff: ${bf.name}`,
+                icon: bf.icon || '⚡',
+                category: 'BUFF',
+                effectType: 'BUFF',
+                effectValue: bf.defaultVal,
+                activeDurationSec: bf.durationSec,
+                effect: `${bf.desc} (1 Qty = ${formatDurationHuman(bf.durationSec)})`
+            });
+        });
+        return Array.from(map.values());
+    }
+
+    function populateGiftItemDropdown() {
+        const sel = document.getElementById('kv-gift-item-id');
+        if (!sel) return;
+        const prev = sel.value;
+        const searchQ = String((document.getElementById('kv-gift-item-search') && document.getElementById('kv-gift-item-search').value) || '').trim().toLowerCase();
+        const catFilter = String((document.getElementById('kv-gift-cat-filter') && document.getElementById('kv-gift-cat-filter').value) || 'ALL').toUpperCase();
+
+        const all = getGiftCatalogOptions();
+        const countBadge = document.getElementById('kv-gift-catalog-count');
+        if (countBadge) countBadge.textContent = `${all.length} pilihan`;
+
+        const filtered = all.filter(it => {
+            const cat = String(it.category || 'ITEM').toUpperCase();
+            if (catFilter !== 'ALL' && cat !== catFilter) return false;
+            if (searchQ) {
+                const hay = `${it.id} ${it.name || ''} ${it.effect || ''} ${it.tier || ''} ${cat}`.toLowerCase();
+                if (!hay.includes(searchQ)) return false;
+            }
+            return true;
+        });
+
+        const groups = {
+            SPECIAL: { label: '✨ Hadiah Spesial, Poin, Scroll & Kosmetik', items: [] },
+            POTION: { label: '🧪 Potion & Elixir', items: [] },
+            WEAPON: { label: '⚔️ Senjata', items: [] },
+            ARMOR: { label: '🛡️ Armor & Pelindung', items: [] },
+            ITEM: { label: '🎒 Artefak, Material & Item', items: [] },
+            SKILL: { label: '⚡ Semua Skill (Katalog, Grimoire, Boss & Job)', items: [] },
+            BUFF: { label: '🔥 Semua Buff (Admin, Batuan & 56 Bantuan)', items: [] },
+            SHOWROOM: { label: '🚗 Showroom (Kendaraan & Mekanik)', items: [] },
+            TITLE: { label: '🏆 Gelar (Title) Permanen', items: [] },
+            SHOP: { label: '🛒 Item Toko Terbatas (KV)', items: [] }
+        };
+        filtered.forEach(it => {
+            const cat = String(it.category || 'ITEM').toUpperCase();
+            if (groups[cat]) groups[cat].items.push(it);
+            else groups.ITEM.items.push(it);
+        });
+        let html = `<option value="">-- Tanpa Item (${filtered.length} cocok) --</option>`;
+        Object.keys(groups).forEach(gk => {
+            const g = groups[gk];
+            if (!g.items.length) return;
+            html += `<optgroup label="${escapeHtml(g.label)} (${g.items.length})">`;
+            g.items.forEach(it => {
+                html += `<option value="${escapeHtml(it.id)}">${escapeHtml(it.icon || '📦')} ${escapeHtml(it.name || it.id)} [${escapeHtml(it.id)}]</option>`;
+            });
+            html += '</optgroup>';
+        });
+        sel.innerHTML = html;
+        if (prev && Array.from(sel.options).some(o => o.value === prev)) {
+            sel.value = prev;
+        } else if (searchQ && filtered.length > 0) {
+            sel.value = filtered[0].id;
+        }
+    }
+
+    function renderGiftBundleList() {
+        const box = document.getElementById('kv-gift-bundle-box');
+        const listEl = document.getElementById('kv-gift-bundle-list');
+        const cntEl = document.getElementById('kv-gift-bundle-count');
+        if (!box || !listEl || !cntEl) return;
+        cntEl.textContent = String(kvGiftBundle.length);
+        if (!kvGiftBundle.length) {
+            box.classList.add('hidden');
+            listEl.innerHTML = '';
+            return;
+        }
+        box.classList.remove('hidden');
+        listEl.innerHTML = kvGiftBundle.map((b, idx) => `
+            <span class="item-chip">
+                ${escapeHtml(b.itemIcon || '📦')} ${escapeHtml(b.itemName || b.itemId)} ×${Number(b.qty) || 1}
+                <button type="button" onclick="removeGiftBundleAt(${idx})" title="Hapus">×</button>
+            </span>
+        `).join('');
+    }
+
+    function addGiftItemToBundle() {
+        const sel = document.getElementById('kv-gift-item-id');
+        const qtyInp = document.getElementById('kv-gift-item-qty');
+        const itemId = sel ? String(sel.value || '').trim() : '';
+        const qty = Math.max(1, Math.floor(Number(qtyInp && qtyInp.value) || 1));
+        if (!itemId) return setMsg('kv-gift-msg', 'Pilih item/skill/buff terlebih dahulu sebelum ditambahkan ke paket.', true);
+
+        const catEntry = getGiftCatalogOptions().find(x => String(x.id) === itemId);
+        const existing = kvGiftBundle.find(x => x.itemId === itemId);
+        if (existing) {
+            existing.qty += qty;
+        } else {
+            kvGiftBundle.push({
+                itemId,
+                itemCode: itemId,
+                itemName: catEntry ? (catEntry.name || itemId) : itemId,
+                itemIcon: catEntry ? (catEntry.icon || '📦') : '📦',
+                itemCategory: catEntry ? (catEntry.rawCategory || catEntry.category || 'ITEM') : 'ITEM',
+                itemRarity: catEntry ? (catEntry.rarity || 'RARE') : 'RARE',
+                effectType: catEntry ? (catEntry.effectType || 'NONE') : 'NONE',
+                effectValue: catEntry ? (Number(catEntry.effectValue) || 0) : 0,
+                activeDurationSec: catEntry ? (Number(catEntry.activeDurationSec) || 0) : 0,
+                cooldownSec: catEntry ? (Number(catEntry.cooldownSec) || 0) : 0,
+                itemDescription: catEntry ? (catEntry.effect || catEntry.description || '') : '',
+                qty
+            });
+        }
+        if (sel) sel.value = '';
+        if (qtyInp) qtyInp.value = '1';
+        renderGiftBundleList();
+        setMsg('kv-gift-msg', `Ditambahkan ke paket (${kvGiftBundle.length} jenis item). Klik Kirim Hadiah jika sudah selesai.`, false);
+    }
+
+    function removeGiftBundleAt(idx) {
+        if (idx >= 0 && idx < kvGiftBundle.length) {
+            kvGiftBundle.splice(idx, 1);
+            renderGiftBundleList();
+        }
+    }
+
+    function clearGiftBundle() {
+        kvGiftBundle = [];
+        renderGiftBundleList();
+    }
+
+    async function refreshKvGiftsScreen() {
+        const histBox = document.getElementById('kv-gifts-history');
+        try {
+            const [, , shopKeys] = await Promise.all([
+                ensurePlayersLoadedForTargets(true),
+                Object.keys(kvItemsMap).length === 0 ? refreshKvCatalog() : Promise.resolve(),
+                workerKvList('shop:item:').catch(() => [])
+            ]);
+            const shopItems = [];
+            await runPool(shopKeys, 6, async (sk) => {
+                const sv = await workerKvGet(sk).catch(() => null);
+                if (sv && typeof sv === 'object') shopItems.push(sv);
+            });
+            cachedShopGiftItems = shopItems;
+
+            populateTargetSelect('kv-gift-target-sel', 'kv-gift-target-id');
+            populateGiftItemDropdown();
+
+            const [giftKeys, claimKeys] = await Promise.all([
+                workerKvList('gift:'),
+                workerKvList('giftclaim:').catch(() => [])
+            ]);
+            const claimCounts = Object.create(null);
+            claimKeys.forEach(ck => {
+                const rest = ck.slice('giftclaim:'.length);
+                const idx = rest.lastIndexOf(':');
+                const gid = idx > 0 ? rest.slice(0, idx) : rest;
+                if (gid) claimCounts[gid] = (claimCounts[gid] || 0) + 1;
+            });
+
+            const loaded = [];
+            await runPool(giftKeys, 6, async (k) => {
+                const val = await workerKvGet(k).catch(() => null);
+                if (val && typeof val === 'object') {
+                    const gid = val.giftId || k.split(':').slice(2).join(':');
+                    loaded.push({ key: k, ...val, giftId: gid, claimCount: claimCounts[gid] || 0 });
+                }
+            });
+            cachedKvGifts = loaded.sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
+
+            if (!cachedKvGifts.length) {
+                histBox.innerHTML = '<div class="card status-text">Belum ada riwayat hadiah yang dikirim.</div>';
+                return;
+            }
+            const ok = isAuthorized();
+            histBox.innerHTML = cachedKvGifts.map(g => {
+                const safeKey = escapeHtml(g.key);
+                const tid = String(g.targetId || 'ALL').toUpperCase();
+                const isAll = tid === 'ALL';
+                const statusBadge = isAll
+                    ? `<span class="pill pill-cyan">🌐 Diklaim ${g.claimCount || 0} pemain</span>`
+                    : (g.claimed ? '<span class="pill pill-ok">✅ Diklaim</span>' : '<span class="pill pill-warn">⏳ Terkirim</span>');
+                const parts = [];
+                if (Number(g.gold) > 0) parts.push(`🪙 +${Number(g.gold).toLocaleString('id-ID')} Gold`);
+                const kasAmt = Number(g.goldVault ?? g.kasRp ?? g.rp ?? 0);
+                if (kasAmt > 0) parts.push(`🏦 +Rp ${kasAmt.toLocaleString('id-ID')} Kas`);
+                if (Array.isArray(g.items) && g.items.length > 0) {
+                    g.items.forEach(it => {
+                        if (it && it.itemId && Number(it.qty || 1) > 0) {
+                            parts.push(`${escapeHtml(it.itemIcon || '📦')} ${escapeHtml(it.itemName || it.itemId)} ×${Number(it.qty || 1)}`);
+                        }
+                    });
+                } else if (g.itemId && Number(g.itemQty) > 0) {
+                    parts.push(`${escapeHtml(g.itemIcon || '📦')} ${escapeHtml(g.itemName || g.itemId)} ×${Number(g.itemQty)}`);
+                }
+                const ts = g.createdAt ? new Date(g.createdAt).toLocaleString('id-ID') : '-';
+
+                return `
+                    <div class="card">
+                        <div class="row" style="margin-bottom:5px;">
+                            <strong>🎁 ${escapeHtml(g.title || 'Hadiah Admin')}</strong>
+                            ${statusBadge}
+                        </div>
+                        <div class="mono status-text" style="background:none;border:none;padding:0;margin-bottom:4px;font-size:0.74rem;color:#67e8f9;">Target: ${escapeHtml(g.targetName || resolveTargetDisplayName(tid))} · ${escapeHtml(ts)}</div>
+                        <div class="status-text" style="background:none;border:none;padding:0;margin-bottom:5px;color:#fde68a;">${parts.join(' · ') || '-'}</div>
+                        ${g.message ? `<div class="status-text" style="background:none;border:none;padding:0;margin-bottom:8px;font-size:0.78rem;">"${escapeHtml(g.message)}"</div>` : ''}
+                        <div class="row-wrap">
+                            <button type="button" class="btn btn-sm btn-danger" data-kv-admin-btn ${ok ? '' : 'disabled'} onclick="deleteKvGift('${safeKey}')">🗑️ Hapus</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        } catch (err) {
+            histBox.innerHTML = `<div class="card status-text status-err">Gagal memuat riwayat hadiah: ${escapeHtml(err.message)}</div>`;
+        }
+    }
+
+    function resetKvGiftForm() {
+        document.getElementById('kv-gift-gold').value = '0';
+        document.getElementById('kv-gift-kas').value = '0';
+        const srch = document.getElementById('kv-gift-item-search');
+        if (srch) srch.value = '';
+        const cf = document.getElementById('kv-gift-cat-filter');
+        if (cf) cf.value = 'ALL';
+        populateGiftItemDropdown();
+        document.getElementById('kv-gift-item-id').value = '';
+        document.getElementById('kv-gift-item-qty').value = '1';
+        document.getElementById('kv-gift-title').value = '';
+        document.getElementById('kv-gift-message').value = '';
+        clearGiftBundle();
+    }
+
+    async function sendKvGift() {
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Admin');
+        if (isBusy) return;
+        const targetId = normalizeAdminTargetId(document.getElementById('kv-gift-target-id').value);
+        if (!targetId) return setMsg('kv-gift-msg', 'ID Target harus ALL atau format ALTA-XXXXXX.', true);
+
+        const gold = Math.max(0, Math.floor(Number(document.getElementById('kv-gift-gold').value) || 0));
+        const kasShowroom = Math.max(0, Math.round(Number(document.getElementById('kv-gift-kas').value) || 0));
+        const selectedId = String(document.getElementById('kv-gift-item-id').value || '').trim();
+        const selectedQty = selectedId ? Math.max(1, Math.floor(Number(document.getElementById('kv-gift-item-qty').value) || 1)) : 0;
+
+        const itemsToSend = kvGiftBundle.map(b => ({ ...b }));
+        if (selectedId && selectedQty > 0) {
+            const catEntry = getGiftCatalogOptions().find(x => String(x.id) === selectedId);
+            const dup = itemsToSend.find(x => x.itemId === selectedId);
+            if (dup) {
+                dup.qty += selectedQty;
+            } else {
+                itemsToSend.push({
+                    itemId: selectedId,
+                    itemCode: selectedId,
+                    itemName: catEntry ? (catEntry.name || selectedId) : selectedId,
+                    itemIcon: catEntry ? (catEntry.icon || '📦') : '📦',
+                    itemCategory: catEntry ? (catEntry.rawCategory || catEntry.category || 'ITEM') : 'ITEM',
+                    itemRarity: catEntry ? (catEntry.rarity || 'RARE') : 'RARE',
+                    effectType: catEntry ? (catEntry.effectType || 'NONE') : 'NONE',
+                    effectValue: catEntry ? (Number(catEntry.effectValue) || 0) : 0,
+                    activeDurationSec: catEntry ? (Number(catEntry.activeDurationSec) || 0) : 0,
+                    cooldownSec: catEntry ? (Number(catEntry.cooldownSec) || 0) : 0,
+                    itemDescription: catEntry ? (catEntry.effect || catEntry.description || '') : '',
+                    qty: selectedQty
+                });
+            }
+        }
+
+        if (gold <= 0 && kasShowroom <= 0 && itemsToSend.length === 0) {
+            return setMsg('kv-gift-msg', 'Isi minimal satu hadiah: Gold, Kas Showroom, atau Item/Skill/Buff.', true);
+        }
+
+        const firstItem = itemsToSend[0] || null;
+        const giftId = 'GFT_' + Date.now().toString(36).toUpperCase() + '_' + Math.random().toString(36).slice(2, 6).toUpperCase();
+        const title = String(document.getElementById('kv-gift-title').value || '').trim() || 'Hadiah Spesial dari Admin ALTA';
+        const message = String(document.getElementById('kv-gift-message').value || '').trim() || 'Selamat! Hadiah dari Admin telah tiba di akunmu.';
+        const targetName = resolveTargetDisplayName(targetId);
+
+        const payload = {
+            giftId,
+            nonce: giftId,
+            targetId,
+            targetName,
+            gold,
+            goldVault: kasShowroom,
+            kasRp: kasShowroom,
+            rp: kasShowroom,
+            itemId: firstItem ? firstItem.itemId : '',
+            itemCode: firstItem ? firstItem.itemCode : '',
+            itemName: firstItem ? firstItem.itemName : '',
+            itemIcon: firstItem ? firstItem.itemIcon : '📦',
+            itemCategory: firstItem ? firstItem.itemCategory : 'ITEM',
+            itemRarity: firstItem ? firstItem.itemRarity : 'RARE',
+            effectType: firstItem ? firstItem.effectType : 'NONE',
+            effectValue: firstItem ? firstItem.effectValue : 0,
+            activeDurationSec: firstItem ? firstItem.activeDurationSec : 0,
+            cooldownSec: firstItem ? firstItem.cooldownSec : 0,
+            itemDescription: firstItem ? firstItem.itemDescription : '',
+            itemQty: firstItem ? firstItem.qty : 0,
+            items: itemsToSend,
+            title,
+            message,
+            claimed: false,
+            createdAt: Date.now(),
+            updatedAt: Date.now()
+        };
+
+        isBusy = true;
+        try {
+            await workerKvSet(`gift:${targetId}:${giftId}`, payload);
+            setMsg('kv-gift-msg', `🎁 Hadiah "${title}" (${itemsToSend.length} item) berhasil dikirim ke ${targetName}!`);
+            resetKvGiftForm();
+            await refreshKvGiftsScreen();
+        } catch (err) {
+            setMsg('kv-gift-msg', 'Gagal mengirim hadiah: ' + err.message, true);
+        } finally {
+            isBusy = false;
+        }
+    }
+
+    async function deleteKvGift(kvKey) {
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Admin');
+        try {
+            await workerKvDelete(kvKey);
+            setMsg('kv-gift-msg', 'Riwayat hadiah dihapus dari KV.', false, true);
+            await refreshKvGiftsScreen();
+        } catch (err) {
+            setMsg('kv-gift-msg', 'Gagal menghapus hadiah: ' + err.message, true);
+        }
+    }
+
+    function populateAdminBuffDropdown() {
+        const sel = document.getElementById('kv-buff-type');
+        if (!sel) return;
+        const prev = sel.value;
+        const q = String((document.getElementById('kv-buff-search') && document.getElementById('kv-buff-search').value) || '').trim().toLowerCase();
+        const filtered = ADMIN_BUFF_CATALOG.filter(b => {
+            if (!q) return true;
+            return `${b.id} ${b.name} ${b.desc} ${b.group}`.toLowerCase().includes(q);
+        });
+        const countEl = document.getElementById('kv-buff-catalog-count');
+        if (countEl) countEl.textContent = `${ADMIN_BUFF_CATALOG.length} Buff`;
+
+        const groupOrder = [
+            { key: 'ADMIN', label: '⚡ Buff Inti Admin (Stat / Gold / EXP / Kebal)' },
+            { key: 'STONE', label: '🪨 Buff Batuan Eksklusif (Kegelapan & Cahaya Ilahi)' },
+            { key: 'bantuan_agresi', label: '⚔️ Bantuan Kategori Agresi' },
+            { key: 'bantuan_pertahanan', label: '🛡️ Bantuan Kategori Pertahanan' },
+            { key: 'bantuan_regenerasi', label: '💚 Bantuan Kategori Regenerasi' },
+            { key: 'bantuan_progresi', label: '💰 Bantuan Kategori Progresi' },
+            { key: 'bantuan_taktis', label: '🎯 Bantuan Kategori Taktis' }
+        ];
+        let html = '';
+        groupOrder.forEach(gr => {
+            const list = filtered.filter(b => b.group === gr.key);
+            if (!list.length) return;
+            html += `<optgroup label="${escapeHtml(gr.label)} (${list.length})">`;
+            list.forEach(b => {
+                html += `<option value="${escapeHtml(b.id)}">${escapeHtml(b.icon)} ${escapeHtml(b.name)}</option>`;
+            });
+            html += '</optgroup>';
+        });
+        if (!html) html = '<option value="BUFF_ALL_STATS">🌟 BUFF_ALL_STATS (Tidak ada yang cocok)</option>';
+        sel.innerHTML = html;
+        if (prev && Array.from(sel.options).some(o => o.value === prev)) {
+            sel.value = prev;
+        }
+        onAdminBuffTypeChange(false);
+    }
+
+    function onAdminBuffTypeChange(applyDefaults = true) {
+        const sel = document.getElementById('kv-buff-type');
+        const valInp = document.getElementById('kv-buff-value');
+        const valLbl = document.getElementById('kv-buff-value-label');
+        const descEl = document.getElementById('kv-buff-desc-preview');
+        if (!sel) return;
+        const entry = ADMIN_BUFF_CATALOG.find(b => b.id === sel.value);
+        if (!entry) return;
+        const isNative = entry.group !== 'ADMIN';
+        if (valLbl) {
+            valLbl.textContent = isNative ? 'Skala Efek (%)' : 'Nilai Buff (%)';
+        }
+        if (applyDefaults && valInp) {
+            valInp.value = String(entry.defaultVal);
+            if (entry.durationSec > 0) setDhmsInputs('kv-buff-dur', entry.durationSec);
+        }
+        if (descEl) {
+            descEl.textContent = isNative
+                ? `${entry.icon} ${entry.desc} (100% = kekuatan asli, 200% = 2× lipat!)`
+                : `${entry.icon} ${entry.desc}`;
+        }
+    }
+
+    async function refreshKvBuffScreen() {
+        const listBox = document.getElementById('kv-buff-active-list');
+        try {
+            await ensurePlayersLoadedForTargets(true);
+            populateTargetSelect('kv-buff-target-sel', 'kv-buff-target-id');
+            populateAdminBuffDropdown();
+            updateDhmsPreview('kv-buff-dur');
+
+            const keys = await workerKvList('buff:');
+            const loaded = [];
+            await runPool(keys, 6, async (k) => {
+                const val = await workerKvGet(k).catch(() => null);
+                if (val && typeof val === 'object') loaded.push({ key: k, ...val });
+            });
+            cachedKvBuffs = loaded.sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
+
+            const now = Date.now();
+            const activeTimed = cachedKvBuffs.filter(b => b.kind !== 'INSTANT' && b.active !== false && Number(b.expiresAt) > now);
+            const recentInstant = cachedKvBuffs.filter(b => b.kind === 'INSTANT').slice(0, 12);
+
+            if (!activeTimed.length && !recentInstant.length) {
+                listBox.innerHTML = '<div class="card status-text">Belum ada buff aktif atau riwayat bantuan instan di KV.</div>';
+                return;
+            }
+            const ok = isAuthorized();
+            const cards = [];
+            activeTimed.forEach(b => {
+                const remSec = Math.max(1, Math.ceil((Number(b.expiresAt) - now) / 1000));
+                const meta = BUFF_META_MAP[b.buffType] || { icon: '⚡', label: b.buffType };
+                const isNativeBuff = String(b.buffType || '').startsWith('BANTUAN:') || String(b.buffType || '').startsWith('STONE:');
+                const valText = b.buffType === 'INVULNERABLE' || String(b.buffType).toLowerCase() === 'bantuan:divine_shield'
+                    ? 'Kebal 100% DMG'
+                    : (isNativeBuff ? `Skala ${Number(b.value || 100)}% (${meta.desc || 'Efek Aktif'})` : `+${Number(b.value || 0)}%`);
+                cards.push(`
+                    <div class="card" style="border-color:rgba(251,191,36,0.45);">
+                        <div class="row" style="margin-bottom:5px;">
+                            <strong>${escapeHtml(b.icon || meta.icon)} ${escapeHtml(b.title || meta.label)}</strong>
+                            <span class="pill pill-ok">AKTIF · ${escapeHtml(formatDurationHuman(remSec))}</span>
+                        </div>
+                        <div class="mono status-text" style="background:none;border:none;padding:0;margin-bottom:4px;font-size:0.74rem;color:#67e8f9;">Target: ${escapeHtml(b.targetName || resolveTargetDisplayName(b.targetId || 'ALL'))}</div>
+                        <div class="status-text" style="background:none;border:none;padding:0;margin-bottom:8px;color:#fde68a;">${escapeHtml(b.buffType)} · Efek: ${escapeHtml(valText)}</div>
+                        <div class="row-wrap">
+                            <button type="button" class="btn btn-sm btn-danger" data-kv-admin-btn ${ok ? '' : 'disabled'} onclick="revokeKvBuff('${escapeHtml(b.key)}')">🚫 Cabut Buff</button>
+                        </div>
+                    </div>
+                `);
+            });
+            recentInstant.forEach(b => {
+                const meta = INSTANT_ASSIST_META[b.action] || { icon: '⚡', label: b.action };
+                const ts = b.createdAt ? new Date(b.createdAt).toLocaleString('id-ID') : '-';
+                cards.push(`
+                    <div class="card">
+                        <div class="row" style="margin-bottom:4px;">
+                            <strong>${escapeHtml(b.icon || meta.icon)} ${escapeHtml(b.label || meta.label)}</strong>
+                            <span class="pill ${b.executed ? 'pill-ok' : 'pill-cyan'}">${b.executed ? '✅ Dieksekusi' : 'INSTAN'}</span>
+                        </div>
+                        <div class="mono status-text" style="background:none;border:none;padding:0;margin-bottom:8px;font-size:0.72rem;">Target: ${escapeHtml(b.targetName || resolveTargetDisplayName(b.targetId || 'ALL'))} · ${escapeHtml(ts)}</div>
+                        <div class="row-wrap">
+                            <button type="button" class="btn btn-sm" data-kv-admin-btn ${ok ? '' : 'disabled'} onclick="revokeKvBuff('${escapeHtml(b.key)}')">🗑️ Hapus Log</button>
+                        </div>
+                    </div>
+                `);
+            });
+            listBox.innerHTML = cards.join('');
+        } catch (err) {
+            listBox.innerHTML = `<div class="card status-text status-err">Gagal memuat daftar buff: ${escapeHtml(err.message)}</div>`;
+        }
+    }
+
+    async function sendKvInstantAssist(action) {
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Admin');
+        if (isBusy) return;
+        const targetId = normalizeAdminTargetId(document.getElementById('kv-buff-target-id').value);
+        if (!targetId) return setMsg('kv-buff-instant-msg', 'ID Target harus ALL atau format ALTA-XXXXXX.', true);
+
+        const meta = INSTANT_ASSIST_META[action];
+        if (!meta) return;
+        const buffId = 'INS_' + Date.now().toString(36).toUpperCase() + '_' + Math.random().toString(36).slice(2, 6).toUpperCase();
+        const targetName = resolveTargetDisplayName(targetId);
+        const now = Date.now();
+
+        isBusy = true;
+        try {
+            await workerKvSet(`buff:${targetId}:${buffId}`, {
+                buffId,
+                kind: 'INSTANT',
+                action,
+                icon: meta.icon,
+                label: meta.label,
+                targetId,
+                targetName,
+                executed: false,
+                createdAt: now,
+                updatedAt: now
+            });
+            setMsg('kv-buff-instant-msg', `${meta.icon} ${meta.label} dikirim ke ${targetName}!`);
+            await refreshKvBuffScreen();
+        } catch (err) {
+            setMsg('kv-buff-instant-msg', 'Gagal mengirim bantuan instan: ' + err.message, true);
+        } finally {
+            isBusy = false;
+        }
+    }
+
+    async function sendKvTimedBuff() {
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Admin');
+        if (isBusy) return;
+        const targetId = normalizeAdminTargetId(document.getElementById('kv-buff-target-id').value);
+        if (!targetId) return setMsg('kv-buff-timed-msg', 'ID Target harus ALL atau format ALTA-XXXXXX.', true);
+
+        const buffType = document.getElementById('kv-buff-type').value;
+        const meta = BUFF_META_MAP[buffType] || { icon: '⚡', label: buffType };
+        const value = buffType === 'INVULNERABLE' || buffType.toLowerCase() === 'bantuan:divine_shield'
+            ? 100
+            : Math.max(1, Number(document.getElementById('kv-buff-value').value) || 0);
+        const durationSec = combineDhmsToSeconds('kv-buff-dur');
+        if (durationSec <= 0) return setMsg('kv-buff-timed-msg', 'Durasi buff harus lebih dari 0 detik.', true);
+
+        const buffId = 'BUF_' + Date.now().toString(36).toUpperCase() + '_' + Math.random().toString(36).slice(2, 6).toUpperCase();
+        const targetName = resolveTargetDisplayName(targetId);
+        const title = String(document.getElementById('kv-buff-title').value || '').trim() || meta.label;
+        const now = Date.now();
+        const expiresAt = now + Math.round(durationSec * 1000);
+
+        isBusy = true;
+        try {
+            await workerKvSet(`buff:${targetId}:${buffId}`, {
+                buffId,
+                kind: 'TIMED',
+                buffType,
+                buffLabel: meta.label,
+                icon: meta.icon,
+                title,
+                value,
+                durationSec,
+                targetId,
+                targetName,
+                active: true,
+                createdAt: now,
+                expiresAt,
+                updatedAt: now
+            });
+            setMsg('kv-buff-timed-msg', `${meta.icon} ${meta.label} (${value}%) aktif selama ${formatDurationHuman(durationSec)} untuk ${targetName}!`);
+            await refreshKvBuffScreen();
+        } catch (err) {
+            setMsg('kv-buff-timed-msg', 'Gagal mengaktifkan buff: ' + err.message, true);
+        } finally {
+            isBusy = false;
+        }
+    }
+
+    async function revokeKvBuff(kvKey) {
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Admin');
+        try {
+            await workerKvDelete(kvKey);
+            setMsg('kv-buff-timed-msg', 'Buff berhasil dicabut dari server KV.');
+            await refreshKvBuffScreen();
+        } catch (err) {
+            setMsg('kv-buff-timed-msg', 'Gagal mencabut buff: ' + err.message, true);
+        }
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
         document.querySelectorAll('#adm-chat-quick-chips [data-quick-reply]').forEach(chip => {
             chip.addEventListener('click', () => {
@@ -3979,6 +4989,8 @@
             });
         });
         syncAdminUiState();
+        populateGiftItemDropdown();
+        populateAdminBuffDropdown();
         setDhmsInputs('kv-shop-dur', 0);
         setDhmsInputs('kv-shop-cd', 0);
         setDhmsInputs('f-dur', 0);
@@ -3986,6 +4998,7 @@
         setDhmsInputs('rel-ttl', 120);
         setDhmsInputs('rel-cd', 15);
         setDhmsInputs('rel-hb', 90);
+        setDhmsInputs('kv-buff-dur', 600);
         renderReleaseOutput();
         const targetScreen = getSavedScreenId();
         if (!isAuthorized()) {

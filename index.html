@@ -5861,6 +5861,88 @@
                 return activeAnnouncement;
             }
 
+            const ADMIN_NOTIFY_QUEUE = [];
+            let adminNotifyActive = false;
+
+            function escAdminNotifyHtml(s) {
+                return String(s == null ? '' : s)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function renderNextAdminBigNotify() {
+                if (typeof document === 'undefined') return;
+                if (adminNotifyActive) return;
+                const next = ADMIN_NOTIFY_QUEUE.shift();
+                if (!next) return;
+                adminNotifyActive = true;
+
+                let modal = document.getElementById('modal-admin-big-notify');
+                if (!modal) {
+                    modal = document.createElement('div');
+                    modal.id = 'modal-admin-big-notify';
+                    modal.className = 'fixed inset-0 z-[88] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3';
+                    document.body.appendChild(modal);
+                }
+
+                const tone = String(next.tone || 'gold');
+                const borderCls = tone === 'emerald'
+                    ? 'border-emerald-400'
+                    : (tone === 'cyan' ? 'border-cyan-400' : 'border-amber-400');
+                const headerBorderCls = tone === 'emerald'
+                    ? 'border-emerald-400/40'
+                    : (tone === 'cyan' ? 'border-cyan-400/40' : 'border-amber-400/40');
+                const badgeCls = tone === 'emerald'
+                    ? 'text-emerald-300'
+                    : (tone === 'cyan' ? 'text-cyan-300' : 'text-amber-300');
+                const btnCls = tone === 'emerald'
+                    ? 'text-emerald-100 border-emerald-400/80'
+                    : (tone === 'cyan' ? 'text-cyan-100 border-cyan-400/80' : 'text-amber-100 border-amber-400/80');
+
+                const highlights = Array.isArray(next.highlights) ? next.highlights.filter(Boolean) : [];
+                const highlightsHtml = highlights.length
+                    ? `<div class="space-y-1.5">${highlights.map(h => `<div class="rounded-lg bg-slate-900/90 border border-slate-700/80 px-3 py-2 text-[12px] font-bold text-amber-200">${escAdminNotifyHtml(h)}</div>`).join('')}</div>`
+                    : '';
+
+                modal.innerHTML = `
+                    <div class="status-frame rounded-xl w-full max-w-[440px] p-4 sm:p-5 space-y-3 font-mono text-xs border-2 ${borderCls} shadow-[0_0_32px_rgba(245,158,11,0.28)]">
+                        <div class="flex items-center justify-between gap-2 pb-2 border-b ${headerBorderCls}">
+                            <span class="sys-title font-extrabold text-sm tracking-wider ${badgeCls}">${escAdminNotifyHtml(next.badge || '🎁 NOTIFIKASI ADMIN ALTA')}</span>
+                            <button type="button" id="btn-close-admin-big-x" class="text-slate-400 hover:text-white text-base px-1">✕</button>
+                        </div>
+                        <div class="flex items-center gap-2.5">
+                            <span class="text-3xl leading-none shrink-0">${escAdminNotifyHtml(next.icon || '🎁')}</span>
+                            <div class="text-base font-extrabold text-white leading-snug">${escAdminNotifyHtml(next.title || 'Kabar Baik dari Admin!')}</div>
+                        </div>
+                        ${next.message ? `<div class="rounded-lg bg-slate-950/85 border border-slate-800 p-3 text-[12px] text-slate-200 leading-relaxed">${escAdminNotifyHtml(next.message).replace(/\n/g, '<br>')}</div>` : ''}
+                        ${highlightsHtml}
+                        <button type="button" id="btn-close-admin-big-ok" class="sys-btn w-full py-2.5 rounded font-bold text-xs tracking-wider ${btnCls}">Mengerti &amp; Lanjutkan</button>
+                    </div>
+                `;
+                modal.classList.remove('hidden');
+                try { if (typeof ALTA_SFX !== 'undefined' && typeof ALTA_SFX.playUi === 'function') ALTA_SFX.playUi('unlock'); } catch (e) {}
+
+                const closeNow = () => {
+                    modal.classList.add('hidden');
+                    adminNotifyActive = false;
+                    setTimeout(renderNextAdminBigNotify, 160);
+                };
+                const btnOk = modal.querySelector('#btn-close-admin-big-ok');
+                const btnX = modal.querySelector('#btn-close-admin-big-x');
+                if (btnOk) btnOk.onclick = closeNow;
+                if (btnX) btnX.onclick = closeNow;
+            }
+
+            window.showAdminBigNotify = function (payload) {
+                if (!payload || typeof payload !== 'object') return;
+                if (ADMIN_NOTIFY_QUEUE.length >= 12) return;
+                ADMIN_NOTIFY_QUEUE.push(payload);
+                renderNextAdminBigNotify();
+            };
+
             function syncNavAndFeatureVisibility() {
                 if (typeof document === 'undefined') return;
                 const visible = isSocialVisible();
@@ -6119,6 +6201,18 @@
                 POTION_CAP: typeof POTION_CAP !== 'undefined' ? POTION_CAP : 99,
                 get ITEM_CATALOG() { return typeof ITEM_CATALOG !== 'undefined' ? ITEM_CATALOG : []; },
                 get EXCLUSIVE_SCROLL_CATALOG() { return typeof EXCLUSIVE_SCROLL_CATALOG !== 'undefined' ? EXCLUSIVE_SCROLL_CATALOG : []; },
+                get PRESET_SKILLS() { return typeof PRESET_SKILLS !== 'undefined' ? PRESET_SKILLS : []; },
+                get BOSS_AWAKENED_SKILLS() { return typeof BOSS_AWAKENED_SKILLS !== 'undefined' ? BOSS_AWAKENED_SKILLS : []; },
+                get JOB_SKILLS() { return typeof JOB_SKILLS !== 'undefined' ? JOB_SKILLS : {}; },
+                get TITLE_CATALOG() { return typeof TITLE_CATALOG !== 'undefined' ? TITLE_CATALOG : []; },
+                get SHOWROOM_VEHICLE_CATALOG() { return typeof SHOWROOM_VEHICLE_CATALOG !== 'undefined' ? SHOWROOM_VEHICLE_CATALOG : []; },
+                get SHOWROOM_MECHANICS_CATALOG() { return typeof SHOWROOM_MECHANICS_CATALOG !== 'undefined' ? SHOWROOM_MECHANICS_CATALOG : []; },
+                get BANTUAN_BUFFS() { return typeof BANTUAN_BUFFS !== 'undefined' ? BANTUAN_BUFFS : []; },
+                get STONE_BUFFS() { return typeof STONE_BUFFS !== 'undefined' ? STONE_BUFFS : []; },
+                createShowroomUnitFromTemplate: (...args) => (typeof createShowroomUnitFromTemplate === 'function' ? createShowroomUnitFromTemplate(...args) : null),
+                grantExp: (...args) => (typeof grantExp === 'function' ? grantExp(...args) : false),
+                hasCatalogSkill: (...args) => (typeof hasCatalogSkill === 'function' ? hasCatalogSkill(...args) : false),
+                addCatalogSkill: (...args) => (typeof addCatalogSkill === 'function' ? addCatalogSkill(...args) : false),
                 markUserTouched: () => { try { userTouchedState = true; } catch (e) {} }
             };
         };
@@ -6140,6 +6234,11 @@
             const PIGGYBACK_MIN_GAP_MS = 10000;
             const PREFS_STORAGE_KEY = 'ALTA_KV_SOCIAL_PREFS_V1';
             const CLAIMED_TX_STORAGE_PREFIX = 'ALTA_SOCIAL_CLAIMED_TX_V1_';
+            const ADMIN_GIFT_CLAIMED_STORAGE_PREFIX = 'ALTA_ADMIN_GIFT_CLAIMED_V1_';
+            const ADMIN_BUFF_ACT_STORAGE_PREFIX = 'ALTA_ADMIN_BUFF_ACT_V1_';
+            const ADMIN_BUFF_NOTIF_STORAGE_PREFIX = 'ALTA_ADMIN_BUFF_NOTIF_V1_';
+            const ADMIN_SYNC_MIN_GAP_MS = 8000;
+            const ADMIN_FOREGROUND_POLL_MS = 30000;
             const ACTIVE_ROOM_SESSION_KEY = 'ALTA_SOCIAL_ACTIVE_ROOM_V1';
 
             const SCREEN_META = {
@@ -6162,6 +6261,9 @@
                 loading: false,
                 busyAction: false,
                 inboxSyncing: false,
+                adminSyncing: false,
+                lastAdminSyncAt: 0,
+                adminSyncTimer: null,
                 lastError: '',
                 backendStatus: null,
                 showEndedEvents: false,
@@ -6580,21 +6682,30 @@
             }
 
             function ensureSocialMetaOnState(ws) {
-                if (!ws || typeof ws !== 'object') return { claimedTxIds: [] };
+                if (!ws || typeof ws !== 'object') {
+                    return { claimedTxIds: [], claimedGiftIds: [], claimedBuffActionIds: [], notifiedAdminBuffIds: [] };
+                }
                 if (!ws.altaSocial || typeof ws.altaSocial !== 'object') {
-                    ws.altaSocial = { claimedTxIds: [], updatedAt: Date.now() };
+                    ws.altaSocial = {
+                        claimedTxIds: [],
+                        claimedGiftIds: [],
+                        claimedBuffActionIds: [],
+                        notifiedAdminBuffIds: [],
+                        updatedAt: Date.now()
+                    };
                 }
-                if (!Array.isArray(ws.altaSocial.claimedTxIds)) {
-                    ws.altaSocial.claimedTxIds = [];
-                }
+                if (!Array.isArray(ws.altaSocial.claimedTxIds)) ws.altaSocial.claimedTxIds = [];
+                if (!Array.isArray(ws.altaSocial.claimedGiftIds)) ws.altaSocial.claimedGiftIds = [];
+                if (!Array.isArray(ws.altaSocial.claimedBuffActionIds)) ws.altaSocial.claimedBuffActionIds = [];
+                if (!Array.isArray(ws.altaSocial.notifiedAdminBuffIds)) ws.altaSocial.notifiedAdminBuffIds = [];
                 return ws.altaSocial;
             }
 
-            function readClaimedStorageSet(accountId) {
+            function readScopedLedgerSet(storagePrefix, metaField, accountId) {
                 const out = new Set();
                 try {
                     if (globalScope.localStorage && accountId) {
-                        const raw = globalScope.localStorage.getItem(CLAIMED_TX_STORAGE_PREFIX + accountId);
+                        const raw = globalScope.localStorage.getItem(storagePrefix + accountId);
                         if (raw) {
                             const arr = JSON.parse(raw);
                             if (Array.isArray(arr)) arr.forEach(x => { if (x) out.add(String(x)); });
@@ -6602,10 +6713,38 @@
                     }
                 } catch (e) {}
                 const ws = getWorldState();
-                if (ws && ws.altaSocial && Array.isArray(ws.altaSocial.claimedTxIds)) {
-                    ws.altaSocial.claimedTxIds.forEach(x => { if (x) out.add(String(x)); });
+                if (ws && ws.altaSocial && Array.isArray(ws.altaSocial[metaField])) {
+                    ws.altaSocial[metaField].forEach(x => { if (x) out.add(String(x)); });
                 }
                 return out;
+            }
+
+            function markScopedLedgerId(storagePrefix, metaField, accountId, entryId) {
+                if (!entryId) return;
+                const clean = String(entryId);
+                const ws = getWorldState();
+                if (ws) {
+                    const meta = ensureSocialMetaOnState(ws);
+                    if (!meta[metaField].includes(clean)) {
+                        meta[metaField].push(clean);
+                        if (meta[metaField].length > 250) {
+                            meta[metaField] = meta[metaField].slice(-250);
+                        }
+                    }
+                    meta.updatedAt = Date.now();
+                }
+                try {
+                    if (globalScope.localStorage && accountId) {
+                        const set = readScopedLedgerSet(storagePrefix, metaField, accountId);
+                        set.add(clean);
+                        const list = Array.from(set).slice(-250);
+                        globalScope.localStorage.setItem(storagePrefix + accountId, JSON.stringify(list));
+                    }
+                } catch (e) {}
+            }
+
+            function readClaimedStorageSet(accountId) {
+                return readScopedLedgerSet(CLAIMED_TX_STORAGE_PREFIX, 'claimedTxIds', accountId);
             }
 
             function isTxClaimed(accountId, txId) {
@@ -6614,27 +6753,7 @@
             }
 
             function markTxClaimed(accountId, txId) {
-                if (!txId) return;
-                const cleanTx = String(txId);
-                const ws = getWorldState();
-                if (ws) {
-                    const meta = ensureSocialMetaOnState(ws);
-                    if (!meta.claimedTxIds.includes(cleanTx)) {
-                        meta.claimedTxIds.push(cleanTx);
-                        if (meta.claimedTxIds.length > 250) {
-                            meta.claimedTxIds = meta.claimedTxIds.slice(-250);
-                        }
-                    }
-                    meta.updatedAt = Date.now();
-                }
-                try {
-                    if (globalScope.localStorage && accountId) {
-                        const set = readClaimedStorageSet(accountId);
-                        set.add(cleanTx);
-                        const list = Array.from(set).slice(-250);
-                        globalScope.localStorage.setItem(CLAIMED_TX_STORAGE_PREFIX + accountId, JSON.stringify(list));
-                    }
-                } catch (e) {}
+                markScopedLedgerId(CLAIMED_TX_STORAGE_PREFIX, 'claimedTxIds', accountId, txId);
             }
 
             function refreshGameViews() {
@@ -6642,6 +6761,8 @@
                 try { if (typeof globalScope.renderCharsExtra === 'function') globalScope.renderCharsExtra(); } catch (e) {}
                 try { if (typeof globalScope.renderTokoView === 'function') globalScope.renderTokoView(); } catch (e) {}
                 try { if (typeof globalScope.renderShowroomHudOnly === 'function') globalScope.renderShowroomHudOnly(); } catch (e) {}
+                try { if (typeof globalScope.renderShowroomView === 'function') globalScope.renderShowroomView(); } catch (e) {}
+                try { if (typeof globalScope.updateRealtimeVitals === 'function') globalScope.updateRealtimeVitals(); } catch (e) {}
             }
 
             async function sealAndSaveStrict(pillar, reason) {
@@ -7164,6 +7285,635 @@
                     return { claimedCount, claimedGold, error: e && e.message };
                 } finally {
                     state.inboxSyncing = false;
+                }
+            }
+
+            function applyAdminGiftToPlayer(doc) {
+                const ws = getWorldState();
+                if (!ws || !ws.player || !doc) return { ok: false, parts: [] };
+                const br = getHostBridge() || {};
+                const c = ws.player;
+                const parts = [];
+                let deltaGold = 0;
+                let deltaRp = 0;
+
+                const goldAmt = Math.max(0, Math.floor(Number(doc.gold) || 0));
+                if (goldAmt > 0) {
+                    const goldCap = getGoldCap();
+                    const prevGold = Math.max(0, Math.floor(Number(c.gold) || 0));
+                    c.gold = Math.min(goldCap, prevGold + goldAmt);
+                    deltaGold = Math.max(0, c.gold - prevGold);
+                    parts.push(`🪙 +${formatNumber(goldAmt)} Gold ALTA`);
+                }
+
+                const kasAmt = Math.max(0, Math.round(Number(doc.goldVault ?? doc.kasRp ?? doc.rp ?? 0) || 0));
+                if (kasAmt > 0) {
+                    if (!ws.showroom || typeof ws.showroom !== 'object') {
+                        ws.showroom = typeof globalScope.createDefaultShowroomState === 'function'
+                            ? globalScope.createDefaultShowroomState(Date.now(), c.highestFloor || 1)
+                            : { kasRp: 0, slotMobilMax: 4, slotMotorMax: 4, garasi: [], mekanikAktif: [] };
+                    }
+                    ws.showroom.kasRp = Math.max(0, Math.round(Number(ws.showroom.kasRp) || 0) + kasAmt);
+                    deltaRp = kasAmt;
+                    parts.push(`🏦 +Rp ${formatNumber(kasAmt)} Kas Showroom`);
+                }
+
+                const ensureMats = () => {
+                    if (!c.materials || typeof c.materials !== 'object') {
+                        c.materials = { elemShards: 0, appraisalLock: 0, couponScraps: 0, craftedCoupons: 0 };
+                    }
+                };
+                const ensureSr = () => {
+                    if (!ws.showroom || typeof ws.showroom !== 'object') {
+                        ws.showroom = typeof globalScope.createDefaultShowroomState === 'function'
+                            ? globalScope.createDefaultShowroomState(Date.now(), c.highestFloor || 1)
+                            : { kasRp: 0, slotMobilMax: 4, slotMotorMax: 4, garasi: [], mekanikAktif: [], reputasiXp: 0 };
+                    }
+                    if (!Array.isArray(ws.showroom.garasi)) ws.showroom.garasi = [];
+                    if (!Array.isArray(ws.showroom.mekanikAktif)) ws.showroom.mekanikAktif = [];
+                    return ws.showroom;
+                };
+
+                const giftEntries = [];
+                if (Array.isArray(doc.items) && doc.items.length > 0) {
+                    doc.items.forEach(entry => {
+                        if (entry && String(entry.itemId || entry.itemCode || entry.id || '').trim()) {
+                            giftEntries.push(entry);
+                        }
+                    });
+                } else {
+                    const legacyId = String(doc.itemId || doc.itemCode || '').trim();
+                    if (legacyId && legacyId.toUpperCase() !== 'NONE') {
+                        giftEntries.push({
+                            itemId: legacyId,
+                            itemName: doc.itemName || legacyId,
+                            itemIcon: doc.itemIcon || '📦',
+                            itemCategory: doc.itemCategory || 'ITEM',
+                            itemRarity: doc.itemRarity || 'RARE',
+                            effectType: doc.effectType || 'NONE',
+                            effectValue: Number(doc.effectValue) || 0,
+                            activeDurationSec: Number(doc.activeDurationSec) || 0,
+                            cooldownSec: Number(doc.cooldownSec) || 0,
+                            itemDescription: doc.itemDescription || '',
+                            qty: Math.max(1, Math.floor(Number(doc.itemQty) || 1))
+                        });
+                    }
+                }
+
+                for (let gi = 0; gi < giftEntries.length; gi++) {
+                    const entry = giftEntries[gi];
+                    const rawItemId = String(entry.itemId || entry.itemCode || entry.id || '').trim();
+                    const itemQty = Math.max(1, Math.floor(Number(entry.qty || entry.itemQty) || 1));
+                    if (!rawItemId || rawItemId.toUpperCase() === 'NONE') continue;
+                    const upId = rawItemId.toUpperCase();
+                    const entryName = String(entry.itemName || entry.name || rawItemId);
+                    const entryIcon = String(entry.itemIcon || entry.icon || '📦');
+
+                    if (upId === 'SLOT_MOBIL') {
+                        const sr = ensureSr();
+                        sr.slotMobilMax = Math.min(30, Math.max(4, (parseInt(sr.slotMobilMax, 10) || 4) + itemQty));
+                        parts.push(`🚗 +${itemQty} Slot Garasi Mobil`);
+                    } else if (upId === 'SLOT_MOTOR') {
+                        const sr = ensureSr();
+                        sr.slotMotorMax = Math.min(30, Math.max(4, (parseInt(sr.slotMotorMax, 10) || 4) + itemQty));
+                        parts.push(`🏍️ +${itemQty} Slot Garasi Motor`);
+                    } else if (upId === 'POIN_WARISAN') {
+                        c.legacyMarks = Math.max(0, (parseInt(c.legacyMarks, 10) || 0) + itemQty);
+                        parts.push(`👑 +${formatNumber(itemQty)} Poin Warisan`);
+                    } else if (upId === 'SP_POINT') {
+                        c.sp = Math.max(0, (parseInt(c.sp, 10) || 0) + itemQty);
+                        parts.push(`✨ +${formatNumber(itemQty)} Stat Point (SP)`);
+                    } else if (upId === 'EXP_POINT') {
+                        if (typeof br.grantExp === 'function') br.grantExp(c, itemQty);
+                        else c.exp = Math.max(0, (Number(c.exp) || 0) + itemQty);
+                        parts.push(`📈 +${formatNumber(itemQty)} EXP`);
+                    } else if (upId === 'REPUTASI_SR') {
+                        const sr = ensureSr();
+                        sr.reputasiXp = Math.max(0, Math.round((Number(sr.reputasiXp) || 0) + itemQty));
+                        parts.push(`⭐ +${formatNumber(itemQty)} Reputasi Showroom`);
+                    } else if (upId === 'O2_TURNS') {
+                        c.o2Turns = Math.min(999, Math.max(0, (parseInt(c.o2Turns, 10) || 0) + itemQty));
+                        parts.push(`🫧 +${formatNumber(itemQty)} Turn Oksigen Menara`);
+                    } else if (upId === 'KUPON_EMAS') {
+                        ensureMats();
+                        c.materials.couponScraps = Math.min(99, Math.max(0, parseInt(c.materials.couponScraps, 10) || 0) + itemQty);
+                        parts.push(`🎫 +${itemQty} Serpihan Kupon Emas`);
+                    } else if (upId === 'SCROLL_PETIR' || upId === 'SCROLL_BADAI_PETIR') {
+                        if (!c.consumables || typeof c.consumables !== 'object') c.consumables = {};
+                        c.consumables.scroll_badai_petir = Math.min(99, Math.max(0, parseInt(c.consumables.scroll_badai_petir, 10) || 0) + itemQty);
+                        parts.push(`📜 +${itemQty}x Sihir Scroll - Badai Petir`);
+                    } else if (upId === 'COSMETIC_AURORA' || upId === 'COSMETIC_ABYSS') {
+                        const cosId = upId === 'COSMETIC_AURORA' ? 'cosmetic_aurora' : 'cosmetic_abyss';
+                        const cosLabel = cosId === 'cosmetic_aurora' ? '🌌 Aura Bingkai Aurora' : '🕳️ Aura Bingkai Abyss';
+                        if (!Array.isArray(c.legacyOwned)) c.legacyOwned = [];
+                        if (!c.legacyOwned.includes(cosId)) c.legacyOwned.push(cosId);
+                        if (!c.activeCosmetic) c.activeCosmetic = cosId;
+                        parts.push(cosLabel);
+                    } else if (upId === 'SEALED') {
+                        c.sealed = Math.max(0, (parseInt(c.sealed, 10) || 0) + itemQty);
+                        parts.push(`📦 Artefak Tersegel ×${itemQty}`);
+                    } else if (['ELEMSHARDS', 'APPRAISALLOCK', 'COUPONSCRAPS', 'CRAFTEDCOUPONS'].includes(upId)) {
+                        ensureMats();
+                        const matKeyMap = {
+                            ELEMSHARDS: ['elemShards', '💎 Serpihan Elemen Murni', 999],
+                            APPRAISALLOCK: ['appraisalLock', '🔑 Katalis Kunci Appraisal', 99],
+                            COUPONSCRAPS: ['couponScraps', '🎫 Serpihan Kupon Emas', 99],
+                            CRAFTEDCOUPONS: ['craftedCoupons', '🎟️ Kupon Emas Rakitan', 99]
+                        };
+                        const [mKey, mLabel, mCap] = matKeyMap[upId];
+                        c.materials[mKey] = Math.min(mCap, Math.max(0, parseInt(c.materials[mKey], 10) || 0) + itemQty);
+                        parts.push(`${mLabel} ×${itemQty}`);
+                    } else if (upId.startsWith('TITLE:')) {
+                        const tId = rawItemId.slice(6).trim().toLowerCase();
+                        const titlesPool = Array.isArray(br.TITLE_CATALOG) ? br.TITLE_CATALOG : [];
+                        const tObj = titlesPool.find(x => String(x.id).toLowerCase() === tId);
+                        if (tObj) {
+                            if (!Array.isArray(c.titles)) c.titles = [];
+                            if (!c.titles.includes(tObj.id)) c.titles.push(tObj.id);
+                            parts.push(`🏆 Gelar: ${tObj.name}`);
+                        }
+                    } else if (upId.startsWith('VEH:')) {
+                        const vKey = rawItemId.slice(4).trim();
+                        const srCatalog = Array.isArray(br.SHOWROOM_VEHICLE_CATALOG) ? br.SHOWROOM_VEHICLE_CATALOG : [];
+                        const tpl = srCatalog.find(v => String(v.key).toLowerCase() === vKey.toLowerCase());
+                        if (tpl && typeof br.createShowroomUnitFromTemplate === 'function') {
+                            const sr = ensureSr();
+                            const countAdded = Math.min(10, itemQty);
+                            const sameTypeCount = sr.garasi.filter(u => u && u.jenis === tpl.jenis).length;
+                            const maxSlotKey = tpl.jenis === 'mobil' ? 'slotMobilMax' : 'slotMotorMax';
+                            const curMax = parseInt(sr[maxSlotKey], 10) || 4;
+                            if (sameTypeCount + countAdded > curMax) {
+                                sr[maxSlotKey] = Math.min(30, sameTypeCount + countAdded);
+                            }
+                            for (let u = 0; u < countAdded; u++) {
+                                const unit = br.createShowroomUnitFromTemplate(tpl, { nowMs: Date.now() + u, forceGood: true });
+                                if (unit) sr.garasi.push(unit);
+                            }
+                            parts.push(`${tpl.jenis === 'mobil' ? '🚗' : '🏍️'} ${tpl.name} ×${countAdded}`);
+                        }
+                    } else if (upId.startsWith('MEK:')) {
+                        const mId = rawItemId.slice(4).trim();
+                        const mekPool = Array.isArray(br.SHOWROOM_MECHANICS_CATALOG) ? br.SHOWROOM_MECHANICS_CATALOG : [];
+                        const mek = mekPool.find(m => String(m.id).toLowerCase() === mId.toLowerCase());
+                        if (mek) {
+                            const sr = ensureSr();
+                            if (!sr.mekanikAktif.includes(mek.id)) sr.mekanikAktif.push(mek.id);
+                            parts.push(`🔧 Mekanik: ${mek.name}`);
+                        }
+                    } else if (upId.startsWith('BUFF:')) {
+                        const rawBuffKey = rawItemId.slice(5).trim();
+                        if (!Array.isArray(ws.adminBuffs)) ws.adminBuffs = [];
+                        const baseDur = Math.max(60, Number(entry.activeDurationSec) || 600);
+                        const durTotal = baseDur * itemQty;
+                        const nowB = Date.now();
+                        const gftBuffId = 'GFTBUF_' + nowB.toString(36).toUpperCase() + '_' + gi + '_' + Math.random().toString(36).slice(2, 5).toUpperCase();
+                        ws.adminBuffs.push({
+                            buffId: gftBuffId,
+                            buffType: rawBuffKey.toUpperCase(),
+                            buffLabel: entryName.replace(/^Buff:\s*/i, ''),
+                            icon: entryIcon || '⚡',
+                            title: entryName.replace(/^Buff:\s*/i, ''),
+                            value: Math.max(1, Number(entry.effectValue) || 100),
+                            durationSec: durTotal,
+                            targetId: String(doc.targetId || 'ALL').toUpperCase(),
+                            createdAt: nowB,
+                            expiresAt: nowB + (durTotal * 1000)
+                        });
+                        parts.push(`${entryIcon} ${entryName} (${Math.round(durTotal / 60)}m)`);
+                    } else if (upId.startsWith('PRESET:') || upId.startsWith('BOSS:') || upId.startsWith('JOB:')) {
+                        let skObj = null;
+                        if (upId.startsWith('PRESET:')) {
+                            const pName = rawItemId.slice(7).trim();
+                            const pool = Array.isArray(br.PRESET_SKILLS) ? br.PRESET_SKILLS : [];
+                            skObj = pool.find(p => p.name.toLowerCase() === pName.toLowerCase()) || null;
+                        } else if (upId.startsWith('BOSS:')) {
+                            const flNum = parseInt(rawItemId.slice(5).replace(/[^0-9]/g, ''), 10) || 0;
+                            const pool = Array.isArray(br.BOSS_AWAKENED_SKILLS) ? br.BOSS_AWAKENED_SKILLS : [];
+                            skObj = pool.find(b => b.floor === flNum) || null;
+                        } else if (upId.startsWith('JOB:')) {
+                            const jName = rawItemId.slice(4).trim();
+                            const map = (br.JOB_SKILLS && typeof br.JOB_SKILLS === 'object') ? br.JOB_SKILLS : {};
+                            const foundKey = Object.keys(map).find(k => k.toLowerCase() === jName.toLowerCase());
+                            if (foundKey) {
+                                const js = map[foundKey];
+                                skObj = {
+                                    name: js.name,
+                                    tier: `Job ${foundKey}`,
+                                    type: 'Aktif',
+                                    effectKind: 'dmg_phys',
+                                    mp: js.mp || 45,
+                                    cdSec: js.cd || 3,
+                                    desc: `Skill eksklusif Job ${foundKey}: ${js.name}`
+                                };
+                            }
+                        }
+                        if (skObj) {
+                            if (!Array.isArray(c.skills)) c.skills = [];
+                            const already = c.skills.some(s => s && (String(s.catalogId || '').toLowerCase() === rawItemId.toLowerCase() || s.name === skObj.name));
+                            if (!already) {
+                                c.skills.push({
+                                    id: Date.now() + gi + Math.floor(Math.random() * 100000),
+                                    catalogId: rawItemId,
+                                    name: skObj.name,
+                                    icon: entryIcon || '⚡',
+                                    tier: skObj.tier || 'Skill',
+                                    type: skObj.type || 'Aktif',
+                                    effectKind: skObj.effectKind || 'dmg_phys',
+                                    mp: skObj.type === 'Aktif' ? (Number(skObj.mp) || 20) : 0,
+                                    cdSec: Number(skObj.cdSec) || 0,
+                                    passiveStat: skObj.passiveStat || 'atk',
+                                    passiveVal: Number(skObj.passiveVal) || 5,
+                                    desc: skObj.desc || entry.itemDescription || `Skill Hadiah Admin: ${skObj.name}`
+                                });
+                                parts.push(`${entryIcon} Skill ${skObj.name}`);
+                            } else {
+                                if (!Array.isArray(c.customInventory)) c.customInventory = [];
+                                const ex = c.customInventory.find(x => x && String(x.id).toLowerCase() === rawItemId.toLowerCase());
+                                if (ex) ex.qty = Math.min(999999, (parseInt(ex.qty, 10) || 0) + itemQty);
+                                else c.customInventory.push({ id: rawItemId, name: `${skObj.name} (Scroll Skill)`, qty: itemQty });
+                                parts.push(`${entryIcon} ${skObj.name} ×${itemQty}`);
+                            }
+                        }
+                    } else {
+                        const skillList = (typeof globalScope.ALTA_KV_CATALOG !== 'undefined' && typeof globalScope.ALTA_KV_CATALOG.getSkills === 'function')
+                            ? globalScope.ALTA_KV_CATALOG.getSkills()
+                            : (typeof globalScope.SKILL_CATALOG !== 'undefined' && Array.isArray(globalScope.SKILL_CATALOG) ? globalScope.SKILL_CATALOG : []);
+                        const skMatch = skillList.find(sk => String(sk.id || '').toLowerCase() === rawItemId.toLowerCase());
+                        const isSkillCat = String(entry.itemCategory || '').toUpperCase() === 'SKILL' || Boolean(skMatch);
+
+                        if (isSkillCat) {
+                            if (!Array.isArray(c.skills)) c.skills = [];
+                            const targetName = (skMatch && skMatch.name) || entryName;
+                            const alreadyOwned = skMatch && typeof br.hasCatalogSkill === 'function'
+                                ? br.hasCatalogSkill(c, skMatch)
+                                : c.skills.some(s => s && (String(s.catalogId || '').toLowerCase() === rawItemId.toLowerCase() || s.name === targetName));
+                            if (!alreadyOwned) {
+                                if (skMatch && typeof br.addCatalogSkill === 'function') {
+                                    br.addCatalogSkill(c, skMatch);
+                                } else {
+                                    c.skills.push({
+                                        id: Date.now() + gi + Math.floor(Math.random() * 100000),
+                                        catalogId: rawItemId,
+                                        name: String(targetName),
+                                        icon: entryIcon || '⚡',
+                                        tier: 'Admin Gift',
+                                        type: String(entry.effectType || '').toLowerCase() === 'passive' ? 'Pasif' : 'Aktif',
+                                        effectKind: String(entry.effectType || 'dmg_phys'),
+                                        mp: 12,
+                                        desc: entry.itemDescription || 'Skill Hadiah Admin ALTA'
+                                    });
+                                }
+                                parts.push(`${entryIcon || '⚡'} Skill ${targetName}`);
+                            } else {
+                                if (!Array.isArray(c.customInventory)) c.customInventory = [];
+                                const ex = c.customInventory.find(x => x && String(x.id).toLowerCase() === rawItemId.toLowerCase());
+                                if (ex) ex.qty = Math.min(999999, (parseInt(ex.qty, 10) || 0) + itemQty);
+                                else c.customInventory.push({ id: rawItemId, name: `${targetName} (Scroll Skill)`, qty: itemQty });
+                                parts.push(`${entryIcon || '⚡'} ${targetName} ×${itemQty}`);
+                            }
+                        } else {
+                            const grantRes = grantItemToPlayer({
+                                itemId: rawItemId,
+                                id: rawItemId,
+                                name: entryName,
+                                icon: entryIcon,
+                                category: entry.itemCategory || 'ITEM',
+                                rarity: entry.itemRarity || 'RARE',
+                                effectType: entry.effectType || 'NONE',
+                                effectValue: Number(entry.effectValue) || 0,
+                                activeDurationSec: Number(entry.activeDurationSec) || 0,
+                                cooldownSec: Number(entry.cooldownSec) || 0,
+                                description: entry.itemDescription || ''
+                            }, itemQty);
+                            parts.push(`${entryIcon} ${(grantRes && grantRes.label) ? grantRes.label : (entryName + ' ×' + itemQty)}`);
+                        }
+                    }
+                }
+
+                if (deltaRp > 0 || deltaGold > 0) {
+                    try {
+                        if (typeof globalScope.logShowroomTx === 'function') {
+                            globalScope.logShowroomTx('hadiah', `Hadiah Admin: ${parts.join(', ')}`, deltaRp, deltaGold);
+                        }
+                    } catch (e) {}
+                }
+                return { ok: parts.length > 0, parts };
+            }
+
+            function applyInstantAssistAction(doc) {
+                const ws = getWorldState();
+                if (!ws || !ws.player || !doc) return { ok: false, summary: '' };
+                const c = ws.player;
+                const action = String(doc.action || '').toUpperCase();
+                const st = typeof globalScope.computeStats === 'function' ? globalScope.computeStats(c) : { maxHp: 100, maxMp: 50 };
+
+                if (action === 'FULL_HEAL') {
+                    c.hp = st.maxHp;
+                    c.mp = st.maxMp;
+                    c.debuffs = [];
+                    c.exhausted = false;
+                    if (typeof globalScope.wasDungeonSealed !== 'undefined') globalScope.wasDungeonSealed = false;
+                    return {
+                        ok: true,
+                        icon: doc.icon || '💖',
+                        title: 'Full Heal dari Admin ALTA!',
+                        message: 'Admin ALTA memulihkan seluruh kondisimu secara instan di tengah petualangan!',
+                        highlights: [
+                            `❤️ HP penuh 100% (${formatNumber(st.maxHp)}/${formatNumber(st.maxHp)})`,
+                            `💧 MP penuh 100% (${formatNumber(st.maxMp)}/${formatNumber(st.maxMp)})`,
+                            '✨ Semua debuff & kelelahan dihapus'
+                        ]
+                    };
+                }
+                if (action === 'FULL_ENERGY') {
+                    c.hp = st.maxHp;
+                    c.mp = st.maxMp;
+                    c.debuffs = [];
+                    c.exhausted = false;
+                    c.o2Turns = Math.max(parseInt(c.o2Turns, 10) || 0, 5);
+                    if (ws.bantuan && typeof ws.bantuan === 'object') ws.bantuan.cooldowns = {};
+                    if (ws.batuan && typeof ws.batuan === 'object') ws.batuan.cooldowns = {};
+                    if (ws.activeBattle && typeof ws.activeBattle === 'object') ws.activeBattle.skillCds = {};
+                    if (typeof globalScope.wasDungeonSealed !== 'undefined') globalScope.wasDungeonSealed = false;
+                    return {
+                        ok: true,
+                        icon: doc.icon || '⚡',
+                        title: 'Energi Menara Dipulihkan Penuh!',
+                        message: 'Seluruh energi bertarung, cadangan oksigen, dan cooldown bantuan/skill telah di-reset oleh Admin.',
+                        highlights: [
+                            '❤️ HP & 💧 MP 100% Penuh',
+                            '🫧 Cadangan O2 aktif & Kelelahan dihapus',
+                            '❄️ Semua Cooldown Skill & Bantuan di-reset'
+                        ]
+                    };
+                }
+                if (action === 'INSTANT_REVIVE') {
+                    c.hp = st.maxHp;
+                    c.mp = st.maxMp;
+                    c.debuffs = [];
+                    c.exhausted = false;
+                    if (typeof globalScope.wasDungeonSealed !== 'undefined') globalScope.wasDungeonSealed = false;
+                    return {
+                        ok: true,
+                        icon: doc.icon || '👼',
+                        title: 'Karakter Dibangkitkan (Instant Revive)!',
+                        message: 'Admin ALTA mengangkat kembali karaktermu dengan vitalitas sempurna dan membuka segel Menara.',
+                        highlights: [
+                            '👼 Kebangkitan Penuh — Segel Menara terbuka',
+                            `❤️ HP ${formatNumber(st.maxHp)} & 💧 MP ${formatNumber(st.maxMp)} Penuh`,
+                            '🛡️ Status Kelelahan & Debuff dibersihkan'
+                        ]
+                    };
+                }
+                return { ok: false, summary: '' };
+            }
+
+            function normalizeTimedAdminBuffEntry(doc, keyFallback) {
+                if (!doc || typeof doc !== 'object') return null;
+                if (doc.kind === 'INSTANT') return null;
+                if (doc.active === false) return null;
+                const expiresAt = Number(doc.expiresAt) || 0;
+                if (expiresAt <= Date.now()) return null;
+                const buffId = String(doc.buffId || keyFallback || '').trim();
+                const buffType = String(doc.buffType || '').trim().toUpperCase();
+                if (!buffId || !buffType) return null;
+                return {
+                    buffId,
+                    buffType,
+                    buffLabel: String(doc.buffLabel || doc.title || buffType),
+                    icon: String(doc.icon || '⚡'),
+                    title: String(doc.title || doc.buffLabel || buffType),
+                    value: Math.max(0, Number(doc.value) || 0),
+                    durationSec: Math.max(0, Number(doc.durationSec) || 0),
+                    targetId: String(doc.targetId || 'ALL').toUpperCase(),
+                    createdAt: Number(doc.createdAt) || Date.now(),
+                    expiresAt
+                };
+            }
+
+            async function syncAdminGiftsAndBuffs(opts = {}) {
+                const force = Boolean(opts && opts.force);
+                if (state.adminSyncing) return { gifts: 0, buffsUpdated: false };
+                const snap = getPlayerSnapshot();
+                if (!snap.ready || snap.locked) return { gifts: 0, buffsUpdated: false };
+                const nowMs = Date.now();
+                if (!force && (nowMs - state.lastAdminSyncAt) < ADMIN_SYNC_MIN_GAP_MS) {
+                    return { gifts: 0, buffsUpdated: false, skipped: true };
+                }
+
+                state.adminSyncing = true;
+                state.lastAdminSyncAt = nowMs;
+                let giftsClaimedNow = 0;
+                let instantDoneNow = 0;
+                let timedChanged = false;
+
+                try {
+                    const [ownGiftKeys, allGiftKeys, ownBuffKeys, allBuffKeys] = await Promise.all([
+                        kvList(`gift:${snap.accountId}:`).catch(() => []),
+                        kvList('gift:ALL:').catch(() => []),
+                        kvList(`buff:${snap.accountId}:`).catch(() => []),
+                        kvList('buff:ALL:').catch(() => [])
+                    ]);
+
+                    const allGiftListKeys = Array.from(new Set([...ownGiftKeys, ...allGiftKeys]));
+                    const allBuffListKeys = Array.from(new Set([...ownBuffKeys, ...allBuffKeys]));
+
+                    const [giftRecords, buffRecords] = await Promise.all([
+                        allGiftListKeys.length ? kvGetMany(allGiftListKeys, 4) : Promise.resolve([]),
+                        allBuffListKeys.length ? kvGetMany(allBuffListKeys, 4) : Promise.resolve([])
+                    ]);
+
+                    const claimedGiftsSet = readScopedLedgerSet(ADMIN_GIFT_CLAIMED_STORAGE_PREFIX, 'claimedGiftIds', snap.accountId);
+                    for (let i = 0; i < giftRecords.length; i++) {
+                        const rec = giftRecords[i];
+                        const val = rec && rec.value;
+                        if (!val || typeof val !== 'object') continue;
+                        const isAll = String(val.targetId || '').toUpperCase() === 'ALL' || rec.key.startsWith('gift:ALL:');
+                        const giftId = String(val.giftId || rec.key.split(':').slice(2).join(':')).trim();
+                        if (!giftId) continue;
+                        if (claimedGiftsSet.has(giftId)) continue;
+                        if (!isAll && val.claimed === true) {
+                            markScopedLedgerId(ADMIN_GIFT_CLAIMED_STORAGE_PREFIX, 'claimedGiftIds', snap.accountId, giftId);
+                            claimedGiftsSet.add(giftId);
+                            continue;
+                        }
+
+                        const applied = applyAdminGiftToPlayer(val);
+                        if (!applied.ok) continue;
+
+                        markScopedLedgerId(ADMIN_GIFT_CLAIMED_STORAGE_PREFIX, 'claimedGiftIds', snap.accountId, giftId);
+                        claimedGiftsSet.add(giftId);
+                        giftsClaimedNow += 1;
+
+                        try {
+                            if (isAll) {
+                                await kvSet(`giftclaim:${giftId}:${snap.accountId}`, {
+                                    giftId,
+                                    accountId: snap.accountId,
+                                    playerName: snap.name || 'Petualang',
+                                    claimedAt: Date.now()
+                                });
+                            } else {
+                                await kvSet(rec.key, {
+                                    ...val,
+                                    claimed: true,
+                                    claimedAt: Date.now(),
+                                    claimedBy: snap.accountId,
+                                    updatedAt: Date.now()
+                                });
+                            }
+                        } catch (e) {}
+
+                        safeLog(`[HADIAH ADMIN] ${val.title || 'Hadiah Admin'}: ${applied.parts.join(', ')}`);
+                        if (typeof globalScope.showAdminBigNotify === 'function') {
+                            globalScope.showAdminBigNotify({
+                                badge: '🎁 HADIAH DARI ADMIN ALTA',
+                                icon: '🎁',
+                                title: val.title || 'Hadiah Spesial dari Admin!',
+                                message: val.message || 'Hadiah telah langsung masuk ke akunmu.',
+                                highlights: applied.parts,
+                                tone: 'gold'
+                            });
+                        }
+                    }
+
+                    const claimedBuffActs = readScopedLedgerSet(ADMIN_BUFF_ACT_STORAGE_PREFIX, 'claimedBuffActionIds', snap.accountId);
+                    const notifiedBuffs = readScopedLedgerSet(ADMIN_BUFF_NOTIF_STORAGE_PREFIX, 'notifiedAdminBuffIds', snap.accountId);
+                    const activeTimedMap = new Map();
+
+                    for (let i = 0; i < buffRecords.length; i++) {
+                        const rec = buffRecords[i];
+                        const val = rec && rec.value;
+                        if (!val || typeof val !== 'object') continue;
+                        const isAll = String(val.targetId || '').toUpperCase() === 'ALL' || rec.key.startsWith('buff:ALL:');
+                        const buffId = String(val.buffId || rec.key.split(':').slice(2).join(':')).trim();
+                        if (!buffId) continue;
+
+                        if (val.kind === 'INSTANT') {
+                            if (claimedBuffActs.has(buffId)) continue;
+                            if (!isAll && val.executed === true) {
+                                markScopedLedgerId(ADMIN_BUFF_ACT_STORAGE_PREFIX, 'claimedBuffActionIds', snap.accountId, buffId);
+                                claimedBuffActs.add(buffId);
+                                continue;
+                            }
+                            const res = applyInstantAssistAction(val);
+                            if (!res.ok) continue;
+                            markScopedLedgerId(ADMIN_BUFF_ACT_STORAGE_PREFIX, 'claimedBuffActionIds', snap.accountId, buffId);
+                            claimedBuffActs.add(buffId);
+                            instantDoneNow += 1;
+
+                            if (!isAll) {
+                                try {
+                                    await kvSet(rec.key, {
+                                        ...val,
+                                        executed: true,
+                                        executedAt: Date.now(),
+                                        executedBy: snap.accountId,
+                                        updatedAt: Date.now()
+                                    });
+                                } catch (e) {}
+                            }
+
+                            safeLog(`[BANTUAN ADMIN] ${res.title}`);
+                            if (typeof globalScope.showAdminBigNotify === 'function') {
+                                globalScope.showAdminBigNotify({
+                                    badge: '⚡ BANTUAN INSTAN ADMIN ALTA',
+                                    icon: res.icon,
+                                    title: res.title,
+                                    message: res.message,
+                                    highlights: res.highlights,
+                                    tone: 'emerald'
+                                });
+                            }
+                        } else {
+                            const normalized = normalizeTimedAdminBuffEntry(val, buffId);
+                            if (normalized) {
+                                activeTimedMap.set(normalized.buffId, normalized);
+                            }
+                        }
+                    }
+
+                    const nextTimedList = Array.from(activeTimedMap.values())
+                        .sort((a, b) => a.createdAt - b.createdAt);
+
+                    const ws = getWorldState();
+                    if (ws) {
+                        const prevList = Array.isArray(ws.adminBuffs) ? ws.adminBuffs : [];
+                        const nowMergeMs = Date.now();
+                        prevList.forEach(gb => {
+                            if (gb && String(gb.buffId || '').startsWith('GFTBUF_') && gb.active !== false && Number(gb.expiresAt) > nowMergeMs) {
+                                if (!activeTimedMap.has(gb.buffId)) {
+                                    activeTimedMap.set(gb.buffId, gb);
+                                }
+                            }
+                        });
+                        const mergedTimedList = Array.from(activeTimedMap.values())
+                            .sort((a, b) => a.createdAt - b.createdAt);
+                        const prevSig = prevList
+                            .filter(x => x && Number(x.expiresAt) > nowMergeMs)
+                            .map(x => `${x.buffId}:${x.buffType}:${x.value}:${x.expiresAt}`)
+                            .sort()
+                            .join('|');
+                        const nextSig = mergedTimedList
+                            .map(x => `${x.buffId}:${x.buffType}:${x.value}:${x.expiresAt}`)
+                            .sort()
+                            .join('|');
+
+                        if (prevSig !== nextSig || prevList.length !== mergedTimedList.length) {
+                            ws.adminBuffs = mergedTimedList;
+                            timedChanged = true;
+                        }
+
+                        nextTimedList.forEach(nb => {
+                            if (!notifiedBuffs.has(nb.buffId)) {
+                                markScopedLedgerId(ADMIN_BUFF_NOTIF_STORAGE_PREFIX, 'notifiedAdminBuffIds', snap.accountId, nb.buffId);
+                                notifiedBuffs.add(nb.buffId);
+                                const remSec = Math.max(1, Math.ceil((nb.expiresAt - Date.now()) / 1000));
+                                const remText = typeof globalScope.formatAdminBuffRemaining === 'function'
+                                    ? globalScope.formatAdminBuffRemaining(remSec)
+                                    : `${remSec} dtk`;
+                                const effText = nb.buffType === 'INVULNERABLE'
+                                    ? 'Kebal 100% Damage & Debuff'
+                                    : `+${nb.value}% ${nb.buffLabel}`;
+                                safeLog(`[BUFF ADMIN] ${nb.title} (${effText}, Durasi ${remText})`);
+                                if (typeof globalScope.showAdminBigNotify === 'function') {
+                                    globalScope.showAdminBigNotify({
+                                        badge: '⚡ BUFF LIVE DARI ADMIN ALTA',
+                                        icon: nb.icon || '⚡',
+                                        title: nb.title || nb.buffLabel,
+                                        message: 'Buff spesial dari Admin telah aktif secara real-time di karaktermu!',
+                                        highlights: [
+                                            `✨ Efek: ${effText}`,
+                                            `⏱️ Sisa Durasi: ${remText}`
+                                        ],
+                                        tone: 'cyan'
+                                    });
+                                }
+                            }
+                        });
+                    }
+
+                    if (giftsClaimedNow > 0 || instantDoneNow > 0 || timedChanged) {
+                        if (typeof globalScope.userTouchedState !== 'undefined') globalScope.userTouchedState = true;
+                        try {
+                            await sealAndSaveStrict(
+                                giftsClaimedNow > 0 ? 'all' : 'state',
+                                giftsClaimedNow > 0 ? 'Klaim Hadiah Admin' : 'Sinkronisasi Buff Admin'
+                            );
+                        } catch (e) {
+                            if (typeof globalScope.saveState === 'function') globalScope.saveState();
+                        }
+                        if (giftsClaimedNow > 0 && typeof globalScope.ALTA_CLOUD_KEY !== 'undefined' && typeof globalScope.ALTA_CLOUD_KEY.markUrgent === 'function') {
+                            globalScope.ALTA_CLOUD_KEY.markUrgent('admin_gift');
+                        }
+                        refreshGameViews();
+                    }
+
+                    return { gifts: giftsClaimedNow, instant: instantDoneNow, buffsUpdated: timedChanged };
+                } catch (e) {
+                    return { gifts: giftsClaimedNow, buffsUpdated: timedChanged, error: e && e.message };
+                } finally {
+                    state.adminSyncing = false;
                 }
             }
 
@@ -10481,6 +11231,7 @@
                 setTimeout(() => {
                     if (typeof document !== 'undefined' && document.hidden) return;
                     syncAndClaimInbox(false);
+                    syncAdminGiftsAndBuffs({ force: true }).catch(() => {});
                     loadGoldRequests().catch(() => {});
                     loadRoomInvites().catch(() => {});
                     loadUnreadSocialSummary().catch(() => {});
@@ -10503,6 +11254,13 @@
                     }, BACKGROUND_INBOX_INTERVAL_MS);
                 }
 
+                if (!state.adminSyncTimer) {
+                    state.adminSyncTimer = setInterval(() => {
+                        if (typeof document !== 'undefined' && document.hidden) return;
+                        syncAdminGiftsAndBuffs({ force: false }).catch(() => {});
+                    }, ADMIN_FOREGROUND_POLL_MS);
+                }
+
                 if (typeof document !== 'undefined') {
                     document.addEventListener('visibilitychange', () => {
                         if (document.hidden) {
@@ -10515,6 +11273,7 @@
                         if ((Date.now() - state.lastHeartbeatAt) > 60000) {
                             publishPresenceHeartbeat(true, true);
                         }
+                        syncAdminGiftsAndBuffs({ force: false }).catch(() => {});
                         if (state.modalOpen || isInlineHostActive()) {
                             syncAndClaimInbox(false);
                             loadUnreadSocialSummary().catch(() => {});
@@ -10562,6 +11321,7 @@
                 setSocialConfig,
                 getSocialPolicy,
                 syncInbox: syncAndClaimInbox,
+                syncAdminGiftsAndBuffs,
                 resetHeartbeatTimer: resetPresenceHeartbeatTimer,
                 pauseSocialActivity,
                 kv: {
@@ -10579,6 +11339,7 @@
                     escrowRemoveItemForListing,
                     isTxClaimed,
                     markTxClaimed,
+                    syncAdminGiftsAndBuffs,
                     loadFriendsList,
                     loadRoomInvites,
                     lookupFriendPreview,
@@ -13156,6 +13917,14 @@
                 redeemedHashes: [],
                 helpRedeemedLocks: [],
                 altaChainSeal: null,
+                altaSocial: {
+                    claimedTxIds: [],
+                    claimedGiftIds: [],
+                    claimedBuffActionIds: [],
+                    notifiedAdminBuffIds: [],
+                    updatedAt: now
+                },
+                adminBuffs: [],
                 showroom: createDefaultShowroomState(now, 1),
                 player: {
                     name: 'Atl',
@@ -13671,6 +14440,36 @@
                 }
                 : null;
 
+            const asRaw = (raw.altaSocial && typeof raw.altaSocial === 'object' && !Array.isArray(raw.altaSocial)) ? raw.altaSocial : {};
+            const cleanIdArr = (arr) => Array.isArray(arr)
+                ? Array.from(new Set(arr.filter(x => typeof x === 'string' && x.trim().length > 0).map(x => x.trim()))).slice(-250)
+                : [];
+            const altaSocial = {
+                claimedTxIds: cleanIdArr(asRaw.claimedTxIds),
+                claimedGiftIds: cleanIdArr(asRaw.claimedGiftIds),
+                claimedBuffActionIds: cleanIdArr(asRaw.claimedBuffActionIds),
+                notifiedAdminBuffIds: cleanIdArr(asRaw.notifiedAdminBuffIds),
+                updatedAt: Number(asRaw.updatedAt) || Date.now()
+            };
+
+            const nowSanMs = Date.now();
+            const adminBuffs = Array.isArray(raw.adminBuffs)
+                ? raw.adminBuffs
+                    .filter(b => b && typeof b === 'object' && b.buffId && b.buffType && b.active !== false && Number(b.expiresAt) > nowSanMs)
+                    .map(b => ({
+                        buffId: String(b.buffId),
+                        buffType: String(b.buffType).toUpperCase(),
+                        buffLabel: String(b.buffLabel || b.title || b.buffType),
+                        icon: String(b.icon || '⚡'),
+                        title: String(b.title || b.buffLabel || b.buffType),
+                        value: Math.max(0, Number(b.value) || 0),
+                        durationSec: Math.max(0, Number(b.durationSec) || 0),
+                        targetId: String(b.targetId || 'ALL').toUpperCase(),
+                        createdAt: Number(b.createdAt) || nowSanMs,
+                        expiresAt: Number(b.expiresAt)
+                    }))
+                : [];
+
             return {
                 schemaVersion: SAVE_SCHEMA,
                 memoryVersion: MEMORY_SYSTEM_VERSION,
@@ -13697,6 +14496,8 @@
                 redeemedHashes: sanitizeRedeemHashList(raw.redeemedHashes),
                 helpRedeemedLocks: sanitizeRedeemHashList(raw.helpRedeemedLocks),
                 altaChainSeal,
+                altaSocial,
+                adminBuffs,
                 showroom: sanitizeShowroomState(raw.showroom, player.highestFloor, Date.now()),
                 player,
                 inhabitants,
@@ -14529,6 +15330,32 @@
             return getActiveBantuanBuffs(nowMs).some(b => b.id === buffId);
         }
 
+        function getActiveAdminBuffs(nowMs = Date.now()) {
+            const list = (typeof worldState !== 'undefined' && worldState && Array.isArray(worldState.adminBuffs))
+                ? worldState.adminBuffs
+                : [];
+            return list
+                .filter(b => b && b.active !== false && Number(b.expiresAt) > nowMs)
+                .map(b => {
+                    const remainingMs = Math.max(0, Number(b.expiresAt) - nowMs);
+                    return {
+                        ...b,
+                        remainingMs,
+                        remainingSec: Math.max(1, Math.ceil(remainingMs / 1000))
+                    };
+                });
+        }
+
+        function formatAdminBuffRemaining(totalSec) {
+            const s = Math.max(0, Math.ceil(Number(totalSec) || 0));
+            if (s >= 86400) {
+                const days = Math.floor(s / 86400);
+                const rem = s % 86400;
+                return `${days}h ${formatHms(rem)}`;
+            }
+            return formatHms(s);
+        }
+
         // Durasi seluruh buff HANYA berjalan saat Ingame (bertarung di arena Menara / Auto-Serang);
         // di Lobby durasi dihentikan (pause). Cooldown (CD) tetap berjalan di Lobby maupun Ingame.
         let bantuanSaveAccumMs = 0;
@@ -15085,6 +15912,14 @@
                 if (elemBuff) {
                     return { mult: elemBuff.elementBoostMult, label: `UNGGUL ${elemBuff.elementBoostMult.toFixed(1)}x`, short: `${elemBuff.elementBoostMult.toFixed(1)}x` };
                 }
+                const adminElemBuff = isPlayerAttacking
+                    ? getActiveAdminBuffs().find(ab => String(ab.buffType || '').toLowerCase() === 'bantuan:element_resonance')
+                    : null;
+                if (adminElemBuff) {
+                    const scale = Math.max(0.1, (Number(adminElemBuff.value) || 100) / 100);
+                    const boosted = Math.max(1.5, 1.5 + (0.5 * scale));
+                    return { mult: boosted, label: `UNGGUL ${boosted.toFixed(1)}x`, short: `${boosted.toFixed(1)}x` };
+                }
                 return { mult: 1.5, label: 'UNGGUL 1.5x', short: '1.5x' };
             }
             if (ELEMENTS[attackerEl].weak.includes(defenderEl)) {
@@ -15630,10 +16465,14 @@
             const jobData = JOBS[char.job] || JOBS.Warrior;
             const lvOffset = Math.max(0, (char.level || 1) - 1);
             const activeBuffs = opts.ignoreBantuan ? [] : getActiveBantuanBuffs();
+            const activeAdminBuffs = opts.ignoreBantuan ? [] : getActiveAdminBuffs();
             const activeStone = opts.ignoreBatuan ? null : getActiveStoneBuff();
             const activeScrollBuffs = opts.ignoreScrollBuffs ? [] : getActiveScrollBuffs();
             const activeBuff = activeBuffs.length > 0 ? (activeBuffs.find(b => b.isDivine) || activeBuffs[0]) : null;
-            const hasDivineShield = activeBuffs.some(b => b.id === 'divine_shield');
+            const hasDivineShield = activeBuffs.some(b => b.id === 'divine_shield') || activeAdminBuffs.some(ab => {
+                const u = String(ab.buffType || '').toUpperCase();
+                return u === 'INVULNERABLE' || u === 'BANTUAN:DIVINE_SHIELD';
+            });
             const curTerrainFloor = opts.ignoreTerrain ? 0 : terrainFloor();
             const terr = opts.ignoreTerrain ? 'normal' : getTerrain(curTerrainFloor), isHeroJ = char.job === 'Hero', o2On = (char.o2Turns || 0) > 0;
             const abyssPen = terr === 'abyss' && !hasFusedEquipped(char) ? ((isHeroJ || o2On) ? 0.05 : 0.15) : 0;
@@ -15816,6 +16655,74 @@
 
             activeBuffs.forEach(b => applySpecBonuses(b, 1.0));
 
+            let adminInvulnerable = false;
+            activeAdminBuffs.forEach(ab => {
+                const pctVal = Math.max(0, Number(ab.value) || 0);
+                const multFrac = pctVal / 100;
+                const btRaw = String(ab.buffType || '').trim();
+                const btUp = btRaw.toUpperCase();
+
+                if (btUp.startsWith('BANTUAN:')) {
+                    const subId = btRaw.slice(8).trim().toLowerCase();
+                    const nativeDef = typeof BANTUAN_BUFFS !== 'undefined'
+                        ? BANTUAN_BUFFS.find(x => String(x.id).toLowerCase() === subId)
+                        : null;
+                    if (nativeDef) {
+                        const scale = Math.max(0.1, (pctVal || 100) / 100);
+                        applySpecBonuses(nativeDef, scale);
+                        if (nativeDef.isDivine) adminInvulnerable = true;
+                    }
+                    return;
+                }
+                if (btUp.startsWith('STONE:')) {
+                    const subId = btRaw.slice(6).trim().toLowerCase();
+                    const stoneDef = typeof STONE_BUFFS !== 'undefined'
+                        ? STONE_BUFFS.find(x => String(x.id).toLowerCase() === subId)
+                        : null;
+                    if (stoneDef) {
+                        const scale = Math.max(0.1, (pctVal || 100) / 100);
+                        applySpecBonuses(stoneDef, scale);
+                    }
+                    return;
+                }
+
+                switch (btUp) {
+                    case 'BUFF_ALL_STATS':
+                        STAT_KEYS.forEach(k => { bantuanMult[k] += multFrac; });
+                        break;
+                    case 'BUFF_ATK':
+                        bantuanMult.atk += multFrac;
+                        break;
+                    case 'BUFF_DEF':
+                        bantuanMult.def += multFrac;
+                        break;
+                    case 'BUFF_AGI':
+                        bantuanMult.agi += multFrac;
+                        break;
+                    case 'BUFF_HP':
+                        maxHpMultBonus += multFrac;
+                        break;
+                    case 'BUFF_MP':
+                        maxMpMultBonus += multFrac;
+                        break;
+                    case 'BUFF_CRIT':
+                        critRateBonus += pctVal;
+                        critDmgBonus += multFrac;
+                        break;
+                    case 'BOOST_GOLD':
+                        goldMultBonus += multFrac;
+                        break;
+                    case 'BOOST_EXP':
+                        expMultBonus += multFrac;
+                        break;
+                    case 'INVULNERABLE':
+                        adminInvulnerable = true;
+                        break;
+                    default:
+                        break;
+                }
+            });
+
             const battleCtx = opts.ignoreBattleBuffs
                 ? null
                 : (opts.battle !== undefined
@@ -15916,7 +16823,7 @@
                 vitalZone = 'low';
             }
 
-            const isImmuneExhaust = activeBuffs.some(b => b.id === 'pure_oxygen');
+            const isImmuneExhaust = activeBuffs.some(b => b.id === 'pure_oxygen') || activeAdminBuffs.some(ab => String(ab.buffType || '').toLowerCase() === 'bantuan:pure_oxygen');
             const exhaustMult = (char.exhausted && !isImmuneExhaust) ? 0.60 : 1.0;
 
             const debuffPct = { atk: 0, def: 0, agi: 0, int: 0, vit: 0, luk: 0 };
@@ -15984,9 +16891,11 @@
                 hpRegenPctPerSec,
                 activeBuff,
                 activeBuffs,
+                activeAdminBuffs,
                 activeStone: effectiveActiveStone,
                 activeScrollBuffs,
                 hasDivineShield,
+                adminInvulnerable,
                 resonance,
                 synergy,
                 decree,
@@ -16382,44 +17291,60 @@
                 if (navDungeonBtn.textContent !== nextNavTxt) navDungeonBtn.textContent = nextNavTxt;
             }
 
-            // Sinkronisasi Banner Buff Batuan, Bantuan & Sihir Scroll Aktif di Jendela Status Utama
+            // Sinkronisasi Banner Buff Batuan, Bantuan, Sihir Scroll & Admin Buff Aktif di Jendela Status Utama
             const statusBuffBanner = document.getElementById('status-active-buff-banner');
             const stBuffs = Array.isArray(st.activeBuffs) ? st.activeBuffs : (st.activeBuff ? [st.activeBuff] : []);
+            const stAdminBuffs = Array.isArray(st.activeAdminBuffs) ? st.activeAdminBuffs : [];
             const stStone = st.activeStone;
             const stScrolls = Array.isArray(st.activeScrollBuffs) ? st.activeScrollBuffs : [];
-            if (stStone || stBuffs.length > 0 || stScrolls.length > 0) {
+            if (stStone || stBuffs.length > 0 || stScrolls.length > 0 || stAdminBuffs.length > 0) {
                 const pausePrefix = isBantuanTimeRunning() ? '' : '⏸ ';
+                const adminSummary = stAdminBuffs.map(ab => {
+                    const u = String(ab.buffType || '').toUpperCase();
+                    const isInv = u === 'INVULNERABLE' || u === 'BANTUAN:DIVINE_SHIELD';
+                    const isNative = u.startsWith('BANTUAN:') || u.startsWith('STONE:');
+                    const valTxt = isInv ? 'Kebal 100%' : (isNative ? `Skala ${Number(ab.value) || 100}%` : `+${Number(ab.value) || 0}%`);
+                    return `${ab.icon || '⚡'} ${ab.title || ab.buffLabel || ab.buffType} (${valTxt} • ${formatAdminBuffRemaining(ab.remainingSec)})`;
+                }).join(' • ');
+                const adminSuffix = adminSummary ? ` • Admin: ${adminSummary}` : '';
                 statusBuffBanner.classList.remove('hidden');
-                if (!stStone && stBuffs.length === 0 && stScrolls.length > 0) {
+                if (!stStone && stBuffs.length === 0 && stScrolls.length === 0 && stAdminBuffs.length > 0) {
+                    const primaryAb = stAdminBuffs[0];
+                    setText('status-buff-title', stAdminBuffs.length > 1
+                        ? `⚡ ${stAdminBuffs.length} BUFF ADMIN AKTIF`
+                        : `⚡ BUFF ADMIN AKTIF: ${(primaryAb.title || primaryAb.buffLabel || primaryAb.buffType).toUpperCase()}`);
+                    setText('status-buff-timer', formatAdminBuffRemaining(primaryAb.remainingSec));
+                    setText('status-buff-desc', adminSummary);
+                } else if (!stStone && stBuffs.length === 0 && stScrolls.length > 0) {
                     const sc = stScrolls[0];
                     const scRem = Math.ceil(sc.remainingMs / 1000);
-                    setText('status-buff-title', `${sc.icon} ${sc.name.toUpperCase()} (+${sc.atkFlat} ATK)`);
+                    setText('status-buff-title', `${sc.icon} ${sc.name.toUpperCase()} (+${sc.atkFlat} ATK)${stAdminBuffs.length > 0 ? ' + BUFF ADMIN' : ''}`);
                     setText('status-buff-timer', pausePrefix + formatHms(scRem));
-                    setText('status-buff-desc', sc.shortDesc);
+                    setText('status-buff-desc', sc.shortDesc + adminSuffix);
                 } else if (stStone && stBuffs.length > 0) {
                     const stoneRem = Math.ceil(stStone.remainingMs / 1000);
                     const stonePct = Math.round((stStone.statMultAll || 0) * 100);
                     const scNote = stScrolls.length > 0 ? ` • Scroll: ${stScrolls.map(s => `${s.icon} ${s.name} +${s.atkFlat} ATK (${pausePrefix}${formatHms(Math.ceil(s.remainingMs / 1000))})`).join(', ')}` : '';
-                    setText('status-buff-title', `${stStone.icon} ${stStone.name.toUpperCase()} + ${stBuffs.length} BANTUAN${stScrolls.length > 0 ? ' + SCROLL' : ''}`);
+                    setText('status-buff-title', `${stStone.icon} ${stStone.name.toUpperCase()} + ${stBuffs.length} BANTUAN${stScrolls.length > 0 ? ' + SCROLL' : ''}${stAdminBuffs.length > 0 ? ' + ADMIN' : ''}`);
                     setText('status-buff-timer', pausePrefix + formatHms(stoneRem));
-                    setText('status-buff-desc', `Batuan (+${stonePct}%, Lemah ${stStone.weaknessLabel}) • Bantuan: ${stBuffs.map(b => `${b.name} (${pausePrefix}${formatHms(Math.ceil(b.remainingMs / 1000))})`).join(', ')}${scNote}`);
+                    setText('status-buff-desc', `Batuan (+${stonePct}%, Lemah ${stStone.weaknessLabel}) • Bantuan: ${stBuffs.map(b => `${b.name} (${pausePrefix}${formatHms(Math.ceil(b.remainingMs / 1000))})`).join(', ')}${scNote}${adminSuffix}`);
                 } else if (stStone) {
                     const stoneRem = Math.ceil(stStone.remainingMs / 1000);
                     const scNote = stScrolls.length > 0 ? ` • Scroll: ${stScrolls.map(s => `${s.icon} ${s.name} +${s.atkFlat} ATK (${pausePrefix}${formatHms(Math.ceil(s.remainingMs / 1000))})`).join(', ')}` : '';
-                    setText('status-buff-title', `${stStone.icon} BATUAN: ${stStone.name.toUpperCase()}${stScrolls.length > 0 ? ' + SCROLL' : ''}`);
+                    setText('status-buff-title', `${stStone.icon} BATUAN: ${stStone.name.toUpperCase()}${stScrolls.length > 0 ? ' + SCROLL' : ''}${stAdminBuffs.length > 0 ? ' + ADMIN' : ''}`);
                     setText('status-buff-timer', pausePrefix + formatHms(stoneRem));
-                    setText('status-buff-desc', stStone.shortDesc + scNote);
+                    setText('status-buff-desc', stStone.shortDesc + scNote + adminSuffix);
                 } else {
                     const primary = st.activeBuff || stBuffs[0];
                     const remSec = Math.ceil(primary.remainingMs / 1000);
                     const scNote = stScrolls.length > 0 ? ` • Scroll: ${stScrolls.map(s => `${s.icon} ${s.name} +${s.atkFlat} ATK (${pausePrefix}${formatHms(Math.ceil(s.remainingMs / 1000))})`).join(', ')}` : '';
                     setText('status-buff-title', stBuffs.length > 1
-                        ? `✨ ${stBuffs.length} BANTUAN DITUMPUK AKTIF${stScrolls.length > 0 ? ' + SCROLL' : ''}`
-                        : `✨ BANTUAN AKTIF: ${primary.name.toUpperCase()}${stScrolls.length > 0 ? ' + SCROLL' : ''}`);
+                        ? `✨ ${stBuffs.length} BANTUAN DITUMPUK AKTIF${stScrolls.length > 0 ? ' + SCROLL' : ''}${stAdminBuffs.length > 0 ? ' + ADMIN' : ''}`
+                        : `✨ BANTUAN AKTIF: ${primary.name.toUpperCase()}${stScrolls.length > 0 ? ' + SCROLL' : ''}${stAdminBuffs.length > 0 ? ' + ADMIN' : ''}`);
                     setText('status-buff-timer', pausePrefix + formatHms(remSec));
                     setText('status-buff-desc', (stBuffs.length > 1
                         ? stBuffs.map(b => `${b.name} (${pausePrefix}${formatHms(Math.ceil(b.remainingMs / 1000))})`).join(' • ')
-                        : primary.shortDesc) + scNote);
+                        : primary.shortDesc) + scNote + adminSuffix);
                 }
             } else {
                 statusBuffBanner.classList.add('hidden');
@@ -17988,9 +18913,17 @@
 
             const btBuffBox = document.getElementById('bt-live-buff-box');
             const btBuffs = Array.isArray(st.activeBuffs) ? st.activeBuffs : (st.activeBuff ? [st.activeBuff] : []);
+            const btAdminBuffs = Array.isArray(st.activeAdminBuffs) ? st.activeAdminBuffs : [];
             const btStone = st.activeStone;
             const btScrolls = Array.isArray(st.activeScrollBuffs) ? st.activeScrollBuffs : [];
             const combatBuffTags = [];
+            btAdminBuffs.forEach(ab => {
+                const u = String(ab.buffType || '').toUpperCase();
+                const isInv = u === 'INVULNERABLE' || u === 'BANTUAN:DIVINE_SHIELD';
+                const isNative = u.startsWith('BANTUAN:') || u.startsWith('STONE:');
+                const valTxt = isInv ? 'KEBAL 100%' : (isNative ? `Skala ${Number(ab.value) || 100}%` : `+${Number(ab.value) || 0}%`);
+                combatBuffTags.push(`${ab.icon || '⚡'} ${ab.title || ab.buffType} (${valTxt} • ${formatAdminBuffRemaining(ab.remainingSec)})`);
+            });
             btScrolls.forEach(sc => {
                 const scSec = Math.ceil(sc.remainingMs / 1000);
                 combatBuffTags.push(`${sc.icon} ${sc.name} (+${sc.atkFlat} ATK • ${formatHms(scSec)})`);
@@ -18005,10 +18938,14 @@
             if (btStone || btBuffs.length > 0 || btScrolls.length > 0 || combatBuffTags.length > 0) {
                 btBuffBox.classList.remove('hidden');
                 const skillBannerTxt = combatBuffTags.length ? `⚡ AKTIF: ${combatBuffTags.join(' • ')}` : '';
-                if (!btStone && btBuffs.length === 0 && btScrolls.length > 0) {
+                if (!btStone && btBuffs.length === 0 && btScrolls.length === 0 && btAdminBuffs.length > 0) {
+                    const primaryAb = btAdminBuffs[0];
+                    document.getElementById('bt-live-buff-name').textContent = skillBannerTxt;
+                    setText('bt-live-buff-timer', formatAdminBuffRemaining(primaryAb.remainingSec));
+                } else if (!btStone && btBuffs.length === 0 && btScrolls.length > 0) {
                     const primarySc = btScrolls[0];
                     const scSec = Math.ceil(primarySc.remainingMs / 1000);
-                    document.getElementById('bt-live-buff-name').textContent = `${primarySc.icon} ${primarySc.name.toUpperCase()} (+${primarySc.atkFlat} ATK)${combatBuffTags.length > btScrolls.length ? ' • ' + combatBuffTags.slice(btScrolls.length).join(' • ') : ''}`;
+                    document.getElementById('bt-live-buff-name').textContent = `${primarySc.icon} ${primarySc.name.toUpperCase()} (+${primarySc.atkFlat} ATK)${combatBuffTags.length > btScrolls.length ? ' • ' + combatBuffTags.filter((_, idx) => idx < btAdminBuffs.length || idx >= btAdminBuffs.length + btScrolls.length).join(' • ') : ''}`;
                     setText('bt-live-buff-timer', formatHms(scSec));
                 } else if (btStone && btBuffs.length > 0) {
                     const stoneSec = Math.ceil(btStone.remainingMs / 1000);
@@ -18711,10 +19648,11 @@
             }
 
             if (ai.nextIntentType === 'charge') {
-                if (beforeSt.hasDivineShield || b.invulnTurns > 0) {
+                if (beforeSt.hasDivineShield || beforeSt.adminInvulnerable || b.invulnTurns > 0) {
                     ai.chargingHeavy = false;
-                    triggerArenaImpact(`🛡️ PERLINDUNGAN MUTLAK (0 DMG)`, 'bg-amber-950/95 border-amber-400 text-amber-200', false);
-                    appendBattleLog(`${b.invulnTurns > 0 ? 'Keabadian Jiwa' : 'PERISAI ILAHI'} menggagalkan penghimpunan mana ${m.name}!`, 'text-amber-300 font-bold');
+                    const invLabel = beforeSt.adminInvulnerable ? 'BUFF KEBAL ADMIN' : (b.invulnTurns > 0 ? 'Keabadian Jiwa' : 'PERISAI ILAHI');
+                    triggerArenaImpact(`🛡️ ${invLabel}: KEBAL (0 DMG)`, 'bg-amber-950/95 border-amber-400 text-amber-200', false);
+                    appendBattleLog(`${invLabel} menggagalkan penghimpunan mana ${m.name}!`, 'text-amber-300 font-bold');
                 } else {
                     appendBattleLog(`${m.name} berdiri kokoh menghimpun pusaran mana ${m.element} di sekeliling tubuhnya!`, 'text-amber-300 font-bold');
                 }
@@ -18762,9 +19700,11 @@
 
             const mpCostTag = mpSpent > 0 ? ` (-${mpSpent} MP)` : '';
 
-            // PERISAI ILAHI atau Keabadian Jiwa ALTA (S46): Perlindungan Mutlak 100%
-            if (beforeSt.hasDivineShield || b.invulnTurns > 0) {
-                const shieldTitle = b.invulnTurns > 0 ? 'KEABADIAN JIWA' : 'PERISAI ILAHI';
+            // PERISAI ILAHI, BUFF KEBAL ADMIN, atau Keabadian Jiwa ALTA (S46): Perlindungan Mutlak 100%
+            if (beforeSt.hasDivineShield || beforeSt.adminInvulnerable || b.invulnTurns > 0) {
+                const shieldTitle = beforeSt.adminInvulnerable
+                    ? 'BUFF KEBAL ADMIN'
+                    : (b.invulnTurns > 0 ? 'KEABADIAN JIWA' : 'PERISAI ILAHI');
                 recordCombatTelemetry({ dmgMitigated: Math.max(1, Math.round(m.atk * actionMult)) });
                 triggerArenaImpact(`🛡️ ${shieldTitle}: KEBAL (0 DMG)`, 'bg-amber-950/95 border-amber-400 text-amber-200', false);
                 appendBattleLog(`${m.name} ${attackLabel}${mpCostTag}, namun ${shieldTitle} memantulkan seluruh kerusakan (0 DMG)!`, 'text-amber-300 font-bold');
