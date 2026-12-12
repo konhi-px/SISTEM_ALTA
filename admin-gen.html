@@ -317,6 +317,176 @@
             font-size: 0.85rem;
             line-height: 1;
         }
+
+        /* STATUS ONLINE/OFFLINE & INBOX CHAT ADMIN */
+        .adm-status-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #64748b;
+            flex-shrink: 0;
+        }
+        .adm-status-dot.online {
+            background: #10b981;
+            box-shadow: 0 0 8px rgba(16, 185, 129, 0.85);
+        }
+        .adm-thread-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 300px;
+            overflow-y: auto;
+            padding-right: 2px;
+        }
+        .adm-thread-item {
+            width: 100%;
+            text-align: left;
+            background: rgba(7, 11, 19, 0.72);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            border-radius: 12px;
+            padding: 10px 11px;
+            color: var(--text);
+            cursor: pointer;
+            transition: border-color 0.15s ease, background 0.15s ease;
+        }
+        .adm-thread-item:hover {
+            border-color: rgba(34, 211, 238, 0.45);
+        }
+        .adm-thread-item.active {
+            border-color: var(--cyan);
+            background: rgba(34, 211, 238, 0.09);
+        }
+        .adm-thread-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 3px;
+        }
+        .adm-thread-name {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.86rem;
+            font-weight: 700;
+            min-width: 0;
+        }
+        .adm-thread-meta {
+            font-size: 0.7rem;
+            color: var(--muted);
+            margin-bottom: 4px;
+        }
+        .adm-thread-preview {
+            font-size: 0.76rem;
+            color: #cbd5e1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .adm-chat-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 10px;
+        }
+        .adm-chat-messages {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            height: 330px;
+            overflow-y: auto;
+            background: rgba(7, 11, 19, 0.72);
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            border-radius: 12px;
+            padding: 10px;
+            margin-bottom: 10px;
+        }
+        .adm-msg-row {
+            display: flex;
+            flex-direction: column;
+            max-width: 86%;
+        }
+        .adm-msg-row.is-admin {
+            align-self: flex-end;
+            align-items: flex-end;
+        }
+        .adm-msg-row.is-player {
+            align-self: flex-start;
+            align-items: flex-start;
+        }
+        .adm-msg-bubble {
+            border-radius: 12px;
+            padding: 8px 11px;
+            font-size: 0.82rem;
+            line-height: 1.42;
+            word-break: break-word;
+            white-space: pre-wrap;
+        }
+        .adm-msg-row.is-admin .adm-msg-bubble {
+            background: rgba(245, 158, 11, 0.16);
+            border: 1px solid rgba(251, 191, 36, 0.42);
+            color: #fef3c7;
+        }
+        .adm-msg-row.is-player .adm-msg-bubble {
+            background: #131c31;
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            color: #f1f5f9;
+        }
+        .adm-msg-meta {
+            font-size: 0.65rem;
+            color: var(--muted);
+            margin-top: 3px;
+            padding: 0 3px;
+        }
+        .adm-msg-tag {
+            display: inline-block;
+            font-size: 0.66rem;
+            font-weight: 700;
+            color: #67e8f9;
+            background: rgba(34, 211, 238, 0.14);
+            border: 1px solid rgba(34, 211, 238, 0.35);
+            border-radius: 6px;
+            padding: 1px 6px;
+            margin-bottom: 4px;
+        }
+        .adm-quick-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 9px;
+        }
+        .adm-quick-chip {
+            background: #0b1220;
+            border: 1px solid rgba(148, 163, 184, 0.26);
+            color: #cbd5e1;
+            border-radius: 8px;
+            padding: 5px 9px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .adm-quick-chip:hover {
+            border-color: var(--amber);
+            color: #fde68a;
+        }
+        .adm-reply-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        .adm-reply-row input {
+            flex: 1;
+            margin-bottom: 0;
+            min-height: 44px;
+        }
+        .adm-reply-row button {
+            min-height: 44px;
+            flex-shrink: 0;
+        }
     </style>
 </head>
 <body>
@@ -327,7 +497,7 @@
             <div class="brand-title" id="topbar-title">🔥 Event Live</div>
             <div class="brand-sub" id="auth-state-label">Memeriksa sesi...</div>
         </div>
-        <button type="button" class="gear-btn" onclick="toggleTopMenu()">⚙️ Menu</button>
+        <button type="button" class="gear-btn" onclick="toggleTopMenu()">⚙️ Menu <span id="adm-gear-chat-badge" class="pill pill-warn hidden">0</span></button>
     </header>
 
     <!-- MENU POJOK KANAN ATAS -->
@@ -343,6 +513,10 @@
             <span>🎒 Semua Item (100%)</span>
         </button>
         <div class="menu-sep"></div>
+        <button type="button" class="menu-item" data-nav="sec-admin-chat" onclick="openScreen('sec-admin-chat', '💬 Inbox & Chat Pemain')">
+            <span>💬 Inbox &amp; Chat Pemain</span>
+            <span id="adm-chat-menu-badge" class="pill pill-warn hidden">0</span>
+        </button>
         <button type="button" class="menu-item" data-nav="sec-player-keys" onclick="openScreen('sec-player-keys', '🗝️ Kunci Player (1:1)')">
             <span>🗝️ Kunci Player (1:1)</span>
         </button>
@@ -1299,6 +1473,96 @@
 
         <div id="admin-rooms-list"></div>
     </section>
+
+    <!-- =====================================================
+         9. LAYAR INBOX & LIVE CHAT PEMAIN + STATUS ADMIN REAL-TIME
+         ===================================================== -->
+    <section class="screen" id="sec-admin-chat">
+        <div class="sec-head row">
+            <div>
+                <h2>Inbox &amp; Chat Pemain</h2>
+                <p>Status Admin real-time &amp; chat 2-arah dengan pemain.</p>
+            </div>
+            <button type="button" class="btn btn-sm" onclick="refreshAdminChatInbox({ manual: true })">↻ Segarkan</button>
+        </div>
+
+        <div class="card">
+            <div class="row" style="margin-bottom: 10px;">
+                <strong style="font-size:0.9rem;">🛡️ Profil &amp; Status Admin</strong>
+                <span id="adm-prof-live-pill" class="pill"><span id="adm-prof-live-dot" class="adm-status-dot"></span> <span id="adm-prof-live-text">Memeriksa...</span></span>
+            </div>
+
+            <div class="stat-grid-2">
+                <div>
+                    <label class="lbl" for="adm-prof-name">Nama Admin (Tampil ke Pemain)</label>
+                    <input type="text" id="adm-prof-name" maxlength="36" placeholder="Admin ALTA" value="Admin ALTA">
+                </div>
+                <div>
+                    <label class="lbl" for="adm-prof-title">Jabatan / Gelar</label>
+                    <input type="text" id="adm-prof-title" maxlength="40" placeholder="Game Master" value="Game Master">
+                </div>
+            </div>
+
+            <label class="lbl" for="adm-prof-mode">Mode Kehadiran Real-Time</label>
+            <select id="adm-prof-mode">
+                <option value="auto">Real-Time Otomatis (Online saat Panel Admin terbuka)</option>
+                <option value="online">Selalu Tampil Online</option>
+                <option value="offline">Tampil Offline (Tetap bisa balas chat)</option>
+            </select>
+
+            <button type="button" class="btn btn-primary btn-full" data-kv-admin-btn onclick="saveAdminProfileSettings()">⚡ Simpan &amp; Terapkan Status Admin</button>
+            <div id="adm-prof-msg" class="status-text"></div>
+        </div>
+
+        <div class="card">
+            <div class="row" style="margin-bottom: 8px;">
+                <strong style="font-size:0.9rem;">📥 Daftar Pesan Pemain</strong>
+                <span id="adm-chat-unread-summary" class="pill">0 belum dibaca</span>
+            </div>
+            <input type="text" id="adm-chat-search" placeholder="Cari nama atau ID pemain (ALTA-...)" oninput="renderAdminThreadsList()">
+            <div id="adm-chat-threads" class="adm-thread-list">
+                <div class="status-text" style="margin-top:0;">Memuat daftar chat pemain...</div>
+            </div>
+        </div>
+
+        <div class="card" id="adm-chat-room-card">
+            <div id="adm-chat-empty" class="status-text" style="margin-top:0;">
+                Pilih pemain pada daftar pesan di atas untuk membaca &amp; membalas chat secara real-time.
+            </div>
+
+            <div id="adm-chat-active" class="hidden">
+                <div class="adm-chat-head">
+                    <div style="min-width:0;">
+                        <div class="adm-thread-name">
+                            <span id="adm-chat-peer-dot" class="adm-status-dot"></span>
+                            <span id="adm-chat-peer-name">-</span>
+                            <span id="adm-chat-peer-status" class="pill">Offline</span>
+                        </div>
+                        <div id="adm-chat-peer-meta" class="adm-thread-meta mono">-</div>
+                    </div>
+                    <div class="row-wrap" style="flex-shrink:0;">
+                        <button type="button" class="btn btn-sm btn-cyan" id="adm-chat-jump-acc-btn" onclick="jumpToSelectedChatPlayerAccount()">👁️ Akun</button>
+                        <button type="button" class="btn btn-sm" id="adm-chat-refresh-btn" onclick="loadSelectedAdminChatHistory({ manual: true })">🔄</button>
+                    </div>
+                </div>
+
+                <div id="adm-chat-messages" class="adm-chat-messages"></div>
+
+                <div class="adm-quick-chips" id="adm-chat-quick-chips">
+                    <button type="button" class="adm-quick-chip" data-quick-reply="Permintaan sudah diproses! Silakan segarkan/cek di game.">✅ Selesai diproses</button>
+                    <button type="button" class="adm-quick-chip" data-quick-reply="Silakan tekan Segarkan / relog agar pembaruan masuk.">🔄 Minta Segarkan</button>
+                    <button type="button" class="adm-quick-chip" data-quick-reply="Item / Gold sudah dikirim ke akunmu, silakan cek!">🎁 Sudah dikirim</button>
+                    <button type="button" class="adm-quick-chip" data-quick-reply="Halo! Ada lagi yang bisa Admin bantu?">💬 Tanya lanjut</button>
+                </div>
+
+                <div class="adm-reply-row">
+                    <input type="text" id="adm-chat-reply-input" maxlength="800" placeholder="Tulis balasan ke pemain..." onkeydown="if(event.key==='Enter'){event.preventDefault();sendAdminReply();}">
+                    <button type="button" class="btn btn-primary" id="adm-chat-reply-btn" data-kv-admin-btn onclick="sendAdminReply()">Kirim</button>
+                </div>
+                <div id="adm-chat-msg" class="status-text"></div>
+            </div>
+        </div>
+    </section>
 </div>
 
 <script>
@@ -1311,6 +1575,7 @@
         'sec-kv-events': '🔥 Event Live',
         'sec-kv-shop': '🛒 Toko Terbatas',
         'sec-kv-catalog': '🎒 Semua Item (100%)',
+        'sec-admin-chat': '💬 Inbox & Chat Pemain',
         'sec-player-keys': '🗝️ Kunci Player (1:1)',
         'sec-release': '📡 Social & Kill-Switch',
         'sec-moderation': '🛡️ Ban & Sita Akun',
@@ -1477,6 +1742,13 @@
         if (targetId === 'sec-kv-events') refreshKvEvents();
         if (targetId === 'sec-kv-shop') refreshKvShopItems();
         if (targetId === 'sec-kv-catalog') refreshKvCatalog();
+        if (targetId === 'sec-admin-chat') {
+            loadAdminProfileFromServer().catch(() => {});
+            refreshAdminChatInbox().catch(() => {});
+            startAdminChatPolling();
+        } else {
+            stopAdminChatPolling();
+        }
         if (targetId === 'sec-player-keys') refreshPlayerKeys();
         if (targetId === 'sec-release') loadReleaseFromKv();
         if (targetId === 'sec-moderation') refreshBanList();
@@ -1498,11 +1770,13 @@
             stateLbl.style.color = '#34d399';
             loginBox.classList.add('hidden');
             activeBox.classList.remove('hidden');
+            if (typeof startAdminHeartbeat === 'function') startAdminHeartbeat();
         } else {
             stateLbl.textContent = 'Terkunci · Buka Menu > Kunci Admin';
             stateLbl.style.color = '#fda4af';
             loginBox.classList.remove('hidden');
             activeBox.classList.add('hidden');
+            if (typeof stopAdminHeartbeat === 'function') stopAdminHeartbeat();
         }
 
         document.querySelectorAll('[data-kv-admin-btn]').forEach(btn => {
@@ -1527,6 +1801,11 @@
     }
 
     function logoutAdmin() {
+        if (typeof sendAdminHeartbeat === 'function') {
+            sendAdminHeartbeat(true, false).catch(() => {});
+        }
+        if (typeof stopAdminHeartbeat === 'function') stopAdminHeartbeat();
+        if (typeof stopAdminChatPolling === 'function') stopAdminChatPolling();
         workerAdminToken = '';
         localStorage.removeItem(TOKEN_STORAGE_KEY);
         setMsg('auth-msg', 'Sesi dikunci.');
@@ -3114,7 +3393,590 @@
         } catch (e) { setMsg(msgId, 'Gagal salin otomatis.', true); }
     }
 
+    // --- 8. STATUS ADMIN REAL-TIME & INBOX CHAT PEMAIN 2-ARAH ---
+    const ADMIN_PRESENCE_WINDOW_MS = 45000;
+    const ADMIN_HEARTBEAT_INTERVAL_MS = 12000;
+    const ADMIN_CHAT_POLL_MS = 3500;
+
+    let admProfileState = {
+        adminName: 'Admin ALTA',
+        adminTitle: 'Game Master',
+        mode: 'auto',
+        online: false,
+        lastSeen: 0
+    };
+    let admChatThreads = [];
+    let admSelectedChatAccountId = '';
+    let admSelectedChatMessages = [];
+    let admChatMsgsSignature = '';
+    let admHeartbeatTimer = null;
+    let admBgUnreadTimer = null;
+    let admChatPollTimer = null;
+    let admChatSending = false;
+    let admLifecycleBound = false;
+
+    async function adminWorkerFetch(path, opts = {}) {
+        const method = opts.method || 'GET';
+        const hasBody = opts.body !== undefined;
+        const headers = getWorkerHeaders(hasBody);
+        const fetchOpts = {
+            method,
+            headers,
+            cache: 'no-store'
+        };
+        if (opts.keepalive) fetchOpts.keepalive = true;
+        if (hasBody) {
+            fetchOpts.body = typeof opts.body === 'string' ? opts.body : JSON.stringify(opts.body);
+        }
+        const resp = await fetch(`${WORKER_KV_BASE}${path}`, fetchOpts);
+        let json = null;
+        try { json = await resp.json(); } catch (_) { json = null; }
+        if (!resp.ok) {
+            const err = new Error((json && json.error) || ('HTTP ' + resp.status));
+            err.status = resp.status;
+            throw err;
+        }
+        return json;
+    }
+
+    function computeLocalAdminOnline(doc) {
+        if (!doc || typeof doc !== 'object') return false;
+        const mode = ['auto', 'online', 'offline'].includes(doc.mode) ? doc.mode : 'auto';
+        if (mode === 'online') return true;
+        if (mode === 'offline') return false;
+        const ls = Number(doc.lastSeen) || 0;
+        return ls > 0 && (Date.now() - ls) <= ADMIN_PRESENCE_WINDOW_MS;
+    }
+
+    function formatShortTime(ts) {
+        const n = Number(ts) || 0;
+        if (!n) return '-';
+        try {
+            return new Date(n).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        } catch (_) {
+            return '-';
+        }
+    }
+
+    function updateAdminUnreadBadges(totalUnread) {
+        const count = Math.max(0, parseInt(totalUnread, 10) || 0);
+        const menuBadge = document.getElementById('adm-chat-menu-badge');
+        const gearBadge = document.getElementById('adm-gear-chat-badge');
+        const summaryPill = document.getElementById('adm-chat-unread-summary');
+        [menuBadge, gearBadge].forEach(el => {
+            if (!el) return;
+            el.textContent = count > 99 ? '99+' : String(count);
+            el.classList.toggle('hidden', count <= 0);
+        });
+        if (summaryPill) {
+            summaryPill.textContent = count > 0 ? `${count} belum dibaca` : 'Semua terbaca';
+            summaryPill.className = `pill ${count > 0 ? 'pill-warn' : 'pill-ok'}`;
+        }
+    }
+
+    function renderAdminProfileLivePill(profile) {
+        const p = profile || admProfileState;
+        const online = Boolean(p && p.online);
+        const mode = (p && p.mode) || 'auto';
+        const pill = document.getElementById('adm-prof-live-pill');
+        const dot = document.getElementById('adm-prof-live-dot');
+        const txt = document.getElementById('adm-prof-live-text');
+        if (dot) dot.className = 'adm-status-dot' + (online ? ' online' : '');
+        if (pill) pill.className = 'pill ' + (online ? 'pill-ok' : '');
+        if (txt) {
+            const modeLabel = mode === 'online' ? 'Paksa Online' : (mode === 'offline' ? 'Paksa Offline' : 'Real-Time');
+            txt.textContent = `${online ? 'Online' : 'Offline'} (${modeLabel})`;
+        }
+    }
+
+    async function loadAdminProfileFromServer() {
+        let profile = null;
+        try {
+            const res = await adminWorkerFetch('/admin/presence', { method: 'GET' });
+            profile = res && res.profile ? res.profile : null;
+        } catch (err) {
+            if (err && err.status === 404) {
+                const doc = await workerKvGet('config:admin_profile').catch(() => null);
+                if (doc && typeof doc === 'object') {
+                    profile = {
+                        adminName: doc.adminName || 'Admin ALTA',
+                        adminTitle: doc.adminTitle || 'Game Master',
+                        mode: doc.mode || 'auto',
+                        online: computeLocalAdminOnline(doc),
+                        lastSeen: Number(doc.lastSeen) || 0
+                    };
+                }
+            }
+        }
+        if (profile) {
+            admProfileState = { ...admProfileState, ...profile };
+            const nameInp = document.getElementById('adm-prof-name');
+            const titleInp = document.getElementById('adm-prof-title');
+            const modeSel = document.getElementById('adm-prof-mode');
+            if (nameInp && document.activeElement !== nameInp) nameInp.value = admProfileState.adminName || 'Admin ALTA';
+            if (titleInp && document.activeElement !== titleInp) titleInp.value = admProfileState.adminTitle || 'Game Master';
+            if (modeSel && document.activeElement !== modeSel) modeSel.value = admProfileState.mode || 'auto';
+        }
+        renderAdminProfileLivePill(admProfileState);
+        return admProfileState;
+    }
+
+    async function saveAdminProfileSettings() {
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Admin');
+        const adminName = String(document.getElementById('adm-prof-name')?.value || '').trim().slice(0, 36) || 'Admin ALTA';
+        const adminTitle = String(document.getElementById('adm-prof-title')?.value || '').trim().slice(0, 40) || 'Game Master';
+        const mode = document.getElementById('adm-prof-mode')?.value || 'auto';
+        try {
+            const payload = {
+                adminName,
+                adminTitle,
+                mode,
+                online: mode !== 'offline'
+            };
+            let profile = null;
+            try {
+                const res = await adminWorkerFetch('/admin/presence', { method: 'POST', body: payload });
+                profile = res && res.profile ? res.profile : null;
+            } catch (err) {
+                if (!err || err.status !== 404) throw err;
+                const now = Date.now();
+                const doc = {
+                    adminName,
+                    adminTitle,
+                    mode,
+                    lastSeen: mode === 'offline' ? Math.max(0, now - ADMIN_PRESENCE_WINDOW_MS - 1000) : now,
+                    updatedAt: now
+                };
+                await workerKvSet('config:admin_profile', doc);
+                profile = { ...doc, online: computeLocalAdminOnline(doc) };
+            }
+            if (profile) admProfileState = { ...admProfileState, ...profile };
+            renderAdminProfileLivePill(admProfileState);
+            setMsg('adm-prof-msg', `Profil & status Admin (${admProfileState.online ? 'Online' : 'Offline'}) aktif di game!`);
+        } catch (err) {
+            setMsg('adm-prof-msg', 'Gagal menyimpan status Admin: ' + (err && err.message ? err.message : 'Error'), true);
+        }
+    }
+
+    async function sendAdminHeartbeat(force = false, explicitOnline = undefined) {
+        if (!isAuthorized()) return;
+        if (!force && typeof document !== 'undefined' && document.hidden && explicitOnline === undefined) return;
+        const now = Date.now();
+        const isOfflineBeacon = explicitOnline === false;
+        const body = {
+            online: !isOfflineBeacon
+        };
+        try {
+            const res = await adminWorkerFetch('/admin/presence', {
+                method: 'POST',
+                body,
+                keepalive: isOfflineBeacon
+            });
+            if (res && res.profile) {
+                admProfileState = { ...admProfileState, ...res.profile };
+                renderAdminProfileLivePill(admProfileState);
+            }
+        } catch (err) {
+            if (err && err.status === 404 && !isOfflineBeacon) {
+                const existing = (await workerKvGet('config:admin_profile').catch(() => null)) || {};
+                const doc = {
+                    adminName: existing.adminName || admProfileState.adminName || 'Admin ALTA',
+                    adminTitle: existing.adminTitle || admProfileState.adminTitle || 'Game Master',
+                    mode: existing.mode || admProfileState.mode || 'auto',
+                    lastSeen: now,
+                    updatedAt: now
+                };
+                await workerKvSet('config:admin_profile', doc).catch(() => {});
+                admProfileState = { ...admProfileState, ...doc, online: computeLocalAdminOnline(doc) };
+                renderAdminProfileLivePill(admProfileState);
+            }
+        }
+    }
+
+    function bindAdminPresenceLifecycle() {
+        if (admLifecycleBound) return;
+        admLifecycleBound = true;
+        document.addEventListener('visibilitychange', () => {
+            if (!isAuthorized()) return;
+            if (document.visibilityState === 'visible') {
+                sendAdminHeartbeat(true).catch(() => {});
+                pollBackgroundUnreadOnce().catch(() => {});
+                if (document.getElementById('sec-admin-chat')?.classList.contains('active')) {
+                    pollAdminChatScreenOnce().catch(() => {});
+                }
+            }
+        });
+        window.addEventListener('focus', () => {
+            if (!isAuthorized()) return;
+            sendAdminHeartbeat(true).catch(() => {});
+        });
+        const onLeave = () => {
+            if (!isAuthorized()) return;
+            if ((admProfileState.mode || 'auto') === 'auto') {
+                sendAdminHeartbeat(true, false).catch(() => {});
+            }
+        };
+        window.addEventListener('pagehide', onLeave);
+        window.addEventListener('beforeunload', onLeave);
+    }
+
+    function startAdminHeartbeat() {
+        bindAdminPresenceLifecycle();
+        stopAdminHeartbeat();
+        if (!isAuthorized()) return;
+        loadAdminProfileFromServer().then(() => sendAdminHeartbeat(true)).catch(() => {});
+        admHeartbeatTimer = setInterval(() => {
+            if (isAuthorized()) sendAdminHeartbeat(false).catch(() => {});
+        }, ADMIN_HEARTBEAT_INTERVAL_MS);
+
+        pollBackgroundUnreadOnce().catch(() => {});
+        admBgUnreadTimer = setInterval(() => {
+            if (isAuthorized() && !document.hidden) {
+                pollBackgroundUnreadOnce().catch(() => {});
+            }
+        }, 10500);
+    }
+
+    function stopAdminHeartbeat() {
+        if (admHeartbeatTimer) { clearInterval(admHeartbeatTimer); admHeartbeatTimer = null; }
+        if (admBgUnreadTimer) { clearInterval(admBgUnreadTimer); admBgUnreadTimer = null; }
+    }
+
+    async function fetchAdminThreadsData() {
+        if (!isAuthorized()) return { totalUnread: 0, threads: [] };
+        try {
+            const res = await adminWorkerFetch('/chat/admin/threads', { method: 'GET' });
+            return {
+                totalUnread: Math.max(0, parseInt(res && res.totalUnread, 10) || 0),
+                threads: Array.isArray(res && res.threads) ? res.threads : []
+            };
+        } catch (err) {
+            if (!err || err.status !== 404) throw err;
+            const keys = await workerKvList('chat:admin:').catch(() => []);
+            const now = Date.now();
+            const threads = [];
+            let totalUnread = 0;
+            await runPool(keys, 6, async (k) => {
+                const doc = await workerKvGet(k).catch(() => null);
+                if (!doc || typeof doc !== 'object') return;
+                const accId = String(doc.accountId || k.slice('chat:admin:'.length)).trim().toUpperCase();
+                if (!accId) return;
+                const pres = await workerKvGet(`presence:${accId}`).catch(() => null);
+                const unread = Math.max(0, parseInt(doc.unreadForAdmin, 10) || 0);
+                totalUnread += unread;
+                const isOnlineNow = Boolean(
+                    pres && pres.online !== false && Number(pres.lastSeen) > 0 && (now - Number(pres.lastSeen)) <= ADMIN_PRESENCE_WINDOW_MS
+                );
+                threads.push({
+                    accountId: accId,
+                    playerName: (pres && pres.playerName) || doc.playerName || accId,
+                    playerLevel: Math.max(1, parseInt((pres && pres.level) || doc.playerLevel, 10) || 1),
+                    playerJob: (pres && pres.job) || doc.playerJob || 'Adventurer',
+                    isOnlineNow,
+                    lastSeen: Number(pres && pres.lastSeen) || 0,
+                    unreadForAdmin: unread,
+                    lastMessageAt: Number(doc.lastMessageAt) || 0,
+                    lastSenderRole: doc.lastSenderRole || 'player',
+                    lastPreview: doc.lastPreview || ''
+                });
+            });
+            threads.sort((a, b) => (b.lastMessageAt || 0) - (a.lastMessageAt || 0));
+            return { totalUnread, threads };
+        }
+    }
+
+    async function pollBackgroundUnreadOnce() {
+        if (!isAuthorized()) return;
+        try {
+            const data = await fetchAdminThreadsData();
+            admChatThreads = data.threads;
+            updateAdminUnreadBadges(data.totalUnread);
+        } catch (_) { /* ignore transient background poll error */ }
+    }
+
+    function renderAdminThreadsList() {
+        const box = document.getElementById('adm-chat-threads');
+        if (!box) return;
+        if (!isAuthorized()) {
+            box.innerHTML = '<div class="status-text" style="margin-top:0;">Buka Kunci Admin terlebih dahulu untuk membaca inbox pemain.</div>';
+            return;
+        }
+        const q = String(document.getElementById('adm-chat-search')?.value || '').trim().toLowerCase();
+        const filtered = admChatThreads.filter(t => {
+            if (!q) return true;
+            return String(t.playerName || '').toLowerCase().includes(q)
+                || String(t.accountId || '').toLowerCase().includes(q)
+                || String(t.playerJob || '').toLowerCase().includes(q);
+        });
+        if (!filtered.length) {
+            box.innerHTML = q
+                ? '<div class="status-text" style="margin-top:0;">Tidak ada chat pemain yang cocok dengan pencarian.</div>'
+                : '<div class="status-text" style="margin-top:0;">Belum ada pesan masuk dari pemain.</div>';
+            return;
+        }
+        box.innerHTML = filtered.map(t => {
+            const active = t.accountId === admSelectedChatAccountId;
+            const online = Boolean(t.isOnlineNow);
+            const unread = Math.max(0, parseInt(t.unreadForAdmin, 10) || 0);
+            return `
+                <button type="button" class="adm-thread-item${active ? ' active' : ''}" data-chat-acc="${escapeHtml(t.accountId)}">
+                    <div class="adm-thread-top">
+                        <span class="adm-thread-name">
+                            <span class="adm-status-dot${online ? ' online' : ''}"></span>
+                            <span>${escapeHtml(t.playerName || t.accountId)}</span>
+                        </span>
+                        <span class="row-wrap" style="gap:5px;">
+                            ${unread > 0 ? `<span class="pill pill-warn">${unread} baru</span>` : ''}
+                            <span class="pill">${escapeHtml(formatShortTime(t.lastMessageAt))}</span>
+                        </span>
+                    </div>
+                    <div class="adm-thread-meta mono">${escapeHtml(t.accountId)} · Lv.${Math.max(1, parseInt(t.playerLevel, 10) || 1)} ${escapeHtml(t.playerJob || 'Adventurer')} · ${online ? 'Online' : 'Offline'}</div>
+                    <div class="adm-thread-preview">${t.lastSenderRole === 'admin' ? 'Admin: ' : ''}${escapeHtml(t.lastPreview || '(Belum ada pesan)')}</div>
+                </button>
+            `;
+        }).join('');
+
+        box.querySelectorAll('[data-chat-acc]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                selectAdminChatThread(btn.getAttribute('data-chat-acc'));
+            });
+        });
+    }
+
+    async function refreshAdminChatInbox(opts = {}) {
+        const box = document.getElementById('adm-chat-threads');
+        if (!isAuthorized()) {
+            renderAdminThreadsList();
+            return;
+        }
+        try {
+            const data = await fetchAdminThreadsData();
+            admChatThreads = data.threads;
+            updateAdminUnreadBadges(data.totalUnread);
+            renderAdminThreadsList();
+            if (admSelectedChatAccountId) {
+                updateSelectedChatHeaderFromThread();
+            } else if (admChatThreads.length > 0 && !opts.keepEmpty) {
+                await selectAdminChatThread(admChatThreads[0].accountId);
+            }
+        } catch (err) {
+            if (box) box.innerHTML = `<div class="status-text status-err">${escapeHtml(err && err.message ? err.message : 'Gagal memuat inbox chat.')}</div>`;
+        }
+    }
+
+    function updateSelectedChatHeaderFromThread() {
+        const t = admChatThreads.find(item => item.accountId === admSelectedChatAccountId);
+        const nameEl = document.getElementById('adm-chat-peer-name');
+        const dotEl = document.getElementById('adm-chat-peer-dot');
+        const statusEl = document.getElementById('adm-chat-peer-status');
+        const metaEl = document.getElementById('adm-chat-peer-meta');
+        if (!t) return;
+        const online = Boolean(t.isOnlineNow);
+        if (nameEl) nameEl.textContent = t.playerName || t.accountId;
+        if (dotEl) dotEl.className = 'adm-status-dot' + (online ? ' online' : '');
+        if (statusEl) {
+            statusEl.textContent = online ? 'Online' : 'Offline';
+            statusEl.className = 'pill ' + (online ? 'pill-ok' : '');
+        }
+        if (metaEl) {
+            metaEl.textContent = `${t.accountId} · Lv.${Math.max(1, parseInt(t.playerLevel, 10) || 1)} · ${t.playerJob || 'Adventurer'}`;
+        }
+    }
+
+    function renderAdminMessagesBox(messages, forceScroll = false) {
+        const box = document.getElementById('adm-chat-messages');
+        if (!box) return;
+        const list = Array.isArray(messages) ? messages : [];
+        const sig = list.length + ':' + (list.length ? (list[list.length - 1].id || list[list.length - 1].createdAt || '') : 'empty');
+        if (!forceScroll && sig === admChatMsgsSignature) return;
+        const wasNearBottom = (box.scrollHeight - box.scrollTop - box.clientHeight) < 80;
+        admChatMsgsSignature = sig;
+
+        if (!list.length) {
+            box.innerHTML = '<div class="status-text" style="margin-top:0;">Belum ada riwayat percakapan dengan pemain ini.</div>';
+            return;
+        }
+        box.innerHTML = list.map(m => {
+            const isAdmin = m.senderRole === 'admin';
+            const tagHtml = m.tag ? `<div class="adm-msg-tag">${escapeHtml(m.tag)}</div>` : '';
+            const who = isAdmin ? (m.senderName || 'Admin ALTA') : (m.senderName || admSelectedChatAccountId);
+            return `
+                <div class="adm-msg-row ${isAdmin ? 'is-admin' : 'is-player'}">
+                    <div class="adm-msg-bubble">${tagHtml}<div>${escapeHtml(m.text || '')}</div></div>
+                    <div class="adm-msg-meta">${escapeHtml(who)} · ${escapeHtml(formatShortTime(m.createdAt))}</div>
+                </div>
+            `;
+        }).join('');
+
+        if (forceScroll || wasNearBottom) {
+            box.scrollTop = box.scrollHeight;
+        }
+    }
+
+    async function selectAdminChatThread(accountId) {
+        const cleanId = String(accountId || '').trim().toUpperCase();
+        if (!cleanId) return;
+        admSelectedChatAccountId = cleanId;
+        admChatMsgsSignature = '';
+        document.getElementById('adm-chat-empty')?.classList.add('hidden');
+        document.getElementById('adm-chat-active')?.classList.remove('hidden');
+        renderAdminThreadsList();
+        updateSelectedChatHeaderFromThread();
+        await loadSelectedAdminChatHistory({ forceScroll: true });
+    }
+
+    async function loadSelectedAdminChatHistory(opts = {}) {
+        if (!isAuthorized() || !admSelectedChatAccountId) return;
+        const accId = admSelectedChatAccountId;
+        const markRead = opts.markRead === false ? '0' : '1';
+        let msgs = null;
+        try {
+            const res = await adminWorkerFetch(`/chat/admin/history?accountId=${encodeURIComponent(accId)}&viewer=admin&markRead=${markRead}`, { method: 'GET' });
+            msgs = Array.isArray(res && res.messages) ? res.messages : [];
+        } catch (err) {
+            if (err && err.status === 404) {
+                const kvKey = `chat:admin:${accId}`;
+                const doc = await workerKvGet(kvKey).catch(() => null);
+                msgs = (doc && Array.isArray(doc.messages)) ? doc.messages : [];
+                if (doc && markRead === '1' && Number(doc.unreadForAdmin) > 0) {
+                    workerKvSet(kvKey, { ...doc, unreadForAdmin: 0 }).catch(() => {});
+                }
+            } else {
+                if (!opts.silent) setMsg('adm-chat-msg', err && err.message ? err.message : 'Gagal memuat chat.', true, true);
+                return;
+            }
+        }
+        admSelectedChatMessages = msgs;
+        const threadRef = admChatThreads.find(t => t.accountId === accId);
+        if (threadRef && markRead === '1' && threadRef.unreadForAdmin > 0) {
+            threadRef.unreadForAdmin = 0;
+            const totalUnread = admChatThreads.reduce((sum, item) => sum + (Number(item.unreadForAdmin) || 0), 0);
+            updateAdminUnreadBadges(totalUnread);
+            renderAdminThreadsList();
+        }
+        renderAdminMessagesBox(admSelectedChatMessages, Boolean(opts.forceScroll));
+    }
+
+    async function sendAdminReply(quickText) {
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Admin');
+        if (!admSelectedChatAccountId) return setMsg('adm-chat-msg', 'Pilih pemain terlebih dahulu.', true, true);
+        if (admChatSending) return;
+        const inp = document.getElementById('adm-chat-reply-input');
+        const text = String(quickText !== undefined ? quickText : (inp ? inp.value : '')).trim().slice(0, 800);
+        if (!text) return;
+
+        admChatSending = true;
+        const btn = document.getElementById('adm-chat-reply-btn');
+        if (btn) btn.disabled = true;
+        try {
+            const adminName = String(document.getElementById('adm-prof-name')?.value || admProfileState.adminName || 'Admin ALTA').trim() || 'Admin ALTA';
+            const body = {
+                accountId: admSelectedChatAccountId,
+                senderRole: 'admin',
+                senderName: adminName,
+                text
+            };
+            let res = null;
+            try {
+                res = await adminWorkerFetch('/chat/admin/send', { method: 'POST', body });
+            } catch (err) {
+                if (!err || err.status !== 404) throw err;
+                const kvKey = `chat:admin:${admSelectedChatAccountId}`;
+                const existing = (await workerKvGet(kvKey).catch(() => null)) || {};
+                const prevMsgs = Array.isArray(existing.messages) ? existing.messages : [];
+                const now = Date.now();
+                const msg = {
+                    id: 'AC' + now.toString(36).toUpperCase(),
+                    senderRole: 'admin',
+                    senderId: 'ADMIN',
+                    senderName: adminName,
+                    playerLevel: Math.max(1, parseInt(existing.playerLevel, 10) || 1),
+                    tag: '',
+                    text,
+                    createdAt: now
+                };
+                const thread = {
+                    accountId: admSelectedChatAccountId,
+                    playerName: existing.playerName || admSelectedChatAccountId,
+                    playerLevel: Math.max(1, parseInt(existing.playerLevel, 10) || 1),
+                    playerJob: existing.playerJob || 'Adventurer',
+                    unreadForAdmin: 0,
+                    unreadForPlayer: Math.max(0, parseInt(existing.unreadForPlayer, 10) || 0) + 1,
+                    lastMessageAt: now,
+                    lastSenderRole: 'admin',
+                    lastPreview: text.slice(0, 100),
+                    messages: prevMsgs.concat([msg]).slice(-120)
+                };
+                await workerKvSet(kvKey, thread);
+                res = { ok: true, thread };
+            }
+
+            if (inp && quickText === undefined) inp.value = '';
+            if (res && res.thread && Array.isArray(res.thread.messages)) {
+                admSelectedChatMessages = res.thread.messages;
+            } else {
+                await loadSelectedAdminChatHistory({ silent: true, forceScroll: true });
+            }
+            renderAdminMessagesBox(admSelectedChatMessages, true);
+            await refreshAdminChatInbox({ keepEmpty: true });
+            setMsg('adm-chat-msg', 'Balasan terkirim!', false, true);
+        } catch (err) {
+            setMsg('adm-chat-msg', 'Gagal kirim balasan: ' + (err && err.message ? err.message : 'Error'), true);
+        } finally {
+            admChatSending = false;
+            if (btn) btn.disabled = !isAuthorized();
+        }
+    }
+
+    function jumpToSelectedChatPlayerAccount() {
+        if (!admSelectedChatAccountId) return;
+        const accId = admSelectedChatAccountId;
+        openScreen('sec-player-keys', SCREEN_TITLES['sec-player-keys']);
+        loadPlayerForRecovery(accId);
+    }
+
+    async function pollAdminChatScreenOnce() {
+        if (!isAuthorized()) return;
+        if (!document.getElementById('sec-admin-chat')?.classList.contains('active')) return;
+        if (typeof document !== 'undefined' && document.hidden) return;
+        try {
+            await loadAdminProfileFromServer();
+            const data = await fetchAdminThreadsData();
+            admChatThreads = data.threads;
+            updateAdminUnreadBadges(data.totalUnread);
+            renderAdminThreadsList();
+            if (admSelectedChatAccountId) {
+                updateSelectedChatHeaderFromThread();
+                await loadSelectedAdminChatHistory({ silent: true, markRead: true });
+            }
+        } catch (_) { /* ignore transient polling error */ }
+    }
+
+    function startAdminChatPolling() {
+        stopAdminChatPolling();
+        if (!isAuthorized()) return;
+        admChatPollTimer = setInterval(() => {
+            pollAdminChatScreenOnce().catch(() => {});
+        }, ADMIN_CHAT_POLL_MS);
+    }
+
+    function stopAdminChatPolling() {
+        if (admChatPollTimer) {
+            clearInterval(admChatPollTimer);
+            admChatPollTimer = null;
+        }
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('#adm-chat-quick-chips [data-quick-reply]').forEach(chip => {
+            chip.addEventListener('click', () => {
+                const inp = document.getElementById('adm-chat-reply-input');
+                if (inp) {
+                    inp.value = chip.getAttribute('data-quick-reply') || '';
+                    inp.focus();
+                }
+            });
+        });
         syncAdminUiState();
         setDhmsInputs('kv-shop-dur', 0);
         setDhmsInputs('kv-shop-cd', 0);
