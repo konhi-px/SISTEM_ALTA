@@ -19,6 +19,7 @@
             --cyan: #22d3ee;
             --emerald: #10b981;
             --rose: #f43f5e;
+            --purple: #a855f7;
         }
         * { box-sizing: border-box; }
         body {
@@ -79,6 +80,14 @@
             background: var(--card); border: 1px solid var(--border);
             border-radius: 14px; padding: 14px; margin-bottom: 12px;
         }
+        .card-dark-buff {
+            border-color: rgba(168, 85, 247, 0.42);
+            background: linear-gradient(180deg, rgba(88, 28, 135, 0.16), var(--card));
+        }
+        .card-light-buff {
+            border-color: rgba(245, 158, 11, 0.45);
+            background: linear-gradient(180deg, rgba(180, 83, 9, 0.16), var(--card));
+        }
         .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
         .row-wrap { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
@@ -135,6 +144,7 @@
         .pill-warn { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
         .pill-err { background: rgba(244, 63, 94, 0.18); color: #fda4af; }
         .pill-cyan { background: rgba(34, 211, 238, 0.16); color: #67e8f9; }
+        .pill-purple { background: rgba(168, 85, 247, 0.2); color: #d8b4fe; }
 
         /* FILTER PILLS & KPI STRIP */
         .kpi-strip {
@@ -216,6 +226,9 @@
         <button type="button" class="menu-item" data-nav="sec-kv-catalog" onclick="openScreen('sec-kv-catalog', '🎒 Semua Item (100%)')">
             <span>🎒 Semua Item (100%)</span>
         </button>
+        <button type="button" class="menu-item" data-nav="sec-bantuan-buff" onclick="openScreen('sec-bantuan-buff', '🔮 Bantuan Buff')">
+            <span>🔮 Bantuan Buff</span>
+        </button>
         <div class="menu-sep"></div>
         <button type="button" class="menu-item" data-nav="sec-player-keys" onclick="openScreen('sec-player-keys', '🗝️ Kunci Player (1:1)')">
             <span>🗝️ Kunci Player (1:1)</span>
@@ -256,7 +269,7 @@
                 <p class="status-text status-ok" style="margin-top:0;">Sesi Admin aktif &amp; tersimpan di HP ini. Semua tombol langsung 1x klik ke server KV.</p>
                 <div class="row-wrap" style="margin-top:10px;">
                     <button type="button" class="btn btn-primary" onclick="openScreen('sec-kv-events', '🔥 Event Live')">Ke Event Live</button>
-                    <button type="button" class="btn btn-cyan" onclick="openScreen('sec-player-keys', '🗝️ Kunci Player (1:1)')">Ke Kunci Player</button>
+                    <button type="button" class="btn btn-cyan" onclick="openScreen('sec-bantuan-buff', '🔮 Bantuan Buff')">Ke Bantuan Buff</button>
                     <button type="button" class="btn btn-danger" onclick="logoutAdmin()">🔒 Kunci Sesi</button>
                 </div>
             </div>
@@ -589,6 +602,151 @@
     </section>
 
     <!-- =====================================================
+         4B. LAYAR BANTUAN - BUFF (SISTEM BUFF BATUAN & KUOTA)
+         ===================================================== -->
+    <section class="screen" id="sec-bantuan-buff">
+        <div class="sec-head row">
+            <div>
+                <h2>Bantuan - Buff Batuan</h2>
+                <p>Atur Buff Kegelapan, Buff Cahaya Ilahi &amp; Kuota Harian (1x Klik).</p>
+            </div>
+            <button type="button" class="btn btn-sm" onclick="loadBantuanBuffFromKv()">↻ Segarkan</button>
+        </div>
+
+        <!-- PENGATURAN UMUM & KUOTA HARIAN -->
+        <div class="card">
+            <div class="toggle-row">
+                <div>
+                    <strong>Aktifkan Sistem Buff Batuan</strong>
+                    <span>Tampilkan tab Bantuan Buff di Menara Alta</span>
+                </div>
+                <input type="checkbox" id="bb-enabled" class="switch" checked onchange="renderBantuanBuffOutput()">
+            </div>
+            <div class="toggle-row">
+                <div>
+                    <strong>Aturan Eksklusif (Anti-Tumpuk)</strong>
+                    <span>Jika diaktifkan bersamaan, kedua buff saling serang &amp; menghilang</span>
+                </div>
+                <input type="checkbox" id="bb-exclusive" class="switch" checked onchange="renderBantuanBuffOutput()">
+            </div>
+
+            <div class="row">
+                <div style="flex:1">
+                    <label class="lbl" for="bb-daily-quota">Otoritas Bantuan Harian (Kuota / Hari)</label>
+                    <input type="number" id="bb-daily-quota" min="1" max="50" value="2" oninput="renderBantuanBuffOutput()">
+                </div>
+            </div>
+        </div>
+
+        <!-- KARTU 1: BUFF KEGELAPAN -->
+        <div class="card card-dark-buff">
+            <div class="row" style="margin-bottom:10px;">
+                <strong>🌑 Buff Kegelapan</strong>
+                <span class="pill pill-purple" id="bb-dark-badge">+99% · 20m · CD 2j</span>
+            </div>
+
+            <div class="row">
+                <div style="flex:2">
+                    <label class="lbl" for="bb-dark-name">Nama Buff</label>
+                    <input type="text" id="bb-dark-name" value="Buff Kegelapan" oninput="renderBantuanBuffOutput()">
+                </div>
+                <div style="flex:1">
+                    <label class="lbl" for="bb-dark-icon">Ikon</label>
+                    <input type="text" id="bb-dark-icon" value="🌑" maxlength="8" oninput="renderBantuanBuffOutput()">
+                </div>
+            </div>
+
+            <div class="row">
+                <div style="flex:1">
+                    <label class="lbl" for="bb-dark-bonus">Bonus (%)</label>
+                    <input type="number" id="bb-dark-bonus" min="1" max="1000" value="99" oninput="renderBantuanBuffOutput()">
+                </div>
+                <div style="flex:1">
+                    <label class="lbl" for="bb-dark-dur">Durasi (Menit Ingame)</label>
+                    <input type="number" id="bb-dark-dur" min="1" max="600" value="20" oninput="renderBantuanBuffOutput()">
+                </div>
+                <div style="flex:1">
+                    <label class="lbl" for="bb-dark-cd">CD (Jam)</label>
+                    <input type="number" id="bb-dark-cd" min="0.1" max="72" step="0.1" value="2" oninput="renderBantuanBuffOutput()">
+                </div>
+            </div>
+
+            <label class="lbl" for="bb-dark-weak">Kelemahan</label>
+            <input type="text" id="bb-dark-weak" value="Cahaya" oninput="renderBantuanBuffOutput()">
+
+            <div class="toggle-row" style="margin-bottom:0;">
+                <div>
+                    <strong>Status Buff Kegelapan</strong>
+                    <span>Izinkan pemain mengaktifkan buff ini</span>
+                </div>
+                <input type="checkbox" id="bb-dark-active" class="switch" checked onchange="renderBantuanBuffOutput()">
+            </div>
+        </div>
+
+        <!-- KARTU 2: BUFF CAHAYA ILAHI -->
+        <div class="card card-light-buff">
+            <div class="row" style="margin-bottom:10px;">
+                <strong>✨ Buff Cahaya Ilahi</strong>
+                <span class="pill pill-warn" id="bb-light-badge">+100% · 15m · CD 2,9j</span>
+            </div>
+
+            <div class="row">
+                <div style="flex:2">
+                    <label class="lbl" for="bb-light-name">Nama Buff</label>
+                    <input type="text" id="bb-light-name" value="Buff Cahaya Ilahi" oninput="renderBantuanBuffOutput()">
+                </div>
+                <div style="flex:1">
+                    <label class="lbl" for="bb-light-icon">Ikon</label>
+                    <input type="text" id="bb-light-icon" value="✨" maxlength="8" oninput="renderBantuanBuffOutput()">
+                </div>
+            </div>
+
+            <div class="row">
+                <div style="flex:1">
+                    <label class="lbl" for="bb-light-bonus">Bonus (%)</label>
+                    <input type="number" id="bb-light-bonus" min="1" max="1000" value="100" oninput="renderBantuanBuffOutput()">
+                </div>
+                <div style="flex:1">
+                    <label class="lbl" for="bb-light-dur">Durasi (Menit Ingame)</label>
+                    <input type="number" id="bb-light-dur" min="1" max="600" value="15" oninput="renderBantuanBuffOutput()">
+                </div>
+                <div style="flex:1">
+                    <label class="lbl" for="bb-light-cd">CD (Jam)</label>
+                    <input type="number" id="bb-light-cd" min="0.1" max="72" step="0.1" value="2.9" oninput="renderBantuanBuffOutput()">
+                </div>
+            </div>
+
+            <label class="lbl" for="bb-light-weak">Kelemahan</label>
+            <input type="text" id="bb-light-weak" value="Kegelapan" oninput="renderBantuanBuffOutput()">
+
+            <div class="toggle-row" style="margin-bottom:0;">
+                <div>
+                    <strong>Status Buff Cahaya Ilahi</strong>
+                    <span>Izinkan pemain mengaktifkan buff ini</span>
+                </div>
+                <input type="checkbox" id="bb-light-active" class="switch" checked onchange="renderBantuanBuffOutput()">
+            </div>
+        </div>
+
+        <!-- TOMBOL SIMPAN & RESET -->
+        <div class="card">
+            <div class="row-wrap">
+                <button type="button" class="btn btn-emerald" style="flex:2;" data-kv-admin-btn onclick="applyBantuanBuffToKv()">⚡ Simpan &amp; Terapkan Buff (1x Klik)</button>
+                <button type="button" class="btn" style="flex:1;" onclick="resetBantuanBuffDefault()">Default</button>
+            </div>
+            <div id="bb-msg" class="status-text"></div>
+
+            <details>
+                <summary>Cadangan JSON (config:bantuan_buff)</summary>
+                <div style="margin-top:8px;">
+                    <textarea id="out-bb-json" rows="9" readonly></textarea>
+                    <button type="button" class="btn btn-sm" onclick="copyText('out-bb-json', 'bb-msg')">Salin JSON</button>
+                </div>
+            </details>
+        </div>
+    </section>
+
+    <!-- =====================================================
          5. LAYAR KUNCI PLAYER 1:1 (ANTI-RESET & PEMULIHAN AKUN)
          ===================================================== -->
     <section class="screen" id="sec-player-keys">
@@ -753,6 +911,7 @@
         'sec-kv-events': '🔥 Event Live',
         'sec-kv-shop': '🛒 Toko Terbatas',
         'sec-kv-catalog': '🎒 Semua Item (100%)',
+        'sec-bantuan-buff': '🔮 Bantuan Buff',
         'sec-player-keys': '🗝️ Kunci Player (1:1)',
         'sec-release': '📡 Social & Kill-Switch',
         'sec-moderation': '🛡️ Ban & Sita Akun',
@@ -864,6 +1023,7 @@
         if (targetId === 'sec-kv-events') refreshKvEvents();
         if (targetId === 'sec-kv-shop') refreshKvShopItems();
         if (targetId === 'sec-kv-catalog') refreshKvCatalog();
+        if (targetId === 'sec-bantuan-buff') loadBantuanBuffFromKv();
         if (targetId === 'sec-player-keys') refreshPlayerKeys();
         if (targetId === 'sec-release') loadReleaseFromKv();
         if (targetId === 'sec-moderation') refreshBanList();
@@ -1475,7 +1635,121 @@
         }
     }
 
-    // --- 4. KUNCI PLAYER 1:1 (ANTI-RESET & PEMULIHAN AKUN) ---
+    // --- 4B. BANTUAN - BUFF (SISTEM BUFF BATUAN & KUOTA HARIAN) ---
+    function buildBantuanBuffPayload() {
+        const darkBonus = Math.max(1, Number(document.getElementById('bb-dark-bonus').value) || 99);
+        const darkDurMin = Math.max(1, Number(document.getElementById('bb-dark-dur').value) || 20);
+        const darkCdHr = Math.max(0.1, Number(document.getElementById('bb-dark-cd').value) || 2);
+
+        const lightBonus = Math.max(1, Number(document.getElementById('bb-light-bonus').value) || 100);
+        const lightDurMin = Math.max(1, Number(document.getElementById('bb-light-dur').value) || 15);
+        const lightCdHr = Math.max(0.1, Number(document.getElementById('bb-light-cd').value) || 2.9);
+
+        return {
+            enabled: document.getElementById('bb-enabled').checked,
+            exclusiveMode: document.getElementById('bb-exclusive').checked,
+            dailyQuota: Math.max(1, parseInt(document.getElementById('bb-daily-quota').value, 10) || 2),
+            updatedAt: Date.now(),
+            buffs: {
+                dark: {
+                    id: 'buff_kegelapan',
+                    name: String(document.getElementById('bb-dark-name').value || 'Buff Kegelapan').trim(),
+                    icon: String(document.getElementById('bb-dark-icon').value || '🌑').trim(),
+                    bonusPct: darkBonus,
+                    durationMinutes: darkDurMin,
+                    durationSec: Math.round(darkDurMin * 60),
+                    cooldownHours: darkCdHr,
+                    cooldownSec: Math.round(darkCdHr * 3600),
+                    weakness: String(document.getElementById('bb-dark-weak').value || 'Cahaya').trim(),
+                    active: document.getElementById('bb-dark-active').checked
+                },
+                light: {
+                    id: 'buff_cahaya_ilahi',
+                    name: String(document.getElementById('bb-light-name').value || 'Buff Cahaya Ilahi').trim(),
+                    icon: String(document.getElementById('bb-light-icon').value || '✨').trim(),
+                    bonusPct: lightBonus,
+                    durationMinutes: lightDurMin,
+                    durationSec: Math.round(lightDurMin * 60),
+                    cooldownHours: lightCdHr,
+                    cooldownSec: Math.round(lightCdHr * 3600),
+                    weakness: String(document.getElementById('bb-light-weak').value || 'Kegelapan').trim(),
+                    active: document.getElementById('bb-light-active').checked
+                }
+            }
+        };
+    }
+
+    function renderBantuanBuffOutput() {
+        const doc = buildBantuanBuffPayload();
+        const d = doc.buffs.dark;
+        const l = doc.buffs.light;
+        document.getElementById('bb-dark-badge').textContent = `+${d.bonusPct}% · ${d.durationMinutes}m · CD ${String(d.cooldownHours).replace('.', ',')}j`;
+        document.getElementById('bb-light-badge').textContent = `+${l.bonusPct}% · ${l.durationMinutes}m · CD ${String(l.cooldownHours).replace('.', ',')}j`;
+        document.getElementById('out-bb-json').value = JSON.stringify(doc, null, 2);
+    }
+
+    function populateBantuanBuffForm(doc) {
+        if (!doc || typeof doc !== 'object') return renderBantuanBuffOutput();
+        document.getElementById('bb-enabled').checked = doc.enabled !== false;
+        document.getElementById('bb-exclusive').checked = doc.exclusiveMode !== false;
+        document.getElementById('bb-daily-quota').value = doc.dailyQuota || 2;
+
+        const d = (doc.buffs && doc.buffs.dark) || {};
+        document.getElementById('bb-dark-name').value = d.name || 'Buff Kegelapan';
+        document.getElementById('bb-dark-icon').value = d.icon || '🌑';
+        document.getElementById('bb-dark-bonus').value = d.bonusPct ?? 99;
+        document.getElementById('bb-dark-dur').value = d.durationMinutes ?? 20;
+        document.getElementById('bb-dark-cd').value = d.cooldownHours ?? 2;
+        document.getElementById('bb-dark-weak').value = d.weakness || 'Cahaya';
+        document.getElementById('bb-dark-active').checked = d.active !== false;
+
+        const l = (doc.buffs && doc.buffs.light) || {};
+        document.getElementById('bb-light-name').value = l.name || 'Buff Cahaya Ilahi';
+        document.getElementById('bb-light-icon').value = l.icon || '✨';
+        document.getElementById('bb-light-bonus').value = l.bonusPct ?? 100;
+        document.getElementById('bb-light-dur').value = l.durationMinutes ?? 15;
+        document.getElementById('bb-light-cd').value = l.cooldownHours ?? 2.9;
+        document.getElementById('bb-light-weak').value = l.weakness || 'Kegelapan';
+        document.getElementById('bb-light-active').checked = l.active !== false;
+
+        renderBantuanBuffOutput();
+    }
+
+    function resetBantuanBuffDefault() {
+        populateBantuanBuffForm({
+            enabled: true,
+            exclusiveMode: true,
+            dailyQuota: 2,
+            buffs: {
+                dark: { name: 'Buff Kegelapan', icon: '🌑', bonusPct: 99, durationMinutes: 20, cooldownHours: 2, weakness: 'Cahaya', active: true },
+                light: { name: 'Buff Cahaya Ilahi', icon: '✨', bonusPct: 100, durationMinutes: 15, cooldownHours: 2.9, weakness: 'Kegelapan', active: true }
+            }
+        });
+        setMsg('bb-msg', 'Nilai dikembalikan ke default (belum disimpan ke server).', false, true);
+    }
+
+    async function loadBantuanBuffFromKv() {
+        try {
+            const doc = await workerKvGet('config:bantuan_buff');
+            populateBantuanBuffForm(doc);
+        } catch (e) {
+            renderBantuanBuffOutput();
+        }
+    }
+
+    async function applyBantuanBuffToKv() {
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Admin');
+        try {
+            const payload = buildBantuanBuffPayload();
+            await workerKvSet('config:bantuan_buff', payload);
+            renderBantuanBuffOutput();
+            setMsg('bb-msg', 'Pengaturan Bantuan Buff (Kegelapan, Cahaya Ilahi & Kuota Harian) langsung aktif di server!');
+        } catch (err) {
+            setMsg('bb-msg', 'Gagal menyimpan Bantuan Buff: ' + err.message, true);
+        }
+    }
+
+    // --- 5. KUNCI PLAYER 1:1 (ANTI-RESET & PEMULIHAN AKUN) ---
     function generateSecretPlayerKey() {
         const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
         const block = () => Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
@@ -1602,7 +1876,7 @@
         }
     }
 
-    // --- 5. SOCIAL & KILL-SWITCH (1x KLIK LANGSUNG KE KV) ---
+    // --- 6. SOCIAL & KILL-SWITCH (1x KLIK LANGSUNG KE KV) ---
     function buildReleasePayload() {
         const maxLobby = Math.max(2, Math.min(4, parseInt(document.getElementById('num-max-lobby').value, 10) || 4));
         return {
@@ -1655,7 +1929,7 @@
         }
     }
 
-    // --- 6. BAN & SITA AKUN (1x KLIK LANGSUNG KE KV) ---
+    // --- 7. BAN & SITA AKUN (1x KLIK LANGSUNG KE KV) ---
     async function refreshBanList() {
         const box = document.getElementById('banlist-container');
         try {
@@ -1714,7 +1988,7 @@
         refreshBanList();
     }
 
-    // --- 7. KONTROL ROOM LIVE (1x KLIK LANGSUNG KE KV) ---
+    // --- 8. KONTROL ROOM LIVE (1x KLIK LANGSUNG KE KV) ---
     async function refreshKvRooms() {
         const box = document.getElementById('admin-rooms-list');
         try {
@@ -1783,6 +2057,7 @@
     window.addEventListener('DOMContentLoaded', () => {
         syncAdminUiState();
         renderReleaseOutput();
+        renderBantuanBuffOutput();
         const targetScreen = getSavedScreenId();
         if (!isAuthorized()) {
             openScreen('sec-auth', '🔑 Kunci Admin', { skipScroll: true });
@@ -1792,4 +2067,4 @@
     });
 </script>
 </body>
-        </html>
+</html>
