@@ -3203,8 +3203,21 @@
         function formatItemStatsSummary(it) {
             if (!it) return '';
             if (it.statLabel) return it.statLabel;
+            const parts = [];
             const keys = Object.keys(it.stats || {});
-            return keys.length ? keys.map(k => `+${it.stats[k]} ${k.toUpperCase()}`).join(', ') : '';
+            keys.forEach(k => { parts.push(`+${it.stats[k]} ${k.toUpperCase()}`); });
+            if (it.bonus && typeof it.bonus === 'object') {
+                if (it.bonus.maxHpFlat) parts.push(`+${it.bonus.maxHpFlat} HP`);
+                if (it.bonus.maxMpFlat) parts.push(`+${it.bonus.maxMpFlat} MP`);
+                if (it.bonus.critRateBonus) parts.push(`+${it.bonus.critRateBonus}% Crit`);
+                if (it.bonus.critDmgBonus) parts.push(`+${Math.round(it.bonus.critDmgBonus * 100)}% Crit DMG`);
+                if (it.bonus.evasionBonus) parts.push(`+${it.bonus.evasionBonus}% Evasion`);
+                if (it.bonus.goldMultBonus) parts.push(`+${Math.round(it.bonus.goldMultBonus * 100)}% Gold`);
+                if (it.bonus.expMultBonus) parts.push(`+${Math.round(it.bonus.expMultBonus * 100)}% EXP`);
+                if (it.bonus.lifestealPct) parts.push(`+${Math.round(it.bonus.lifestealPct * 100)}% Lifesteal`);
+                if (it.bonus.cdrPct) parts.push(`-${Math.round(it.bonus.cdrPct * 100)}% CD`);
+            }
+            return parts.join(', ');
         }
         const UNIQUE_AFFIXES = [
             { id: 'iron_skin', name: 'Kulit Baja', desc: 'Damage fisik masuk -20% (serangan sihir tetap 100%)' },
@@ -3327,6 +3340,7 @@
             const VALID_STATUSES = new Set(['active', 'disabled', 'deleted']);
 
             let kvRecordsById = Object.create(null);
+            let disabledGearById = Object.create(null);
             let legacySeedMap = null;
             let deletedIds = new Set();
             let disabledIds = new Set();
@@ -3626,26 +3640,64 @@
                 return stats;
             }
 
+            function resolveTierAndCode(rawTierVal, fallbackTier = 'Klasik') {
+                const tStr = String(rawTierVal != null ? rawTierVal : '').trim();
+                if (!tStr) return { tier: fallbackTier, tierCode: '' };
+                const lower = tStr.toLowerCase();
+                const map = {
+                    'tier i': { tier: 'Tier I', tierCode: 't1' },
+                    't1': { tier: 'Tier I', tierCode: 't1' },
+                    'tier ii': { tier: 'Tier II', tierCode: 't2' },
+                    't2': { tier: 'Tier II', tierCode: 't2' },
+                    'tier iii': { tier: 'Tier III', tierCode: 't3' },
+                    't3': { tier: 'Tier III', tierCode: 't3' },
+                    'tier iv': { tier: 'Tier IV', tierCode: 't4' },
+                    't4': { tier: 'Tier IV', tierCode: 't4' },
+                    'tier v': { tier: 'Tier V', tierCode: 't5' },
+                    't5': { tier: 'Tier V', tierCode: 't5' },
+                    'klasik': { tier: 'Klasik', tierCode: '' },
+                    'classic': { tier: 'Klasik', tierCode: '' }
+                };
+                if (map[lower]) return map[lower];
+                return { tier: tStr, tierCode: '' };
+            }
+
             function toSkillCatalogEntry(rec, seed) {
                 const base = seed ? BASE_SKILL_CATALOG.find(s => s.id === rec.id) : null;
-                const isPassive = rec.effectType === 'passive' || rec.type === 'Pasif' || rec.skillKind === 'Pasif';
+                const explicitEffectTypes = ['passive', 'dmg_phys', 'dmg_mag', 'heal', 'buff'];
+                const hasExplicitSkillEffect = explicitEffectTypes.includes(rec.effectType);
+                const isPassive = hasExplicitSkillEffect
+                    ? rec.effectType === 'passive'
+                    : (rec.type === 'Pasif' || rec.skillKind === 'Pasif');
                 const skillType = isPassive ? 'Pasif' : 'Aktif';
                 const effectKind = isPassive
                     ? 'dmg_phys'
                     : (['dmg_phys', 'dmg_mag', 'heal', 'buff'].includes(rec.effectType)
                         ? rec.effectType
                         : (['dmg_phys', 'dmg_mag', 'heal', 'buff'].includes(rec.effectKind) ? rec.effectKind : 'dmg_phys'));
-                const cdSec = Math.max(0, Number(rec.cooldownSec != null ? rec.cooldownSec : (base ? base.cdSec : 0)) || 0);
-                const mpVal = skillType === 'Pasif' ? 0 : Math.max(0, Math.round(Number(rec.mp != null ? rec.mp : (base ? base.mp : 15)) || 0));
-                const skillKind = rec.skillKind || (isPassive ? 'Pasif' : (effectKind === 'heal' ? 'Heal' : (effectKind === 'buff' ? 'Buff' : 'Aktif')));
-                const tier = rec.tier || (base ? base.tier : 'Tier I');
-                const tierCode = rec.tierCode || (base ? base.tierCode : 't1');
+                const cdSec = isPassive ? 0 : Math.max(0, Number(rec.cooldownSec != null ? rec.cooldownSec : (base ? base.cdSec : 0)) || 0);
+                const mpVal = skillType === 'Pasif' ? 0 : Math.max(0, Math.round(Number(rec.mp != null ? rec.mp : (base ? base.mp : 0)) || 0));
+                const skillKind = isPassive
+                    ? 'Pasif'
+                    : (effectKind === 'heal'
+                        ? 'Heal'
+                        : (effectKind === 'buff'
+                            ? 'Buff'
+                            : ((rec.skillKind && rec.skillKind !== 'Pasif') ? rec.skillKind : 'Aktif')));
+                const tierRaw = rec.tier !== undefined ? rec.tier : (base ? base.tier : '');
+                const { tier, tierCode } = resolveTierAndCode(tierRaw, 'Klasik');
 
-                let spec = rec.spec ? deepClone(rec.spec) : (base && base.spec ? deepClone(base.spec) : null);
+                const typeChangedFromSeed = Boolean(seed && String(rec.effectType) !== String(seed.effectType));
+                let spec = typeChangedFromSeed
+                    ? null
+                    : (rec.spec ? deepClone(rec.spec) : (base && base.spec ? deepClone(base.spec) : null));
                 let passiveStat = rec.passiveStat || (base && base.passiveStat) || 'atk';
                 let passiveVal = Math.max(1, Math.round(Number(rec.passiveVal != null ? rec.passiveVal : (base && base.passiveVal ? base.passiveVal : rec.effectValue || 10)) || 1));
+                const customStats = (rec.stats && typeof rec.stats === 'object' && Object.keys(rec.stats).length > 0)
+                    ? deepClone(rec.stats)
+                    : null;
 
-                const seedChanged = !seed || Number(rec.effectValue) !== Number(seed.effectValue) || Number(rec.activeDurationSec) !== Number(seed.activeDurationSec) || String(rec.effectType) !== String(seed.effectType);
+                const seedChanged = !seed || Number(rec.effectValue) !== Number(seed.effectValue) || Number(rec.activeDurationSec) !== Number(seed.activeDurationSec) || typeChangedFromSeed || Boolean(customStats);
                 if (seedChanged) {
                     const ev = Number(rec.effectValue) || 0;
                     const durSec = Number(rec.activeDurationSec) || 0;
@@ -3671,30 +3723,39 @@
                         if (durSec > 0) { spec.hotTurns = durSec; spec.hotPct = spec.hotPct || 0.05; }
                     } else if (effectKind === 'buff') {
                         spec = spec || {};
-                        if (durSec > 0) spec.buffTurns = Math.max(1, Math.round(durSec / 3));
-                        if (ev > 0) {
+                        spec.buffTurns = durSec > 0 ? Math.max(1, Math.round(durSec / 3)) : (spec.buffTurns || 3);
+                        if (customStats) {
+                            const nextMultMap = {};
+                            Object.keys(customStats).forEach(k => {
+                                const v = Number(customStats[k]) || 0;
+                                if (v > 0) nextMultMap[k] = v > 1 ? v / 100 : v;
+                            });
+                            if (Object.keys(nextMultMap).length > 0) spec.statMultMap = nextMultMap;
+                        } else if (ev > 0) {
+                            const pct = ev > 1 ? ev / 100 : ev;
                             if (spec.statMultMap) {
                                 const keys = Object.keys(spec.statMultMap);
-                                if (keys.length > 0) spec.statMultMap[keys[0]] = ev / 100;
+                                if (keys.length > 0) spec.statMultMap[keys[0]] = pct;
                             } else if (spec.shieldMaxHpPct != null) {
-                                spec.shieldMaxHpPct = ev / 100;
+                                spec.shieldMaxHpPct = pct;
                             } else if (spec.dmgReductionPct != null) {
-                                spec.dmgReductionPct = Math.min(0.85, ev / 100);
+                                spec.dmgReductionPct = Math.min(0.85, pct);
                             } else if (spec.reflectPct != null) {
-                                spec.reflectPct = ev / 100;
+                                spec.reflectPct = pct;
                             } else {
-                                spec.statMultMap = { atk: ev / 100 };
+                                spec.statMultAll = pct;
                             }
                         }
                     } else {
                         spec = spec || {};
+                        if (!base || !base.spec || typeChangedFromSeed) spec.scaleByEffectKind = true;
                         if (ev > 0) spec.atkMult = ev >= 10 ? ev / 100 : Math.max(0.1, ev);
                     }
                 }
 
                 const meta = isPassive
                     ? 'Pasif • Permanen'
-                    : `${skillKind} • ${mpVal} MP${cdSec > 0 ? ` • CD ${cdSec}s` : ''}`;
+                    : `Aktif • ${mpVal} MP${cdSec > 0 ? ` • CD ${cdSec}s` : ''}`;
 
                 return {
                     id: rec.id,
@@ -3713,6 +3774,7 @@
                     desc: rec.effect || (base ? base.desc : ''),
                     passiveStat,
                     passiveVal,
+                    stats: customStats || undefined,
                     spec: spec || undefined
                 };
             }
@@ -3725,6 +3787,7 @@
                 const nextAlchemy = [];
                 const nextSkills = [];
                 const nextItems = [];
+                const nextDisabledGear = Object.create(null);
                 const nextScrolls = [];
                 const nextBm = [];
                 const nextLegacy = [];
@@ -3744,6 +3807,37 @@
                     }
                     if (rec.status === 'disabled') {
                         nextDisabled.add(id);
+                        const sgDis = rec.sourceGroup || (seed && seed.sourceGroup) || '';
+                        if (
+                            sgDis === 'gear' ||
+                            rec.category === 'WEAPON' ||
+                            rec.category === 'ARMOR' ||
+                            rec.slot === 'weapon' ||
+                            rec.slot === 'artifact' ||
+                            rec.effectType === 'stats'
+                        ) {
+                            const baseDis = BASE_ITEM_CATALOG.find(x => x.id === id) || {};
+                            const slotDis = rec.category === 'WEAPON' ? 'weapon' : (rec.category === 'ARMOR' ? 'artifact' : (rec.slot || baseDis.slot || 'artifact'));
+                            const statsDis = inferStatsFromKvRecord(rec, seed);
+                            const bonusDis = (rec.bonus && typeof rec.bonus === 'object') ? deepClone(rec.bonus) : (baseDis.bonus ? deepClone(baseDis.bonus) : undefined);
+                            const tierInfoDis = resolveTierAndCode(rec.tier !== undefined ? rec.tier : baseDis.tier, '');
+                            nextDisabledGear[id] = {
+                                ...baseDis,
+                                id: rec.id,
+                                code: rec.code || baseDis.code,
+                                slot: slotDis,
+                                category: rec.category,
+                                tier: tierInfoDis.tier,
+                                tierCode: tierInfoDis.tierCode,
+                                name: rec.name,
+                                icon: rec.icon || (slotDis === 'weapon' ? '⚔️' : '🧿'),
+                                stats: statsDis,
+                                bonus: bonusDis,
+                                statLabel: baseDis.statLabel || '',
+                                price: rec.price,
+                                desc: rec.effect || baseDis.desc || ''
+                            };
+                        }
                         return;
                     }
 
@@ -3840,14 +3934,15 @@
                         const stats = inferStatsFromKvRecord(rec, seed);
                         const bonus = (rec.bonus && typeof rec.bonus === 'object') ? deepClone(rec.bonus) : (base.bonus ? deepClone(base.bonus) : undefined);
                         const hasBaseStatLabel = Boolean(base.statLabel && JSON.stringify(stats) === JSON.stringify(base.stats || {}) && JSON.stringify(bonus || {}) === JSON.stringify(base.bonus || {}));
+                        const gearTierInfo = resolveTierAndCode(rec.tier !== undefined ? rec.tier : base.tier, '');
                         nextItems.push({
                             ...base,
                             id: rec.id,
                             code: rec.code || base.code,
                             slot,
                             category: rec.category,
-                            tier: rec.tier || base.tier,
-                            tierCode: rec.tierCode || base.tierCode,
+                            tier: gearTierInfo.tier,
+                            tierCode: gearTierInfo.tierCode,
                             name: rec.name,
                             icon: rec.icon || (slot === 'weapon' ? '⚔️' : '🧿'),
                             stats,
@@ -3876,6 +3971,7 @@
                 ALCHEMY_POTIONS = nextAlchemy;
                 SKILL_CATALOG = nextSkills;
                 ITEM_CATALOG = nextItems;
+                disabledGearById = nextDisabledGear;
                 EXCLUSIVE_SCROLL_CATALOG = nextScrolls;
                 BLACK_MARKET_CATALOG = nextBm;
                 LEGACY_SHOP_ITEMS = nextLegacy;
@@ -3983,6 +4079,10 @@
 
             async function syncCatalogFromKv(options = {}) {
                 if (syncPromise) return syncPromise;
+                const minInterval = Number(options.minIntervalMs) || 0;
+                if (!options.force && minInterval > 0 && syncedOnce && (Date.now() - lastSyncAt) < minInterval) {
+                    return { ok: true, cached: true, totalKv: Object.keys(kvRecordsById).length };
+                }
                 syncPromise = (async () => {
                     lastSyncError = null;
                     const listRes = await fetchKvJson(`${KV_BASE_URL}/list?prefix=${encodeURIComponent(KV_KEY_PREFIX)}`, {
@@ -4175,8 +4275,12 @@
                         if (!catSk) return;
                         const nextSpecStr = catSk.spec ? JSON.stringify(catSk.spec) : '';
                         const curSpecStr = sk.spec ? JSON.stringify(sk.spec) : '';
+                        const nextStatsStr = catSk.stats ? JSON.stringify(catSk.stats) : '';
+                        const curStatsStr = sk.stats ? JSON.stringify(sk.stats) : '';
                         if (
                             sk.name !== catSk.name ||
+                            sk.tier !== catSk.tier ||
+                            (sk.tierCode || '') !== (catSk.tierCode || '') ||
                             sk.type !== catSk.type ||
                             sk.effectKind !== catSk.effectKind ||
                             Number(sk.mp) !== Number(catSk.mp) ||
@@ -4184,7 +4288,8 @@
                             String(sk.desc || '') !== String(catSk.desc || '') ||
                             sk.passiveStat !== catSk.passiveStat ||
                             Number(sk.passiveVal || 0) !== Number(catSk.passiveVal || 0) ||
-                            nextSpecStr !== curSpecStr
+                            nextSpecStr !== curSpecStr ||
+                            nextStatsStr !== curStatsStr
                         ) {
                             sk.name = catSk.name;
                             sk.tier = catSk.tier;
@@ -4194,9 +4299,12 @@
                             sk.effectKind = catSk.effectKind;
                             sk.mp = catSk.mp;
                             sk.cdSec = catSk.cdSec || 0;
+                            sk.meta = catSk.meta || '';
                             sk.desc = catSk.desc || '';
                             sk.passiveStat = catSk.passiveStat;
                             sk.passiveVal = catSk.passiveVal;
+                            if (catSk.stats) sk.stats = deepClone(catSk.stats);
+                            else delete sk.stats;
                             if (catSk.spec) sk.spec = deepClone(catSk.spec);
                             else delete sk.spec;
                             changed = true;
@@ -4239,6 +4347,10 @@
 
             function isDeleted(id) { return deletedIds.has(String(id || '')); }
             function isDisabled(id) { return disabledIds.has(String(id || '')); }
+            function getGearDef(id) {
+                if (!id || isDeleted(id)) return null;
+                return ITEM_CATALOG.find(x => x.id === id) || disabledGearById[id] || null;
+            }
             function isPotionActive(id) {
                 if (!id) return false;
                 return POTIONS.some(p => p.id === id) || ALCHEMY_POTIONS.some(p => p.id === id);
@@ -4320,6 +4432,7 @@
                 KV_KEY_PREFIX,
                 hydrateFromCacheSync,
                 syncCatalogFromKv,
+                refreshCatalog: () => syncCatalogFromKv({ skipAutoImport: true, force: true }),
                 initAndSync,
                 buildLegacyCatalogSeedList,
                 rebuildActiveCatalogsFromKv,
@@ -4327,6 +4440,7 @@
                 refreshGameUiAfterSync,
                 isDeleted,
                 isDisabled,
+                getGearDef,
                 isPotionActive,
                 getPotionDef,
                 getAlchemyDef,
@@ -4346,12 +4460,12 @@
 
         function sanitizeGear(pRaw) {
             const items = Array.isArray(pRaw.items)
-                ? Array.from(new Set(pRaw.items.filter(id => !ALTA_KV_CATALOG.isDeleted(id) && (ITEM_CATALOG.some(i => i.id === id) || (!ALTA_KV_CATALOG.syncedOnce && typeof id === 'string' && id.trim().length > 0))))) : [];
+                ? Array.from(new Set(pRaw.items.filter(id => !ALTA_KV_CATALOG.isDeleted(id) && (ITEM_CATALOG.some(i => i.id === id) || ALTA_KV_CATALOG.isDisabled(id) || (!ALTA_KV_CATALOG.syncedOnce && typeof id === 'string' && id.trim().length > 0))))) : [];
             const eqRaw = (pRaw.equip && typeof pRaw.equip === 'object') ? pRaw.equip : {};
             const ok = (slot) => {
                 const eqId = eqRaw[slot];
                 if (!eqId || ALTA_KV_CATALOG.isDeleted(eqId)) return null;
-                const it = ITEM_CATALOG.find(i => i.id === eqId);
+                const it = ALTA_KV_CATALOG.getGearDef(eqId);
                 if (it) return it.slot === slot && items.includes(it.id) ? it.id : null;
                 return (!ALTA_KV_CATALOG.syncedOnce && items.includes(eqId)) ? eqId : null;
             };
@@ -6050,8 +6164,8 @@
             const char = worldState.player;
             char.gold = Math.min(GOLD_CAP, (char.gold || 0) + DAILY_LOGIN_REWARDS.gold);
             if (!char.potions) char.potions = {};
-            if (!ALTA_KV_CATALOG.isDeleted('hp')) char.potions.hp = Math.min(POTION_CAP, (char.potions.hp || 0) + DAILY_LOGIN_REWARDS.hpPotion);
-            if (!ALTA_KV_CATALOG.isDeleted('mp')) char.potions.mp = Math.min(POTION_CAP, (char.potions.mp || 0) + DAILY_LOGIN_REWARDS.mpPotion);
+            if (ALTA_KV_CATALOG.isPotionActive('hp')) char.potions.hp = Math.min(POTION_CAP, (char.potions.hp || 0) + DAILY_LOGIN_REWARDS.hpPotion);
+            if (ALTA_KV_CATALOG.isPotionActive('mp')) char.potions.mp = Math.min(POTION_CAP, (char.potions.mp || 0) + DAILY_LOGIN_REWARDS.mpPotion);
             if (char.level < MAX_LEVEL) {
                 grantExp(char, DAILY_LOGIN_REWARDS.exp);
             }
@@ -6811,10 +6925,10 @@
                     const normalizedSkillName = String(s.name).replace(/\bATLA\b/g, 'ALTA');
                     const catalogMatch = (s.catalogId && SKILL_CATALOG.find(k => k.id === s.catalogId))
                         || ((s.tierCode || /^Tier [IV]+$/.test(String(s.tier || ''))) ? SKILL_CATALOG.find(k => k.code && (k.name === s.name || k.name === normalizedSkillName)) : null);
-                    const allValidTiers = ['Skill', 'Unique Skill', 'Ultimate Skill', 'Tier I', 'Tier II', 'Tier III', 'Tier IV', 'Tier V'];
+                    const allValidTiers = ['Skill', 'Unique Skill', 'Ultimate Skill', 'Tier I', 'Tier II', 'Tier III', 'Tier IV', 'Tier V', 'Klasik'];
                     const validTier = catalogMatch ? catalogMatch.tier : (allValidTiers.includes(s.tier) ? s.tier : 'Skill');
                     const validType = catalogMatch ? catalogMatch.type : (s.type === 'Pasif' ? 'Pasif' : 'Aktif');
-                    const isNewTierSkill = Boolean(catalogMatch && catalogMatch.code) || Boolean(s.tierCode) || /^Tier [IV]+$/.test(validTier);
+                    const isNewTierSkill = Boolean(catalogMatch && (catalogMatch.code || catalogMatch.id)) || Boolean(s.tierCode) || /^Tier [IV]+$/.test(validTier) || validTier === 'Klasik';
                     const baseOut = {
                         id: s.id || (Date.now() + idx),
                         name: catalogMatch ? catalogMatch.name : normalizedSkillName,
@@ -6826,7 +6940,7 @@
                             : (catalogMatch
                                 ? Math.max(0, parseInt(catalogMatch.mp, 10) || 0)
                                 : (isNewTierSkill
-                                    ? Math.max(1, parseInt(s.mp, 10) || 10)
+                                    ? Math.max(0, parseInt(s.mp, 10) || 0)
                                     : enforceSkillMpByTier(validTier, s.mp))),
                         passiveStat: (catalogMatch && catalogMatch.passiveStat) || s.passiveStat || 'mpRegen',
                         passiveVal: Math.max(1, parseInt((catalogMatch && catalogMatch.passiveVal != null) ? catalogMatch.passiveVal : s.passiveVal, 10) || 1)
@@ -6836,13 +6950,17 @@
                         if (catalogMatch.tierCode) baseOut.tierCode = catalogMatch.tierCode;
                         if (catalogMatch.skillKind) baseOut.skillKind = catalogMatch.skillKind;
                         baseOut.cdSec = catalogMatch.cdSec || 0;
+                        if (catalogMatch.meta) baseOut.meta = catalogMatch.meta;
+                        if (catalogMatch.stats && typeof catalogMatch.stats === 'object') baseOut.stats = JSON.parse(JSON.stringify(catalogMatch.stats));
                         if (catalogMatch.spec) baseOut.spec = JSON.parse(JSON.stringify(catalogMatch.spec));
                         baseOut.desc = catalogMatch.desc || '';
-                    } else if (s.catalogId || s.tierCode || s.spec) {
+                    } else if (s.catalogId || s.tierCode || s.spec || s.stats) {
                         if (s.catalogId) baseOut.catalogId = String(s.catalogId);
                         if (s.tierCode) baseOut.tierCode = String(s.tierCode);
                         if (s.skillKind) baseOut.skillKind = String(s.skillKind);
                         if (Number.isFinite(Number(s.cdSec))) baseOut.cdSec = Math.max(0, Number(s.cdSec));
+                        if (s.meta) baseOut.meta = String(s.meta);
+                        if (s.stats && typeof s.stats === 'object') baseOut.stats = JSON.parse(JSON.stringify(s.stats));
                         if (s.spec && typeof s.spec === 'object') baseOut.spec = JSON.parse(JSON.stringify(s.spec));
                         if (s.desc) baseOut.desc = String(s.desc);
                     }
@@ -7616,6 +7734,9 @@
             if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('tab');
             if (key === 'gear' || key === 'skill' || key === 'sparring' || key === 'status') {
                 renderCharsExtra();
+                if (typeof ALTA_KV_CATALOG !== 'undefined') {
+                    ALTA_KV_CATALOG.syncCatalogFromKv({ skipAutoImport: true, minIntervalMs: 4000 });
+                }
             }
         }
 
@@ -7649,6 +7770,9 @@
             });
             if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('tab');
             renderTokoView();
+            if (typeof ALTA_KV_CATALOG !== 'undefined') {
+                ALTA_KV_CATALOG.syncCatalogFromKv({ skipAutoImport: true, minIntervalMs: 4000 });
+            }
         }
 
         function setSystemSubTab(key) {
@@ -7664,6 +7788,9 @@
             if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('tab');
             if (key === 'guild') {
                 renderCharsView();
+                if (typeof ALTA_KV_CATALOG !== 'undefined') {
+                    ALTA_KV_CATALOG.syncCatalogFromKv({ skipAutoImport: true, minIntervalMs: 4000 });
+                }
             } else if (key === 'log') {
                 renderLogView();
             } else if (key === 'save') {
@@ -7731,6 +7858,9 @@
 
             if (tabName === 'status') {
                 renderStatic();
+                if (typeof ALTA_KV_CATALOG !== 'undefined') {
+                    ALTA_KV_CATALOG.syncCatalogFromKv({ skipAutoImport: true, minIntervalMs: 4000 });
+                }
             } else if (tabName === 'dungeon') {
                 if (dungeonSubTab === 'bantuan') renderBantuanView();
                 else renderDungeonView();
@@ -7738,8 +7868,14 @@
                 if (systemSubTab === 'log') renderLogView();
                 else if (systemSubTab === 'save') setSystemSubTab('save');
                 else renderCharsView();
+                if (typeof ALTA_KV_CATALOG !== 'undefined') {
+                    ALTA_KV_CATALOG.syncCatalogFromKv({ skipAutoImport: true, minIntervalMs: 4000 });
+                }
             } else if (tabName === 'toko') {
                 renderTokoView();
+                if (typeof ALTA_KV_CATALOG !== 'undefined') {
+                    ALTA_KV_CATALOG.syncCatalogFromKv({ skipAutoImport: true, minIntervalMs: 4000 });
+                }
             }
         }
 
@@ -9111,7 +9247,12 @@
             const passiveBonus = { atk: 0, def: 0, agi: 0, int: 0, vit: 0, luk: 0, mpRegen: 0, hpRegen: 0 };
 
             (char.skills || []).forEach(sk => {
-                if (sk.type === 'Pasif' && passiveBonus.hasOwnProperty(sk.passiveStat)) {
+                if (sk.type !== 'Pasif') return;
+                if (sk.stats && typeof sk.stats === 'object' && Object.keys(sk.stats).length > 0) {
+                    Object.keys(sk.stats).forEach(k => {
+                        if (passiveBonus.hasOwnProperty(k)) passiveBonus[k] += (Number(sk.stats[k]) || 0);
+                    });
+                } else if (!sk.spec && passiveBonus.hasOwnProperty(sk.passiveStat)) {
                     passiveBonus[sk.passiveStat] += (Number(sk.passiveVal) || 0);
                 }
             });
@@ -9122,10 +9263,10 @@
             });
             const eq = char.equip || {};
             [eq.weapon, eq.artifact].forEach(id => {
-                const it = ITEM_CATALOG.find(x => x.id === id);
+                const it = typeof ALTA_KV_CATALOG !== 'undefined' ? ALTA_KV_CATALOG.getGearDef(id) : ITEM_CATALOG.find(x => x.id === id);
                 if (it && (char.items || []).includes(id)) {
                     const fz = (char.fused || {})[id];
-                    Object.keys(it.stats).forEach(k => { passiveBonus[k] += fz ? Math.ceil(it.stats[k] * 1.5) : it.stats[k]; });
+                    Object.keys(it.stats || {}).forEach(k => { passiveBonus[k] += fz ? Math.ceil(it.stats[k] * 1.5) : it.stats[k]; });
                     if (fz) passiveBonus[fz] += 1;
                 }
             });
@@ -9236,7 +9377,7 @@
             };
 
             [eq.weapon, eq.artifact].forEach(id => {
-                const it = ITEM_CATALOG.find(x => x.id === id);
+                const it = typeof ALTA_KV_CATALOG !== 'undefined' ? ALTA_KV_CATALOG.getGearDef(id) : ITEM_CATALOG.find(x => x.id === id);
                 if (it && it.bonus && (char.items || []).includes(id)) {
                     const fz = (char.fused || {})[id];
                     applySpecBonuses(it.bonus, fz ? 1.5 : 1.0);
@@ -9747,6 +9888,9 @@
                     if (isPassive) {
                         if (sk.spec && sk.desc) {
                             detail = ` — <span class="text-emerald-300">${escapeHtml(sk.desc)}</span>`;
+                        } else if (sk.stats && typeof sk.stats === 'object' && Object.keys(sk.stats).length > 0) {
+                            const statTxt = Object.keys(sk.stats).map(k => `+${sk.stats[k]} ${k.toUpperCase()}`).join(', ');
+                            detail = ` — <span class="text-emerald-300">${escapeHtml(statTxt)}${sk.desc ? ' (' + escapeHtml(sk.desc) + ')' : ''}</span>`;
                         } else {
                             const pValDisplay = sk.passiveStat === 'mpRegen'
                                 ? `+${(sk.passiveVal * 0.05).toFixed(2)} Regen MP/s`
@@ -11915,8 +12059,9 @@
                 const elMatch = applyElementalBreak(char, b, m, getElementMultiplier(getAtkEl(char), m.element, true));
                 if (elMatch.mult > 1) ai.hitByWeaknessCount += 1;
 
-                const isPhys = st.effective.atk >= st.effective.int;
-                const offStat = Math.max(st.effective.atk, st.effective.int);
+                const useExactKind = Boolean(spec.scaleByEffectKind || sk.effectKind === 'dmg_mag');
+                const isPhys = useExactKind ? (sk.effectKind !== 'dmg_mag') : (st.effective.atk >= st.effective.int);
+                const offStat = useExactKind ? (isPhys ? st.effective.atk : st.effective.int) : Math.max(st.effective.atk, st.effective.int);
                 const guardMult = (spec.unavoidable || ai.nextIntentType !== 'guard_counter') ? 1.0 : 0.65;
                 const ironMult = (m.affix === 'iron_skin' && isPhys) ? 0.80 : 1.0;
                 const hits = Math.max(1, spec.hits || 1);
@@ -12457,10 +12602,13 @@
 
             // Bonus Drop Rate & Fragmen pada kill monster
             if (stKill.dropRateBonus > 0 && Math.random() < stKill.dropRateBonus * 0.50) {
-                const potKind = Math.random() < 0.5 ? 'hp' : 'mp';
-                if ((char.potions[potKind] || 0) < POTION_CAP) {
-                    char.potions[potKind] = (char.potions[potKind] || 0) + 1;
-                    appendBattleLog(`🎒 [Drop Rate] Menemukan +1 Potion ${potKind.toUpperCase()}!`, 'text-emerald-300');
+                const dropPool = ['hp', 'mp'].filter(k => ALTA_KV_CATALOG.isPotionActive(k));
+                if (dropPool.length > 0) {
+                    const potKind = dropPool[Math.floor(Math.random() * dropPool.length)];
+                    if ((char.potions[potKind] || 0) < POTION_CAP) {
+                        char.potions[potKind] = (char.potions[potKind] || 0) + 1;
+                        appendBattleLog(`🎒 [Drop Rate] Menemukan +1 Potion ${potKind.toUpperCase()}!`, 'text-emerald-300');
+                    }
                 }
             }
             if (stKill.fragmentDropBonus > 0 && (m.rankKey === 'elite' || m.isBoss) && Math.random() < stKill.fragmentDropBonus) {
@@ -12949,7 +13097,7 @@
 
         /* ---------- SKILL, POTION & TOKO ---------- */
         function addCatalogSkill(char, k) {
-            const isTiered = Boolean(k.tierCode);
+            const isTiered = Boolean(k.tierCode) || k.tier === 'Klasik' || Boolean(k.id);
             const item = {
                 id: Date.now() + Math.floor(Math.random() * 100000),
                 name: k.name,
@@ -12964,7 +13112,9 @@
             if (k.tierCode) item.tierCode = k.tierCode;
             if (k.skillKind) item.skillKind = k.skillKind;
             if (k.cdSec > 0) item.cdSec = k.cdSec;
-            if (k.spec) item.spec = k.spec;
+            if (k.meta) item.meta = k.meta;
+            if (k.stats && typeof k.stats === 'object') item.stats = JSON.parse(JSON.stringify(k.stats));
+            if (k.spec) item.spec = JSON.parse(JSON.stringify(k.spec));
             if (k.desc) item.desc = k.desc;
             char.skills.push(item);
         }
@@ -14050,6 +14200,7 @@
 
             const tierColor = {
                 'Skill': 'text-cyan-300', 'Unique Skill': 'text-purple-300', 'Ultimate Skill': 'text-amber-300',
+                'Klasik': 'text-cyan-300',
                 'Tier I': 'text-slate-300', 'Tier II': 'text-emerald-300', 'Tier III': 'text-cyan-300',
                 'Tier IV': 'text-purple-300', 'Tier V': 'text-amber-300'
             };
@@ -14102,7 +14253,7 @@
                 }
                 return row(
                     `<span class="${tierColor[k.tier] || 'text-cyan-300'}">[${escapeHtml(k.tier)}]</span> ${escapeHtml(k.name)}`,
-                    `${escapeHtml(k.desc)}${owned ? '' : priceTagHtml(k.price)}`,
+                    `${k.meta ? `<span class="text-cyan-300">${escapeHtml(k.meta)}</span> • ` : ''}${escapeHtml(k.desc)}${owned ? '' : priceTagHtml(k.price)}`,
                     actionHtml
                 );
             }).join('');
@@ -14345,7 +14496,7 @@
 
         function equipItem(id) {
             const char = worldState.player;
-            const it = ITEM_CATALOG.find(x => x.id === id);
+            const it = typeof ALTA_KV_CATALOG !== 'undefined' ? ALTA_KV_CATALOG.getGearDef(id) : ITEM_CATALOG.find(x => x.id === id);
             if (!it || !char.items.includes(id)) return;
             char.equip[it.slot] = id;
             saveState();
@@ -14735,8 +14886,8 @@
 
             const gearBox = document.getElementById('ui-gear-extra');
             if (gearBox) {
-                const wpn = ITEM_CATALOG.find(i => i.id === (c.equip && c.equip.weapon));
-                const art = ITEM_CATALOG.find(i => i.id === (c.equip && c.equip.artifact));
+                const wpn = typeof ALTA_KV_CATALOG !== 'undefined' ? ALTA_KV_CATALOG.getGearDef(c.equip && c.equip.weapon) : ITEM_CATALOG.find(i => i.id === (c.equip && c.equip.weapon));
+                const art = typeof ALTA_KV_CATALOG !== 'undefined' ? ALTA_KV_CATALOG.getGearDef(c.equip && c.equip.artifact) : ITEM_CATALOG.find(i => i.id === (c.equip && c.equip.artifact));
                 const wpnMut = wpn && c.aetherMutations && c.aetherMutations[wpn.id] ? AETHER_MUTATIONS[c.aetherMutations[wpn.id]] : null;
                 const artMut = art && c.aetherMutations && c.aetherMutations[art.id] ? AETHER_MUTATIONS[c.aetherMutations[art.id]] : null;
                 const equipSummary = `<div class="section-box rounded-lg p-3.5 space-y-2 font-mono text-xs">${h('PERLENGKAPAN TERPASANG')}`
@@ -14747,7 +14898,7 @@
                 const fbtn = (k, l) => `<button type="button" onclick="setInvFilter('${k}')" class="px-2.5 py-1 rounded text-[11px] font-bold border ${invFilter === k ? 'bg-cyan-500/25 text-cyan-200 border-cyan-400' : 'bg-slate-900 text-slate-400 border-slate-700'}">${l}</button>`;
                 const inv = [];
                 if (invFilter !== 'alkimia') {
-                    ITEM_CATALOG.filter(i => c.items.includes(i.id)).forEach(i => {
+                    (c.items || []).map(id => typeof ALTA_KV_CATALOG !== 'undefined' ? ALTA_KV_CATALOG.getGearDef(id) : ITEM_CATALOG.find(i => i.id === id)).filter(Boolean).forEach(i => {
                         const iMut = c.aetherMutations && c.aetherMutations[i.id] ? AETHER_MUTATIONS[c.aetherMutations[i.id]] : null;
                         inv.push(row(`${escapeHtml(i.name)}${c.equip[i.slot] === i.id ? ' <span class="text-emerald-300 text-[10px]">TERPASANG</span>' : ''}${iMut ? ` <span class="v13-aether-badge">${escapeHtml(iMut.name)}</span>` : ''}`, `${i.slot === 'weapon' ? 'Senjata' : 'Artefak'} • Elemen ${getItemElement(i)}${c.fused[i.id] ? ' • Terfusi' : ''}${iMut ? ' • ' + iMut.desc : ''}`, c.equip[i.slot] === i.id ? btn('Lepas', `unequipItem('${i.slot}'); renderCharsExtra();`, true) : btn('Pakai', `equipItem('${i.id}'); renderCharsExtra();`, true)));
                     });
@@ -14880,7 +15031,7 @@
                 if (opp.rewardItems && typeof opp.rewardItems === 'object' && !Array.isArray(opp.rewardItems)) {
                     Object.keys(opp.rewardItems).forEach(k => {
                         const qty = opp.rewardItems[k] || 0;
-                        if (qty > 0) rewardNames.push(`${potLabel[k] || k} ×${qty}`);
+                        if (qty > 0 && ALTA_KV_CATALOG.isPotionActive(k)) rewardNames.push(`${potLabel[k] || k} ×${qty}`);
                     });
                 }
                 const rewardTxt = `Hadiah 1x: 🪙 ${opp.rewardGold}${rewardNames.length ? ' + ' + rewardNames.join(', ') : ''}`;
@@ -15171,8 +15322,9 @@
                 appendSparringLog(`[${sk.tier}] ${sk.name} memulihkan +${healAmt} HP (-${mpCost} MP).`, 'text-emerald-300');
             } else if (spec) {
                 const elMatch = applyElementalBreak(c, s, e, getElementMultiplier(getAtkEl(c), e.element, false), { logFn: appendSparringLog });
-                const isPhys = st.effective.atk >= st.effective.int;
-                const offStat = Math.max(st.effective.atk, st.effective.int);
+                const useExactKind = Boolean(spec.scaleByEffectKind || sk.effectKind === 'dmg_mag');
+                const isPhys = useExactKind ? (sk.effectKind !== 'dmg_mag') : (st.effective.atk >= st.effective.int);
+                const offStat = useExactKind ? (isPhys ? st.effective.atk : st.effective.int) : Math.max(st.effective.atk, st.effective.int);
                 const hits = Math.max(1, spec.hits || 1);
                 const activeAtkMult = (spec.executeThreshold && e.maxHp > 0 && (e.hp / e.maxHp) < spec.executeThreshold)
                     ? (spec.executeAtkMult || spec.atkMult || 1.3)
@@ -15458,7 +15610,7 @@
                     if (!realPlayer.potions) realPlayer.potions = { hp: 0, mp: 0, o2: 0, elixir: 0 };
                     Object.keys(opp.rewardItems).forEach(k => {
                         const qty = Math.max(0, parseInt(opp.rewardItems[k], 10) || 0);
-                        if (qty > 0 && realPlayer.potions.hasOwnProperty(k)) {
+                        if (qty > 0 && realPlayer.potions.hasOwnProperty(k) && ALTA_KV_CATALOG.isPotionActive(k)) {
                             realPlayer.potions[k] = Math.min(POTION_CAP, (realPlayer.potions[k] || 0) + qty);
                             grantedNames.push(`${potLabel[k] || k} ×${qty}`);
                         }
@@ -17610,9 +17762,19 @@
 
             // Sinkronisasi instan saat tab/layar ponsel dibuka kembali
             document.addEventListener('visibilitychange', () => {
-                if (document.hidden) { flushSave(); } else { runRealtimeTick(); }
+                if (document.hidden) { flushSave(); } else {
+                    runRealtimeTick();
+                    if (typeof ALTA_KV_CATALOG !== 'undefined') {
+                        ALTA_KV_CATALOG.syncCatalogFromKv({ skipAutoImport: true, minIntervalMs: 15000 });
+                    }
+                }
             });
-            window.addEventListener('focus', runRealtimeTick);
+            window.addEventListener('focus', () => {
+                runRealtimeTick();
+                if (typeof ALTA_KV_CATALOG !== 'undefined') {
+                    ALTA_KV_CATALOG.syncCatalogFromKv({ skipAutoImport: true, minIntervalMs: 15000 });
+                }
+            });
             window.addEventListener('pagehide', () => flushSave({ beforeUnload: true }));
             window.addEventListener('beforeunload', () => flushSave({ beforeUnload: true }));
         });
