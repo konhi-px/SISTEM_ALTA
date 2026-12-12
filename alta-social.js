@@ -10,10 +10,10 @@
     const ACTIVE_ROOM_SESSION_KEY = 'ALTA_SOCIAL_ACTIVE_ROOM_V1';
 
     const SCREEN_META = {
+        goldreq: { id: 'goldreq', label: 'Teman & Gold 1:1', icon: '🤝', subtitle: 'Daftar Teman & Transfer Gold 1:1' },
+        room: { id: 'room', label: 'Room Live & Mabar', icon: '🚪', subtitle: 'Undangan mabar & sinkronisasi 1 detik' },
+        market: { id: 'market', label: 'Marketplace 1:1', icon: '🏛️', subtitle: 'Jual beli item antar pemain 1:1' },
         shop: { id: 'shop', label: 'Toko Terbatas', icon: '🛒', subtitle: 'Stok global terbatas real-time' },
-        goldreq: { id: 'goldreq', label: 'Minta Gold Teman', icon: '🤝', subtitle: 'Transfer Gold 1:1 antar pemain' },
-        market: { id: 'market', label: 'Marketplace', icon: '🏛️', subtitle: 'Jual beli item antar pemain 1:1' },
-        room: { id: 'room', label: 'Room Live', icon: '🚪', subtitle: 'Sinkronisasi undangan & anggota 1 detik' },
         events: { id: 'events', label: 'Event Live', icon: '📣', subtitle: 'Daftar event dunia ALTA' }
     };
 
@@ -21,8 +21,9 @@
         initialized: false,
         modalOpen: false,
         menuOpen: false,
-        activeScreen: 'shop',
-        goldReqSubTab: 'incoming', // 'incoming' | 'send'
+        inlineContainerId: '',
+        activeScreen: 'goldreq',
+        goldReqSubTab: 'incoming', // 'incoming' | 'send' | 'friends'
         marketSubTab: 'browse',    // 'browse' | 'sell'
         loading: false,
         busyAction: false,
@@ -31,7 +32,9 @@
         backendStatus: null,
         showEndedEvents: false,
         shopItems: [],
+        friends: [],
         goldRequests: [],
+        roomInvites: [],
         inboxEntries: [],
         marketListings: [],
         availableRooms: [],
@@ -42,7 +45,10 @@
         recentTxNotes: [],
         roomPollTimer: null,
         inboxPollTimer: null,
-        lastClaimBroadcastAt: 0
+        lastClaimBroadcastAt: 0,
+        lastInviteSentAt: 0,
+        socialConfig: null,
+        socialBan: null
     };
 
     function escapeHtml(str) {
@@ -299,6 +305,65 @@
         return 99;
     }
 
+    function getSocialPolicy() {
+        let cfg = state.socialConfig;
+        if (!cfg && globalScope.ALTA_SOCIAL_CONFIG && typeof globalScope.ALTA_SOCIAL_CONFIG.getPolicy === 'function') {
+            cfg = globalScope.ALTA_SOCIAL_CONFIG.getPolicy();
+        }
+        const ss = (cfg && cfg.social_system && typeof cfg.social_system === 'object')
+            ? cfg.social_system
+            : (cfg && typeof cfg === 'object' ? cfg : {});
+        const maxLobbyRaw = parseInt(ss.max_lobby_size, 10);
+        const maxLobby = Number.isFinite(maxLobbyRaw) ? Math.max(2, Math.min(4, maxLobbyRaw)) : 4;
+        const maxFriendsRaw = parseInt(ss.max_friends, 10);
+        const maxFriends = Number.isFinite(maxFriendsRaw) && maxFriendsRaw > 0 ? Math.min(200, maxFriendsRaw) : 50;
+        const inviteTtlRaw = parseInt(ss.invite_ttl_seconds, 10);
+        const inviteTtl = Number.isFinite(inviteTtlRaw) && inviteTtlRaw >= 15 ? inviteTtlRaw : 120;
+        const inviteCdRaw = parseInt(ss.invite_cooldown_seconds, 10);
+        const inviteCd = Number.isFinite(inviteCdRaw) && inviteCdRaw >= 3 ? inviteCdRaw : 15;
+        let versionAllowed = true;
+        if (globalScope.ALTA_SOCIAL_CONFIG && typeof globalScope.ALTA_SOCIAL_CONFIG.isVersionAllowed === 'function') {
+            versionAllowed = globalScope.ALTA_SOCIAL_CONFIG.isVersionAllowed();
+        }
+        let socialBan = state.socialBan;
+        if (!socialBan && globalScope.ALTA_SOCIAL_CONFIG && typeof globalScope.ALTA_SOCIAL_CONFIG.getBanInfo === 'function') {
+            socialBan = globalScope.ALTA_SOCIAL_CONFIG.getBanInfo();
+        }
+        const isSocialBanned = Boolean(socialBan && (socialBan.social_ban || socialBan.mode === 'BAN' || socialBan.mode === 'FREEZE'));
+        return {
+            enabled: ss.enabled !== false && versionAllowed,
+            rawEnabled: ss.enabled !== false,
+            versionAllowed,
+            friend_requests_enabled: ss.friend_requests_enabled !== false,
+            invite_enabled: ss.invite_enabled !== false,
+            lobby_creation_enabled: ss.lobby_creation_enabled !== false,
+            max_friends: maxFriends,
+            max_lobby_size: maxLobby,
+            invite_ttl_seconds: inviteTtl,
+            invite_cooldown_seconds: inviteCd,
+            min_client_version: String(ss.min_client_version || '15.0.0').trim(),
+            isSocialBanned,
+            banReason: (socialBan && socialBan.reason) ? String(socialBan.reason) : ''
+        };
+    }
+
+    function setSocialConfig(cfg, banInfo) {
+        if (cfg && typeof cfg === 'object') state.socialConfig = cfg;
+        if (banInfo !== undefined) state.socialBan = banInfo;
+        if (state.modalOpen || isInlineHostActive()) {
+            renderPortal();
+        }
+    }
+
+    function isInlineHostActive() {
+        if (!state.inlineContainerId || typeof document === 'undefined') return false;
+        const el = document.getElementById(state.inlineContainerId);
+        if (!el) return false;
+        const view = document.getElementById('view-friends');
+        if (view && view.classList.contains('hidden')) return false;
+        return true;
+    }
+
     function getPlayerSnapshot() {
         const ws = getWorldState();
         const p = ws && ws.player ? ws.player : null;
@@ -306,6 +371,10 @@
         if (!accId && typeof globalScope.ensureSyncAccountId === 'function') {
             try { accId = normalizeAccountId(globalScope.ensureSyncAccountId()); } catch (e) {}
         }
+        const pol = getSocialPolicy();
+        const bridgeLocked = typeof globalScope.isAccountLockedNow === 'function'
+            ? Boolean(globalScope.isAccountLockedNow())
+            : false;
         return {
             ready: Boolean(ws && p && accId),
             accountId: accId || 'ALTA-GUEST',
@@ -313,7 +382,7 @@
             gold: p ? Math.max(0, Math.floor(Number(p.gold) || 0)) : 0,
             level: p ? Math.max(1, parseInt(p.level, 10) || 1) : 1,
             job: (p && p.job) ? String(p.job) : 'Adventurer',
-            locked: typeof globalScope.isAccountLockedNow === 'function' ? Boolean(globalScope.isAccountLockedNow()) : false
+            locked: bridgeLocked || pol.isSocialBanned
         };
     }
 
@@ -987,7 +1056,107 @@
         }
     }
 
-    // B. MINTA GOLD KE TEMAN
+    // B. TEMAN & MINTA GOLD 1:1
+    async function loadFriendsList() {
+        const snap = getPlayerSnapshot();
+        if (!snap.ready) {
+            state.friends = [];
+            return;
+        }
+        try {
+            const doc = await kvGet(`friends:${snap.accountId}`);
+            const list = (doc && Array.isArray(doc.friends)) ? doc.friends : [];
+            state.friends = list
+                .filter(f => f && isValidTargetAccountId(normalizeAccountId(f.id)))
+                .map(f => ({
+                    id: normalizeAccountId(f.id),
+                    name: String(f.name || f.id).trim().slice(0, 32),
+                    addedAt: Number(f.addedAt) || Date.now()
+                }));
+        } catch (e) {
+            state.friends = state.friends || [];
+        }
+    }
+
+    async function addFriendById(targetIdRaw, aliasRaw) {
+        if (state.busyAction) return;
+        const pol = getSocialPolicy();
+        if (!pol.enabled) return safeToast('Fitur Sosial sedang dinonaktifkan Admin.', true);
+        if (!pol.friend_requests_enabled) return safeToast('Permintaan Pertemanan & Gold dinonaktifkan Admin.', true);
+        const snap = getPlayerSnapshot();
+        if (!snap.ready) return safeToast('Save karakter belum siap.', true);
+        if (snap.locked) return safeToast('Akun sedang terkunci atau dibekukan sosial.', true);
+
+        const targetId = normalizeAccountId(targetIdRaw);
+        if (!isValidTargetAccountId(targetId)) {
+            safeSfx('error');
+            return safeToast('Format ID Teman harus seperti ALTA-XXXXXX.', true);
+        }
+        if (targetId === snap.accountId) {
+            safeSfx('error');
+            return safeToast('Tidak dapat menambahkan ID Anda sendiri.', true);
+        }
+        if (state.friends.some(f => f.id === targetId)) {
+            return safeToast(`${targetId} sudah ada di daftar teman.`, true);
+        }
+        if (state.friends.length >= pol.max_friends) {
+            safeSfx('error');
+            return safeToast(`Batas maksimal teman (${pol.max_friends}) tercapai.`, true);
+        }
+
+        state.busyAction = true;
+        renderPortalBody();
+        try {
+            let resolvedName = String(aliasRaw || '').trim().slice(0, 32);
+            if (!resolvedName) {
+                try {
+                    const pDoc = await kvGet(`player:${targetId}`);
+                    if (pDoc && pDoc.playerName) resolvedName = String(pDoc.playerName).trim().slice(0, 32);
+                } catch (e) {}
+            }
+            const nextList = [{ id: targetId, name: resolvedName || targetId, addedAt: Date.now() }, ...state.friends].slice(0, pol.max_friends);
+            await kvSet(`friends:${snap.accountId}`, {
+                accountId: snap.accountId,
+                friends: nextList,
+                updatedAt: Date.now()
+            });
+            state.friends = nextList;
+            safeSfx('unlock');
+            safeToast(`✓ ${resolvedName || targetId} ditambahkan ke daftar teman!`);
+        } catch (err) {
+            safeSfx('error');
+            safeToast((err && err.message) || 'Gagal menambah teman.', true);
+        } finally {
+            state.busyAction = false;
+            renderPortal();
+        }
+    }
+
+    async function removeFriendById(targetIdRaw) {
+        if (state.busyAction) return;
+        const snap = getPlayerSnapshot();
+        if (!snap.ready) return;
+        const targetId = normalizeAccountId(targetIdRaw);
+        state.busyAction = true;
+        renderPortalBody();
+        try {
+            const nextList = state.friends.filter(f => f.id !== targetId);
+            await kvSet(`friends:${snap.accountId}`, {
+                accountId: snap.accountId,
+                friends: nextList,
+                updatedAt: Date.now()
+            });
+            state.friends = nextList;
+            safeSfx('click');
+            safeToast(`Teman ${targetId} dihapus dari daftar.`);
+        } catch (err) {
+            safeToast((err && err.message) || 'Gagal menghapus teman.', true);
+        } finally {
+            state.busyAction = false;
+            renderPortal();
+        }
+    }
+
     async function loadGoldRequests() {
         const snap = getPlayerSnapshot();
         if (!snap.ready) {
@@ -998,6 +1167,7 @@
         const keys = await kvList(prefix);
         if (keys.length === 0) {
             state.goldRequests = [];
+            updateBadgeIndicators();
             return;
         }
         const entries = await kvGetMany(keys, 5);
@@ -1010,8 +1180,12 @@
 
     async function sendGoldRequest(targetIdRaw, amountRaw, noteRaw) {
         if (state.busyAction) return;
+        const pol = getSocialPolicy();
+        if (!pol.enabled) return safeToast('Fitur Sosial sedang dinonaktifkan Admin.', true);
+        if (!pol.friend_requests_enabled) return safeToast('Permintaan Gold 1:1 sedang dinonaktifkan oleh Admin.', true);
         const snap = getPlayerSnapshot();
         if (!snap.ready) return safeToast('Save karakter belum siap.', true);
+        if (snap.locked) return safeToast('Akun sedang terkunci atau dibekukan sosial.', true);
         const targetId = normalizeAccountId(targetIdRaw);
         const amount = Math.floor(Number(amountRaw) || 0);
         const note = String(noteRaw || '').trim().slice(0, 80);
@@ -1354,7 +1528,103 @@
         }
     }
 
-    // D. LIVE INVITATION ROOM (1-SECOND POLLING)
+    // D. LIVE INVITATION ROOM & UNDANGAN MABAR (1-SECOND POLLING)
+    async function loadRoomInvites() {
+        const snap = getPlayerSnapshot();
+        if (!snap.ready) {
+            state.roomInvites = [];
+            updateBadgeIndicators();
+            return;
+        }
+        const prefix = `invite:${snap.accountId}:`;
+        const keys = await kvList(prefix);
+        if (keys.length === 0) {
+            state.roomInvites = [];
+            updateBadgeIndicators();
+            return;
+        }
+        const entries = await kvGetMany(keys, 5);
+        const now = Date.now();
+        const pol = getSocialPolicy();
+        const defaultTtlMs = pol.invite_ttl_seconds * 1000;
+        const valid = [];
+        for (let i = 0; i < entries.length; i++) {
+            const e = entries[i];
+            if (!e || !e.value || typeof e.value !== 'object') continue;
+            const v = e.value;
+            const expAt = Number(v.expiresAt) || ((Number(v.createdAt) || 0) + defaultTtlMs);
+            if (expAt <= now) {
+                try { kvDelete(e.key).catch(() => {}); } catch (err) {}
+                continue;
+            }
+            valid.push({ key: e.key, ...v, expiresAt: expAt });
+        }
+        state.roomInvites = valid.sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
+        updateBadgeIndicators();
+    }
+
+    async function sendRoomInvite(targetIdRaw) {
+        if (state.busyAction) return;
+        const pol = getSocialPolicy();
+        if (!pol.enabled) return safeToast('Fitur Sosial sedang dinonaktifkan Admin.', true);
+        if (!pol.invite_enabled) return safeToast('Undangan Room Live sedang dinonaktifkan oleh Admin.', true);
+        const snap = getPlayerSnapshot();
+        if (!snap.ready || snap.locked) return safeToast('Akun tidak siap / terkunci.', true);
+        if (!state.activeRoom || !state.activeRoomId) {
+            return safeToast('Buat atau gabung ke Room terlebih dahulu untuk mengundang teman.', true);
+        }
+        const targetId = normalizeAccountId(targetIdRaw);
+        if (!isValidTargetAccountId(targetId)) {
+            safeSfx('error');
+            return safeToast('Format ID Teman harus seperti ALTA-XXXXXX.', true);
+        }
+        if (targetId === snap.accountId) {
+            return safeToast('Tidak dapat mengundang ID Anda sendiri.', true);
+        }
+        const now = Date.now();
+        const cdMs = pol.invite_cooldown_seconds * 1000;
+        const remCd = Math.ceil((state.lastInviteSentAt + cdMs - now) / 1000);
+        if (remCd > 0) {
+            return safeToast(`Tunggu ${remCd} detik sebelum mengirim undangan lagi.`, true);
+        }
+
+        state.busyAction = true;
+        renderPortalBody();
+        try {
+            const invId = generateShortId('INV');
+            const expiresAt = now + pol.invite_ttl_seconds * 1000;
+            await kvSet(`invite:${targetId}:${invId}`, {
+                inviteId: invId,
+                roomId: state.activeRoomId,
+                roomTitle: state.activeRoom.title || state.activeRoomId,
+                fromId: snap.accountId,
+                fromName: snap.name,
+                toId: targetId,
+                createdAt: now,
+                expiresAt
+            });
+            state.lastInviteSentAt = now;
+            safeSfx('unlock');
+            safeToast(`✓ Undangan Room ${state.activeRoomId} dikirim ke ${targetId}!`);
+        } catch (err) {
+            safeSfx('error');
+            safeToast((err && err.message) || 'Gagal mengirim undangan Room.', true);
+        } finally {
+            state.busyAction = false;
+            renderPortalBody();
+        }
+    }
+
+    async function dismissRoomInvite(invKey) {
+        if (!invKey) return;
+        try {
+            await kvDelete(invKey);
+            state.roomInvites = state.roomInvites.filter(x => x.key !== invKey);
+            updateBadgeIndicators();
+            renderPortalBody();
+        } catch (e) {}
+    }
+
     async function loadRoomList() {
         const keys = await kvList('room:');
         if (keys.length === 0) {
@@ -1381,7 +1651,7 @@
         stopRoomPolling();
         if (!state.activeRoomId) return;
         state.roomPollTimer = setInterval(() => {
-            if (!state.modalOpen || state.activeScreen !== 'room' || !state.activeRoomId) return;
+            if (!(state.modalOpen || isInlineHostActive()) || state.activeScreen !== 'room' || !state.activeRoomId) return;
             if (typeof document !== 'undefined' && document.hidden) return;
             pollActiveRoomOnce(false);
         }, ROOM_POLL_INTERVAL_MS);
@@ -1406,7 +1676,7 @@
             if (forceRender || digest !== state.activeRoomDigest) {
                 state.activeRoom = room;
                 state.activeRoomDigest = digest;
-                if (state.modalOpen && state.activeScreen === 'room') {
+                if ((state.modalOpen || isInlineHostActive()) && state.activeScreen === 'room') {
                     renderPortalBody();
                 }
             }
@@ -1415,11 +1685,15 @@
 
     async function createLiveRoom(titleRaw, maxPlayersRaw) {
         if (state.busyAction) return;
+        const pol = getSocialPolicy();
+        if (!pol.enabled) return safeToast('Fitur Sosial sedang dinonaktifkan Admin.', true);
+        if (!pol.lobby_creation_enabled) return safeToast('Pembuatan Room baru sedang dinonaktifkan oleh Admin.', true);
         const snap = getPlayerSnapshot();
         if (!snap.ready) return safeToast('Save karakter belum siap.', true);
+        if (snap.locked) return safeToast('Akun sedang terkunci atau dibekukan sosial.', true);
 
         const title = String(titleRaw || '').trim().slice(0, 40) || `Room ${snap.name}`;
-        const maxPlayers = Math.max(2, Math.min(4, parseInt(maxPlayersRaw, 10) || 4));
+        const maxPlayers = Math.max(2, Math.min(pol.max_lobby_size, parseInt(maxPlayersRaw, 10) || pol.max_lobby_size));
         const roomId = generateRoomCode();
         const now = Date.now();
         const payload = {
@@ -1463,10 +1737,14 @@
         }
     }
 
-    async function joinLiveRoom(roomIdRaw) {
+    async function joinLiveRoom(roomIdRaw, invKey) {
         if (state.busyAction) return;
+        const pol = getSocialPolicy();
+        if (!pol.enabled) return safeToast('Fitur Sosial sedang dinonaktifkan Admin.', true);
+        if (!pol.invite_enabled && invKey) return safeToast('Undangan Room sedang dinonaktifkan Admin.', true);
         const snap = getPlayerSnapshot();
         if (!snap.ready) return safeToast('Save karakter belum siap.', true);
+        if (snap.locked) return safeToast('Akun sedang terkunci atau dibekukan sosial.', true);
         const roomId = String(roomIdRaw || '').trim().toUpperCase().replace(/^ROOM:/, '');
         if (!roomId) return safeToast('Masukkan kode Room tujuan.', true);
 
@@ -1489,7 +1767,7 @@
                     safeSfx('error');
                     return safeToast('Room sudah dimulai.', true);
                 }
-                const maxP = Math.max(2, Math.min(4, parseInt(room.maxPlayers, 10) || 4));
+                const maxP = Math.max(2, Math.min(pol.max_lobby_size, parseInt(room.maxPlayers, 10) || pol.max_lobby_size));
                 if (members.length >= maxP) {
                     safeSfx('error');
                     return safeToast('Room sudah penuh.', true);
@@ -1512,6 +1790,11 @@
             }
             const nextRoom = { ...room, members, updatedAt: Date.now() };
             await kvSet(`room:${roomId}`, nextRoom);
+            if (invKey) {
+                try { await kvDelete(invKey); } catch (e) {}
+                state.roomInvites = state.roomInvites.filter(x => x.key !== invKey);
+                updateBadgeIndicators();
+            }
             state.activeRoomId = roomId;
             state.activeRoom = nextRoom;
             state.activeRoomDigest = JSON.stringify(nextRoom);
@@ -1650,11 +1933,12 @@
                 await loadLimitedShop();
             } else if (screenId === 'goldreq') {
                 await syncAndClaimInbox(false);
-                await loadGoldRequests();
+                await Promise.all([loadGoldRequests(), loadFriendsList()]);
             } else if (screenId === 'market') {
                 await syncAndClaimInbox(false);
                 await loadMarketplace();
             } else if (screenId === 'room') {
+                await Promise.all([loadRoomInvites(), loadFriendsList()]);
                 const savedRoom = state.activeRoomId || loadActiveRoomSession();
                 if (savedRoom) {
                     state.activeRoomId = savedRoom;
@@ -1675,7 +1959,7 @@
     }
 
     function updateBadgeIndicators() {
-        const reqCount = state.goldRequests.length;
+        const reqCount = (state.goldRequests ? state.goldRequests.length : 0) + (state.roomInvites ? state.roomInvites.length : 0);
         const badgeEls = document.querySelectorAll('[data-alta-kv-badge]');
         badgeEls.forEach(el => {
             if (reqCount > 0) {
@@ -2174,18 +2458,65 @@
 
     function renderGoldReqScreen(body) {
         const snap = getPlayerSnapshot();
+        const pol = getSocialPolicy();
         const segHtml = `
-            <div class="akv-seg">
+            <div class="akv-seg" style="grid-template-columns:1fr 1fr 1fr;">
                 <button type="button" id="akv-gr-tab-in" class="akv-seg-btn ${state.goldReqSubTab === 'incoming' ? 'is-active' : ''}">Masuk (${state.goldRequests.length})</button>
-                <button type="button" id="akv-gr-tab-send" class="akv-seg-btn ${state.goldReqSubTab === 'send' ? 'is-active' : ''}">Minta ke Teman</button>
+                <button type="button" id="akv-gr-tab-send" class="akv-seg-btn ${state.goldReqSubTab === 'send' ? 'is-active' : ''}">Minta Gold</button>
+                <button type="button" id="akv-gr-tab-friends" class="akv-seg-btn ${state.goldReqSubTab === 'friends' ? 'is-active' : ''}">Teman (${state.friends.length})</button>
             </div>
         `;
 
-        if (state.goldReqSubTab === 'send') {
-            body.innerHTML = segHtml + `
+        const disabledBanner = !pol.friend_requests_enabled
+            ? `<div class="akv-card" style="border-color:rgba(244,63,94,0.45);color:#fecdd3;font-size:11px;">⛔ Permintaan Pertemanan &amp; Gold 1:1 sedang dinonaktifkan oleh Admin.</div>`
+            : '';
+
+        if (state.goldReqSubTab === 'friends') {
+            const friendRows = state.friends.length === 0
+                ? `<div class="akv-card akv-empty">Belum ada teman tersimpan. Tambahkan ID Teman (ALTA-XXXXXX) di bawah.</div>`
+                : state.friends.map(f => `
+                    <div class="akv-card">
+                        <div class="akv-row-between">
+                            <div style="min-width:0;">
+                                <div style="font-size:13px;font-weight:800;color:#fef3c7;">${escapeHtml(f.name || f.id)}</div>
+                                <div style="font-size:11px;color:#94a3b8;">${escapeHtml(f.id)}</div>
+                            </div>
+                            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                                <button type="button" class="akv-btn akv-btn-cyan" style="min-height:36px;padding:6px 10px;" data-friend-askgold="${escapeHtml(f.id)}" ${!pol.friend_requests_enabled ? 'disabled' : ''}>🪙 Minta Gold</button>
+                                <button type="button" class="akv-btn akv-btn-rose" style="min-height:36px;padding:6px 10px;" data-friend-del="${escapeHtml(f.id)}" ${state.busyAction ? 'disabled' : ''}>Hapus</button>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+
+            body.innerHTML = segHtml + disabledBanner + `
+                <div class="akv-card">
+                    <div class="akv-row-between">
+                        <span style="font-size:12px;font-weight:800;color:#67e8f9;">Tambah Teman ALTA</span>
+                        <span style="font-size:11px;color:#94a3b8;">${state.friends.length}/${pol.max_friends}</span>
+                    </div>
+                    <div>
+                        <label class="akv-label" for="akv-add-friend-id">ID Akun Teman</label>
+                        <input id="akv-add-friend-id" type="text" class="akv-input" placeholder="ALTA-XXXXXX" autocomplete="off">
+                    </div>
+                    <div>
+                        <label class="akv-label" for="akv-add-friend-name">Nama Panggilan (Opsional)</label>
+                        <input id="akv-add-friend-name" type="text" maxlength="32" class="akv-input" placeholder="Otomatis dari server jika kosong">
+                    </div>
+                    <button type="button" id="akv-btn-add-friend" class="akv-btn akv-btn-gold" ${state.busyAction || !pol.friend_requests_enabled ? 'disabled' : ''}>➕ Tambah Teman</button>
+                </div>
+            ` + friendRows;
+        } else if (state.goldReqSubTab === 'send') {
+            const friendQuickChips = state.friends.length > 0
+                ? `<div style="display:flex;gap:6px;flex-wrap:wrap;padding-top:2px;">
+                    ${state.friends.slice(0, 8).map(f => `<button type="button" class="akv-btn" style="min-height:32px;padding:4px 8px;font-size:11px;" data-pick-friend="${escapeHtml(f.id)}">${escapeHtml(f.name)} (${escapeHtml(f.id)})</button>`).join('')}
+                   </div>`
+                : '';
+            body.innerHTML = segHtml + disabledBanner + `
                 <div class="akv-card">
                     <div style="font-size:12px;font-weight:800;color:#67e8f9;">Minta Gold 1:1 ke Teman</div>
                     <div style="font-size:11px;color:#94a3b8;">ID Anda: <strong style="color:#fcd34d;">${escapeHtml(snap.accountId)}</strong></div>
+                    ${friendQuickChips}
                     <div>
                         <label class="akv-label" for="akv-req-friend-id">ID Teman Tujuan</label>
                         <input id="akv-req-friend-id" type="text" class="akv-input" placeholder="ALTA-XXXXXX" autocomplete="off">
@@ -2198,7 +2529,7 @@
                         <label class="akv-label" for="akv-req-note">Catatan (Opsional)</label>
                         <input id="akv-req-note" type="text" maxlength="80" class="akv-input" placeholder="Beli potion menara">
                     </div>
-                    <button type="button" id="akv-btn-send-goldreq" class="akv-btn akv-btn-gold" ${state.busyAction ? 'disabled' : ''}>Kirim Permintaan Gold</button>
+                    <button type="button" id="akv-btn-send-goldreq" class="akv-btn akv-btn-gold" ${state.busyAction || !pol.friend_requests_enabled ? 'disabled' : ''}>Kirim Permintaan Gold</button>
                 </div>
             `;
         } else {
@@ -2232,13 +2563,42 @@
                    </div>`
                 : '';
 
-            body.innerHTML = segHtml + reqCards + notesHtml;
+            body.innerHTML = segHtml + disabledBanner + reqCards + notesHtml;
         }
 
         const tabIn = document.getElementById('akv-gr-tab-in');
         const tabSend = document.getElementById('akv-gr-tab-send');
+        const tabFriends = document.getElementById('akv-gr-tab-friends');
         if (tabIn) tabIn.addEventListener('click', () => { state.goldReqSubTab = 'incoming'; renderPortalBody(); });
         if (tabSend) tabSend.addEventListener('click', () => { state.goldReqSubTab = 'send'; renderPortalBody(); });
+        if (tabFriends) tabFriends.addEventListener('click', () => { state.goldReqSubTab = 'friends'; renderPortalBody(); });
+
+        const addFriendBtn = document.getElementById('akv-btn-add-friend');
+        if (addFriendBtn) {
+            addFriendBtn.addEventListener('click', () => {
+                const fid = (document.getElementById('akv-add-friend-id') || {}).value;
+                const fname = (document.getElementById('akv-add-friend-name') || {}).value;
+                addFriendById(fid, fname);
+            });
+        }
+        body.querySelectorAll('[data-friend-del]').forEach(b => {
+            b.addEventListener('click', () => removeFriendById(b.getAttribute('data-friend-del')));
+        });
+        body.querySelectorAll('[data-friend-askgold]').forEach(b => {
+            b.addEventListener('click', () => {
+                const fid = b.getAttribute('data-friend-askgold');
+                state.goldReqSubTab = 'send';
+                renderPortalBody();
+                const inp = document.getElementById('akv-req-friend-id');
+                if (inp) inp.value = fid;
+            });
+        });
+        body.querySelectorAll('[data-pick-friend]').forEach(b => {
+            b.addEventListener('click', () => {
+                const inp = document.getElementById('akv-req-friend-id');
+                if (inp) inp.value = b.getAttribute('data-pick-friend') || '';
+            });
+        });
 
         const sendBtn = document.getElementById('akv-btn-send-goldreq');
         if (sendBtn) {
@@ -2354,6 +2714,7 @@
 
     function renderRoomScreen(body) {
         const snap = getPlayerSnapshot();
+        const pol = getSocialPolicy();
         const room = state.activeRoom;
 
         if (room && state.activeRoomId) {
@@ -2361,6 +2722,11 @@
             const isHost = normalizeAccountId(room.hostId) === snap.accountId;
             const me = members.find(m => normalizeAccountId(m.id) === snap.accountId);
             const statusColor = room.status === 'STARTED' ? '#34d399' : '#67e8f9';
+            const friendInviteBtns = pol.invite_enabled && state.friends.length > 0
+                ? `<div style="display:flex;gap:6px;flex-wrap:wrap;padding-top:4px;">
+                    ${state.friends.slice(0, 6).map(f => `<button type="button" class="akv-btn akv-btn-cyan" style="min-height:32px;padding:4px 8px;font-size:11px;" data-invite-friend="${escapeHtml(f.id)}" ${state.busyAction ? 'disabled' : ''}>📨 Undang ${escapeHtml(f.name)}</button>`).join('')}
+                   </div>`
+                : '';
 
             body.innerHTML = `
                 <div class="akv-card">
@@ -2377,8 +2743,18 @@
                     </div>
                 </div>
                 <div class="akv-card">
+                    <div style="font-size:12px;font-weight:800;color:#67e8f9;">Undang Teman Mabar</div>
+                    ${pol.invite_enabled
+                        ? `<div style="display:flex;gap:8px;">
+                                <input id="akv-invite-target-inp" type="text" class="akv-input" placeholder="ID Teman (ALTA-XXXXXX)" style="flex:1;" autocomplete="off">
+                                <button type="button" id="akv-btn-send-invite" class="akv-btn akv-btn-cyan" ${state.busyAction ? 'disabled' : ''}>Undang</button>
+                           </div>${friendInviteBtns}`
+                        : `<div style="font-size:11px;color:#fda4af;">⛔ Undangan Room Live sedang dinonaktifkan Admin.</div>`
+                    }
+                </div>
+                <div class="akv-card">
                     <div class="akv-row-between">
-                        <span style="font-size:12px;font-weight:800;color:#cbd5e1;">Anggota Room (${members.length}/${room.maxPlayers || 4})</span>
+                        <span style="font-size:12px;font-weight:800;color:#cbd5e1;">Anggota Room (${members.length}/${room.maxPlayers || pol.max_lobby_size})</span>
                     </div>
                     ${members.map(m => {
                         const hostTag = normalizeAccountId(m.id) === normalizeAccountId(room.hostId) ? ' · HOST' : '';
@@ -2410,6 +2786,15 @@
                     }
                 });
             }
+            const sendInvBtn = document.getElementById('akv-btn-send-invite');
+            if (sendInvBtn) {
+                sendInvBtn.addEventListener('click', () => {
+                    sendRoomInvite((document.getElementById('akv-invite-target-inp') || {}).value);
+                });
+            }
+            body.querySelectorAll('[data-invite-friend]').forEach(b => {
+                b.addEventListener('click', () => sendRoomInvite(b.getAttribute('data-invite-friend')));
+            });
             const readyBtn = document.getElementById('akv-room-ready');
             if (readyBtn) readyBtn.addEventListener('click', () => toggleRoomReady());
             const startBtn = document.getElementById('akv-room-start');
@@ -2419,11 +2804,36 @@
             return;
         }
 
+        const invitesHtml = state.roomInvites.length > 0
+            ? `<div class="akv-card" style="border-color:rgba(34,211,238,0.55);">
+                <div style="font-size:12px;font-weight:800;color:#67e8f9;">📨 Undangan Mabar Masuk (${state.roomInvites.length})</div>
+                ${state.roomInvites.map(inv => {
+                    const secLeft = Math.max(0, Math.ceil(((Number(inv.expiresAt) || 0) - Date.now()) / 1000));
+                    return `
+                        <div class="akv-row-between" style="padding:8px 10px;border-radius:8px;background:#020617;border:1px solid rgba(34,211,238,0.25);">
+                            <div style="min-width:0;">
+                                <div style="font-size:12px;font-weight:700;color:#fef3c7;">${escapeHtml(inv.roomTitle || inv.roomId)}</div>
+                                <div style="font-size:11px;color:#94a3b8;">Dari ${escapeHtml(inv.fromName || inv.fromId)} · Kode ${escapeHtml(inv.roomId)} · ${secLeft}d</div>
+                            </div>
+                            <div style="display:flex;gap:6px;">
+                                <button type="button" class="akv-btn akv-btn-emerald" style="min-height:36px;padding:6px 10px;" data-accept-inv-room="${escapeHtml(inv.roomId)}" data-accept-inv-key="${escapeHtml(inv.key)}" ${state.busyAction || !pol.invite_enabled ? 'disabled' : ''}>Gabung</button>
+                                <button type="button" class="akv-btn akv-btn-rose" style="min-height:36px;padding:6px 10px;" data-dismiss-inv="${escapeHtml(inv.key)}">Tolak</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('')}
+               </div>`
+            : '';
+
+        const maxOptions = [2, 3, 4].filter(n => n <= pol.max_lobby_size).map(n =>
+            `<option value="${n}" ${n === pol.max_lobby_size ? 'selected' : ''}>${n} Pemain</option>`
+        ).join('');
+
         const roomsListHtml = state.availableRooms.length === 0
             ? '<div style="font-size:11px;color:#94a3b8;">Belum ada room terbuka saat ini.</div>'
             : state.availableRooms.map(r => {
                 const memCount = Array.isArray(r.members) ? r.members.length : 0;
-                const maxP = r.maxPlayers || 4;
+                const maxP = Math.min(pol.max_lobby_size, r.maxPlayers || pol.max_lobby_size);
                 return `
                     <div class="akv-row-between" style="padding:8px 10px;border-radius:8px;background:#020617;border:1px solid rgba(148,163,184,0.16);">
                         <div style="min-width:0;">
@@ -2435,7 +2845,7 @@
                 `;
             }).join('');
 
-        body.innerHTML = `
+        body.innerHTML = invitesHtml + `
             <div class="akv-card">
                 <div style="font-size:12px;font-weight:800;color:#67e8f9;">Gabung Room via Kode Undangan</div>
                 <div style="display:flex;gap:8px;">
@@ -2444,16 +2854,15 @@
                 </div>
             </div>
             <div class="akv-card">
-                <div style="font-size:12px;font-weight:800;color:#fcd34d;">Buat Room Baru</div>
-                <input id="akv-room-title-inp" type="text" maxlength="40" class="akv-input" placeholder="Nama Room (mis. Menara Co-op)">
-                <div style="display:flex;gap:8px;align-items:center;">
-                    <select id="akv-room-max-inp" class="akv-select" style="flex:1;">
-                        <option value="2">2 Pemain</option>
-                        <option value="3">3 Pemain</option>
-                        <option value="4" selected>4 Pemain</option>
-                    </select>
-                    <button type="button" id="akv-btn-create-room" class="akv-btn akv-btn-gold" ${state.busyAction ? 'disabled' : ''}>Buat Room</button>
-                </div>
+                <div style="font-size:12px;font-weight:800;color:#fcd34d;">Buat Room Baru (Maks ${pol.max_lobby_size} Pemain)</div>
+                ${pol.lobby_creation_enabled
+                    ? `<input id="akv-room-title-inp" type="text" maxlength="40" class="akv-input" placeholder="Nama Room (mis. Menara Co-op)">
+                       <div style="display:flex;gap:8px;align-items:center;">
+                           <select id="akv-room-max-inp" class="akv-select" style="flex:1;">${maxOptions}</select>
+                           <button type="button" id="akv-btn-create-room" class="akv-btn akv-btn-gold" ${state.busyAction ? 'disabled' : ''}>Buat Room</button>
+                       </div>`
+                    : `<div style="font-size:11px;color:#fda4af;">⛔ Pembuatan Room baru sedang dinonaktifkan oleh Admin.</div>`
+                }
             </div>
             <div class="akv-card">
                 <div class="akv-row-between">
@@ -2463,6 +2872,15 @@
                 ${roomsListHtml}
             </div>
         `;
+
+        body.querySelectorAll('[data-accept-inv-room]').forEach(b => {
+            b.addEventListener('click', () => {
+                joinLiveRoom(b.getAttribute('data-accept-inv-room'), b.getAttribute('data-accept-inv-key'));
+            });
+        });
+        body.querySelectorAll('[data-dismiss-inv]').forEach(b => {
+            b.addEventListener('click', () => dismissRoomInvite(b.getAttribute('data-dismiss-inv')));
+        });
 
         const joinBtn = document.getElementById('akv-btn-join-room');
         if (joinBtn) {
@@ -2519,11 +2937,24 @@
         }).join('');
     }
 
-    function renderPortalBody() {
-        const body = document.getElementById('akv-body');
+    function renderScreenInto(body) {
         if (!body) return;
-        renderPortalHeader();
-
+        const pol = getSocialPolicy();
+        if (!pol.enabled) {
+            body.innerHTML = `<div class="akv-card akv-empty">${
+                !pol.versionAllowed
+                    ? `Versi klien belum memenuhi syarat minimum server (${escapeHtml(pol.min_client_version)}).`
+                    : 'Fitur Sosial & Kill-Switch sedang dinonaktifkan oleh Admin.'
+            }</div>`;
+            return;
+        }
+        if (pol.isSocialBanned) {
+            body.innerHTML = `<div class="akv-card" style="border-color:rgba(244,63,94,0.55);">
+                <div style="font-size:12px;font-weight:800;color:#fda4af;">Akses Sosial Dibekukan Admin</div>
+                <div style="font-size:11px;color:#fecdd3;">${escapeHtml(pol.banReason || 'Akun Anda dibatasi dari fitur sosial.')}</div>
+            </div>`;
+            return;
+        }
         if (state.loading && !(state.activeScreen === 'room' && state.activeRoom)) {
             body.innerHTML = '<div class="akv-card akv-empty">Memuat data dari Cloudflare Workers...</div>';
             return;
@@ -2533,10 +2964,10 @@
                 <div class="akv-card" style="border-color:rgba(244,63,94,0.55);">
                     <div style="font-size:12px;font-weight:800;color:#fda4af;">Koneksi Server Bermasalah</div>
                     <div style="font-size:11px;color:#fecdd3;">${escapeHtml(state.lastError)}</div>
-                    <button type="button" id="akv-retry-btn" class="akv-btn akv-btn-gold">Coba Lagi</button>
+                    <button type="button" class="akv-btn akv-btn-gold" data-akv-retry>Coba Lagi</button>
                 </div>
             `;
-            const retry = document.getElementById('akv-retry-btn');
+            const retry = body.querySelector('[data-akv-retry]');
             if (retry) retry.addEventListener('click', () => loadScreenData(state.activeScreen));
             return;
         }
@@ -2548,9 +2979,27 @@
         else if (state.activeScreen === 'events') renderEventsScreen(body);
     }
 
+    function renderPortalBody() {
+        const modalBody = document.getElementById('akv-body');
+        if (modalBody && state.modalOpen) {
+            renderPortalHeader();
+            renderScreenInto(modalBody);
+        }
+        if (state.inlineContainerId) {
+            const inlineBody = document.getElementById(state.inlineContainerId);
+            if (inlineBody) {
+                ensureStylesInjected();
+                renderScreenInto(inlineBody);
+            }
+        }
+        updateBadgeIndicators();
+    }
+
     function renderPortal() {
-        renderPortalHeader();
-        renderPortalMenu();
+        if (state.modalOpen) {
+            renderPortalHeader();
+            renderPortalMenu();
+        }
         renderPortalBody();
     }
 
@@ -2563,6 +3012,18 @@
         if (screenId !== 'room') stopRoomPolling();
         renderPortal();
         loadScreenData(screenId);
+    }
+
+    function mountInline(containerId, screenId) {
+        ensureStylesInjected();
+        state.inlineContainerId = String(containerId || '');
+        if (screenId && SCREEN_META[screenId]) {
+            state.activeScreen = screenId;
+            savePrefs();
+        }
+        init();
+        renderPortalBody();
+        syncAndClaimInbox(false).then(() => loadScreenData(state.activeScreen));
     }
 
     function openPortal(screenId) {
@@ -2584,7 +3045,9 @@
         const root = document.getElementById('alta-kv-portal');
         state.modalOpen = false;
         state.menuOpen = false;
-        stopRoomPolling();
+        if (!isInlineHostActive() || state.activeScreen !== 'room') {
+            stopRoomPolling();
+        }
         if (root) root.classList.add('hidden');
         safeSfx('click');
     }
@@ -2597,12 +3060,15 @@
         setTimeout(() => {
             syncAndClaimInbox(false);
             loadGoldRequests().catch(() => {});
+            loadRoomInvites().catch(() => {});
         }, 900);
 
         if (!state.inboxPollTimer) {
             state.inboxPollTimer = setInterval(() => {
                 if (typeof document !== 'undefined' && document.hidden) return;
                 syncAndClaimInbox(false);
+                loadGoldRequests().catch(() => {});
+                loadRoomInvites().catch(() => {});
             }, BACKGROUND_INBOX_INTERVAL_MS);
         }
 
@@ -2610,7 +3076,7 @@
             document.addEventListener('visibilitychange', () => {
                 if (!document.hidden) {
                     syncAndClaimInbox(false);
-                    if (state.modalOpen && state.activeScreen === 'room' && state.activeRoomId) {
+                    if ((state.modalOpen || isInlineHostActive()) && state.activeScreen === 'room' && state.activeRoomId) {
                         pollActiveRoomOnce(false);
                     }
                 }
@@ -2631,9 +3097,12 @@
     const AltaSocial = {
         WORKER_BASE_URL,
         init,
+        mountInline,
         open: openPortal,
         close: closePortal,
         switchScreen,
+        setSocialConfig,
+        getSocialPolicy,
         syncInbox: syncAndClaimInbox,
         kv: {
             status: kvStatus,
@@ -2649,7 +3118,9 @@
             collectSellableInventory,
             escrowRemoveItemForListing,
             isTxClaimed,
-            markTxClaimed
+            markTxClaimed,
+            loadFriendsList,
+            loadRoomInvites
         }
     };
 
