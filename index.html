@@ -1361,6 +1361,17 @@
                     </div>
 
                     <div class="grid grid-cols-12 items-center gap-2">
+                        <span class="col-span-3 font-mono text-xs sm:text-sm font-bold text-cyan-300 tracking-wider">ID AKUN</span>
+                        <div class="col-span-9 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="font-mono text-cyan-400">:</span>
+                                <strong id="ui-account-id" class="font-mono text-sm sm:text-base text-amber-300 tracking-wider select-all truncate">-</strong>
+                            </div>
+                            <button type="button" id="ui-copy-account-id-btn" onclick="copyAltaAccountId()" class="sys-btn px-2 py-0.5 rounded font-mono text-[10px] font-bold text-cyan-200 border-cyan-400/50 shrink-0">Salin</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-12 items-center gap-2">
                         <label for="inp-name" class="col-span-3 font-mono text-xs sm:text-sm font-bold text-cyan-300 tracking-wider">NAMA</label>
                         <div class="col-span-9 flex items-center gap-2">
                             <span class="font-mono text-cyan-400">:</span>
@@ -2091,10 +2102,6 @@
                 </div>
 
                 <div class="section-box gold-panel rounded-lg p-3.5 space-y-3 font-mono">
-                    <div class="flex items-center justify-between gap-2 text-[11px] bg-slate-950/75 border border-amber-400/25 rounded px-2.5 py-1.5">
-                        <div class="truncate text-slate-300">ID Akun: <strong id="sys-help-account-id" class="text-amber-300 select-all">-</strong></div>
-                        <button type="button" id="sys-help-copy-id-btn" onclick="copyAltaAccountId()" class="px-2 py-0.5 rounded border border-amber-400/50 bg-amber-500/15 text-amber-200 text-[10px] font-bold shrink-0 hover:bg-amber-500/30 transition">Salin</button>
-                    </div>
                     <div class="pb-1.5 gold-divider">
                         <h3 class="text-xs font-bold text-amber-300 tracking-widest">REDEEM KODE</h3>
                     </div>
@@ -5846,7 +5853,9 @@
                         const primRaw = ls.getItem(STORAGE_KEY);
                         if (primRaw) {
                             const parsedPrim = JSON.parse(primRaw);
-                            if (parsedPrim && parsedPrim.player && (!parsedRec || !parsedRec.player || scoreSaveProgress(parsedPrim) >= scoreSaveProgress(parsedRec))) {
+                            const primTx = (parsedPrim && parsedPrim.altaChainSeal && parseInt(parsedPrim.altaChainSeal.txCount, 10)) || 0;
+                            const recTx = (parsedRec && parsedRec.altaChainSeal && parseInt(parsedRec.altaChainSeal.txCount, 10)) || 0;
+                            if (parsedPrim && parsedPrim.player && (!parsedRec || !parsedRec.player || primTx > recTx || (primTx === recTx && scoreSaveProgress(parsedPrim) >= scoreSaveProgress(parsedRec)))) {
                                 ls.removeItem(STORAGE_RECOVERY_KEY);
                             }
                         }
@@ -7526,11 +7535,35 @@
             return true;
         }
 
+        function getCandidateRankTuple(stateObj, rawKey) {
+            const hasProgress = (stateObj && !isUntouchedDefaultStarter(stateObj)) ? 1 : 0;
+            const seal = stateObj && stateObj.altaChainSeal;
+            const hasSeal = Boolean(
+                seal && typeof seal === 'object'
+                && typeof seal.merkleRoot === 'string' && seal.merkleRoot
+                && typeof seal.blockHash === 'string' && seal.blockHash
+                && typeof seal.hmacSignature === 'string' && seal.hmacSignature
+            ) ? 1 : 0;
+            const txCount = hasSeal ? (parseInt(seal.txCount, 10) || 1) : 0;
+            const sealTs = hasSeal ? (Number(seal.timestamp) || 0) : 0;
+            const isPrimary = rawKey === STORAGE_KEY ? 1 : 0;
+            const progressScore = scoreSaveProgress(stateObj) + (isPrimary ? 5 : 0);
+            return [hasProgress, hasSeal, txCount, sealTs, isPrimary, progressScore];
+        }
+
+        function isRankTupleBetter(nextTuple, curTuple) {
+            if (!curTuple) return true;
+            for (let i = 0; i < nextTuple.length; i++) {
+                if (nextTuple[i] !== curTuple[i]) return nextTuple[i] > curTuple[i];
+            }
+            return false;
+        }
+
         function loadState() {
             cleanupLocalStorageBugV13();
             let loaded = null;
             let bestCandidate = null;
-            let bestScore = -1;
+            let bestRank = null;
             migrationAborted = false;
             higherSchemaBlocked = false;
             userTouchedState = false;
@@ -7562,9 +7595,9 @@
                 } catch (err) {
                     continue;
                 }
-                const sc = scoreSaveProgress(candidateState) + (c.key === STORAGE_KEY ? 5 : 0);
-                if (!bestCandidate || sc > bestScore) {
-                    bestScore = sc;
+                const rank = getCandidateRankTuple(candidateState, c.key);
+                if (!bestCandidate || isRankTupleBetter(rank, bestRank)) {
+                    bestRank = rank;
                     bestCandidate = { ...c, parsed, sanitized: candidateState };
                 }
             }
@@ -7636,9 +7669,8 @@
             const rows = await idbReadAllSaves();
             if (!rows || rows.length === 0) return false;
 
-            const currentScore = scoreSaveProgress(worldState);
             let bestState = null;
-            let bestScore = currentScore;
+            let bestRank = getCandidateRankTuple(worldState, STORAGE_KEY);
 
             for (const row of rows) {
                 try {
@@ -7655,9 +7687,9 @@
                         }
                     }
                     computeStats(stObj.player);
-                    const sc = scoreSaveProgress(stObj);
-                    if (sc > bestScore && (!userTouchedState || isUntouchedDefaultStarter(worldState))) {
-                        bestScore = sc;
+                    const rank = getCandidateRankTuple(stObj, row.key);
+                    if (isRankTupleBetter(rank, bestRank) && (!userTouchedState || isUntouchedDefaultStarter(worldState))) {
+                        bestRank = rank;
                         bestState = stObj;
                     }
                 } catch (e) {}
@@ -9913,6 +9945,7 @@
             setText('ui-season-badge', `Season ${worldState.seasonNumber || 1}`);
             setText('ui-build-version', BUILD_VERSION);
             setText('sys-save-version-badge', BUILD_VERSION);
+            if (typeof syncHelpRedeemUIs === 'function') syncHelpRedeemUIs();
 
             ['inp-name', 'inp-age', 'inp-title'].forEach(id => {
                 document.getElementById(id).disabled = isLocked;
@@ -16623,6 +16656,8 @@
 
         function syncHelpRedeemUIs() {
             const accId = ensureSyncAccountId() || '-';
+            const uiEl = document.getElementById('ui-account-id');
+            if (uiEl) uiEl.textContent = accId;
             const srEl = document.getElementById('sr-help-account-id');
             if (srEl) srEl.textContent = accId;
             const sysEl = document.getElementById('sys-help-account-id');
