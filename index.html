@@ -4078,6 +4078,9 @@
             }
 
             async function syncCatalogFromKv(options = {}) {
+                if (!options.forcePreReady && typeof isStateReady !== 'undefined' && !isStateReady) {
+                    return { ok: false, deferred: true, reason: 'Menunggu verifikasi save lokal & ALTA-Chain startup.' };
+                }
                 if (syncPromise) return syncPromise;
                 const minInterval = Number(options.minIntervalMs) || 0;
                 if (!options.force && minInterval > 0 && syncedOnce && (Date.now() - lastSyncAt) < minInterval) {
@@ -4154,19 +4157,37 @@
                     rebuildActiveCatalogsFromKv();
 
                     const reconciled = reconcilePlayerWithKvCatalog();
-                    if (reconciled && typeof ALTA_VAULT !== 'undefined' && ALTA_VAULT.isBootVerified()) {
-                        flushSaveStrict({
-                            userAction: false,
-                            forceOverwrite: true,
-                            pillar: 'item',
-                            reason: 'Sinkronisasi Katalog Master KV'
-                        });
+                    if (reconciled) {
+                        if (typeof ALTA_VAULT !== 'undefined' && ALTA_VAULT.isBootVerified()) {
+                            await ALTA_VAULT.sealCommit(
+                                'item',
+                                'Re-Seal Merkle ALTA-Chain Pasca Sinkronisasi Katalog KV',
+                                { userAction: false, forceOverwrite: true, forceBackup: true }
+                            );
+                        } else if (typeof isStateFullyReadyForSave === 'function' && isStateFullyReadyForSave(worldState)) {
+                            flushSave({ userAction: false, forceOverwrite: true });
+                        }
                     }
                     refreshGameUiAfterSync();
                     return { ok: true, totalKv: Object.keys(kvRecordsById).length, imported: missingSeeds.length, reconciled };
-                })().catch(err => {
+                })().catch(async err => {
                     lastSyncError = err && err.message ? err.message : String(err);
-                    rebuildActiveCatalogsFromKv();
+                    if (!syncedOnce && Object.keys(kvRecordsById).length === 0) {
+                        hydrateFromCacheSync();
+                        const offlineReconciled = reconcilePlayerWithKvCatalog();
+                        if (offlineReconciled && typeof ALTA_VAULT !== 'undefined' && ALTA_VAULT.isBootVerified()) {
+                            try {
+                                await ALTA_VAULT.sealCommit(
+                                    'item',
+                                    'Re-Seal Merkle ALTA-Chain (Cache KV Offline)',
+                                    { userAction: false, forceOverwrite: true, forceBackup: true }
+                                );
+                            } catch (e2) {}
+                        }
+                        refreshGameUiAfterSync();
+                    } else {
+                        rebuildActiveCatalogsFromKv();
+                    }
                     return { ok: false, error: lastSyncError };
                 }).finally(() => {
                     syncPromise = null;
@@ -4175,7 +4196,9 @@
             }
 
             function reconcilePlayerWithKvCatalog() {
+                if (typeof isStateReady !== 'undefined' && !isStateReady) return false;
                 if (typeof worldState === 'undefined' || !worldState || !worldState.player) return false;
+                if ((typeof migrationAborted !== 'undefined' && migrationAborted) || (typeof higherSchemaBlocked !== 'undefined' && higherSchemaBlocked)) return false;
                 const c = worldState.player;
                 let changed = false;
 
@@ -4277,6 +4300,11 @@
                         const curSpecStr = sk.spec ? JSON.stringify(sk.spec) : '';
                         const nextStatsStr = catSk.stats ? JSON.stringify(catSk.stats) : '';
                         const curStatsStr = sk.stats ? JSON.stringify(sk.stats) : '';
+                        const isPurePassiveStat = catSk.type === 'Pasif' && !catSk.spec;
+                        const passiveStatDiff = isPurePassiveStat && (
+                            sk.passiveStat !== catSk.passiveStat ||
+                            Number(sk.passiveVal || 0) !== Number(catSk.passiveVal || 0)
+                        );
                         if (
                             sk.name !== catSk.name ||
                             sk.tier !== catSk.tier ||
@@ -4286,8 +4314,7 @@
                             Number(sk.mp) !== Number(catSk.mp) ||
                             Number(sk.cdSec || 0) !== Number(catSk.cdSec || 0) ||
                             String(sk.desc || '') !== String(catSk.desc || '') ||
-                            sk.passiveStat !== catSk.passiveStat ||
-                            Number(sk.passiveVal || 0) !== Number(catSk.passiveVal || 0) ||
+                            passiveStatDiff ||
                             nextSpecStr !== curSpecStr ||
                             nextStatsStr !== curStatsStr
                         ) {
@@ -4455,8 +4482,7 @@
             };
         })();
 
-        // Muat snapshot katalog KV dari cache lokal sebelum loadState() dijalankan
-        ALTA_KV_CATALOG.hydrateFromCacheSync();
+        // Catatan Startup Aman: Katalog KV dimuat SETELAH save lokal & segel ALTA-Chain terverifikasi.
 
         function sanitizeGear(pRaw) {
             const items = Array.isArray(pRaw.items)
@@ -4766,7 +4792,26 @@
         let migrationAborted = false;
         let higherSchemaBlocked = false;
         let userTouchedState = false;
+        let isStateReady = false;
+        let unloadFlushDone = false;
         let idbReady = false;
+
+        function isStateFullyReadyForSave(state = worldState) {
+            if (!isStateReady) return false;
+            if (!state || typeof state !== 'object' || migrationAborted || higherSchemaBlocked) return false;
+            const p = state.player;
+            if (!p || typeof p !== 'object') return false;
+            if (typeof p.name !== 'string' || !p.name.trim()) return false;
+            if (!Number.isFinite(Number(p.level)) || Number(p.level) < 1) return false;
+            if (!Number.isFinite(Number(p.gold)) || Number(p.gold) < 0) return false;
+            if (typeof ALTA_VAULT !== 'undefined') {
+                const seal = state.altaChainSeal;
+                if (!seal || typeof seal !== 'object' || typeof seal.merkleRoot !== 'string' || !seal.merkleRoot || typeof seal.blockHash !== 'string' || !seal.blockHash || typeof seal.hmacSignature !== 'string' || !seal.hmacSignature) {
+                    return false;
+                }
+            }
+            return true;
+        }
 
         /* ==========================================================================
            2. PENYIMPANAN BERLAPIS LINTAS BROWSER (LOCALSTORAGE + BACKUP + RECOVERY + IDB)
@@ -5357,14 +5402,40 @@
                     await getOrCreateDeviceKey();
                     const verifiedRec = await idbGetRecord(IDB_VERIFIED_SNAPSHOT_ID);
 
+                    let rawCandidate = null;
                     let preState = null;
                     try {
                         if (preLifecycleRaw) {
-                            preState = sanitizeState(JSON.parse(preLifecycleRaw));
+                            rawCandidate = JSON.parse(preLifecycleRaw);
+                            preState = sanitizeState(rawCandidate);
                         }
                     } catch (e) {}
 
-                    if (!preState) {
+                    if (!bootContext.hadCandidate || !rawCandidate) {
+                        if (verifiedRec && verifiedRec.raw) {
+                            const idbRecovery = await findVerifiedRecoveryState(verifiedRec);
+                            if (idbRecovery && idbRecovery.state) {
+                                worldState = idbRecovery.state;
+                                const now = Date.now();
+                                try {
+                                    checkAndApplySeasonRollover(now);
+                                    processEventLifecycle(now);
+                                    processBatuanLifecycle(now);
+                                    processBantuanLifecycle(now);
+                                    processScrollBuffLifecycle(now);
+                                    processShowroomLifecycle(now);
+                                    processRealtimeRegen(worldState.player, now);
+                                    selectedFloor = worldState.player.unlockedFloor || 1;
+                                } catch (e) {}
+                                bootVerified = true;
+                                if (hasUnsavedPillarChanges(worldState)) {
+                                    await sealCommit('idb_recovery', 'Pemulihan Otomatis Snapshot IndexedDB', { isBootSeal: true, forceBackup: true });
+                                } else {
+                                    writePersistentRaw(JSON.stringify(worldState), { forceOverwrite: true, forceBackup: true, fromVaultCommit: true });
+                                }
+                                return { ok: true, status: 'recovered_idb' };
+                            }
+                        }
                         bootVerified = true;
                         await sealCommit('genesis', 'Inisialisasi Awal ALTA-Chain v13', { isBootSeal: true, forceGenesis: true });
                         return { ok: true, status: 'fresh_genesis' };
@@ -5379,14 +5450,32 @@
                         }
                         : null;
 
-                    const check = await verifyStateIntegrity(preState, { referenceHashes });
+                    const rawTxCount = (rawCandidate && rawCandidate.altaChainSeal && Number(rawCandidate.altaChainSeal.txCount)) || 0;
+                    const refTxCount = (verifiedRec && Number(verifiedRec.txCount)) || 0;
+                    const directNoRefCheck = await verifyStateIntegrity(rawCandidate);
+                    const canSkipStaleRef = Boolean(directNoRefCheck.ok && (!verifiedRec || rawTxCount >= refTxCount));
+
+                    let check = canSkipStaleRef
+                        ? directNoRefCheck
+                        : await verifyStateIntegrity(rawCandidate, { referenceHashes });
+
+                    if (check.status !== 'valid' && check.status !== 'unsealed' && preState) {
+                        const sanNoRef = await verifyStateIntegrity(preState);
+                        const sanTxCount = (preState.altaChainSeal && Number(preState.altaChainSeal.txCount)) || 0;
+                        const sanCheck = (sanNoRef.ok && (!verifiedRec || sanTxCount >= refTxCount))
+                            ? sanNoRef
+                            : await verifyStateIntegrity(preState, { referenceHashes });
+                        if (sanCheck.status === 'valid') {
+                            check = sanCheck;
+                        }
+                    }
 
                     if (check.status === 'valid') {
                         bootVerified = true;
                         if (!verifiedRec || verifiedRec.blockHash !== check.seal.blockHash) {
                             await idbPutRecord({
                                 id: IDB_VERIFIED_SNAPSHOT_ID,
-                                raw: JSON.stringify(preState),
+                                raw: JSON.stringify(rawCandidate),
                                 userHash: check.actual.userHash,
                                 goldHash: check.actual.goldHash,
                                 uangHash: check.actual.uangHash,
@@ -7016,7 +7105,7 @@
             });
             const validLegacyIds = LEGACY_SHOP_ITEMS.filter(x => x.kind === 'cosmetic').map(x => x.id);
             const legacyOwned = Array.isArray(pRaw.legacyOwned)
-                ? Array.from(new Set(pRaw.legacyOwned.filter(id => validLegacyIds.includes(id))))
+                ? Array.from(new Set(pRaw.legacyOwned.filter(id => !ALTA_KV_CATALOG.isDeleted(id) && (validLegacyIds.includes(id) || (!ALTA_KV_CATALOG.syncedOnce && typeof id === 'string' && id.trim().length > 0)))))
                 : [];
             const activeCosmetic = (pRaw.activeCosmetic && legacyOwned.includes(pRaw.activeCosmetic)) ? pRaw.activeCosmetic : null;
             const highestFloor = Math.min(100, Math.max(derivedUnlocked, parseInt(pRaw.highestFloor, 10) || 1, ...(clearedFloors.length ? clearedFloors : [1])));
@@ -7305,7 +7394,7 @@
             const bmCounts = {};
             if (bmRotKey === curRotKey && bmRaw.boughtCounts && typeof bmRaw.boughtCounts === 'object') {
                 Object.keys(bmRaw.boughtCounts).forEach(k => {
-                    if (BLACK_MARKET_CATALOG.some(x => x.id === k)) {
+                    if (!ALTA_KV_CATALOG.isDeleted(k) && (BLACK_MARKET_CATALOG.some(x => x.id === k) || !ALTA_KV_CATALOG.syncedOnce)) {
                         bmCounts[k] = Math.max(0, parseInt(bmRaw.boughtCounts[k], 10) || 0);
                     }
                 });
@@ -7325,9 +7414,10 @@
             const cleanScrollActive = [];
             const seenScrollIds = new Set();
             (Array.isArray(sbRaw.activeBuffs) ? sbRaw.activeBuffs : []).forEach(entry => {
-                if (!entry || typeof entry !== 'object' || !validScrollIds.includes(entry.id) || seenScrollIds.has(entry.id)) return;
+                if (!entry || typeof entry !== 'object' || ALTA_KV_CATALOG.isDeleted(entry.id) || seenScrollIds.has(entry.id)) return;
+                if (!validScrollIds.includes(entry.id) && ALTA_KV_CATALOG.syncedOnce) return;
                 const scDef = EXCLUSIVE_SCROLL_CATALOG.find(s => s.id === entry.id);
-                const maxMs = scDef ? scDef.durationMs : 120000;
+                const maxMs = scDef ? scDef.durationMs : 600000;
                 const remMs = Math.max(0, Math.min(maxMs, Number(entry.remainingMs) || 0));
                 if (remMs > 0) {
                     seenScrollIds.add(entry.id);
@@ -7513,15 +7603,8 @@
                 loaded = createDefaultState();
             }
 
-            preBootLoadedRaw = null;
             preBootHadCandidate = Boolean(bestCandidate);
-            try {
-                const clonePre = JSON.parse(JSON.stringify(loaded));
-                compactWorldStateForStorage(clonePre);
-                preBootLoadedRaw = JSON.stringify(clonePre);
-            } catch (e) {
-                preBootLoadedRaw = null;
-            }
+            preBootLoadedRaw = bestCandidate ? bestCandidate.raw : null;
 
             worldState = loaded;
             if (higherSchemaBlocked) {
@@ -7641,7 +7724,7 @@
                 if (typeof ALTA_VAULT !== 'undefined' && ALTA_VAULT.isBootVerified()) {
                     await ALTA_VAULT.sealCommit('account_id', 'Inisialisasi ID Akun ALTA v13', { forceOverwrite: true, forceBackup: true });
                 } else {
-                    flushSave({ forceOverwrite: true });
+                    flushSave({ forceOverwrite: true, allowPreReady: true });
                 }
             }
             if (typeof renderShowroomBantuanMeta === 'function') renderShowroomBantuanMeta();
@@ -7653,7 +7736,21 @@
             if (!worldState || migrationAborted || higherSchemaBlocked) return false;
             if (opts && opts.userAction) userTouchedState = true;
             if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
-            if (!userTouchedState && isUntouchedDefaultStarter(worldState)) {
+            if (opts && opts.beforeUnload) {
+                if (unloadFlushDone) return false;
+                if (!isStateFullyReadyForSave(worldState)) {
+                    // Perlindungan keras saat refresh/tutup tab: tolak tulis state setengah jadi / belum tersegel
+                    return false;
+                }
+                unloadFlushDone = true;
+                if (typeof ALTA_VAULT !== 'undefined' && !opts.fromVaultCommit && ALTA_VAULT.hasUnsavedPillarChanges(worldState)) {
+                    // Jangan tulis state ber-segel lama saat unload ketika async sealCommit belum sempat jalan
+                    return false;
+                }
+            } else if (!opts.allowPreReady && !isStateFullyReadyForSave(worldState)) {
+                return false;
+            }
+            if (!userTouchedState && isUntouchedDefaultStarter(worldState) && !opts.forceOverwrite) {
                 // Cegah overwrite saat unload jika starter belum pernah disentuh
                 return false;
             }
@@ -7680,6 +7777,9 @@
             if (migrationAborted || higherSchemaBlocked) {
                 return { ok: false, reason: 'Penyimpanan diblokir demi keamanan skema save.' };
             }
+            if (!opts.allowPreReady && !isStateReady) {
+                return { ok: false, reason: 'Sistem penyimpanan ALTA-Chain masih dalam proses verifikasi startup.' };
+            }
             if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
             if (opts && opts.userAction) userTouchedState = true;
             try { checkTitles(); } catch (e) {}
@@ -7687,6 +7787,27 @@
                 worldState.schemaVersion = SAVE_SCHEMA;
                 compactWorldStateForStorage(worldState);
                 const serialized = JSON.stringify(worldState);
+                if (typeof ALTA_VAULT !== 'undefined') {
+                    if (!ALTA_VAULT.hasUnsavedPillarChanges(worldState) && isStateFullyReadyForSave(worldState)) {
+                        const ok = writePersistentRaw(serialized, {
+                            ...opts,
+                            strict: true,
+                            forceOverwrite: true,
+                            forceBackup: true
+                        });
+                        if (!ok) {
+                            return { ok: false, reason: 'Gagal menulis transaksi ke penyimpanan lokal (localStorage).' };
+                        }
+                        return { ok: true, serialized, sealPromise: Promise.resolve({ ok: true }) };
+                    }
+                    // Commit atomik: buat segel Merkle + HMAC baru terlebih dahulu sebelum menulis ke localStorage
+                    const sealPromise = ALTA_VAULT.sealCommit(
+                        opts.pillar || 'transaction',
+                        opts.reason || 'Transaksi Atomik ALTA-Chain',
+                        { ...opts, strict: true, forceOverwrite: true, forceBackup: true, isBootSeal: Boolean(opts.allowPreReady) }
+                    );
+                    return { ok: true, serialized, sealPromise };
+                }
                 const ok = writePersistentRaw(serialized, {
                     ...opts,
                     strict: true,
@@ -7696,15 +7817,7 @@
                 if (!ok) {
                     return { ok: false, reason: 'Gagal menulis transaksi ke penyimpanan lokal (localStorage).' };
                 }
-                let sealPromise = Promise.resolve({ ok: true });
-                if (typeof ALTA_VAULT !== 'undefined') {
-                    sealPromise = ALTA_VAULT.sealCommit(
-                        opts.pillar || 'transaction',
-                        opts.reason || 'Transaksi Atomik ALTA-Chain',
-                        { ...opts, strict: true, forceOverwrite: true, forceBackup: true }
-                    );
-                }
-                return { ok: true, serialized, sealPromise };
+                return { ok: true, serialized, sealPromise: Promise.resolve({ ok: true }) };
             } catch (err) {
                 return { ok: false, reason: (err && err.message) ? err.message : 'Gagal menyimpan transaksi penjualan.' };
             }
@@ -7712,7 +7825,7 @@
 
         // OPTIMASI: banyak aksi beruntun (Auto-Serang) digabung jadi 1x tulis per 300ms
         function saveState(opts = {}) {
-            if (!worldState || migrationAborted || higherSchemaBlocked) return;
+            if (!isStateFullyReadyForSave(worldState)) return;
             if (!opts.silentInit) userTouchedState = true;
             if (saveTimer) return;
             saveTimer = setTimeout(() => flushSave(opts), isAutoWaveActive ? 1500 : 300);
@@ -17725,6 +17838,8 @@
         }
 
         window.addEventListener('DOMContentLoaded', () => {
+            isStateReady = false;
+            unloadFlushDone = false;
             try {
                 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
             } catch (e) {}
@@ -17740,16 +17855,22 @@
             renderCheckpointStatus();
             maybeShowSeasonRecapModal();
             if (typeof ALTA_KV_CATALOG !== 'undefined') ALTA_KV_CATALOG.syncPotionButtonsUI();
-            if (typeof ALTA_VAULT !== 'undefined') {
-                ALTA_VAULT.verifyBootState(preBootLoadedRaw, { hadCandidate: preBootHadCandidate })
+
+            const bootReadyChain = (typeof ALTA_VAULT !== 'undefined')
+                ? ALTA_VAULT.verifyBootState(preBootLoadedRaw, { hadCandidate: preBootHadCandidate })
                     .then(() => hydrateFromIndexedDB())
                     .then(() => ensureAccountIdInitialized())
-                    .then(() => typeof ALTA_KV_CATALOG !== 'undefined' ? ALTA_KV_CATALOG.initAndSync() : null);
-            } else {
-                hydrateFromIndexedDB()
-                    .then(() => ensureAccountIdInitialized())
-                    .then(() => typeof ALTA_KV_CATALOG !== 'undefined' ? ALTA_KV_CATALOG.initAndSync() : null);
-            }
+                : hydrateFromIndexedDB()
+                    .then(() => ensureAccountIdInitialized());
+
+            bootReadyChain
+                .then(() => {
+                    isStateReady = true;
+                    return typeof ALTA_KV_CATALOG !== 'undefined' ? ALTA_KV_CATALOG.initAndSync() : null;
+                })
+                .catch(() => {
+                    isStateReady = Boolean(worldState && worldState.player && (typeof ALTA_VAULT === 'undefined' || ALTA_VAULT.isBootVerified()));
+                });
 
             if (typeof document !== 'undefined' && typeof ALTA_SFX !== 'undefined') {
                 const unlockOnce = () => { ALTA_SFX.unlockGesture(); };
@@ -17763,18 +17884,20 @@
             // Sinkronisasi instan saat tab/layar ponsel dibuka kembali
             document.addEventListener('visibilitychange', () => {
                 if (document.hidden) { flushSave(); } else {
+                    unloadFlushDone = false;
                     runRealtimeTick();
-                    if (typeof ALTA_KV_CATALOG !== 'undefined') {
+                    if (isStateReady && typeof ALTA_KV_CATALOG !== 'undefined') {
                         ALTA_KV_CATALOG.syncCatalogFromKv({ skipAutoImport: true, minIntervalMs: 15000 });
                     }
                 }
             });
             window.addEventListener('focus', () => {
                 runRealtimeTick();
-                if (typeof ALTA_KV_CATALOG !== 'undefined') {
+                if (isStateReady && typeof ALTA_KV_CATALOG !== 'undefined') {
                     ALTA_KV_CATALOG.syncCatalogFromKv({ skipAutoImport: true, minIntervalMs: 15000 });
                 }
             });
+            window.addEventListener('pageshow', () => { unloadFlushDone = false; });
             window.addEventListener('pagehide', () => flushSave({ beforeUnload: true }));
             window.addEventListener('beforeunload', () => flushSave({ beforeUnload: true }));
         });
