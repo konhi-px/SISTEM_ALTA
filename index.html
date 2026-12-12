@@ -4767,6 +4767,7 @@
                     playerName: String(p.name || 'Atl'),
                     level: Math.max(1, parseInt(p.level, 10) || 1),
                     gold: Math.max(0, parseInt(p.gold, 10) || 0),
+                    unlockedFloor: Math.max(1, parseInt(p.unlockedFloor, 10) || 1),
                     activeKey: normalizePlayerKey(activeKey),
                     saveData: cloneSaveDataForCloud(state),
                     updatedAt: Date.now()
@@ -4792,6 +4793,32 @@
                         showToast('🔒 Kunci Akun lama terkunci! Masukkan kunci pengganti dari Admin di tab Sistem.', true);
                     } catch (e) {}
                 }
+            }
+
+            async function tryAutoApplyRotatedKey(srv, accId) {
+                if (!srv || typeof srv !== 'object') return false;
+                const srvKey = isValidPlayerKey(srv.activeKey) ? normalizePlayerKey(srv.activeKey) : '';
+                if (!srvKey) return false;
+                const localKey = getLocalPlayerKey();
+                if (srvKey === localKey) return false;
+                if (srv.autoApplyNewKey === false) return false;
+                const pkeyCheck = await kvGet(`pkey:${srvKey}`).catch(() => ({ ok: false }));
+                if (pkeyCheck.ok && pkeyCheck.value && pkeyCheck.value.active === false) {
+                    return false;
+                }
+                setLocalPlayerKey(srvKey);
+                lastVerifiedServerActiveKey = srvKey;
+                lockedByKeyMismatch = false;
+                lockReasonText = '';
+                lockToastShown = false;
+                dirty = false;
+                setStatus(`✓ Kunci Akun 1:1 diperbarui otomatis (${srvKey}).`, 'success');
+                try {
+                    addLog(`[KUNCI AKUN 1:1] Kunci baru (${srvKey}) otomatis diterapkan pada akun ${accId}.`, 'system');
+                    showToast('🔑 Kunci Akun 1:1 langsung diperbarui otomatis oleh Admin!');
+                } catch (e) {}
+                renderUi();
+                return true;
             }
 
             function renderUi() {
@@ -4964,7 +4991,7 @@
                 if (typeof isStateFullyReadyForSave === 'function' && !isStateFullyReadyForSave(worldState)) {
                     return { ok: false, unsealed: true };
                 }
-                const localKey = getLocalPlayerKey();
+                let localKey = getLocalPlayerKey();
                 if (!localKey) return { ok: false, noKey: true };
                 const accId = isValidAltaAccountId(worldState.accountId)
                     ? normalizeAltaAccountId(worldState.accountId)
@@ -4982,9 +5009,13 @@
                             const srv = existingPlayer.value;
                             const srvKey = isValidPlayerKey(srv.activeKey) ? normalizePlayerKey(srv.activeKey) : '';
                             if (srvKey && srvKey !== localKey) {
-                                connectionState = 'offline';
-                                setLockedState('Kunci Akun ini telah diganti oleh Admin (aturan 1:1). Masukkan kunci pengganti untuk sinkronisasi.');
-                                return { ok: false, locked: true };
+                                const applied = await tryAutoApplyRotatedKey(srv, accId);
+                                if (!applied) {
+                                    connectionState = 'offline';
+                                    setLockedState('Kunci Akun ini telah diganti oleh Admin (aturan 1:1). Masukkan kunci pengganti untuk sinkronisasi.');
+                                    return { ok: false, locked: true };
+                                }
+                                localKey = getLocalPlayerKey();
                             }
                             const restoreReason = shouldRestoreServerSave(srv, worldState, accId, {
                                 uploading: true,
@@ -5037,8 +5068,13 @@
                         }
 
                         const payload = buildPlayerRecord(accId, localKey, worldState);
-                        if (existingPlayer.ok && existingPlayer.value && existingPlayer.value.restoredAt) {
-                            payload.restoredAt = existingPlayer.value.restoredAt;
+                        if (existingPlayer.ok && existingPlayer.value) {
+                            const prevRec = existingPlayer.value;
+                            if (prevRec.restoredAt) payload.restoredAt = prevRec.restoredAt;
+                            if (prevRec.previousSaveData) payload.previousSaveData = prevRec.previousSaveData;
+                            if (prevRec.previousBackupAt) payload.previousBackupAt = prevRec.previousBackupAt;
+                            if (prevRec.keyRotatedAt) payload.keyRotatedAt = prevRec.keyRotatedAt;
+                            if (prevRec.migratedFrom) payload.migratedFrom = prevRec.migratedFrom;
                         }
                         const setRes = await kvSet(`player:${accId}`, payload);
                         if (!setRes.ok) {
@@ -5067,10 +5103,10 @@
             }
 
             async function checkCloudRestoreAndStatus() {
-                if (lockedByKeyMismatch || !isStateReady || !worldState || !worldState.player) return { ok: false };
+                if (!isStateReady || !worldState || !worldState.player) return { ok: false };
                 const accId = isValidAltaAccountId(worldState.accountId) ? normalizeAltaAccountId(worldState.accountId) : '';
-                const localKey = getLocalPlayerKey();
-                if (!accId || !localKey) return { ok: false };
+                let localKey = getLocalPlayerKey();
+                if (!accId || (!localKey && !lockedByKeyMismatch)) return { ok: false };
                 try {
                     const res = await kvGet(`player:${accId}`);
                     lastPullCheckAt = Date.now();
@@ -5083,8 +5119,14 @@
                     const srv = res.value;
                     const srvKey = isValidPlayerKey(srv.activeKey) ? normalizePlayerKey(srv.activeKey) : '';
                     if (srvKey && srvKey !== localKey) {
-                        setLockedState('Kunci Akun ini telah diganti oleh Admin (aturan 1:1). Masukkan kunci pengganti untuk membuka sinkronisasi.');
-                        return { ok: false, locked: true };
+                        const applied = (localKey || srv.autoApplyNewKey === true)
+                            ? await tryAutoApplyRotatedKey(srv, accId)
+                            : false;
+                        if (!applied) {
+                            setLockedState('Kunci Akun ini telah diganti oleh Admin (aturan 1:1). Masukkan kunci pengganti untuk membuka sinkronisasi.');
+                            return { ok: false, locked: true };
+                        }
+                        localKey = getLocalPlayerKey();
                     }
                     const restoreReason = shouldRestoreServerSave(srv, worldState, accId, { uploading: false });
                     if (restoreReason === 'admin_restore' || restoreReason === 'anti_reset_guard' || restoreReason === 'local_starter') {
@@ -5164,12 +5206,7 @@
 
                     try {
                         if (localKey) {
-                            const pkeyRes = await kvGet(`pkey:${localKey}`);
-                            if (pkeyRes.ok && pkeyRes.value && pkeyRes.value.active === false) {
-                                setLockedState('Kunci Akun di perangkat ini sudah dinonaktifkan oleh Admin. Masukkan kunci baru dari Admin.');
-                                return { ok: false, locked: true };
-                            }
-
+                            let pkeyRes = await kvGet(`pkey:${localKey}`);
                             const targetAccId = (pkeyRes.ok && pkeyRes.value && isValidAltaAccountId(pkeyRes.value.accountId))
                                 ? normalizeAltaAccountId(pkeyRes.value.accountId)
                                 : localAccId;
@@ -5179,7 +5216,16 @@
                                 const srv = playerRes.value;
                                 const srvKey = isValidPlayerKey(srv.activeKey) ? normalizePlayerKey(srv.activeKey) : '';
                                 if (srvKey && srvKey !== localKey) {
-                                    setLockedState('Kunci Akun ini telah diganti oleh Admin (aturan 1:1). Masukkan kunci pengganti dari Admin untuk membuka sinkronisasi.');
+                                    const applied = await tryAutoApplyRotatedKey(srv, targetAccId);
+                                    if (!applied) {
+                                        setLockedState('Kunci Akun ini telah diganti oleh Admin (aturan 1:1). Masukkan kunci pengganti dari Admin untuk membuka sinkronisasi.');
+                                        return { ok: false, locked: true };
+                                    }
+                                    localKey = getLocalPlayerKey();
+                                    pkeyRes = await kvGet(`pkey:${localKey}`);
+                                }
+                                if (pkeyRes.ok && pkeyRes.value && pkeyRes.value.active === false) {
+                                    setLockedState('Kunci Akun di perangkat ini sudah dinonaktifkan oleh Admin. Masukkan kunci baru dari Admin.');
                                     return { ok: false, locked: true };
                                 }
                                 lastVerifiedServerActiveKey = localKey;
@@ -5212,6 +5258,10 @@
                                     await uploadSaveToKv({ immediate: true });
                                 }
                             } else if (playerRes.notFound) {
+                                if (pkeyRes.ok && pkeyRes.value && pkeyRes.value.active === false) {
+                                    setLockedState('Kunci Akun di perangkat ini sudah dinonaktifkan oleh Admin. Masukkan kunci baru dari Admin.');
+                                    return { ok: false, locked: true };
+                                }
                                 connectionState = 'online';
                                 lastPullCheckAt = Date.now();
                                 if (pkeyRes.notFound) {
@@ -5229,9 +5279,28 @@
                             if (existingPlayer.ok && existingPlayer.value) {
                                 const srv = existingPlayer.value;
                                 if (isValidPlayerKey(srv.activeKey)) {
+                                    const applied = srv.autoApplyNewKey === true
+                                        ? await tryAutoApplyRotatedKey(srv, localAccId)
+                                        : false;
+                                    if (!applied) {
+                                        connectionState = 'online';
+                                        setLockedState('Akun ini sudah terikat Kunci Akun 1:1 di server. Masukkan Kunci Akunmu untuk memulihkan & membuka sinkronisasi.');
+                                        return { ok: false, locked: true };
+                                    }
+                                    localKey = getLocalPlayerKey();
                                     connectionState = 'online';
-                                    setLockedState('Akun ini sudah terikat Kunci Akun 1:1 di server. Masukkan Kunci Akunmu untuk memulihkan & membuka sinkronisasi.');
-                                    return { ok: false, locked: true };
+                                    const restoreReason = shouldRestoreServerSave(srv, worldState, localAccId, { uploading: false });
+                                    if (restoreReason) {
+                                        await applyRestoredSaveData(
+                                            srv.saveData,
+                                            localAccId,
+                                            restoreReason === 'admin_restore' ? 'Pemulihan Paksa Admin ALTA' : 'Pemulihan Otomatis Kunci Akun 1:1',
+                                            `🛡️ Progres ${srv.saveData.player.name} (Lv. ${srv.saveData.player.level}) dipulihkan otomatis dari Cloud!`
+                                        );
+                                        if (srv.restoredAt) markAppliedRestoreTs(localAccId, srv.restoredAt);
+                                    }
+                                    lastPullCheckAt = Date.now();
+                                    return { ok: true, restored: Boolean(restoreReason), accountId: localAccId };
                                 }
                                 // Save server lama belum terikat activeKey -> pulihkan otomatis sebelum membuat key baru!
                                 const newKey = generatePlayerKey();
@@ -5274,8 +5343,7 @@
                             window.__altaCloudKeyPollStarted = true;
                             setInterval(() => {
                                 if (typeof document !== 'undefined' && document.hidden) return;
-                                if (lockedByKeyMismatch) return;
-                                if (dirty && (Date.now() - lastUploadAt) >= CLOUD_SYNC_THROTTLE_MS) {
+                                if (!lockedByKeyMismatch && dirty && (Date.now() - lastUploadAt) >= CLOUD_SYNC_THROTTLE_MS) {
                                     uploadSaveToKv();
                                 } else if ((Date.now() - lastPullCheckAt) >= CLOUD_PULL_POLL_MS) {
                                     checkCloudRestoreAndStatus();
