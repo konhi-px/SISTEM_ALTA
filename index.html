@@ -13,6 +13,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@700;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
         <style>
         :root {
             --accent: #f5c542;
@@ -2170,6 +2171,33 @@
                     <div id="sys-cloud-key-status" class="text-[11px] text-slate-400 min-h-[1rem] leading-snug"></div>
                 </div>
 
+                <div id="sys-gdrive-backup-card" class="section-box gold-panel rounded-lg p-3.5 space-y-2.5 font-mono text-xs">
+                    <div class="flex items-center justify-between gap-2 pb-1.5 gold-divider">
+                        <span class="text-amber-300 font-bold tracking-widest">☁️ CADANGAN GOOGLE DRIVE (0-RESET)</span>
+                        <span id="gd-player-status-badge" class="text-[10px] px-2 py-0.5 rounded bg-slate-900 text-cyan-200 border border-cyan-500/40 font-bold shrink-0">MEMERIKSA</span>
+                    </div>
+                    <p id="gd-player-desc" class="text-[10px] text-slate-300 leading-snug">Simpan progres lengkap langsung ke Google Drive pribadi atau file cadangan tersegel SHA-256 anti-reset 0-kuota server.</p>
+                    <div id="gd-player-oauth-controls" class="hidden space-y-2">
+                        <button type="button" id="btn-gd-player-connect" onclick="ALTA_GDRIVE_BACKUP.connect()" class="sys-btn w-full py-2 rounded font-bold text-cyan-200 border-cyan-500/60">🔗 Hubungkan Google Drive</button>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" id="btn-gd-player-save" onclick="ALTA_GDRIVE_BACKUP.saveToDrive()" class="sys-btn py-2 rounded font-bold text-emerald-200 border-emerald-500/60">☁️ Simpan ke Google Drive</button>
+                            <button type="button" id="btn-gd-player-restore" onclick="ALTA_GDRIVE_BACKUP.restoreFromDrive()" class="sys-btn py-2 rounded font-bold text-amber-200 border-amber-400/60">📥 Pulihkan dari Google Drive</button>
+                        </div>
+                        <label class="flex items-center gap-2 pt-1 text-[11px] text-slate-300 cursor-pointer select-none">
+                            <input type="checkbox" id="chk-gd-auto-backup" onchange="ALTA_GDRIVE_BACKUP.setAutoBackupEnabled(this.checked)" class="accent-amber-400 rounded">
+                            <span>Auto-Backup saat Level Up / Clear Lantai (maks 1x / 5 menit)</span>
+                        </label>
+                    </div>
+                    <div id="gd-player-fallback-controls" class="hidden space-y-2">
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" id="btn-gd-export-alta" onclick="ALTA_GDRIVE_BACKUP.exportAltaFile()" class="sys-btn py-2 rounded font-bold text-emerald-200 border-emerald-500/60">📤 Simpan File Cadangan (.alta)</button>
+                            <button type="button" id="btn-gd-import-alta" onclick="ALTA_GDRIVE_BACKUP.triggerImportAltaFile()" class="sys-btn py-2 rounded font-bold text-amber-200 border-amber-400/60">📂 Muat File Cadangan (.alta)</button>
+                        </div>
+                    </div>
+                    <input type="file" id="inp-gd-player-alta" accept=".alta,.json,application/json" class="hidden" onchange="ALTA_GDRIVE_BACKUP.handleImportFile(event)">
+                    <div id="gd-player-last-info" class="text-[11px] text-slate-400 min-h-[1rem] leading-snug"></div>
+                </div>
+
                 <div class="section-box gold-panel rounded-lg p-3.5 space-y-3 font-mono">
                     <div class="pb-1.5 gold-divider">
                         <h3 class="text-xs font-bold text-amber-300 tracking-widest">REDEEM KODE</h3>
@@ -3455,11 +3483,19 @@
             const KV_BASE_URL = 'https://alta-social-backend.opguwehmc.workers.dev';
             const KV_KEY_PREFIX = 'catalog:item:';
             const CACHE_STORAGE_KEY = 'ALTA_KV_CATALOG_CACHE_V1';
+            const CATALOG_IDB_NAME = 'ALTA_CATALOG_DB';
+            const CATALOG_IDB_STORE = 'catalog';
+            const CATALOG_IDB_KEY = 'master';
             const ARMOR_GEAR_IDS = new Set(['a5', 'A06', 'A09', 'A12', 'A14', 'A17', 'A22', 'A24', 'A32', 'A39', 'A42', 'A46']);
             const VALID_CATEGORIES = new Set(['ITEM', 'POTION', 'SKILL', 'WEAPON', 'ARMOR']);
             const VALID_STATUSES = new Set(['active', 'disabled', 'deleted']);
 
             let kvRecordsById = Object.create(null);
+            let driveLimitedShop = null;
+            let localCatalogVersion = 0;
+            let serverCatalogVersion = 0;
+            let driveCatalogMode = false;
+            let catalogIdbHydrated = false;
             let disabledGearById = Object.create(null);
             let legacySeedMap = null;
             let deletedIds = new Set();
@@ -4100,11 +4136,62 @@
                 disabledIds = nextDisabled;
             }
 
+            function openCatalogIdb() {
+                return new Promise((resolve, reject) => {
+                    try {
+                        if (typeof indexedDB === 'undefined') {
+                            return reject(new Error('IndexedDB tidak tersedia'));
+                        }
+                        const req = indexedDB.open(CATALOG_IDB_NAME, 1);
+                        req.onupgradeneeded = (ev) => {
+                            const db = ev.target.result;
+                            if (!db.objectStoreNames.contains(CATALOG_IDB_STORE)) {
+                                db.createObjectStore(CATALOG_IDB_STORE, { keyPath: 'id' });
+                            }
+                        };
+                        req.onsuccess = () => resolve(req.result);
+                        req.onerror = () => reject(req.error || new Error('Gagal membuka ALTA_CATALOG_DB'));
+                    } catch (e) {
+                        reject(e);
+                    }
+                });
+            }
+
+            async function catalogIdbGetMaster() {
+                try {
+                    const db = await openCatalogIdb();
+                    return await new Promise((resolve) => {
+                        const tx = db.transaction(CATALOG_IDB_STORE, 'readonly');
+                        const req = tx.objectStore(CATALOG_IDB_STORE).get(CATALOG_IDB_KEY);
+                        req.onsuccess = () => resolve(req.result || null);
+                        req.onerror = () => resolve(null);
+                    });
+                } catch (e) {
+                    return null;
+                }
+            }
+
+            async function catalogIdbPutMaster(doc) {
+                try {
+                    const db = await openCatalogIdb();
+                    return await new Promise((resolve) => {
+                        const tx = db.transaction(CATALOG_IDB_STORE, 'readwrite');
+                        tx.objectStore(CATALOG_IDB_STORE).put({ id: CATALOG_IDB_KEY, ...doc, savedAt: Date.now() });
+                        tx.oncomplete = () => resolve(true);
+                        tx.onerror = () => resolve(false);
+                    });
+                } catch (e) {
+                    return false;
+                }
+            }
+
             function saveCacheSync() {
                 try {
                     localStorage.setItem(CACHE_STORAGE_KEY, JSON.stringify({
                         savedAt: Date.now(),
-                        records: kvRecordsById
+                        catalogVersion: localCatalogVersion,
+                        records: kvRecordsById,
+                        limitedShop: Array.isArray(driveLimitedShop) ? driveLimitedShop : undefined
                     }));
                 } catch (e) {}
             }
@@ -4122,9 +4209,60 @@
                             });
                             kvRecordsById = nextMap;
                         }
+                        if (parsed && Number(parsed.catalogVersion) > 0) {
+                            localCatalogVersion = Number(parsed.catalogVersion);
+                        }
+                        if (parsed && Array.isArray(parsed.limitedShop)) {
+                            driveLimitedShop = parsed.limitedShop.slice();
+                        }
                     }
                 } catch (e) {}
                 rebuildActiveCatalogsFromKv();
+            }
+
+            async function ensureCatalogIdbHydrated() {
+                if (catalogIdbHydrated) return;
+                catalogIdbHydrated = true;
+                const rec = await catalogIdbGetMaster();
+                if (!rec || typeof rec !== 'object') return;
+                const itemsArr = Array.isArray(rec.items) ? rec.items : [];
+                if (itemsArr.length > 0) {
+                    const nextMap = Object.create(null);
+                    itemsArr.forEach(rawItem => {
+                        const norm = normalizeKvRecord(rawItem, rawItem && rawItem.id);
+                        if (norm) nextMap[norm.id] = norm;
+                    });
+                    if (Object.keys(nextMap).length > 0) {
+                        kvRecordsById = nextMap;
+                    }
+                }
+                if (Number(rec.catalogVersion) > 0) {
+                    localCatalogVersion = Number(rec.catalogVersion);
+                }
+                if (Array.isArray(rec.limitedShop)) {
+                    driveLimitedShop = rec.limitedShop.slice();
+                    driveCatalogMode = true;
+                }
+                rebuildActiveCatalogsFromKv();
+            }
+
+            function onServerCatalogVersion(rawVersion) {
+                const ver = Number(rawVersion) || 0;
+                if (ver <= 0) return;
+                driveCatalogMode = true;
+                const prevServer = serverCatalogVersion;
+                if (ver > serverCatalogVersion) {
+                    serverCatalogVersion = ver;
+                }
+                if (syncedOnce && localCatalogVersion > 0 && serverCatalogVersion > localCatalogVersion && !syncPromise) {
+                    if (typeof isStateReady === 'undefined' || isStateReady) {
+                        syncCatalogFromKv({ skipAutoImport: true, force: true }).catch(() => {});
+                    }
+                } else if (prevServer === 0 && serverCatalogVersion > localCatalogVersion && !syncPromise) {
+                    if (typeof isStateReady !== 'undefined' && isStateReady) {
+                        syncCatalogFromKv({ skipAutoImport: true, force: true }).catch(() => {});
+                    }
+                }
             }
 
             function parseListEntries(payload) {
@@ -4208,6 +4346,105 @@
                 }
                 syncPromise = (async () => {
                     lastSyncError = null;
+                    await ensureCatalogIdbHydrated();
+
+                    // Cek pointer versi Drive jika belum ada piggyback serverCatalogVersion
+                    let targetVer = serverCatalogVersion;
+                    let drivePtrExists = driveCatalogMode || targetVer > 0;
+                    if (!drivePtrExists || options.force) {
+                        try {
+                            const ptrRes = await fetchKvJson(`${KV_BASE_URL}/get?key=${encodeURIComponent('config:catalog_drive')}&t=${Date.now()}`, {
+                                method: 'GET',
+                                cache: 'no-store'
+                            });
+                            const ptrVal = ptrRes.ok ? parseGetValue(ptrRes.json) : null;
+                            if (ptrVal && ptrVal.driveFileId) {
+                                drivePtrExists = true;
+                                driveCatalogMode = true;
+                                const ptrVer = Number(ptrVal.catalogVersion) || 0;
+                                if (ptrVer > targetVer) {
+                                    targetVer = ptrVer;
+                                    serverCatalogVersion = ptrVer;
+                                }
+                            }
+                        } catch (e) {}
+                    }
+
+                    // 1. JIKA VERSI LOKAL INDEXEDDB SUDAH SAMA DENGAN SERVER -> 0 REQUEST HTTP KATALOG!
+                    if (drivePtrExists && targetVer > 0 && targetVer === localCatalogVersion && Object.keys(kvRecordsById).length > 0 && !options.forceRefreshDrive) {
+                        syncedOnce = true;
+                        lastSyncAt = Date.now();
+                        rebuildActiveCatalogsFromKv();
+                        const reconciledCached = reconcilePlayerWithKvCatalog();
+                        if (reconciledCached && typeof ALTA_VAULT !== 'undefined' && ALTA_VAULT.isBootVerified()) {
+                            await ALTA_VAULT.sealCommit(
+                                'item',
+                                'Re-Seal Merkle ALTA-Chain (Katalog IndexedDB Terverifikasi)',
+                                { userAction: false, forceOverwrite: true, forceBackup: true }
+                            );
+                        }
+                        refreshGameUiAfterSync();
+                        return { ok: true, cached: true, source: 'indexeddb', catalogVersion: localCatalogVersion, totalKv: Object.keys(kvRecordsById).length, reconciled: reconciledCached };
+                    }
+
+                    // 2. JIKA KATALOG DRIVE AKTIF & ADA VERSI BARU (ATAU INDEXEDDB KOSONG) -> AMBIL 1x DARI /api/catalog (EDGE CACHE)
+                    if (drivePtrExists) {
+                        const qVer = targetVer > 0 ? `?v=${encodeURIComponent(String(targetVer))}` : '';
+                        const catRes = await fetchKvJson(`${KV_BASE_URL}/api/catalog${qVer}`, {
+                            method: 'GET',
+                            cache: 'default'
+                        });
+                        if (catRes.ok && catRes.json && Array.isArray(catRes.json.items)) {
+                            const payload = catRes.json;
+                            const nextMap = Object.create(null);
+                            payload.items.forEach(rawItem => {
+                                const norm = normalizeKvRecord(rawItem, rawItem && rawItem.id);
+                                if (norm) nextMap[norm.id] = norm;
+                            });
+                            const nextShop = Array.isArray(payload.limitedShop) ? payload.limitedShop.map(it => ({ ...it })) : [];
+                            const nextVer = Number(payload.catalogVersion) || targetVer || Date.now();
+
+                            const prevRecordsSnap = kvRecordsById;
+                            const hadCachedBaseline = syncedOnce || Object.keys(prevRecordsSnap).length > 0;
+
+                            kvRecordsById = nextMap;
+                            driveLimitedShop = nextShop;
+                            localCatalogVersion = nextVer;
+                            serverCatalogVersion = Math.max(serverCatalogVersion, nextVer);
+                            driveCatalogMode = true;
+                            syncedOnce = true;
+                            lastSyncAt = Date.now();
+
+                            await catalogIdbPutMaster({
+                                catalogVersion: nextVer,
+                                items: Object.values(nextMap),
+                                limitedShop: nextShop
+                            });
+                            saveCacheSync();
+                            rebuildActiveCatalogsFromKv();
+
+                            try {
+                                notifyNewAdminCatalogReleases(nextMap, prevRecordsSnap, hadCachedBaseline);
+                            } catch (e) {}
+
+                            const reconciledDrive = reconcilePlayerWithKvCatalog();
+                            if (reconciledDrive) {
+                                if (typeof ALTA_VAULT !== 'undefined' && ALTA_VAULT.isBootVerified()) {
+                                    await ALTA_VAULT.sealCommit(
+                                        'item',
+                                        'Re-Seal Merkle ALTA-Chain Pasca Sinkronisasi Katalog Drive',
+                                        { userAction: false, forceOverwrite: true, forceBackup: true }
+                                    );
+                                } else if (typeof isStateFullyReadyForSave === 'function' && isStateFullyReadyForSave(worldState)) {
+                                    flushSave({ userAction: false, forceOverwrite: true });
+                                }
+                            }
+                            refreshGameUiAfterSync();
+                            return { ok: true, source: 'drive_edge', catalogVersion: nextVer, totalKv: Object.keys(kvRecordsById).length, reconciled: reconciledDrive };
+                        }
+                    }
+
+                    // 3. FALLBACK LEGACY KV (HANYA JIKA ADMIN BELUM MIGRASI KE GOOGLE DRIVE)
                     const listRes = await fetchKvJson(`${KV_BASE_URL}/list?prefix=${encodeURIComponent(KV_KEY_PREFIX)}&t=${Date.now()}`, {
                         method: 'GET',
                         cache: 'no-store'
@@ -4296,17 +4533,18 @@
                         }
                     }
                     refreshGameUiAfterSync();
-                    return { ok: true, totalKv: Object.keys(kvRecordsById).length, imported: missingSeeds.length, reconciled };
+                    return { ok: true, source: 'kv_legacy', totalKv: Object.keys(kvRecordsById).length, imported: missingSeeds.length, reconciled };
                 })().catch(async err => {
                     lastSyncError = err && err.message ? err.message : String(err);
                     if (!syncedOnce && Object.keys(kvRecordsById).length === 0) {
-                        hydrateFromCacheSync();
+                        await ensureCatalogIdbHydrated();
+                        if (Object.keys(kvRecordsById).length === 0) hydrateFromCacheSync();
                         const offlineReconciled = reconcilePlayerWithKvCatalog();
                         if (offlineReconciled && typeof ALTA_VAULT !== 'undefined' && ALTA_VAULT.isBootVerified()) {
                             try {
                                 await ALTA_VAULT.sealCommit(
                                     'item',
-                                    'Re-Seal Merkle ALTA-Chain (Cache KV Offline)',
+                                    'Re-Seal Merkle ALTA-Chain (Cache Katalog Offline)',
                                     { userAction: false, forceOverwrite: true, forceBackup: true }
                                 );
                             } catch (e2) {}
@@ -4649,12 +4887,12 @@
 
             async function initAndSync() {
                 await syncCatalogFromKv();
-                // Sinkronisasi ulang ringan setiap 10 detik saat tab aktif agar edit Admin langsung live
+                // Saat mode Drive aktif, pembaruan didorong oleh catalogVersion piggyback (hemat kuota KV); polling ringan tetap berjalan setiap 30 detik
                 if (typeof setInterval === 'function' && !window.__altaKvPollStarted) {
                     window.__altaKvPollStarted = true;
                     setInterval(() => {
                         if (typeof document !== 'undefined' && document.hidden) return;
-                        syncCatalogFromKv({ skipAutoImport: true });
+                        syncCatalogFromKv({ skipAutoImport: true, minIntervalMs: driveCatalogMode ? 25000 : 8000 });
                     }, 10000);
                 }
             }
@@ -4666,6 +4904,11 @@
                 syncCatalogFromKv,
                 refreshCatalog: () => syncCatalogFromKv({ skipAutoImport: true, force: true }),
                 initAndSync,
+                onServerCatalogVersion,
+                getCatalogVersion: () => localCatalogVersion,
+                getServerCatalogVersion: () => serverCatalogVersion,
+                isDriveCatalogMode: () => driveCatalogMode,
+                getLimitedShopItems: () => (driveCatalogMode && Array.isArray(driveLimitedShop)) ? driveLimitedShop.slice() : null,
                 buildLegacyCatalogSeedList,
                 rebuildActiveCatalogsFromKv,
                 reconcilePlayerWithKvCatalog,
@@ -5713,9 +5956,638 @@
                 toggleReveal,
                 copyKey,
                 renderUi,
+                applyRestoredSaveData,
                 getConnectionState: () => connectionState,
                 isLocked: () => lockedByKeyMismatch,
                 getStatusText: () => syncStatusMsg
+            };
+        })();
+
+        /* ==========================================================================
+           PILAR 3: CADANGAN GOOGLE DRIVE PRIBADI PEMAIN & FILE .ALTA (ANTI-CHEAT SHA-256)
+           ========================================================================== */
+        const ALTA_GDRIVE_BACKUP = (() => {
+            const KV_BASE_URL = 'https://alta-social-backend.opguwehmc.workers.dev';
+            const GD_SCOPE_DRIVE_FILE = 'https://www.googleapis.com/auth/drive.file';
+            const AUTO_BACKUP_PREF_KEY = 'ALTA_GDRIVE_AUTOBACKUP_PREF_V1';
+            const LAST_BACKUP_META_KEY = 'ALTA_GDRIVE_LAST_BACKUP_META_V1';
+            const AUTO_BACKUP_MIN_INTERVAL_MS = 300000; // Maks 1x per 5 menit
+
+            let sharedClientId = '';
+            let configLoaded = false;
+            // Token OAuth Google Drive DISIMPAN HANYA DI MEMORI JS (never in localStorage/sessionStorage)
+            let driveAccessToken = '';
+            let driveTokenExpiresAt = 0;
+            let driveTokenClient = null;
+            let driveTokenClientForId = '';
+            let lastAutoBackupAt = 0;
+            let backupBusy = false;
+
+            function hasActiveToken() {
+                return Boolean(driveAccessToken && Date.now() < (driveTokenExpiresAt - 20000));
+            }
+
+            function isAutoBackupEnabled() {
+                try {
+                    const v = localStorage.getItem(AUTO_BACKUP_PREF_KEY);
+                    return v !== '0';
+                } catch (e) {
+                    return true;
+                }
+            }
+
+            function setAutoBackupEnabled(flag) {
+                try {
+                    localStorage.setItem(AUTO_BACKUP_PREF_KEY, flag ? '1' : '0');
+                } catch (e) {}
+                renderUi();
+            }
+
+            function getAccountIdSafe() {
+                if (typeof worldState !== 'undefined' && worldState && worldState.accountId) {
+                    return String(worldState.accountId).trim().toUpperCase();
+                }
+                return '';
+            }
+
+            function getBackupFileName(accId) {
+                return `ALTA_BACKUP_${accId || 'PLAYER'}.json`;
+            }
+
+            function notifyWide(payload) {
+                const fn = (typeof window !== 'undefined' && (window.showWideAdminModal || window.showAdminBigNotify)) || null;
+                if (typeof fn === 'function') {
+                    fn(payload);
+                } else if (typeof showToast === 'function') {
+                    showToast(payload && (payload.message || payload.title) || 'Info Sistem', false);
+                }
+            }
+
+            function readLastBackupMeta() {
+                try {
+                    const raw = localStorage.getItem(LAST_BACKUP_META_KEY);
+                    return raw ? JSON.parse(raw) : null;
+                } catch (e) {
+                    return null;
+                }
+            }
+
+            function writeLastBackupMeta(meta) {
+                try {
+                    localStorage.setItem(LAST_BACKUP_META_KEY, JSON.stringify(meta));
+                } catch (e) {}
+            }
+
+            function renderUi() {
+                if (typeof document === 'undefined') return;
+                const badge = document.getElementById('gd-player-status-badge');
+                const oauthBox = document.getElementById('gd-player-oauth-controls');
+                const fallbackBox = document.getElementById('gd-player-fallback-controls');
+                const btnConn = document.getElementById('btn-gd-player-connect');
+                const chkAuto = document.getElementById('chk-gd-auto-backup');
+                const infoEl = document.getElementById('gd-player-last-info');
+
+                const hasCid = Boolean(sharedClientId);
+                const connected = hasActiveToken();
+
+                if (oauthBox) oauthBox.classList.toggle('hidden', !hasCid);
+                if (fallbackBox) fallbackBox.classList.toggle('hidden', hasCid);
+                if (chkAuto) chkAuto.checked = isAutoBackupEnabled();
+
+                if (badge) {
+                    if (!configLoaded) {
+                        badge.textContent = 'MEMERIKSA';
+                        badge.className = 'text-[10px] px-2 py-0.5 rounded bg-slate-900 text-cyan-200 border border-cyan-500/40 font-bold shrink-0';
+                    } else if (hasCid && connected) {
+                        badge.textContent = 'DRIVE TERHUBUNG';
+                        badge.className = 'text-[10px] px-2 py-0.5 rounded bg-emerald-950/90 text-emerald-300 border border-emerald-500/50 font-bold shrink-0';
+                    } else if (hasCid) {
+                        badge.textContent = 'SIAP LOGIN';
+                        badge.className = 'text-[10px] px-2 py-0.5 rounded bg-slate-900 text-amber-200 border border-amber-400/50 font-bold shrink-0';
+                    } else {
+                        badge.textContent = 'FILE .ALTA';
+                        badge.className = 'text-[10px] px-2 py-0.5 rounded bg-slate-900 text-cyan-200 border border-cyan-500/40 font-bold shrink-0';
+                    }
+                }
+                if (btnConn) {
+                    btnConn.textContent = connected
+                        ? '✅ Google Drive Terhubung (Perbarui Token)'
+                        : '🔗 Hubungkan Google Drive';
+                }
+                if (infoEl) {
+                    const meta = readLastBackupMeta();
+                    if (meta && meta.savedAt) {
+                        const dt = new Date(meta.savedAt).toLocaleString('id-ID');
+                        infoEl.textContent = `Cadangan terakhir (${meta.mode || 'Drive'}): ${dt} · Lv.${meta.level || 1}`;
+                    } else {
+                        infoEl.textContent = hasCid
+                            ? 'Hubungkan Google Drive agar progres bisa disimpan & dipulihkan 0-reset.'
+                            : 'Mode file instan (.alta): simpan ke penyimpanan HP/Drive atau pulihkan kapan saja.';
+                    }
+                }
+            }
+
+            async function loadSharedGoogleConfig() {
+                try {
+                    const resp = await fetch(`${KV_BASE_URL}/get?key=${encodeURIComponent('config:google_drive')}&t=${Date.now()}`, {
+                        method: 'GET',
+                        cache: 'no-store'
+                    });
+                    if (resp.ok) {
+                        const json = await resp.json();
+                        const val = (json && Object.prototype.hasOwnProperty.call(json, 'value')) ? json.value : json;
+                        if (val && typeof val === 'object') {
+                            sharedClientId = String(val.clientId || '').trim();
+                        }
+                    }
+                } catch (e) {}
+                configLoaded = true;
+                renderUi();
+                return sharedClientId;
+            }
+
+            async function computeBackupSignature(payload) {
+                const sd = payload && payload.saveData && typeof payload.saveData === 'object' ? payload.saveData : {};
+                const pl = sd.player && typeof sd.player === 'object' ? sd.player : {};
+                const sr = sd.showroom && typeof sd.showroom === 'object' ? sd.showroom : {};
+                const canonicalCore = (typeof ALTA_VAULT !== 'undefined' && typeof ALTA_VAULT.canonicalStringify === 'function')
+                    ? ALTA_VAULT.canonicalStringify({
+                        accountId: String(payload.accountId || '').trim().toUpperCase(),
+                        savedAt: Number(payload.savedAt) || 0,
+                        player: {
+                            name: pl.name || '',
+                            level: Number(pl.level) || 1,
+                            exp: Number(pl.exp) || 0,
+                            sp: Number(pl.sp) || 0,
+                            gold: Number(pl.gold) || 0,
+                            job: pl.job || '',
+                            unlockedFloor: Number(pl.unlockedFloor) || 1,
+                            clearedFloors: Array.isArray(pl.clearedFloors) ? pl.clearedFloors : [],
+                            alloc: pl.alloc || {},
+                            equip: pl.equip || {},
+                            items: Array.isArray(pl.items) ? pl.items : [],
+                            skills: Array.isArray(pl.skills) ? pl.skills : [],
+                            potions: pl.potions || {},
+                            materials: pl.materials || {}
+                        },
+                        showroom: {
+                            kasRp: Number(sr.kasRp ?? sr.goldVault ?? 0) || 0,
+                            hariBisnis: Number(sr.hariBisnis || 1) || 1
+                        }
+                    })
+                    : JSON.stringify(sd);
+                const msg = `ALTA_PLAYER_BACKUP_SIG_V1|${canonicalCore}`;
+                if (typeof ALTA_VAULT !== 'undefined') {
+                    if (typeof ALTA_VAULT.sha256HexAsync === 'function') {
+                        return await ALTA_VAULT.sha256HexAsync(msg);
+                    }
+                    if (typeof ALTA_VAULT.sha256HexSync === 'function') {
+                        return ALTA_VAULT.sha256HexSync(msg);
+                    }
+                }
+                if (typeof crypto !== 'undefined' && crypto && crypto.subtle && typeof crypto.subtle.digest === 'function') {
+                    const bytes = new TextEncoder().encode(String(msg));
+                    const digest = await crypto.subtle.digest('SHA-256', bytes);
+                    return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+                }
+                throw new Error('Fungsi SHA-256 tidak tersedia.');
+            }
+
+            async function buildSignedBackupPayload() {
+                if (typeof worldState === 'undefined' || !worldState || !worldState.player) {
+                    throw new Error('Data karakter belum siap.');
+                }
+                const accId = getAccountIdSafe();
+                if (!accId) throw new Error('ID Akun belum terbentuk.');
+                const cleanSave = JSON.parse(JSON.stringify(worldState));
+                delete cleanSave.backupIntegrity;
+                const savedAt = Date.now();
+                const payload = {
+                    format: 'ALTA_PLAYER_BACKUP_V1',
+                    version: 1,
+                    accountId: accId,
+                    playerName: String(cleanSave.player.name || 'Petualang ALTA'),
+                    level: Number(cleanSave.player.level) || 1,
+                    savedAt,
+                    saveData: cleanSave
+                };
+                payload.signature = await computeBackupSignature(payload);
+                return payload;
+            }
+
+            async function verifyAndParseBackupPayload(rawObj) {
+                if (!rawObj || typeof rawObj !== 'object' || !rawObj.saveData || !rawObj.saveData.player) {
+                    return { ok: false, reason: 'Struktur file cadangan tidak valid atau bukan save ALTA.' };
+                }
+                const sig = String(rawObj.signature || '').trim().toLowerCase();
+                if (!sig || !/^[a-f0-9]{64}$/.test(sig)) {
+                    return { ok: false, reason: 'File cadangan tidak memiliki tanda tangan keamanan SHA-256 (signature).' };
+                }
+                const expectedSig = await computeBackupSignature(rawObj);
+                if (expectedSig !== sig) {
+                    return { ok: false, reason: 'Tanda tangan SHA-256 (signature) tidak cocok! File cadangan terdeteksi telah dimodifikasi secara ilegal.' };
+                }
+                return { ok: true, payload: rawObj };
+            }
+
+            function ensureDriveToken(interactive = true) {
+                if (hasActiveToken()) return Promise.resolve(driveAccessToken);
+                if (!sharedClientId) {
+                    return Promise.reject(new Error('Google OAuth Client ID belum dikonfigurasi oleh Admin.'));
+                }
+                if (!interactive) {
+                    return Promise.reject(new Error('Sesi Google Drive belum aktif.'));
+                }
+                if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {
+                    return Promise.reject(new Error('Skrip Google Identity Services belum siap. Pastikan koneksi internet aktif.'));
+                }
+                return new Promise((resolve, reject) => {
+                    try {
+                        if (!driveTokenClient || driveTokenClientForId !== sharedClientId) {
+                            driveTokenClient = window.google.accounts.oauth2.initTokenClient({
+                                client_id: sharedClientId,
+                                scope: GD_SCOPE_DRIVE_FILE,
+                                callback: () => {}
+                            });
+                            driveTokenClientForId = sharedClientId;
+                        }
+                        driveTokenClient.callback = (resp) => {
+                            if (!resp || resp.error) {
+                                const msg = (resp && (resp.error_description || resp.error)) || 'Otorisasi Google Drive dibatalkan.';
+                                return reject(new Error(msg));
+                            }
+                            driveAccessToken = String(resp.access_token || '');
+                            const expSec = Math.max(60, parseInt(resp.expires_in, 10) || 3500);
+                            driveTokenExpiresAt = Date.now() + (expSec * 1000);
+                            renderUi();
+                            resolve(driveAccessToken);
+                        };
+                        driveTokenClient.error_callback = (err) => {
+                            reject(new Error((err && (err.message || err.type)) || 'Popup Google Drive diblokir atau ditutup.'));
+                        };
+                        driveTokenClient.requestAccessToken({ prompt: driveAccessToken ? '' : 'consent' });
+                    } catch (err) {
+                        reject(err);
+                    }
+                });
+            }
+
+            async function driveApiFetch(url, opts = {}, interactive = true) {
+                const token = await ensureDriveToken(interactive);
+                const headers = Object.assign({}, opts.headers || {}, {
+                    'Authorization': 'Bearer ' + token
+                });
+                const resp = await fetch(url, { ...opts, headers });
+                if (resp.status === 401) {
+                    driveAccessToken = '';
+                    driveTokenExpiresAt = 0;
+                    renderUi();
+                    throw new Error('Sesi Google Drive berakhir. Tekan Hubungkan Google Drive lagi.');
+                }
+                return resp;
+            }
+
+            async function findDriveBackupFile(fileName, interactive = true) {
+                const safeName = String(fileName || '').replace(/'/g, "\\'");
+                const q = encodeURIComponent(`name='${safeName}' and trashed=false`);
+                const url = `https://www.googleapis.com/drive/v3/files?q=${q}&spaces=drive&fields=files(id,name,modifiedTime)&orderBy=modifiedTime desc&pageSize=5`;
+                const resp = await driveApiFetch(url, { cache: 'no-store' }, interactive);
+                const json = await resp.json();
+                if (!resp.ok) throw new Error((json && json.error && json.error.message) || 'Drive search HTTP ' + resp.status);
+                const files = Array.isArray(json.files) ? json.files : [];
+                return files.length ? files[0] : null;
+            }
+
+            async function upsertDriveBackupFile(fileName, payloadObj, interactive = true) {
+                const boundary = 'alta_pl_drv_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+                const existing = await findDriveBackupFile(fileName, interactive).catch(() => null);
+                const targetId = existing && existing.id ? existing.id : '';
+                const metadata = targetId ? { name: fileName } : { name: fileName, mimeType: 'application/json' };
+                const body = [
+                    `--${boundary}`,
+                    'Content-Type: application/json; charset=UTF-8',
+                    '',
+                    JSON.stringify(metadata),
+                    `--${boundary}`,
+                    'Content-Type: application/json; charset=UTF-8',
+                    '',
+                    JSON.stringify(payloadObj, null, 2),
+                    `--${boundary}--`,
+                    ''
+                ].join('\r\n');
+                const url = targetId
+                    ? `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(targetId)}?uploadType=multipart&fields=id,name,modifiedTime`
+                    : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,modifiedTime';
+                const resp = await driveApiFetch(url, {
+                    method: targetId ? 'PATCH' : 'POST',
+                    headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
+                    body
+                }, interactive);
+                const json = await resp.json();
+                if (!resp.ok || !json || !json.id) {
+                    throw new Error((json && json.error && json.error.message) || 'Drive upload HTTP ' + resp.status);
+                }
+                return json;
+            }
+
+            async function connect() {
+                try {
+                    if (!sharedClientId) await loadSharedGoogleConfig();
+                    await ensureDriveToken(true);
+                    notifyWide({
+                        notifyId: `gd_conn_${Date.now()}`,
+                        badge: '☁️ GOOGLE DRIVE TERHUBUNG',
+                        icon: '🔗',
+                        title: 'Google Drive Siap Digunakan!',
+                        message: 'Akun Google Drive kamu terhubung aman di memori sementara untuk backup & pemulihan 0-reset.',
+                        highlights: [`ID Akun: ${getAccountIdSafe() || '-'}`]
+                    });
+                } catch (err) {
+                    notifyWide({
+                        notifyId: `gd_conn_err_${Date.now()}`,
+                        badge: '⚠️ GOOGLE DRIVE',
+                        icon: '⚠️',
+                        title: 'Gagal Menghubungkan Google Drive',
+                        message: (err && err.message) || 'Tidak dapat terhubung ke Google Drive.'
+                    });
+                }
+            }
+
+            async function saveToDrive(opts = {}) {
+                const silent = Boolean(opts.silent);
+                if (backupBusy) return { ok: false, busy: true };
+                backupBusy = true;
+                try {
+                    if (!sharedClientId && !silent) await loadSharedGoogleConfig();
+                    await ensureDriveToken(!silent);
+                    const payload = await buildSignedBackupPayload();
+                    const fileName = getBackupFileName(payload.accountId);
+                    await upsertDriveBackupFile(fileName, payload, !silent);
+                    writeLastBackupMeta({
+                        mode: silent ? 'Auto-Drive' : 'Google Drive',
+                        savedAt: payload.savedAt,
+                        level: payload.level,
+                        fileName
+                    });
+                    renderUi();
+                    if (!silent) {
+                        notifyWide({
+                            notifyId: `gd_save_ok_${payload.savedAt}`,
+                            badge: '☁️ CADANGAN GOOGLE DRIVE',
+                            icon: '✅',
+                            title: 'Progres Tersimpan ke Google Drive!',
+                            message: `Save karakter & integritas SHA-256 berhasil dicadangkan ke file ${fileName}.`,
+                            highlights: [
+                                `Karakter: ${payload.playerName}`,
+                                `Level: Lv. ${payload.level}`,
+                                `Gold: ${Number(payload.saveData.player.gold || 0).toLocaleString('id-ID')}`
+                            ]
+                        });
+                    }
+                    return { ok: true, fileName, savedAt: payload.savedAt };
+                } catch (err) {
+                    if (!silent) {
+                        notifyWide({
+                            notifyId: `gd_save_err_${Date.now()}`,
+                            badge: '⚠️ CADANGAN GOOGLE DRIVE',
+                            icon: '❌',
+                            title: 'Gagal Menyimpan ke Google Drive',
+                            message: (err && err.message) || 'Terjadi kesalahan saat menyimpan ke Drive.'
+                        });
+                    }
+                    return { ok: false, error: err && err.message };
+                } finally {
+                    backupBusy = false;
+                }
+            }
+
+            async function applyVerifiedRestore(parsedPayload, sourceLabel) {
+                const check = await verifyAndParseBackupPayload(parsedPayload);
+                if (!check.ok) {
+                    notifyWide({
+                        notifyId: `gd_tamper_${Date.now()}`,
+                        badge: '🛡️ KEAMANAN ANTI-CHEAT ALTA',
+                        icon: '🚨',
+                        title: 'Pemulihan Ditolak (File Dimodifikasi)',
+                        message: check.reason,
+                        highlights: ['Integritas: GAGAL SHA-256', 'Progres saat ini tetap aman.']
+                    });
+                    return { ok: false, tampered: true, reason: check.reason };
+                }
+
+                const target = check.payload;
+                const targetPlayer = target.saveData.player || {};
+                const curLv = (typeof worldState !== 'undefined' && worldState && worldState.player) ? (worldState.player.level || 1) : 1;
+                if (typeof window !== 'undefined' && typeof window.confirm === 'function') {
+                    const okConfirm = window.confirm(
+                        `Pulihkan save dari ${sourceLabel}?\n\n` +
+                        `Karakter: ${targetPlayer.name || target.playerName || 'Petualang'} (${target.accountId})\n` +
+                        `Level: Lv.${targetPlayer.level || 1} · Gold: ${Number(targetPlayer.gold || 0).toLocaleString('id-ID')} · Lt.${targetPlayer.unlockedFloor || 1}\n` +
+                        `(Save perangkat saat ini Lv.${curLv} akan digantikan.)`
+                    );
+                    if (!okConfirm) return { ok: false, cancelled: true };
+                }
+
+                if (typeof ALTA_CLOUD_KEY !== 'undefined' && typeof ALTA_CLOUD_KEY.applyRestoredSaveData === 'function') {
+                    await ALTA_CLOUD_KEY.applyRestoredSaveData(
+                        target.saveData,
+                        target.accountId,
+                        `Pemulihan 0-Reset dari ${sourceLabel} (SHA-256 Terverifikasi)`,
+                        ''
+                    );
+                    if (typeof ALTA_CLOUD_KEY.markUrgent === 'function') {
+                        ALTA_CLOUD_KEY.markUrgent('drive_restore');
+                    }
+                }
+                notifyWide({
+                    notifyId: `gd_restore_ok_${Date.now()}`,
+                    badge: '📥 PEMULIHAN BERHASIL',
+                    icon: '🎉',
+                    title: 'Progres Dipulihkan Utuh!',
+                    message: `Save karakter dari ${sourceLabel} lolos verifikasi SHA-256 & disegel ulang ke ALTA-Chain.`,
+                    highlights: [
+                        `ID Akun: ${target.accountId}`,
+                        `Karakter: ${targetPlayer.name || target.playerName}`,
+                        `Level: Lv. ${targetPlayer.level || 1}`,
+                        `Lantai: Lt. ${targetPlayer.unlockedFloor || 1}`
+                    ]
+                });
+                return { ok: true, accountId: target.accountId };
+            }
+
+            async function restoreFromDrive() {
+                if (backupBusy) return { ok: false, busy: true };
+                backupBusy = true;
+                try {
+                    if (!sharedClientId) await loadSharedGoogleConfig();
+                    await ensureDriveToken(true);
+                    const accId = getAccountIdSafe();
+                    const exactName = getBackupFileName(accId);
+                    let fileMeta = await findDriveBackupFile(exactName, true);
+                    if (!fileMeta) {
+                        // Cari file cadangan ALTA_BACKUP_ apapun milik user di Drive (misal jika baru install ulang / ID berubah)
+                        const q = encodeURIComponent("name contains 'ALTA_BACKUP_' and trashed=false");
+                        const searchResp = await driveApiFetch(
+                            `https://www.googleapis.com/drive/v3/files?q=${q}&spaces=drive&fields=files(id,name,modifiedTime)&orderBy=modifiedTime desc&pageSize=5`,
+                            { cache: 'no-store' },
+                            true
+                        );
+                        const searchJson = await searchResp.json().catch(() => ({}));
+                        const files = Array.isArray(searchJson.files) ? searchJson.files : [];
+                        if (files.length) fileMeta = files[0];
+                    }
+                    if (!fileMeta || !fileMeta.id) {
+                        throw new Error(`File cadangan (${exactName}) belum ditemukan di Google Drive Anda.`);
+                    }
+                    const dlResp = await driveApiFetch(
+                        `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileMeta.id)}?alt=media&t=${Date.now()}`,
+                        { cache: 'no-store' },
+                        true
+                    );
+                    const rawText = await dlResp.text();
+                    if (!dlResp.ok) throw new Error('Gagal mengunduh file cadangan Drive (HTTP ' + dlResp.status + ').');
+                    const parsed = JSON.parse(rawText);
+                    return await applyVerifiedRestore(parsed, `Google Drive (${fileMeta.name || exactName})`);
+                } catch (err) {
+                    notifyWide({
+                        notifyId: `gd_restore_err_${Date.now()}`,
+                        badge: '⚠️ PEMULIHAN GOOGLE DRIVE',
+                        icon: '❌',
+                        title: 'Gagal Memulihkan dari Drive',
+                        message: (err && err.message) || 'Terjadi kesalahan saat membaca Google Drive.'
+                    });
+                    return { ok: false, error: err && err.message };
+                } finally {
+                    backupBusy = false;
+                }
+            }
+
+            async function exportAltaFile() {
+                try {
+                    const payload = await buildSignedBackupPayload();
+                    const fileName = `ALTA_BACKUP_${payload.accountId}.alta`;
+                    const text = JSON.stringify(payload, null, 2);
+                    const blob = new Blob([text], { type: 'application/json' });
+
+                    let shared = false;
+                    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function' && typeof File === 'function') {
+                        try {
+                            const f = new File([blob], fileName, { type: 'application/json' });
+                            if (!navigator.canShare || navigator.canShare({ files: [f] })) {
+                                await navigator.share({
+                                    title: 'Cadangan Save SISTEM - ALTA',
+                                    text: `File cadangan 0-reset akun ${payload.accountId} (Lv.${payload.level})`,
+                                    files: [f]
+                                });
+                                shared = true;
+                            }
+                        } catch (shareErr) {
+                            if (shareErr && shareErr.name === 'AbortError') return { ok: false, cancelled: true };
+                        }
+                    }
+
+                    if (!shared) {
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = fileName;
+                        document.body.appendChild(a);
+                        a.click();
+                        setTimeout(() => {
+                            a.remove();
+                            URL.revokeObjectURL(url);
+                        }, 400);
+                    }
+
+                    writeLastBackupMeta({
+                        mode: 'File .alta',
+                        savedAt: payload.savedAt,
+                        level: payload.level,
+                        fileName
+                    });
+                    renderUi();
+                    notifyWide({
+                        notifyId: `gd_alta_exp_${payload.savedAt}`,
+                        badge: '📤 FILE CADANGAN (.ALTA)',
+                        icon: '✅',
+                        title: 'File Cadangan Tersegel Siap!',
+                        message: `Simpan file ${fileName} ke Google Drive HP atau folder aman agar progres anti-reset 100%.`,
+                        highlights: [`ID Akun: ${payload.accountId}`, `Level: Lv. ${payload.level}`, 'Integritas: SHA-256']
+                    });
+                    return { ok: true, fileName };
+                } catch (err) {
+                    notifyWide({
+                        notifyId: `gd_alta_exp_err_${Date.now()}`,
+                        badge: '⚠️ EKSPOR .ALTA',
+                        icon: '❌',
+                        title: 'Gagal Membuat File Cadangan',
+                        message: (err && err.message) || 'Gagal mengekspor file cadangan.'
+                    });
+                    return { ok: false, error: err && err.message };
+                }
+            }
+
+            function triggerImportAltaFile() {
+                const inp = document.getElementById('inp-gd-player-alta');
+                if (inp) {
+                    inp.value = '';
+                    inp.click();
+                }
+            }
+
+            async function handleImportFile(ev) {
+                const file = ev && ev.target && ev.target.files ? ev.target.files[0] : null;
+                if (!file) return { ok: false, cancelled: true };
+                try {
+                    const text = await file.text();
+                    const parsed = JSON.parse(text);
+                    return await applyVerifiedRestore(parsed, `File (${file.name})`);
+                } catch (err) {
+                    notifyWide({
+                        notifyId: `gd_alta_imp_err_${Date.now()}`,
+                        badge: '⚠️ IMPOR .ALTA',
+                        icon: '❌',
+                        title: 'File Cadangan Tidak Dapat Dibaca',
+                        message: (err && err.message) || 'Format JSON file cadangan rusak.'
+                    });
+                    return { ok: false, error: err && err.message };
+                }
+            }
+
+            function maybeAutoBackup(reason) {
+                if (!isAutoBackupEnabled()) return false;
+                if (!sharedClientId || !hasActiveToken()) return false;
+                const now = Date.now();
+                if ((now - lastAutoBackupAt) < AUTO_BACKUP_MIN_INTERVAL_MS) return false;
+                lastAutoBackupAt = now;
+                saveToDrive({ silent: true, reason }).catch(() => {});
+                return true;
+            }
+
+            async function init() {
+                renderUi();
+                await loadSharedGoogleConfig();
+            }
+
+            return {
+                init,
+                loadSharedGoogleConfig,
+                connect,
+                saveToDrive,
+                restoreFromDrive,
+                exportAltaFile,
+                triggerImportAltaFile,
+                handleImportFile,
+                verifyAndParseBackupPayload,
+                buildSignedBackupPayload,
+                computeBackupSignature,
+                setAutoBackupEnabled,
+                isAutoBackupEnabled,
+                maybeAutoBackup,
+                renderUi,
+                hasActiveToken,
+                getSharedClientId: () => sharedClientId,
+                resetAutoBackupThrottleForTest: () => { lastAutoBackupAt = 0; }
             };
         })();
 
@@ -5832,6 +6704,14 @@
                         console.error('[ALTA_SOCIAL_CONFIG] HTTP error saat memuat config:', url, resp.status, json);
                         throw new Error(`HTTP ${resp.status}`);
                     }
+                    try {
+                        const hdrVer = resp.headers && typeof resp.headers.get === 'function' ? resp.headers.get('X-Alta-Catalog-Version') : null;
+                        const bodyVer = json && json.catalogVersion ? json.catalogVersion : null;
+                        const catVer = Number(bodyVer || hdrVer || 0);
+                        if (catVer > 0 && typeof ALTA_KV_CATALOG !== 'undefined' && typeof ALTA_KV_CATALOG.onServerCatalogVersion === 'function') {
+                            ALTA_KV_CATALOG.onServerCatalogVersion(catVer);
+                        }
+                    } catch (eCat) {}
                     return json;
                 } finally {
                     if (timer) clearTimeout(timer);
@@ -6109,6 +6989,7 @@
                 ADMIN_NOTIFY_QUEUE.push({ ...payload, notifyId: nid });
                 renderNextAdminBigNotify();
             };
+            window.showWideAdminModal = window.showAdminBigNotify;
 
             function syncNavAndFeatureVisibility() {
                 if (typeof document === 'undefined') return;
@@ -6643,6 +7524,14 @@
                         errObj.status = resp.status;
                         throw errObj;
                     }
+                    try {
+                        const hdrVer = resp.headers && typeof resp.headers.get === 'function' ? resp.headers.get('X-Alta-Catalog-Version') : null;
+                        const bodyVer = json && json.catalogVersion ? json.catalogVersion : null;
+                        const catVer = Number(bodyVer || hdrVer || 0);
+                        if (catVer > 0 && typeof globalScope.ALTA_KV_CATALOG !== 'undefined' && typeof globalScope.ALTA_KV_CATALOG.onServerCatalogVersion === 'function') {
+                            globalScope.ALTA_KV_CATALOG.onServerCatalogVersion(catVer);
+                        }
+                    } catch (eCat) {}
                     return json;
                 } finally {
                     if (timer) clearTimeout(timer);
@@ -8111,8 +9000,29 @@
                 }
             }
 
-            // A. TOKO TERBATAS
+            // A. TOKO TERBATAS (DRIVE-FIRST 0 KUOTA KV + FALLBACK KV)
             async function loadLimitedShop() {
+                if (typeof globalScope.ALTA_KV_CATALOG !== 'undefined' && typeof globalScope.ALTA_KV_CATALOG.getLimitedShopItems === 'function') {
+                    const driveShop = globalScope.ALTA_KV_CATALOG.getLimitedShopItems();
+                    if (Array.isArray(driveShop)) {
+                        const prevStockById = Object.create(null);
+                        (state.shopItems || []).forEach(it => {
+                            if (it && it.id) prevStockById[it.id] = it;
+                        });
+                        state.shopItems = driveShop
+                            .filter(item => item && item.active !== false)
+                            .map(item => {
+                                const key = item.key || `shop:item:${item.id}`;
+                                const prev = prevStockById[item.id];
+                                if (prev && Number(prev.updatedAt) > Number(item.updatedAt || 0)) {
+                                    return { ...item, key, stock: prev.stock, updatedAt: prev.updatedAt };
+                                }
+                                return { key, ...item };
+                            })
+                            .sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
+                        return;
+                    }
+                }
                 const keys = await kvList('shop:item:');
                 if (keys.length === 0) {
                     state.shopItems = [];
@@ -12180,6 +13090,61 @@
             }
         }
 
+        // PILAR 3 LAPISAN 1: DUAL-MIRROR INDEXEDDB (ALTA_MIRROR_DB) UNTUK PEMULIHAN INSTAN SAAT LOCALSTORAGE TERHAPUS
+        const MIRROR_IDB_NAME = 'ALTA_MIRROR_DB';
+        const MIRROR_IDB_STORE = 'saves';
+        const MIRROR_PRIMARY_KEY = 'mirror_primary';
+
+        function mirrorIdbOpen() {
+            return new Promise((resolve, reject) => {
+                try {
+                    if (typeof indexedDB === 'undefined') {
+                        reject(new Error('IndexedDB tidak tersedia'));
+                        return;
+                    }
+                    const req = indexedDB.open(MIRROR_IDB_NAME, 1);
+                    req.onupgradeneeded = (ev) => {
+                        const db = ev.target.result;
+                        if (!db.objectStoreNames.contains(MIRROR_IDB_STORE)) {
+                            db.createObjectStore(MIRROR_IDB_STORE, { keyPath: 'id' });
+                        }
+                    };
+                    req.onsuccess = () => resolve(req.result);
+                    req.onerror = () => reject(req.error || new Error('Gagal membuka ALTA_MIRROR_DB'));
+                } catch (err) {
+                    reject(err);
+                }
+            });
+        }
+
+        async function mirrorIdbPutPrimary(raw) {
+            try {
+                const db = await mirrorIdbOpen();
+                return await new Promise((resolve) => {
+                    const tx = db.transaction(MIRROR_IDB_STORE, 'readwrite');
+                    tx.objectStore(MIRROR_IDB_STORE).put({ id: MIRROR_PRIMARY_KEY, raw, updatedAt: Date.now() });
+                    tx.oncomplete = () => resolve(true);
+                    tx.onerror = () => resolve(false);
+                });
+            } catch (e) {
+                return false;
+            }
+        }
+
+        async function mirrorIdbGetPrimary() {
+            try {
+                const db = await mirrorIdbOpen();
+                return await new Promise((resolve) => {
+                    const tx = db.transaction(MIRROR_IDB_STORE, 'readonly');
+                    const req = tx.objectStore(MIRROR_IDB_STORE).get(MIRROR_PRIMARY_KEY);
+                    req.onsuccess = () => resolve(req.result || null);
+                    req.onerror = () => resolve(null);
+                });
+            } catch (e) {
+                return null;
+            }
+        }
+
         async function idbReadAllSaves() {
             try {
                 const db = await idbOpen();
@@ -12720,9 +13685,12 @@
                 } catch (e) {}
             }
 
-            async function findVerifiedRecoveryState(verifiedRec) {
+            async function findVerifiedRecoveryState(verifiedRec, extraRawCandidates = []) {
                 const rawCandidates = [];
                 if (verifiedRec && typeof verifiedRec.raw === 'string') rawCandidates.push(verifiedRec.raw);
+                if (Array.isArray(extraRawCandidates)) {
+                    extraRawCandidates.forEach(r => { if (typeof r === 'string' && r) rawCandidates.push(r); });
+                }
                 try {
                     if (typeof window !== 'undefined' && window.localStorage) {
                         const bak = window.localStorage.getItem(STORAGE_BACKUP_KEY);
@@ -12772,8 +13740,9 @@
                     } catch (e) {}
 
                     if (!bootContext.hadCandidate || !rawCandidate) {
-                        if (verifiedRec && verifiedRec.raw) {
-                            const idbRecovery = await findVerifiedRecoveryState(verifiedRec);
+                        const mirrorRec = await mirrorIdbGetPrimary().catch(() => null);
+                        if ((verifiedRec && verifiedRec.raw) || (mirrorRec && mirrorRec.raw)) {
+                            const idbRecovery = await findVerifiedRecoveryState(verifiedRec || mirrorRec, mirrorRec && mirrorRec.raw ? [mirrorRec.raw] : []);
                             if (idbRecovery && idbRecovery.state) {
                                 worldState = idbRecovery.state;
                                 const now = Date.now();
@@ -12789,11 +13758,11 @@
                                 } catch (e) {}
                                 bootVerified = true;
                                 if (hasUnsavedPillarChanges(worldState)) {
-                                    await sealCommit('idb_recovery', 'Pemulihan Otomatis Snapshot IndexedDB', { isBootSeal: true, forceBackup: true });
+                                    await sealCommit('idb_recovery', 'Pemulihan Otomatis Snapshot IndexedDB / ALTA_MIRROR_DB', { isBootSeal: true, forceBackup: true });
                                 } else {
                                     writePersistentRaw(JSON.stringify(worldState), { forceOverwrite: true, forceBackup: true, fromVaultCommit: true });
                                 }
-                                return { ok: true, status: 'recovered_idb' };
+                                return { ok: true, status: verifiedRec && verifiedRec.raw ? 'recovered_idb' : 'recovered_mirror_idb' };
                             }
                         }
                         bootVerified = true;
@@ -12997,6 +13966,8 @@
 
             const vaultApi = Object.freeze({
                 canonicalStringify,
+                sha256HexSync,
+                sha256HexAsync,
                 computePillarHashesSync,
                 computePillarHashesAsync,
                 hasUnsavedPillarChanges,
@@ -13327,6 +14298,7 @@
                 return false;
             }
             idbPutSave('primary', serialized);
+            mirrorIdbPutPrimary(serialized);
             return true;
         }
 
@@ -20511,6 +21483,9 @@
                 if (typeof ALTA_CLOUD_KEY !== 'undefined' && typeof ALTA_CLOUD_KEY.markUrgent === 'function') {
                     ALTA_CLOUD_KEY.markUrgent('level_up');
                 }
+                if (typeof ALTA_GDRIVE_BACKUP !== 'undefined' && typeof ALTA_GDRIVE_BACKUP.maybeAutoBackup === 'function') {
+                    ALTA_GDRIVE_BACKUP.maybeAutoBackup('level_up');
+                }
             }
             return leveled;
         }
@@ -20662,6 +21637,9 @@
             }
 
             flushSave({ userAction: true, pillar: 'combat_clear', reason: `Menaklukkan Penguasa Lantai ${b.floor}` });
+            if (typeof ALTA_GDRIVE_BACKUP !== 'undefined' && typeof ALTA_GDRIVE_BACKUP.maybeAutoBackup === 'function') {
+                ALTA_GDRIVE_BACKUP.maybeAutoBackup('floor_clear');
+            }
             renderStatic();
 
             const btAct = document.getElementById('bt-actions');
@@ -25715,6 +26693,9 @@
                     }
                     if (typeof ALTA_SOCIAL_CONFIG !== 'undefined') {
                         ALTA_SOCIAL_CONFIG.checkBanStatus();
+                    }
+                    if (typeof ALTA_GDRIVE_BACKUP !== 'undefined' && typeof ALTA_GDRIVE_BACKUP.init === 'function') {
+                        ALTA_GDRIVE_BACKUP.init();
                     }
                     if (typeof window !== 'undefined' && window.AltaSocial && typeof window.AltaSocial.init === 'function') {
                         window.AltaSocial.init();

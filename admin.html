@@ -7,6 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
     <style>
         :root {
             --bg: #090d16;
@@ -526,6 +527,10 @@
         <button type="button" class="menu-item" data-nav="sec-player-keys" onclick="openScreen('sec-player-keys', '🗝️ Kunci Player (1:1)')">
             <span>🗝️ Kunci Player (1:1)</span>
         </button>
+        <button type="button" class="menu-item" data-nav="sec-kv-gdrive" onclick="openScreen('sec-kv-gdrive', '☁️ Kunci Google Drive')">
+            <span>☁️ Kunci Google Drive</span>
+            <span id="gd-drawer-dirty-badge" class="pill pill-warn hidden">!</span>
+        </button>
         <button type="button" class="menu-item" data-nav="sec-release" onclick="openScreen('sec-release', '📡 Social & Kill-Switch')">
             <span>📡 Social &amp; Kill-Switch</span>
         </button>
@@ -820,6 +825,29 @@
             <div class="kpi-box">
                 <div class="k-num" style="color:#67e8f9" id="kpi-unsynced">0</div>
                 <div class="k-lbl">Belum Sync</div>
+            </div>
+        </div>
+
+        <div class="card" id="cat-drive-card">
+            <div class="row" style="margin-bottom:6px;">
+                <strong style="color:#67e8f9;">☁️ Gudang Katalog Google Drive (0 Kuota KV)</strong>
+                <span class="pill" id="cat-drive-status-pill">KV LEGACY</span>
+            </div>
+            <div id="cat-drive-meta" class="status-text" style="margin-top:0;margin-bottom:10px;">Memeriksa status ALTA_MASTER_CATALOG.json...</div>
+            <div class="row-wrap">
+                <button type="button" id="btn-migrate-cat-drive" data-kv-admin-btn onclick="migrateAllCatalogToGoogleDrive()" class="btn btn-primary btn-sm">
+                    🚀 Migrasi 100% Item KV ke Google Drive
+                </button>
+                <button type="button" id="btn-cleanup-kv-cat" data-kv-admin-btn onclick="cleanupLegacyKvCatalogKeys()" class="btn btn-danger btn-sm">
+                    🧹 Bersihkan Sisa Item Lama di KV
+                </button>
+                <button type="button" onclick="exportMasterCatalogJsonFallback()" class="btn btn-sm">
+                    📤 Ekspor JSON Katalog
+                </button>
+                <button type="button" data-kv-admin-btn onclick="triggerImportMasterCatalogJson()" class="btn btn-sm btn-cyan">
+                    📂 Impor JSON Katalog
+                </button>
+                <input type="file" id="inp-import-cat-json" accept=".json,application/json" class="hidden" onchange="handleImportMasterCatalogFile(event)">
             </div>
         </div>
 
@@ -1759,6 +1787,69 @@
         </div>
         <div id="kv-buff-active-list"></div>
     </section>
+
+    <!-- =====================================================
+         11. LAYAR BRANKAS KUNCI GOOGLE DRIVE ADMIN (0-KUOTA KV)
+         ===================================================== -->
+    <section class="screen" id="sec-kv-gdrive">
+        <div class="sec-head row">
+            <div>
+                <h2>☁️ Kunci Google Drive</h2>
+                <p>Brankas Master Kunci Player 1:1 &amp; Full Save 0-Kuota KV.</p>
+            </div>
+            <button type="button" class="btn btn-sm" onclick="refreshGoogleDriveVaultScreen()">↻ Segarkan</button>
+        </div>
+
+        <div class="card">
+            <div class="row" style="margin-bottom:8px;">
+                <strong style="color:#fbbf24;">⚙️ Konfigurasi Google OAuth Client ID</strong>
+                <span class="pill" id="gd-conn-pill">BELUM TERHUBUNG</span>
+            </div>
+            <p class="status-text" style="margin-top:0;margin-bottom:8px;">
+                Client ID yang disimpan ke server otomatis dipakai bersama oleh Panel Admin &amp; Game Player (<code>config:google_drive</code>). Origin yang diizinkan: <code class="mono" id="gd-origin-hint">https://konhi-px.github.io</code>.
+            </p>
+            <label class="lbl" for="gd-client-id">Google OAuth Client ID (Web Application)</label>
+            <input type="text" id="gd-client-id" class="mono" placeholder="1234567890-xxxx.apps.googleusercontent.com" oninput="updateGoogleDriveUiState()">
+
+            <div class="row-wrap">
+                <button type="button" class="btn btn-primary btn-sm" data-kv-admin-btn onclick="saveGoogleDriveConfigToKv()">💾 Simpan ke Konfigurasi Server</button>
+                <button type="button" id="btn-gd-connect" class="btn btn-cyan btn-sm" onclick="connectAdminGoogleDrive()">🔗 Hubungkan Google Drive Admin</button>
+                <button type="button" id="btn-gd-disconnect" class="btn btn-sm hidden" onclick="disconnectAdminGoogleDrive()">🔌 Putuskan Sesi Drive</button>
+            </div>
+            <div id="gd-auth-msg" class="status-text"></div>
+        </div>
+
+        <div class="card">
+            <div class="row" style="margin-bottom:8px;">
+                <strong style="color:#67e8f9;">🗄️ Brankas Master (<code class="mono">ALTA_ADMIN_MASTER_VAULT.json</code>)</strong>
+                <span class="pill" id="gd-vault-sync-pill">MENUNGGU</span>
+            </div>
+            <div id="gd-vault-meta" class="status-text" style="margin-top:0;margin-bottom:10px;">
+                Simpan semua kunci 1:1 &amp; snapshot full data pemain ke 1 file tetap di Google Drive agar pencarian kunci Admin tidak membebani kuota KV.
+            </div>
+            <div class="row-wrap" id="gd-drive-actions-row">
+                <button type="button" class="btn btn-emerald btn-sm" data-kv-admin-btn onclick="backupAllKeysToGoogleDrive()">☁️ Backup Semua Kunci ke Google Drive</button>
+                <button type="button" class="btn btn-cyan btn-sm" onclick="loadVaultListFromGoogleDrive()">📥 Muat Daftar Kunci dari Google Drive</button>
+            </div>
+            <div class="row-wrap" style="margin-top:8px;">
+                <button type="button" class="btn btn-sm" onclick="exportAdminVaultFallbackFile()">📤 Simpan Brankas (.alta-vault)</button>
+                <button type="button" class="btn btn-sm" onclick="triggerImportAdminVaultFile()">📂 Impor Brankas dari Drive</button>
+                <input type="file" id="inp-gd-import-vault" accept=".alta-vault,.json,application/json" class="hidden" onchange="handleImportAdminVaultFile(event)">
+            </div>
+            <div id="gd-vault-msg" class="status-text"></div>
+        </div>
+
+        <div class="card">
+            <div class="row" style="margin-bottom:8px;">
+                <strong style="color:#34d399;">🛡️ Daftar Pemain di Brankas Drive (<span id="gd-vault-count">0</span>)</strong>
+                <button type="button" id="btn-gd-mass-restore" class="btn btn-danger btn-sm" data-kv-admin-btn onclick="massRestoreVaultToServer()" disabled>🚀 Pulihkan Semua Akun ke Server (Mass Restore)</button>
+            </div>
+            <input type="text" id="gd-vault-search" placeholder="🔍 Cari ID Akun, Nama, Job, atau Kunci di Drive..." oninput="renderDriveVaultList()">
+            <div id="gd-vault-list">
+                <div class="status-text">Tekan <strong>📥 Muat Daftar Kunci dari Google Drive</strong> atau <strong>📂 Impor Brankas dari Drive</strong> untuk melihat data tanpa membaca KV.</div>
+            </div>
+        </div>
+    </section>
 </div>
 
 <script>
@@ -1778,6 +1869,7 @@
         'sec-release': '📡 Social & Kill-Switch',
         'sec-moderation': '🛡️ Ban & Sita Akun',
         'sec-lobbies': '🚪 Kontrol Room',
+        'sec-kv-gdrive': '☁️ Kunci Google Drive',
         'sec-auth': '🔑 Kunci Admin'
     };
 
@@ -1953,6 +2045,7 @@
         if (targetId === 'sec-release') loadReleaseFromKv();
         if (targetId === 'sec-moderation') refreshBanList();
         if (targetId === 'sec-lobbies') refreshKvRooms();
+        if (targetId === 'sec-kv-gdrive') refreshGoogleDriveVaultScreen();
     }
 
     function isAuthorized() {
@@ -2069,6 +2162,877 @@
             })());
         }
         await Promise.all(runners);
+    }
+
+    // --- PILAR 1 & 2: GOOGLE DRIVE ADMIN CLIENT, BRANKAS KUNCI & KATALOG MASTER ---
+    const GD_DIRTY_FLAG_KEY = 'ALTA_ADMIN_VAULT_DIRTY_V1';
+    const GD_SCOPE_DRIVE_FILE = 'https://www.googleapis.com/auth/drive.file';
+    const GD_CATALOG_FILE_NAME = 'ALTA_MASTER_CATALOG.json';
+    const GD_VAULT_FILE_NAME = 'ALTA_ADMIN_MASTER_VAULT.json';
+
+    let gdClientId = '';
+    let gdVaultFileId = '';
+    let gdCatalogDrivePtr = null;
+    let gdMasterShopCache = null;
+    // Token OAuth Google Drive DISIMPAN HANYA DI MEMORI JS (tidak pernah di localStorage/sessionStorage)
+    let gdAccessToken = '';
+    let gdTokenExpiresAt = 0;
+    let gdTokenClient = null;
+    let gdTokenClientForId = '';
+    let gdCachedVaultRecords = [];
+
+    function isVaultDirty() {
+        return localStorage.getItem(GD_DIRTY_FLAG_KEY) === '1';
+    }
+
+    function syncVaultDirtyIndicator() {
+        const dirty = isVaultDirty();
+        const drawerBadge = document.getElementById('gd-drawer-dirty-badge');
+        if (drawerBadge) {
+            drawerBadge.classList.toggle('hidden', !dirty);
+        }
+        const syncPill = document.getElementById('gd-vault-sync-pill');
+        if (syncPill) {
+            if (dirty) {
+                syncPill.textContent = 'Belum disinkron ke Drive';
+                syncPill.className = 'pill pill-warn';
+            } else if (gdVaultFileId || gdCachedVaultRecords.length > 0) {
+                syncPill.textContent = 'Tersinkron ke Drive';
+                syncPill.className = 'pill pill-ok';
+            } else {
+                syncPill.textContent = 'SIAP BACKUP';
+                syncPill.className = 'pill';
+            }
+        }
+    }
+
+    function markVaultDirty(dirty) {
+        if (dirty) {
+            localStorage.setItem(GD_DIRTY_FLAG_KEY, '1');
+        } else {
+            localStorage.removeItem(GD_DIRTY_FLAG_KEY);
+        }
+        syncVaultDirtyIndicator();
+    }
+
+    function hasActiveDriveToken() {
+        return Boolean(gdAccessToken && Date.now() < (gdTokenExpiresAt - 20000));
+    }
+
+    function getActiveGdClientId() {
+        const inp = document.getElementById('gd-client-id');
+        const val = inp ? String(inp.value || '').trim() : '';
+        return val || gdClientId || '';
+    }
+
+    function updateGoogleDriveUiState() {
+        const cid = getActiveGdClientId();
+        const hasCid = Boolean(cid);
+        const connected = hasActiveDriveToken();
+
+        const pill = document.getElementById('gd-conn-pill');
+        if (pill) {
+            if (connected) {
+                pill.textContent = 'TERHUBUNG';
+                pill.className = 'pill pill-ok';
+            } else if (hasCid) {
+                pill.textContent = 'SIAP LOGIN';
+                pill.className = 'pill pill-cyan';
+            } else {
+                pill.textContent = 'MODE FILE LOKAL';
+                pill.className = 'pill pill-warn';
+            }
+        }
+        const btnConn = document.getElementById('btn-gd-connect');
+        const btnDisc = document.getElementById('btn-gd-disconnect');
+        if (btnConn) {
+            btnConn.disabled = !hasCid;
+            btnConn.textContent = connected ? '🔄 Segarkan Token Drive' : '🔗 Hubungkan Google Drive Admin';
+        }
+        if (btnDisc) {
+            btnDisc.classList.toggle('hidden', !connected);
+        }
+        syncVaultDirtyIndicator();
+        renderCatalogDriveStatusCard();
+    }
+
+    async function loadGoogleDriveConfigFromKv() {
+        try {
+            const [gdCfg, catPtr] = await Promise.all([
+                workerKvGet('config:google_drive').catch(() => null),
+                workerKvGet('config:catalog_drive').catch(() => null)
+            ]);
+            if (gdCfg && typeof gdCfg === 'object') {
+                gdClientId = String(gdCfg.clientId || '').trim();
+                gdVaultFileId = String(gdCfg.vaultFileId || '').trim();
+                const inp = document.getElementById('gd-client-id');
+                if (inp && gdClientId && !inp.value) inp.value = gdClientId;
+            }
+            if (catPtr && typeof catPtr === 'object' && catPtr.driveFileId) {
+                gdCatalogDrivePtr = catPtr;
+            } else {
+                gdCatalogDrivePtr = null;
+            }
+        } catch {}
+        updateGoogleDriveUiState();
+    }
+
+    async function saveGoogleDriveConfigToKv() {
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Admin');
+        const cid = String(document.getElementById('gd-client-id').value || '').trim();
+        if (cid && !cid.includes('.apps.googleusercontent.com')) {
+            return setMsg('gd-auth-msg', 'Format Google OAuth Client ID tidak valid (harus berakhiran .apps.googleusercontent.com atau kosongkan).', true);
+        }
+        try {
+            gdClientId = cid;
+            await workerKvSet('config:google_drive', {
+                clientId: cid,
+                vaultFileId: gdVaultFileId || '',
+                updatedAt: Date.now()
+            });
+            updateGoogleDriveUiState();
+            setMsg('gd-auth-msg', cid
+                ? '✓ Google OAuth Client ID disimpan ke server (otomatis dibagikan ke seluruh pemain).'
+                : '✓ Client ID dikosongkan. Panel Admin & Game Player memakai mode ekspor/impor file aman.');
+        } catch (err) {
+            setMsg('gd-auth-msg', 'Gagal menyimpan konfigurasi Drive: ' + err.message, true);
+        }
+    }
+
+    function ensureAdminDriveToken(interactive = true) {
+        if (hasActiveDriveToken()) return Promise.resolve(gdAccessToken);
+        const cid = getActiveGdClientId();
+        if (!cid) {
+            return Promise.reject(new Error('Google OAuth Client ID belum diisi. Isi Client ID di menu "☁️ Kunci Google Drive" atau gunakan tombol Ekspor/Impor file manual.'));
+        }
+        if (!interactive) {
+            return Promise.reject(new Error('Sesi Google Drive belum aktif.'));
+        }
+        if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {
+            return Promise.reject(new Error('Skrip Google Identity Services belum termuat. Periksa koneksi internet atau coba beberapa detik lagi.'));
+        }
+        return new Promise((resolve, reject) => {
+            try {
+                if (!gdTokenClient || gdTokenClientForId !== cid) {
+                    gdTokenClient = window.google.accounts.oauth2.initTokenClient({
+                        client_id: cid,
+                        scope: GD_SCOPE_DRIVE_FILE,
+                        callback: () => {}
+                    });
+                    gdTokenClientForId = cid;
+                }
+                gdTokenClient.callback = (resp) => {
+                    if (!resp || resp.error) {
+                        const msg = (resp && (resp.error_description || resp.error)) || 'Otorisasi Google Drive dibatalkan.';
+                        return reject(new Error(msg));
+                    }
+                    gdAccessToken = String(resp.access_token || '');
+                    const expSec = Math.max(60, parseInt(resp.expires_in, 10) || 3500);
+                    gdTokenExpiresAt = Date.now() + (expSec * 1000);
+                    updateGoogleDriveUiState();
+                    resolve(gdAccessToken);
+                };
+                gdTokenClient.error_callback = (err) => {
+                    reject(new Error((err && (err.message || err.type)) || 'Popup Google Drive diblokir atau ditutup.'));
+                };
+                gdTokenClient.requestAccessToken({ prompt: gdAccessToken ? '' : 'consent' });
+            } catch (err) {
+                reject(err);
+            }
+        });
+    }
+
+    async function connectAdminGoogleDrive() {
+        try {
+            await ensureAdminDriveToken(true);
+            setMsg('gd-auth-msg', '✓ Google Drive Admin berhasil terhubung (token aman di memori).');
+        } catch (err) {
+            setMsg('gd-auth-msg', err.message, true);
+        }
+    }
+
+    function disconnectAdminGoogleDrive() {
+        const tok = gdAccessToken;
+        gdAccessToken = '';
+        gdTokenExpiresAt = 0;
+        if (tok && window.google && window.google.accounts && window.google.accounts.oauth2 && typeof window.google.accounts.oauth2.revoke === 'function') {
+            try { window.google.accounts.oauth2.revoke(tok, () => {}); } catch {}
+        }
+        updateGoogleDriveUiState();
+        setMsg('gd-auth-msg', 'Sesi Google Drive Admin diputuskan dari memori.', false, true);
+    }
+
+    async function driveApiFetch(url, opts = {}) {
+        const token = await ensureAdminDriveToken(true);
+        const headers = Object.assign({}, opts.headers || {}, {
+            'Authorization': 'Bearer ' + token
+        });
+        const resp = await fetch(url, { ...opts, headers });
+        if (resp.status === 401) {
+            gdAccessToken = '';
+            gdTokenExpiresAt = 0;
+            updateGoogleDriveUiState();
+            throw new Error('Sesi Google Drive berakhir (401). Tekan Hubungkan Google Drive lagi.');
+        }
+        return resp;
+    }
+
+    async function driveFindFileByName(fileName) {
+        const safeName = String(fileName || '').replace(/'/g, "\\'");
+        const q = encodeURIComponent(`name='${safeName}' and trashed=false`);
+        const url = `https://www.googleapis.com/drive/v3/files?q=${q}&spaces=drive&fields=files(id,name,modifiedTime)&orderBy=modifiedTime desc&pageSize=5`;
+        const resp = await driveApiFetch(url, { cache: 'no-store' });
+        const json = await resp.json();
+        if (!resp.ok) throw new Error((json && json.error && json.error.message) || 'Drive search HTTP ' + resp.status);
+        const files = Array.isArray(json.files) ? json.files : [];
+        return files.length ? files[0] : null;
+    }
+
+    async function driveReadJson(fileId) {
+        const url = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media&t=${Date.now()}`;
+        const resp = await driveApiFetch(url, { cache: 'no-store' });
+        const text = await resp.text();
+        if (!resp.ok) throw new Error('Drive read HTTP ' + resp.status + ': ' + text.slice(0, 140));
+        return JSON.parse(text);
+    }
+
+    async function driveSetPublicReader(fileId) {
+        const url = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}/permissions`;
+        const resp = await driveApiFetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ role: 'reader', type: 'anyone' })
+        });
+        if (!resp.ok) {
+            const errTxt = await resp.text().catch(() => '');
+            throw new Error('Gagal memberi izin baca publik Google Drive: ' + (errTxt.slice(0, 140) || resp.status));
+        }
+    }
+
+    async function driveUpsertJson(existingFileId, fileName, jsonObj, makePublicReader = false) {
+        const boundary = 'alta_drive_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+        const metadata = existingFileId ? { name: fileName } : { name: fileName, mimeType: 'application/json' };
+        const body = [
+            `--${boundary}`,
+            'Content-Type: application/json; charset=UTF-8',
+            '',
+            JSON.stringify(metadata),
+            `--${boundary}`,
+            'Content-Type: application/json; charset=UTF-8',
+            '',
+            JSON.stringify(jsonObj, null, 2),
+            `--${boundary}--`,
+            ''
+        ].join('\r\n');
+
+        let targetId = String(existingFileId || '').trim();
+        if (!targetId) {
+            const found = await driveFindFileByName(fileName).catch(() => null);
+            if (found && found.id) targetId = found.id;
+        }
+
+        let resp;
+        if (targetId) {
+            resp = await driveApiFetch(
+                `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(targetId)}?uploadType=multipart&fields=id,name,modifiedTime`,
+                {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
+                    body
+                }
+            );
+            if (resp.status === 404) {
+                targetId = '';
+            }
+        }
+        if (!targetId) {
+            resp = await driveApiFetch(
+                'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,modifiedTime',
+                {
+                    method: 'POST',
+                    headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
+                    body
+                }
+            );
+        }
+        const json = await resp.json();
+        if (!resp.ok || !json || !json.id) {
+            throw new Error((json && json.error && json.error.message) || 'Drive upload HTTP ' + resp.status);
+        }
+        if (makePublicReader) {
+            await driveSetPublicReader(json.id);
+        }
+        return json;
+    }
+
+    function downloadJsonBlob(filename, dataObj) {
+        const text = JSON.stringify(dataObj, null, 2);
+        const blob = new Blob([text], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => {
+            a.remove();
+            URL.revokeObjectURL(url);
+        }, 400);
+    }
+
+    function renderCatalogDriveStatusCard() {
+        const pill = document.getElementById('cat-drive-status-pill');
+        const meta = document.getElementById('cat-drive-meta');
+        const cleanBtn = document.getElementById('btn-cleanup-kv-cat');
+        const ptr = gdCatalogDrivePtr;
+        if (pill) {
+            if (ptr && ptr.driveFileId) {
+                pill.textContent = 'DRIVE AKTIF (0 KUOTA KV)';
+                pill.className = 'pill pill-ok';
+            } else {
+                pill.textContent = 'KV LEGACY';
+                pill.className = 'pill pill-warn';
+            }
+        }
+        if (meta) {
+            if (ptr && ptr.driveFileId) {
+                const verStr = ptr.catalogVersion ? new Date(Number(ptr.catalogVersion)).toLocaleString('id-ID') : '-';
+                meta.textContent = `File ID: ${ptr.driveFileId} · Versi ${ptr.catalogVersion || '-'} (${verStr}) · Katalog game otomatis dimuat dari Edge Cache Google Drive.`;
+            } else {
+                meta.textContent = 'Belum dimigrasi ke Google Drive. Klik "🚀 Migrasi 100% Item KV ke Google Drive" untuk mengaktifkan katalog 0-kuota KV.';
+            }
+        }
+        if (cleanBtn) {
+            cleanBtn.disabled = !(isAuthorized() && ptr && ptr.driveFileId);
+        }
+    }
+
+    function buildMasterCatalogPayload(nextItemsMap, nextShopList) {
+        const itemsMap = nextItemsMap || kvItemsMap || Object.create(null);
+        const ids = new Set([...Object.keys(legacyById), ...Object.keys(itemsMap)]);
+        const items = [];
+        ids.forEach((id) => {
+            const kv = itemsMap[id] || null;
+            const leg = legacyById[id] || null;
+            const rec = kv ? { ...(leg || {}), ...kv, id } : { ...leg, id };
+            items.push(rec);
+        });
+        items.sort((a, b) => String(a.id).localeCompare(String(b.id), undefined, { numeric: true }));
+
+        const shopArr = Array.isArray(nextShopList)
+            ? nextShopList.map(it => {
+                const clean = { ...it };
+                delete clean.key;
+                return clean;
+            })
+            : [];
+
+        const ver = Date.now();
+        return {
+            format: 'ALTA_MASTER_CATALOG_V1',
+            catalogVersion: ver,
+            updatedAt: new Date(ver).toISOString(),
+            totalItems: items.length,
+            totalLimitedShop: shopArr.length,
+            items,
+            limitedShop: shopArr
+        };
+    }
+
+    async function pushMasterCatalogToDriveAndEdge(nextItemsMap, nextShopList) {
+        if (!isAuthorized()) throw new Error('Kunci Admin belum aktif.');
+        const masterPayload = buildMasterCatalogPayload(nextItemsMap, nextShopList);
+        const existingId = (gdCatalogDrivePtr && gdCatalogDrivePtr.driveFileId) ? gdCatalogDrivePtr.driveFileId : '';
+        const uploaded = await driveUpsertJson(existingId, GD_CATALOG_FILE_NAME, masterPayload, true);
+
+        const nextPtr = {
+            driveFileId: uploaded.id,
+            catalogVersion: masterPayload.catalogVersion,
+            updatedAt: masterPayload.catalogVersion,
+            fileName: GD_CATALOG_FILE_NAME,
+            totalItems: masterPayload.totalItems,
+            totalLimitedShop: masterPayload.totalLimitedShop
+        };
+        await workerKvSet('config:catalog_drive', nextPtr);
+        gdCatalogDrivePtr = nextPtr;
+        gdMasterShopCache = masterPayload.limitedShop.slice();
+
+        await fetch(`${WORKER_KV_BASE}/api/catalog/purge`, {
+            method: 'POST',
+            headers: getWorkerHeaders(true),
+            body: JSON.stringify({ reason: 'admin_catalog_update', catalogVersion: nextPtr.catalogVersion })
+        }).catch(() => {});
+
+        renderCatalogDriveStatusCard();
+        return nextPtr;
+    }
+
+    async function migrateAllCatalogToGoogleDrive() {
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Admin');
+        if (isBusy) return;
+        isBusy = true;
+        const btn = document.getElementById('btn-migrate-cat-drive');
+        if (btn) btn.disabled = true;
+        try {
+            setMsg('cat-msg', 'Mengumpulkan seluruh item KV, item bawaan, dan Toko Terbatas...', false, true);
+            await loadGoogleDriveConfigFromKv();
+            await ensureAdminDriveToken(true);
+
+            const [catKeys, shopKeys] = await Promise.all([
+                workerKvList(CAT_PREFIX).catch(() => []),
+                workerKvList('shop:item:').catch(() => [])
+            ]);
+
+            const mergedMap = { ...kvItemsMap };
+            if (catKeys.length) {
+                await runPool(catKeys, 6, async (k) => {
+                    const val = await workerKvGet(k).catch(() => null);
+                    if (val && typeof val === 'object') {
+                        const id = val.id || k.slice(CAT_PREFIX.length);
+                        mergedMap[id] = { ...val, id };
+                    }
+                });
+            }
+
+            const shopMap = new Map();
+            if (Array.isArray(gdMasterShopCache)) {
+                gdMasterShopCache.forEach(it => {
+                    if (it && it.id) shopMap.set(it.id, { ...it });
+                });
+            }
+            if (shopKeys.length) {
+                await runPool(shopKeys, 6, async (k) => {
+                    const val = await workerKvGet(k).catch(() => null);
+                    if (val && typeof val === 'object') {
+                        const id = val.id || k.replace(/^shop:item:/, '');
+                        shopMap.set(id, { ...val, id });
+                    }
+                });
+            }
+
+            ALTA_LEGACY_CATALOG_SEED.forEach(seed => {
+                if (!mergedMap[seed.id]) {
+                    mergedMap[seed.id] = { ...seed };
+                } else {
+                    mergedMap[seed.id] = { ...seed, ...mergedMap[seed.id], id: seed.id };
+                }
+            });
+
+            setMsg('cat-msg', 'Mengunggah ALTA_MASTER_CATALOG.json ke Google Drive (izin baca publik)...', false, true);
+            const ptr = await pushMasterCatalogToDriveAndEdge(mergedMap, Array.from(shopMap.values()));
+            kvItemsMap = mergedMap;
+            renderKvCatalogList();
+            setMsg('cat-msg', `✓ Migrasi 100% berhasil! ${ptr.totalItems} item & ${ptr.totalLimitedShop} item Toko Terbatas aktif via Google Drive Edge Cache (Versi ${ptr.catalogVersion}).`);
+        } catch (err) {
+            setMsg('cat-msg', 'Migrasi Google Drive gagal: ' + err.message, true);
+        } finally {
+            isBusy = false;
+            if (btn) btn.disabled = false;
+            updateGoogleDriveUiState();
+        }
+    }
+
+    async function cleanupLegacyKvCatalogKeys() {
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Admin');
+        if (!gdCatalogDrivePtr || !gdCatalogDrivePtr.driveFileId) {
+            return setMsg('cat-msg', 'Lakukan Migrasi Katalog ke Google Drive terlebih dahulu sebelum membersihkan key KV lama.', true);
+        }
+        const okConfirm = window.confirm('HAPUS PERMANEN seluruh key lama (catalog:item:*) di Cloudflare KV?\n\nPastikan migrasi ALTA_MASTER_CATALOG.json ke Google Drive sudah berhasil. Lanjutkan pembersihan?');
+        if (!okConfirm) return;
+        if (isBusy) return;
+        isBusy = true;
+        try {
+            const keys = await workerKvList(CAT_PREFIX);
+            if (!keys.length) {
+                setMsg('cat-msg', 'Cloudflare KV sudah bersih (0 key catalog:item:* tersisa).');
+                return;
+            }
+            let removed = 0;
+            setMsg('cat-msg', `Menghapus ${keys.length} key catalog:item:* lama dari KV...`, false, true);
+            await runPool(keys, 6, async (k) => {
+                await workerKvDelete(k);
+                removed++;
+            });
+            setMsg('cat-msg', `🧹 Pembersihan selesai! ${removed} key catalog:item:* dihapus dari Cloudflare KV.`);
+        } catch (err) {
+            setMsg('cat-msg', 'Gagal membersihkan KV: ' + err.message, true);
+        } finally {
+            isBusy = false;
+        }
+    }
+
+    async function exportMasterCatalogJsonFallback() {
+        try {
+            const shopList = Array.isArray(gdMasterShopCache) ? gdMasterShopCache : cachedKvShopItems;
+            const payload = buildMasterCatalogPayload(kvItemsMap, shopList);
+            downloadJsonBlob(GD_CATALOG_FILE_NAME, payload);
+            setMsg('cat-msg', `📤 ${GD_CATALOG_FILE_NAME} (${payload.totalItems} item, ${payload.totalLimitedShop} toko terbatas) diekspor!`);
+        } catch (err) {
+            setMsg('cat-msg', 'Gagal ekspor JSON katalog: ' + err.message, true);
+        }
+    }
+
+    function triggerImportMasterCatalogJson() {
+        const inp = document.getElementById('inp-import-cat-json');
+        if (inp) {
+            inp.value = '';
+            inp.click();
+        }
+    }
+
+    async function handleImportMasterCatalogFile(ev) {
+        const file = ev && ev.target && ev.target.files ? ev.target.files[0] : null;
+        if (!file) return;
+        try {
+            const text = await file.text();
+            const parsed = JSON.parse(text);
+            const itemsArr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed && parsed.items) ? parsed.items : []);
+            const shopArr = Array.isArray(parsed && parsed.limitedShop) ? parsed.limitedShop : [];
+            if (!itemsArr.length && !shopArr.length) {
+                return setMsg('cat-msg', 'File JSON katalog kosong atau format tidak dikenali.', true);
+            }
+            const nextMap = Object.create(null);
+            itemsArr.forEach(it => {
+                if (it && it.id) nextMap[String(it.id)] = { ...it, id: String(it.id) };
+            });
+
+            if (isAuthorized() && (getActiveGdClientId() || hasActiveDriveToken())) {
+                const ptr = await pushMasterCatalogToDriveAndEdge(nextMap, shopArr);
+                kvItemsMap = nextMap;
+                renderKvCatalogList();
+                setMsg('cat-msg', `📂 Impor berhasil! ${ptr.totalItems} item & ${ptr.totalLimitedShop} toko diunggah ke Google Drive & Edge Cache.`);
+            } else {
+                kvItemsMap = nextMap;
+                if (shopArr.length) gdMasterShopCache = shopArr.slice();
+                renderKvCatalogList();
+                setMsg('cat-msg', `📂 ${Object.keys(nextMap).length} item dimuat ke memori editor. Sambungkan Google Drive lalu klik Migrasi untuk menerapkan ke pemain.`);
+            }
+        } catch (err) {
+            setMsg('cat-msg', 'Gagal impor JSON katalog: ' + err.message, true);
+        }
+    }
+
+    // --- BRANKAS KUNCI GOOGLE DRIVE ADMIN (0-KUOTA KV SAAT CARI) ---
+    async function refreshGoogleDriveVaultScreen() {
+        const hintEl = document.getElementById('gd-origin-hint');
+        if (hintEl && window.location && window.location.origin && window.location.origin !== 'null') {
+            hintEl.textContent = window.location.origin;
+        }
+        await loadGoogleDriveConfigFromKv();
+        renderDriveVaultList();
+    }
+
+    function normalizeVaultRecord(rawPlayerDoc, pkeyDoc = null) {
+        const d = rawPlayerDoc && typeof rawPlayerDoc === 'object' ? rawPlayerDoc : {};
+        const sd = d.saveData && typeof d.saveData === 'object' ? d.saveData : {};
+        const pl = sd.player && typeof sd.player === 'object' ? sd.player : {};
+        const accountId = String(d.accountId || sd.accountId || '').trim().toUpperCase();
+        const activeKey = String(d.activeKey || (pkeyDoc && pkeyDoc.key) || '').trim().toUpperCase();
+        return {
+            accountId,
+            activeKey,
+            playerName: String(d.playerName || pl.name || 'Petualang ALTA'),
+            level: Math.max(1, parseInt(d.level ?? pl.level, 10) || 1),
+            gold: Math.max(0, Math.floor(Number(d.gold ?? pl.gold ?? 0) || 0)),
+            unlockedFloor: Math.max(1, parseInt(d.unlockedFloor ?? pl.unlockedFloor, 10) || 1),
+            job: String(pl.job || d.job || 'Adventurer'),
+            autoApplyNewKey: d.autoApplyNewKey !== false,
+            pkeyActive: pkeyDoc ? (pkeyDoc.active !== false) : true,
+            updatedAt: Number(d.updatedAt || sd.savedAt || Date.now()),
+            playerDoc: d,
+            pkeyDoc: pkeyDoc || (activeKey ? {
+                accountId,
+                playerName: String(d.playerName || pl.name || 'Petualang ALTA'),
+                active: true,
+                autoApply: d.autoApplyNewKey !== false,
+                createdAt: Date.now()
+            } : null)
+        };
+    }
+
+    async function gatherVaultSnapshotFromKv() {
+        const [playerKeys, pkeyKeys] = await Promise.all([
+            workerKvList('player:'),
+            workerKvList('pkey:').catch(() => [])
+        ]);
+        const pkeyByAccount = Object.create(null);
+        await runPool(pkeyKeys, 6, async (k) => {
+            const v = await workerKvGet(k).catch(() => null);
+            if (v && v.accountId) {
+                const aid = String(v.accountId).trim().toUpperCase();
+                pkeyByAccount[aid] = { ...v, key: k.replace(/^pkey:/, '') };
+            }
+        });
+        const records = [];
+        await runPool(playerKeys, 6, async (k) => {
+            const d = await workerKvGet(k).catch(() => null);
+            if (d && typeof d === 'object') {
+                const aid = String(d.accountId || k.replace(/^player:/, '')).trim().toUpperCase();
+                records.push(normalizeVaultRecord({ ...d, accountId: aid }, pkeyByAccount[aid] || null));
+            }
+        });
+        records.sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
+        return records;
+    }
+
+    async function backupAllKeysToGoogleDrive() {
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Admin');
+        if (isBusy) return;
+        isBusy = true;
+        try {
+            setMsg('gd-vault-msg', 'Mengumpulkan seluruh Kunci 1:1 & Save Pemain dari KV...', false, true);
+            await ensureAdminDriveToken(true);
+            const records = await gatherVaultSnapshotFromKv();
+            const payload = {
+                format: 'ALTA_ADMIN_MASTER_VAULT_V1',
+                exportedAt: Date.now(),
+                exportedAtIso: new Date().toISOString(),
+                totalAccounts: records.length,
+                records
+            };
+            const uploaded = await driveUpsertJson(gdVaultFileId, GD_VAULT_FILE_NAME, payload, false);
+            gdVaultFileId = uploaded.id;
+            await workerKvSet('config:google_drive', {
+                clientId: getActiveGdClientId(),
+                vaultFileId: gdVaultFileId,
+                updatedAt: Date.now()
+            });
+            gdCachedVaultRecords = records;
+            markVaultDirty(false);
+            updateGoogleDriveUiState();
+            renderDriveVaultList();
+            setMsg('gd-vault-msg', `✓ Brankas Master (${records.length} akun) berhasil di-backup ke Google Drive (${GD_VAULT_FILE_NAME})!`);
+        } catch (err) {
+            setMsg('gd-vault-msg', 'Gagal backup brankas ke Drive: ' + err.message, true);
+        } finally {
+            isBusy = false;
+        }
+    }
+
+    async function loadVaultListFromGoogleDrive() {
+        try {
+            setMsg('gd-vault-msg', 'Memuat ALTA_ADMIN_MASTER_VAULT.json dari Google Drive (0 bacaan KV)...', false, true);
+            await ensureAdminDriveToken(true);
+            let targetId = gdVaultFileId;
+            if (!targetId) {
+                const found = await driveFindFileByName(GD_VAULT_FILE_NAME);
+                if (found && found.id) targetId = found.id;
+            }
+            if (!targetId) {
+                return setMsg('gd-vault-msg', `File ${GD_VAULT_FILE_NAME} belum ditemukan di Google Drive Admin. Tekan "☁️ Backup Semua Kunci ke Google Drive" terlebih dahulu.`, true);
+            }
+            const parsed = await driveReadJson(targetId);
+            gdVaultFileId = targetId;
+            const list = Array.isArray(parsed && parsed.records) ? parsed.records : (Array.isArray(parsed) ? parsed : []);
+            gdCachedVaultRecords = list.map(r => normalizeVaultRecord(r.playerDoc || r, r.pkeyDoc || null));
+            const meta = document.getElementById('gd-vault-meta');
+            if (meta && parsed && parsed.exportedAt) {
+                meta.textContent = `Terakhir dimuat dari Drive · Backup ${new Date(parsed.exportedAt).toLocaleString('id-ID')} · ${gdCachedVaultRecords.length} akun tersedia (0 Kuota KV saat mencari).`;
+            }
+            renderDriveVaultList();
+            setMsg('gd-vault-msg', `✓ ${gdCachedVaultRecords.length} akun & kunci dimuat dari Google Drive tanpa membaca KV!`, false, true);
+        } catch (err) {
+            setMsg('gd-vault-msg', 'Gagal memuat brankas dari Drive: ' + err.message, true);
+        }
+    }
+
+    async function exportAdminVaultFallbackFile() {
+        try {
+            let records = gdCachedVaultRecords.slice();
+            if (!records.length && isAuthorized()) {
+                setMsg('gd-vault-msg', 'Mengambil data akun dari server untuk file brankas...', false, true);
+                records = await gatherVaultSnapshotFromKv();
+                gdCachedVaultRecords = records;
+                renderDriveVaultList();
+            } else if (!records.length && cachedPlayerRecords.length) {
+                records = cachedPlayerRecords.map(r => normalizeVaultRecord(r, null));
+            }
+            const payload = {
+                format: 'ALTA_ADMIN_MASTER_VAULT_V1',
+                exportedAt: Date.now(),
+                exportedAtIso: new Date().toISOString(),
+                totalAccounts: records.length,
+                records
+            };
+            const fname = `ALTA_VAULT_BACKUP_${new Date().toISOString().slice(0, 10)}.alta-vault`;
+            downloadJsonBlob(fname, payload);
+            setMsg('gd-vault-msg', `📤 File brankas ${fname} (${records.length} akun) berhasil disimpan!`);
+        } catch (err) {
+            setMsg('gd-vault-msg', 'Gagal ekspor brankas: ' + err.message, true);
+        }
+    }
+
+    function triggerImportAdminVaultFile() {
+        const inp = document.getElementById('inp-gd-import-vault');
+        if (inp) {
+            inp.value = '';
+            inp.click();
+        }
+    }
+
+    async function handleImportAdminVaultFile(ev) {
+        const file = ev && ev.target && ev.target.files ? ev.target.files[0] : null;
+        if (!file) return;
+        try {
+            const text = await file.text();
+            const parsed = JSON.parse(text);
+            const list = Array.isArray(parsed && parsed.records) ? parsed.records : (Array.isArray(parsed) ? parsed : []);
+            if (!list.length) return setMsg('gd-vault-msg', 'File brankas kosong atau tidak valid.', true);
+            gdCachedVaultRecords = list.map(r => normalizeVaultRecord(r.playerDoc || r, r.pkeyDoc || null));
+            renderDriveVaultList();
+            setMsg('gd-vault-msg', `📂 ${gdCachedVaultRecords.length} akun dimuat dari file brankas ke layar!`);
+        } catch (err) {
+            setMsg('gd-vault-msg', 'Gagal membaca file brankas: ' + err.message, true);
+        }
+    }
+
+    function renderDriveVaultList() {
+        const box = document.getElementById('gd-vault-list');
+        const cntEl = document.getElementById('gd-vault-count');
+        const massBtn = document.getElementById('btn-gd-mass-restore');
+        if (!box) return;
+        if (cntEl) cntEl.textContent = String(gdCachedVaultRecords.length);
+        if (massBtn) massBtn.disabled = !(isAuthorized() && gdCachedVaultRecords.length > 0);
+
+        if (!gdCachedVaultRecords.length) {
+            box.innerHTML = '<div class="status-text">Belum ada data brankas di memori. Muat dari Google Drive atau impor file <code>.alta-vault</code>.</div>';
+            return;
+        }
+        const q = String((document.getElementById('gd-vault-search') && document.getElementById('gd-vault-search').value) || '').trim().toLowerCase();
+        const filtered = gdCachedVaultRecords.filter(r => {
+            if (!q) return true;
+            const hay = `${r.accountId} ${r.playerName} ${r.job} ${r.activeKey}`.toLowerCase();
+            return hay.includes(q);
+        });
+        if (!filtered.length) {
+            box.innerHTML = '<div class="status-text">Tidak ada akun di brankas Drive yang cocok dengan pencarian.</div>';
+            return;
+        }
+        const ok = isAuthorized();
+        box.innerHTML = filtered.map(r => {
+            const aid = escapeHtml(r.accountId);
+            const pname = escapeHtml(r.playerName);
+            const akey = escapeHtml(r.activeKey || 'BELUM ADA KUNCI');
+            const dt = r.updatedAt ? new Date(r.updatedAt).toLocaleString('id-ID') : '-';
+            const hasFull = Boolean(r.playerDoc && r.playerDoc.saveData && r.playerDoc.saveData.player);
+            return `
+                <div class="card">
+                    <div class="row" style="margin-bottom:4px;">
+                        <strong>🗝️ ${pname}</strong>
+                        <span class="pill pill-ok">Lv.${r.level} · 🪙 ${Number(r.gold || 0).toLocaleString('id-ID')}</span>
+                    </div>
+                    <div class="mono status-text" style="background:none;border:none;padding:0;margin-bottom:4px;">
+                        ID: ${aid} · ${escapeHtml(r.job)} · Lt.${r.unlockedFloor} · Sync: ${escapeHtml(dt)}
+                    </div>
+                    <code class="mono key-badge">${akey}</code>
+                    <div class="row-wrap">
+                        <button type="button" class="btn btn-sm btn-cyan" data-kv-admin-btn ${ok && r.activeKey ? '' : 'disabled'} data-gd-pull-key="${aid}">🔑 Tarik Kunci Saja</button>
+                        <button type="button" class="btn btn-sm btn-emerald" data-kv-admin-btn ${ok && hasFull ? '' : 'disabled'} data-gd-pull-full="${aid}">♻️ Tarik Kunci + Full Data</button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        box.querySelectorAll('[data-gd-pull-key]').forEach(b => b.addEventListener('click', () => pullVaultKeyOnly(b.getAttribute('data-gd-pull-key'))));
+        box.querySelectorAll('[data-gd-pull-full]').forEach(b => b.addEventListener('click', () => pullVaultKeyAndFullData(b.getAttribute('data-gd-pull-full'))));
+    }
+
+    async function pullVaultKeyOnly(accountId) {
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Admin');
+        const rec = gdCachedVaultRecords.find(r => r.accountId === accountId);
+        if (!rec || !rec.activeKey) return setMsg('gd-vault-msg', `Kunci 1:1 untuk ${accountId} tidak ditemukan di brankas.`, true);
+        try {
+            const existing = (await workerKvGet(`player:${accountId}`).catch(() => null)) || {};
+            await workerKvSet(`pkey:${rec.activeKey}`, {
+                ...(rec.pkeyDoc || {}),
+                accountId,
+                playerName: rec.playerName,
+                active: rec.pkeyActive !== false,
+                autoApply: true,
+                restoredFromVaultAt: Date.now(),
+                createdAt: (rec.pkeyDoc && rec.pkeyDoc.createdAt) || Date.now()
+            });
+            await workerKvSet(`player:${accountId}`, {
+                ...existing,
+                accountId,
+                playerName: existing.playerName || rec.playerName,
+                activeKey: rec.activeKey,
+                autoApplyNewKey: true,
+                keyRotatedAt: Date.now(),
+                updatedAt: existing.updatedAt || Date.now()
+            });
+            setMsg('gd-vault-msg', `🔑 Kunci 1:1 (${rec.activeKey}) untuk ${accountId} berhasil ditarik & diterapkan ke server KV!`);
+        } catch (err) {
+            setMsg('gd-vault-msg', 'Gagal menarik kunci: ' + err.message, true);
+        }
+    }
+
+    async function restoreSingleVaultRecordFull(rec) {
+        const aid = rec.accountId;
+        if (rec.activeKey) {
+            await workerKvSet(`pkey:${rec.activeKey}`, {
+                ...(rec.pkeyDoc || {}),
+                accountId: aid,
+                playerName: rec.playerName,
+                active: rec.pkeyActive !== false,
+                autoApply: true,
+                restoredFromVaultAt: Date.now(),
+                createdAt: (rec.pkeyDoc && rec.pkeyDoc.createdAt) || Date.now()
+            });
+        }
+        const baseDoc = (rec.playerDoc && typeof rec.playerDoc === 'object') ? rec.playerDoc : {};
+        const saveData = baseDoc.saveData ? JSON.parse(JSON.stringify(baseDoc.saveData)) : null;
+        await workerKvSet(`player:${aid}`, {
+            ...baseDoc,
+            accountId: aid,
+            playerName: rec.playerName,
+            level: rec.level,
+            gold: rec.gold,
+            unlockedFloor: rec.unlockedFloor,
+            activeKey: rec.activeKey || baseDoc.activeKey || '',
+            autoApplyNewKey: true,
+            saveData: saveData || baseDoc.saveData,
+            forceCloudRestore: true,
+            restoredAt: Date.now(),
+            updatedAt: Date.now()
+        });
+    }
+
+    async function pullVaultKeyAndFullData(accountId) {
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Admin');
+        const rec = gdCachedVaultRecords.find(r => r.accountId === accountId);
+        if (!rec) return;
+        const okConfirm = window.confirm(`Pulihkan KUNCI 1:1 dan SELURUH SAVE DATA milik ${rec.playerName} (${accountId}) dari brankas Drive ke server KV?`);
+        if (!okConfirm) return;
+        try {
+            await restoreSingleVaultRecordFull(rec);
+            setMsg('gd-vault-msg', `♻️ Akun ${accountId} (${rec.playerName}, Lv.${rec.level}) berhasil dipulihkan penuh ke server dengan Force Cloud Restore!`);
+        } catch (err) {
+            setMsg('gd-vault-msg', 'Gagal memulihkan full data: ' + err.message, true);
+        }
+    }
+
+    async function massRestoreVaultToServer() {
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Admin');
+        if (!gdCachedVaultRecords.length) return;
+        const okConfirm = window.confirm(`PERINGATAN MASS RESTORE:\n\nAnda akan menimpa & memulihkan ${gdCachedVaultRecords.length} akun beserta Kunci 1:1 dan Full Save Data dari Brankas Drive ke server KV (Force Cloud Restore).\n\nYakin lanjutkan?`);
+        if (!okConfirm) return;
+        if (isBusy) return;
+        isBusy = true;
+        let done = 0;
+        try {
+            setMsg('gd-vault-msg', `Memulihkan massal ${gdCachedVaultRecords.length} akun ke server KV...`, false, true);
+            await runPool(gdCachedVaultRecords, 4, async (rec) => {
+                await restoreSingleVaultRecordFull(rec);
+                done++;
+                setMsg('gd-vault-msg', `Memulihkan akun... (${done}/${gdCachedVaultRecords.length})`, false, true);
+            });
+            setMsg('gd-vault-msg', `🚀 Mass Restore selesai! ${done} akun & kunci 1:1 dipulihkan ke server KV.`);
+        } catch (err) {
+            setMsg('gd-vault-msg', `Mass Restore terhenti di ${done}/${gdCachedVaultRecords.length}: ${err.message}`, true);
+        } finally {
+            isBusy = false;
+        }
     }
 
     // --- 1. PENGUMUMAN & EVENT LIVE CRUD (1x KLIK) ---
@@ -2211,15 +3175,53 @@
         refreshKvEvents();
     }
 
-    // --- 2. TOKO TERBATAS CRUD (1x KLIK) ---
+    // --- 2. TOKO TERBATAS CRUD (1x KLIK · DRIVE-FIRST + LIVE STOCK KV) ---
     async function refreshKvShopItems() {
         const box = document.getElementById('kv-shop-list');
         try {
-            const keys = await workerKvList('shop:item:');
-            const loaded = await Promise.all(keys.map(async k => ({ key: k, val: await workerKvGet(k).catch(() => null) })));
-            cachedKvShopItems = loaded.filter(x => x.val && typeof x.val === 'object')
-                .map(x => ({ key: x.key, ...x.val }))
-                .sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
+            const [catPtr, keys] = await Promise.all([
+                workerKvGet('config:catalog_drive').catch(() => null),
+                workerKvList('shop:item:').catch(() => [])
+            ]);
+            if (catPtr && typeof catPtr === 'object' && catPtr.driveFileId) {
+                gdCatalogDrivePtr = catPtr;
+            }
+            const kvShopLoaded = await Promise.all(keys.map(async k => ({ key: k, val: await workerKvGet(k).catch(() => null) })));
+            const kvShopById = Object.create(null);
+            kvShopLoaded.filter(x => x.val && typeof x.val === 'object').forEach(x => {
+                const iid = String(x.val.id || x.key.replace(/^shop:item:/, ''));
+                kvShopById[iid] = { key: x.key, ...x.val, id: iid };
+            });
+
+            if (gdCatalogDrivePtr && gdCatalogDrivePtr.driveFileId) {
+                try {
+                    const catResp = await fetch(`${WORKER_KV_BASE}/api/catalog?refresh=1&t=${Date.now()}`, { cache: 'no-store' });
+                    if (catResp.ok) {
+                        const catData = await catResp.json();
+                        const driveShop = Array.isArray(catData && catData.limitedShop) ? catData.limitedShop : [];
+                        gdMasterShopCache = driveShop.map(it => ({ ...it }));
+                        const merged = Object.create(null);
+                        driveShop.forEach(it => {
+                            if (it && it.id) merged[it.id] = { ...it };
+                        });
+                        Object.keys(kvShopById).forEach(iid => {
+                            const kvRec = kvShopById[iid];
+                            if (merged[iid]) {
+                                // Sinkronkan live stock terbaru dari pembelian pemain di KV
+                                merged[iid] = { ...merged[iid], stock: kvRec.stock, updatedAt: Math.max(Number(merged[iid].updatedAt) || 0, Number(kvRec.updatedAt) || 0) };
+                            } else {
+                                merged[iid] = kvRec;
+                            }
+                        });
+                        cachedKvShopItems = Object.values(merged).sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
+                    }
+                } catch {}
+            }
+
+            if (!gdCatalogDrivePtr || !gdCatalogDrivePtr.driveFileId || !cachedKvShopItems.length) {
+                cachedKvShopItems = Object.values(kvShopById)
+                    .sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
+            }
 
             if (!cachedKvShopItems.length) {
                 box.innerHTML = '<div class="card status-text">Belum ada item di Toko Terbatas.</div>';
@@ -2227,7 +3229,7 @@
             }
             const ok = isAuthorized();
             box.innerHTML = cachedKvShopItems.map(it => {
-                const iid = escapeHtml(it.id || it.key.replace(/^shop:item:/, ''));
+                const iid = escapeHtml(it.id || (it.key || '').replace(/^shop:item:/, ''));
                 const stock = Math.max(0, parseInt(it.stock, 10) || 0);
                 const durVal = Number(it.activeDurationSec) || 0;
                 const cdVal = Number(it.cooldownSec) || 0;
@@ -2268,7 +3270,7 @@
     }
 
     function editKvShopItem(id) {
-        const it = cachedKvShopItems.find(x => (x.id || x.key.replace(/^shop:item:/, '')) === id);
+        const it = cachedKvShopItems.find(x => (x.id || (x.key || '').replace(/^shop:item:/, '')) === id);
         if (!it) return;
         document.getElementById('kv-shop-id').value = it.id || id;
         document.getElementById('kv-shop-name').value = it.name || '';
@@ -2286,6 +3288,22 @@
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
+    async function syncLimitedShopChangeToDriveIfActive(nextList) {
+        if (!gdCatalogDrivePtr || !gdCatalogDrivePtr.driveFileId) return false;
+        await ensureAdminDriveToken(true);
+        if (Object.keys(kvItemsMap).length === 0) {
+            const catResp = await fetch(`${WORKER_KV_BASE}/api/catalog?refresh=1&t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
+            if (catResp && catResp.ok) {
+                const d = await catResp.json();
+                if (d && Array.isArray(d.items)) {
+                    d.items.forEach(it => { if (it && it.id) kvItemsMap[it.id] = it; });
+                }
+            }
+        }
+        await pushMasterCatalogToDriveAndEdge(kvItemsMap, nextList);
+        return true;
+    }
+
     async function saveKvShopItem() {
         if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Admin');
         const rawId = String(document.getElementById('kv-shop-id').value || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '_');
@@ -2295,59 +3313,109 @@
         const stock = Math.max(0, parseInt(document.getElementById('kv-shop-stock').value, 10) || 0);
         const activeDurationSec = combineDhmsToSeconds('kv-shop-dur');
         const cooldownSec = combineDhmsToSeconds('kv-shop-cd');
+        const payload = {
+            id, name,
+            icon: String(document.getElementById('kv-shop-icon').value || '🎁').trim(),
+            category: document.getElementById('kv-shop-category').value,
+            rarity: document.getElementById('kv-shop-rarity').value,
+            price: Math.max(1, parseInt(document.getElementById('kv-shop-price').value, 10) || 1),
+            stock, maxStock: stock,
+            effectType: document.getElementById('kv-shop-effect').value,
+            effectValue: Math.max(0, Number(document.getElementById('kv-shop-effval').value) || 0),
+            activeDurationSec,
+            cooldownSec,
+            description: String(document.getElementById('kv-shop-desc').value || '').trim(),
+            active: document.getElementById('kv-shop-active').checked,
+            updatedAt: Date.now()
+        };
         try {
-            await workerKvSet(`shop:item:${id}`, {
-                id, name,
-                icon: String(document.getElementById('kv-shop-icon').value || '🎁').trim(),
-                category: document.getElementById('kv-shop-category').value,
-                rarity: document.getElementById('kv-shop-rarity').value,
-                price: Math.max(1, parseInt(document.getElementById('kv-shop-price').value, 10) || 1),
-                stock, maxStock: stock,
-                effectType: document.getElementById('kv-shop-effect').value,
-                effectValue: Math.max(0, Number(document.getElementById('kv-shop-effval').value) || 0),
-                activeDurationSec,
-                cooldownSec,
-                description: String(document.getElementById('kv-shop-desc').value || '').trim(),
-                active: document.getElementById('kv-shop-active').checked,
-                updatedAt: Date.now()
-            });
-            setMsg('kv-shop-msg', `Item ${name} langsung dirilis ke Toko Terbatas!`);
+            const nextList = cachedKvShopItems.filter(x => (x.id || (x.key || '').replace(/^shop:item:/, '')) !== id);
+            nextList.unshift(payload);
+            // Tetap simpan key stok live di KV untuk sinkronisasi pembelian pemain
+            await workerKvSet(`shop:item:${id}`, payload);
+            const driveSynced = await syncLimitedShopChangeToDriveIfActive(nextList);
+            setMsg('kv-shop-msg', driveSynced
+                ? `Item ${name} disimpan ke Google Drive & stok live Toko Terbatas!`
+                : `Item ${name} langsung dirilis ke Toko Terbatas!`);
             resetKvShopForm();
             refreshKvShopItems();
         } catch (err) { setMsg('kv-shop-msg', err.message, true); }
     }
 
     async function restockKvShopItem(id, addQty) {
-        const latest = await workerKvGet(`shop:item:${id}`);
-        if (!latest) return;
-        const nextStock = (parseInt(latest.stock, 10) || 0) + addQty;
-        await workerKvSet(`shop:item:${id}`, { ...latest, stock: nextStock, updatedAt: Date.now() });
-        setMsg('kv-shop-msg', `Stok ${latest.name} ditambah menjadi ${nextStock}.`);
-        refreshKvShopItems();
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Admin');
+        try {
+            const fromCache = cachedKvShopItems.find(x => (x.id || (x.key || '').replace(/^shop:item:/, '')) === id);
+            const latest = (await workerKvGet(`shop:item:${id}`).catch(() => null)) || fromCache;
+            if (!latest) return;
+            const nextStock = (parseInt(latest.stock, 10) || 0) + addQty;
+            const updated = { ...latest, id, stock: nextStock, updatedAt: Date.now() };
+            delete updated.key;
+            await workerKvSet(`shop:item:${id}`, updated);
+            const nextList = cachedKvShopItems.map(x => (x.id === id ? updated : x));
+            await syncLimitedShopChangeToDriveIfActive(nextList).catch(() => {});
+            setMsg('kv-shop-msg', `Stok ${updated.name} ditambah menjadi ${nextStock}.`);
+            refreshKvShopItems();
+        } catch (err) {
+            setMsg('kv-shop-msg', err.message, true);
+        }
     }
 
     async function deleteKvShopItem(id) {
-        await workerKvDelete(`shop:item:${id}`);
-        setMsg('kv-shop-msg', `Item ${id} dihapus dari Toko.`);
-        refreshKvShopItems();
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Admin');
+        try {
+            await workerKvDelete(`shop:item:${id}`).catch(() => {});
+            const nextList = cachedKvShopItems.filter(x => (x.id || (x.key || '').replace(/^shop:item:/, '')) !== id);
+            await syncLimitedShopChangeToDriveIfActive(nextList);
+            setMsg('kv-shop-msg', `Item ${id} dihapus dari Toko Terbatas.`);
+            refreshKvShopItems();
+        } catch (err) {
+            setMsg('kv-shop-msg', err.message, true);
+        }
     }
 
-    // --- 3. KATALOG SEMUA ITEM (100% EDIT, SYNC & HAPUS) ---
+    // --- 3. KATALOG SEMUA ITEM (DRIVE-FIRST + EDGE CACHE + FALLBACK KV) ---
     async function refreshKvCatalog() {
         try {
-            const keys = await workerKvList(CAT_PREFIX);
+            const [catPtr, keys] = await Promise.all([
+                workerKvGet('config:catalog_drive').catch(() => null),
+                workerKvList(CAT_PREFIX).catch(() => [])
+            ]);
+            gdCatalogDrivePtr = (catPtr && typeof catPtr === 'object' && catPtr.driveFileId) ? catPtr : null;
             const nextMap = Object.create(null);
-            await runPool(keys, 6, async (k) => {
-                const val = await workerKvGet(k).catch(() => null);
-                if (val && typeof val === 'object') {
-                    const id = val.id || k.slice(CAT_PREFIX.length);
-                    nextMap[id] = { ...val, id };
-                }
-            });
+
+            if (gdCatalogDrivePtr && gdCatalogDrivePtr.driveFileId) {
+                try {
+                    const resp = await fetch(`${WORKER_KV_BASE}/api/catalog?refresh=1&t=${Date.now()}`, { cache: 'no-store' });
+                    if (resp.ok) {
+                        const data = await resp.json();
+                        const items = Array.isArray(data && data.items) ? data.items : [];
+                        items.forEach(val => {
+                            if (val && val.id) nextMap[val.id] = { ...val };
+                        });
+                        if (Array.isArray(data && data.limitedShop)) {
+                            gdMasterShopCache = data.limitedShop.slice();
+                        }
+                    }
+                } catch {}
+            }
+
+            if (keys.length) {
+                await runPool(keys, 6, async (k) => {
+                    const val = await workerKvGet(k).catch(() => null);
+                    if (val && typeof val === 'object') {
+                        const id = val.id || k.slice(CAT_PREFIX.length);
+                        if (!nextMap[id]) nextMap[id] = { ...val, id };
+                    }
+                });
+            }
+
             kvItemsMap = nextMap;
+            renderCatalogDriveStatusCard();
             renderKvCatalogList();
         } catch (err) {
-            setMsg('cat-msg', 'Gagal memuat katalog KV: ' + err.message, true);
+            setMsg('cat-msg', 'Gagal memuat katalog: ' + err.message, true);
+            renderCatalogDriveStatusCard();
             renderKvCatalogList();
         }
     }
@@ -2359,6 +3427,24 @@
         const btn = document.getElementById('btn-sync-legacy');
         if (btn) btn.disabled = true;
         try {
+            if (gdCatalogDrivePtr && gdCatalogDrivePtr.driveFileId) {
+                const missing = ALTA_LEGACY_CATALOG_SEED.filter(it => !kvItemsMap[it.id]);
+                if (!missing.length) {
+                    setMsg('cat-msg', `Semua ${ALTA_LEGACY_CATALOG_SEED.length} item bawaan sudah tersinkron di Google Drive!`);
+                    renderKvCatalogList();
+                    return;
+                }
+                const nextMap = { ...kvItemsMap };
+                const nowIso = new Date().toISOString();
+                missing.forEach(seed => { nextMap[seed.id] = { ...seed, updatedAt: nowIso }; });
+                await ensureAdminDriveToken(true);
+                await pushMasterCatalogToDriveAndEdge(nextMap, gdMasterShopCache || cachedKvShopItems);
+                kvItemsMap = nextMap;
+                renderKvCatalogList();
+                setMsg('cat-msg', `${missing.length} item bawaan berhasil di-sync ke Google Drive & Edge Cache!`);
+                return;
+            }
+
             setMsg('cat-msg', 'Memeriksa item yang belum ada di KV...', false, true);
             const keys = await workerKvList(CAT_PREFIX);
             const existingSet = new Set(keys);
@@ -2587,11 +3673,21 @@
 
         isBusy = true;
         try {
-            await workerKvSet(`${CAT_PREFIX}${id}`, payload);
-            kvItemsMap[id] = payload;
-            closeCatalogEditor();
-            renderKvCatalogList();
-            setMsg('cat-msg', `Item "${payload.name}" (${id}) langsung dirilis & tersimpan di server!`);
+            const nextMap = { ...kvItemsMap, [id]: payload };
+            if (gdCatalogDrivePtr && gdCatalogDrivePtr.driveFileId) {
+                await ensureAdminDriveToken(true);
+                await pushMasterCatalogToDriveAndEdge(nextMap, gdMasterShopCache || cachedKvShopItems);
+                kvItemsMap = nextMap;
+                closeCatalogEditor();
+                renderKvCatalogList();
+                setMsg('cat-msg', `Item "${payload.name}" (${id}) dirilis ke Google Drive & Edge Cache!`);
+            } else {
+                await workerKvSet(`${CAT_PREFIX}${id}`, payload);
+                kvItemsMap[id] = payload;
+                closeCatalogEditor();
+                renderKvCatalogList();
+                setMsg('cat-msg', `Item "${payload.name}" (${id}) langsung dirilis & tersimpan di server!`);
+            }
         } catch (err) {
             setMsg('cat-msg', 'Gagal menyimpan: ' + err.message, true);
         } finally {
@@ -2608,8 +3704,15 @@
         isBusy = true;
         try {
             const payload = { ...existing, id, status: nextStatus, updatedAt: new Date().toISOString() };
-            await workerKvSet(`${CAT_PREFIX}${id}`, payload);
-            kvItemsMap[id] = payload;
+            const nextMap = { ...kvItemsMap, [id]: payload };
+            if (gdCatalogDrivePtr && gdCatalogDrivePtr.driveFileId) {
+                await ensureAdminDriveToken(true);
+                await pushMasterCatalogToDriveAndEdge(nextMap, gdMasterShopCache || cachedKvShopItems);
+                kvItemsMap = nextMap;
+            } else {
+                await workerKvSet(`${CAT_PREFIX}${id}`, payload);
+                kvItemsMap[id] = payload;
+            }
             renderKvCatalogList();
             const label = nextStatus === 'deleted' ? 'DIHAPUS 100% (Anti-Respawn)' : nextStatus.toUpperCase();
             setMsg('cat-msg', `[${existing.name || id}] diubah ke ${label}.`);
@@ -2624,10 +3727,20 @@
         if (!isAuthorized() || isBusy) return;
         isBusy = true;
         try {
-            await workerKvDelete(`${CAT_PREFIX}${id}`);
-            delete kvItemsMap[id];
-            renderKvCatalogList();
-            setMsg('cat-msg', `Key custom ${id} dihapus total dari KV.`);
+            if (gdCatalogDrivePtr && gdCatalogDrivePtr.driveFileId) {
+                await ensureAdminDriveToken(true);
+                const nextMap = { ...kvItemsMap };
+                delete nextMap[id];
+                await pushMasterCatalogToDriveAndEdge(nextMap, gdMasterShopCache || cachedKvShopItems);
+                kvItemsMap = nextMap;
+                renderKvCatalogList();
+                setMsg('cat-msg', `Item custom ${id} dihapus total dari Google Drive Master Catalog.`);
+            } else {
+                await workerKvDelete(`${CAT_PREFIX}${id}`);
+                delete kvItemsMap[id];
+                renderKvCatalogList();
+                setMsg('cat-msg', `Key custom ${id} dihapus total dari KV.`);
+            }
         } catch (err) {
             setMsg('cat-msg', err.message, true);
         } finally {
@@ -3186,6 +4299,7 @@
             payload.previousBackupAt = Date.now();
         }
         await workerKvSet(`player:${accId}`, payload);
+        markVaultDirty(true);
         await refreshPlayerKeys();
         await loadPlayerForRecovery(accId);
         setMsg('pr-msg', successMsg);
@@ -3321,6 +4435,7 @@
                 active: Boolean(makeActive),
                 updatedAt: Date.now()
             });
+            markVaultDirty(true);
             setMsg('pr-msg', makeActive
                 ? `🔓 Kunci ${keyStr} (${accountId}) diaktifkan kembali!`
                 : `🔒 Kunci ${keyStr} (${accountId}) dinonaktifkan sementara.`);
@@ -3380,6 +4495,7 @@
                 updatedAt: existing.updatedAt || Date.now()
             };
             await workerKvSet(`player:${accountId}`, updatedPlayer);
+            markVaultDirty(true);
 
             try { await navigator.clipboard.writeText(newKey); } catch {}
             setMsg('pk-msg', `Kunci Baru 1:1 untuk ${accountId} (${playerName}): ${newKey} — ${autoApply ? 'Langsung otomatis terganti di akun pemain tanpa input kunci manual!' : 'Kunci lama dicabut, pemain perlu input manual.'}`);
@@ -5063,6 +6179,12 @@
             });
         });
         syncAdminUiState();
+        syncVaultDirtyIndicator();
+        const gdOriginEl = document.getElementById('gd-origin-hint');
+        if (gdOriginEl && window.location && window.location.origin && window.location.origin !== 'null') {
+            gdOriginEl.textContent = window.location.origin;
+        }
+        loadGoogleDriveConfigFromKv().catch(() => {});
         populateGiftItemDropdown();
         populateAdminBuffDropdown();
         setDhmsInputs('kv-shop-dur', 0);

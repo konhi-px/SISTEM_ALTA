@@ -9,6 +9,7 @@ const CORS_HEADERS = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, POST, HEAD, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    'Access-Control-Expose-Headers': 'X-Alta-Catalog-Version, X-Alta-Cache',
     'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
     'Pragma': 'no-cache',
     'Expires': '0'
@@ -16,12 +17,24 @@ const CORS_HEADERS = {
 
 const PRESENCE_ONLINE_WINDOW_MS = 180000;
 const PRESENCE_CACHE_MAX_AGE_SEC = 30;
+const CATALOG_DRIVE_CONFIG_KEY = 'config:catalog_drive';
+const CATALOG_EDGE_CACHE_MAX_AGE_SEC = 86400;
+const CATALOG_POINTER_CACHE_MAX_AGE_SEC = 60;
 
 const CACHEABLE_PRESENCE_HEADERS = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, POST, HEAD, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    'Access-Control-Expose-Headers': 'X-Alta-Catalog-Version, X-Alta-Cache',
     'Cache-Control': `public, max-age=${PRESENCE_CACHE_MAX_AGE_SEC}`
+};
+
+const CACHEABLE_CATALOG_HEADERS = {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET, POST, HEAD, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    'Access-Control-Expose-Headers': 'X-Alta-Catalog-Version, X-Alta-Cache',
+    'Cache-Control': `public, max-age=${CATALOG_EDGE_CACHE_MAX_AGE_SEC}`
 };
 
 function jsonResponse(payload, status = 200, extraHeaders = null) {
@@ -67,6 +80,10 @@ function isValidAccountId(id) {
     return /^ALTA-[A-Z0-9]{4,16}$/.test(id);
 }
 
+function isValidDriveFileId(id) {
+    return typeof id === 'string' && /^[a-zA-Z0-9_-]{10,120}$/.test(id.trim());
+}
+
 async function kvGetJson(kv, key) {
     const raw = await kv.get(key, 'text');
     if (raw === null) return null;
@@ -75,6 +92,171 @@ async function kvGetJson(kv, key) {
     } catch (_) {
         return raw;
     }
+}
+
+async function getCatalogDrivePointerCached(request, ctx, kv, bypassCache = false) {
+    if (!kv) return null;
+    const reqUrl = new URL(request.url);
+    const cache = (typeof caches !== 'undefined' && caches && caches.default) ? caches.default : null;
+    const ptrCacheReq = new Request(`${reqUrl.origin}/__internal/catalog_drive_ptr`, { method: 'GET' });
+
+    if (!bypassCache && cache) {
+        const cachedPtr = await cache.match(ptrCacheReq).catch(() => null);
+        if (cachedPtr) {
+            try {
+                const parsed = await cachedPtr.json();
+                if (parsed && typeof parsed === 'object') return parsed.pointer || null;
+            } catch (_) {}
+        }
+    }
+
+    const doc = await kvGetJson(kv, CATALOG_DRIVE_CONFIG_KEY).catch(() => null);
+    const pointer = (doc && typeof doc === 'object' && isValidDriveFileId(String(doc.driveFileId || '')))
+        ? {
+            driveFileId: String(doc.driveFileId).trim(),
+            catalogVersion: Number(doc.catalogVersion) || Number(doc.updatedAt) || 1,
+            updatedAt: Number(doc.updatedAt) || Number(doc.catalogVersion) || Date.now(),
+            fileName: String(doc.fileName || 'ALTA_MASTER_CATALOG.json')
+        }
+        : null;
+
+    if (cache) {
+        const ptrResp = new Response(JSON.stringify({ pointer }), {
+            status: 200,
+            headers: {
+                'Content-Type': 'application/json; charset=utf-8',
+                'Cache-Control': `public, max-age=${CATALOG_POINTER_CACHE_MAX_AGE_SEC}`
+            }
+        });
+        const putP = cache.put(ptrCacheReq, ptrResp).catch(() => {});
+        if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(putP);
+        else await putP;
+    }
+    return pointer;
+}
+
+async function purgeCatalogEdgeCaches(request, extraVersion = '') {
+    const cache = (typeof caches !== 'undefined' && caches && caches.default) ? caches.default : null;
+    if (!cache) return false;
+    const reqUrl = new URL(request.url);
+    const targets = [
+        `${reqUrl.origin}/api/catalog`,
+        `${reqUrl.origin}/__internal/catalog_drive_ptr`
+    ];
+    if (extraVersion) {
+        targets.push(`${reqUrl.origin}/api/catalog?v=${encodeURIComponent(String(extraVersion))}`);
+    }
+    await Promise.all(targets.map((u) => cache.delete(new Request(u, { method: 'GET' })).catch(() => false)));
+    return true;
+}
+
+async function fetchCatalogJsonFromDrive(fileId) {
+    if (!isValidDriveFileId(fileId)) {
+        throw new Error('ID File Google Drive katalog tidak valid.');
+    }
+    const cleanId = encodeURIComponent(fileId.trim());
+    const candidateUrls = [
+        `https://drive.google.com/uc?export=download&id=${cleanId}`,
+        `https://drive.usercontent.google.com/download?id=${cleanId}&export=download&confirm=t`
+    ];
+
+    let lastErr = 'Gagal mengunduh katalog dari Google Drive.';
+    for (const targetUrl of candidateUrls) {
+        try {
+            const resp = await fetch(targetUrl, {
+                method: 'GET',
+                redirect: 'follow',
+                headers: {
+                    'Accept': 'application/json, text/plain;q=0.9, */*;q=0.8',
+                    'User-Agent': 'ALTA-Worker-Catalog-Proxy/1.0'
+                }
+            });
+            if (!resp.ok) {
+                lastErr = `Google Drive HTTP ${resp.status}`;
+                continue;
+            }
+            const text = await resp.text();
+            const trimmed = String(text || '').trim();
+            if (!trimmed || trimmed.startsWith('<')) {
+                lastErr = 'Google Drive mengembalikan halaman non-JSON (pastikan akses link file publik "Siapa saja yang memiliki link").';
+                continue;
+            }
+            const parsed = JSON.parse(trimmed);
+            if (Array.isArray(parsed)) {
+                return { format: 'ALTA_MASTER_CATALOG_V1', items: parsed, limitedShop: [] };
+            }
+            if (parsed && typeof parsed === 'object' && Array.isArray(parsed.items)) {
+                return parsed;
+            }
+            lastErr = 'Struktur ALTA_MASTER_CATALOG.json tidak memiliki array items.';
+        } catch (err) {
+            lastErr = (err && err.message) ? err.message : String(err);
+        }
+    }
+    throw new Error(lastErr);
+}
+
+async function handleGetDriveCatalog(request, ctx, kv) {
+    const reqUrl = new URL(request.url);
+    const forceRefresh = reqUrl.searchParams.get('refresh') === '1';
+    const ptr = await getCatalogDrivePointerCached(request, ctx, kv, forceRefresh);
+    if (!ptr || !isValidDriveFileId(ptr.driveFileId)) {
+        return jsonResponse({
+            ok: false,
+            configured: false,
+            catalogVersion: 0,
+            items: [],
+            limitedShop: [],
+            error: 'Katalog Google Drive belum dikonfigurasi oleh Admin.'
+        }, 404);
+    }
+
+    const cache = (typeof caches !== 'undefined' && caches && caches.default) ? caches.default : null;
+    const cacheReq = new Request(`${reqUrl.origin}/api/catalog`, { method: 'GET' });
+    if (cache && !forceRefresh) {
+        const cachedResp = await cache.match(cacheReq).catch(() => null);
+        if (cachedResp) {
+            const cachedVer = Number(cachedResp.headers.get('X-Alta-Catalog-Version') || 0);
+            if (!ptr.catalogVersion || cachedVer === ptr.catalogVersion) {
+                const headers = new Headers(cachedResp.headers);
+                Object.entries(CACHEABLE_CATALOG_HEADERS).forEach(([k, v]) => headers.set(k, v));
+                headers.set('Content-Type', 'application/json; charset=utf-8');
+                headers.set('X-Alta-Cache', 'HIT');
+                headers.set('X-Alta-Catalog-Version', String(ptr.catalogVersion));
+                return new Response(cachedResp.body, { status: cachedResp.status, headers });
+            }
+        }
+    }
+
+    const driveCatalog = await fetchCatalogJsonFromDrive(ptr.driveFileId);
+    const effectiveVer = Number(ptr.catalogVersion) || Number(driveCatalog.catalogVersion) || Date.now();
+    const payload = {
+        ok: true,
+        configured: true,
+        source: 'google-drive-edge',
+        driveFileId: ptr.driveFileId,
+        catalogVersion: effectiveVer,
+        updatedAt: Number(driveCatalog.updatedAt) || Number(ptr.updatedAt) || effectiveVer,
+        items: Array.isArray(driveCatalog.items) ? driveCatalog.items : [],
+        limitedShop: Array.isArray(driveCatalog.limitedShop) ? driveCatalog.limitedShop : []
+    };
+
+    const resp = new Response(JSON.stringify(payload), {
+        status: 200,
+        headers: {
+            'Content-Type': 'application/json; charset=utf-8',
+            ...CACHEABLE_CATALOG_HEADERS,
+            'X-Alta-Cache': 'MISS',
+            'X-Alta-Catalog-Version': String(effectiveVer)
+        }
+    });
+
+    if (cache) {
+        const putP = cache.put(cacheReq, resp.clone()).catch(() => {});
+        if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(putP);
+        else await putP;
+    }
+    return resp;
 }
 
 async function kvListAllKeys(kv, prefix) {
@@ -286,13 +468,16 @@ export default {
         }
 
         if (path === '/status' || path === '/') {
+            const ptr = kv ? await getCatalogDrivePointerCached(request, ctx, kv).catch(() => null) : null;
+            const catVer = ptr ? (Number(ptr.catalogVersion) || 0) : 0;
             return jsonResponse({
                 ok: Boolean(kv),
                 service: 'alta-social-backend',
                 online: Boolean(kv),
                 kvBound: Boolean(kv),
+                catalogVersion: catVer,
                 timestamp: Date.now()
-            }, kv ? 200 : 503);
+            }, kv ? 200 : 503, catVer ? { 'X-Alta-Catalog-Version': String(catVer) } : null);
         }
 
         if (!kv) {
@@ -303,14 +488,34 @@ export default {
         }
 
         try {
+            if (path === '/api/catalog' && request.method === 'GET') {
+                return await handleGetDriveCatalog(request, ctx, kv);
+            }
+
+            if (path === '/api/catalog/purge' && request.method === 'POST') {
+                if (!checkAdminAuthIfConfigured(request, env, CATALOG_DRIVE_CONFIG_KEY)) {
+                    return jsonResponse({ ok: false, error: 'Unauthorized catalog cache purge.' }, 401);
+                }
+                const body = await request.json().catch(() => ({}));
+                await purgeCatalogEdgeCaches(request, body && body.catalogVersion ? String(body.catalogVersion) : '');
+                return jsonResponse({ ok: true, purged: true, timestamp: Date.now() }, 200);
+            }
+
             if (path === '/get' && request.method === 'GET') {
                 const key = String(url.searchParams.get('key') || '').trim();
                 if (!key) {
                     return jsonResponse({ ok: false, error: 'Parameter key wajib diisi.' }, 400);
                 }
                 const raw = await kv.get(key, 'text');
+                let extraHeaders = null;
+                let extraCatVer = undefined;
+                if (key === 'config:release') {
+                    const ptr = await getCatalogDrivePointerCached(request, ctx, kv).catch(() => null);
+                    extraCatVer = ptr ? (Number(ptr.catalogVersion) || 0) : 0;
+                    if (extraCatVer) extraHeaders = { 'X-Alta-Catalog-Version': String(extraCatVer) };
+                }
                 if (raw === null) {
-                    return jsonResponse({ ok: true, key, found: false, value: null }, 200);
+                    return jsonResponse({ ok: true, key, found: false, value: null, ...(extraCatVer !== undefined ? { catalogVersion: extraCatVer } : {}) }, 200, extraHeaders);
                 }
                 let parsed = raw;
                 try {
@@ -318,7 +523,7 @@ export default {
                 } catch (_) {
                     parsed = raw;
                 }
-                return jsonResponse({ ok: true, key, found: true, value: parsed }, 200);
+                return jsonResponse({ ok: true, key, found: true, value: parsed, ...(extraCatVer !== undefined ? { catalogVersion: extraCatVer } : {}) }, 200, extraHeaders);
             }
 
             if (path === '/list' && request.method === 'GET') {
@@ -343,6 +548,10 @@ export default {
                 }
 
                 const val = body.value;
+                if (key === CATALOG_DRIVE_CONFIG_KEY && val && typeof val === 'object' && val.driveFileId && !isValidDriveFileId(String(val.driveFileId))) {
+                    return jsonResponse({ ok: false, error: 'Format driveFileId Google Drive tidak valid.' }, 400);
+                }
+
                 const serialized = typeof val === 'string' ? val : JSON.stringify(val === undefined ? null : val);
                 const putOpts = {};
                 if (key.startsWith('presence:')) {
@@ -358,6 +567,9 @@ export default {
                     writeTasks.push(touchPresencePiggyback(kv, piggyMeta, now));
                 }
                 await Promise.all(writeTasks);
+                if (key === CATALOG_DRIVE_CONFIG_KEY) {
+                    await purgeCatalogEdgeCaches(request, val && val.catalogVersion ? String(val.catalogVersion) : '');
+                }
                 return jsonResponse({ ok: true, key, saved: true, piggybackUpdated: Boolean(piggyMeta), updatedAt: now }, 200);
             }
 
@@ -371,6 +583,9 @@ export default {
                     return jsonResponse({ ok: false, error: 'Unauthorized admin delete.' }, 401);
                 }
                 await kv.delete(key);
+                if (key === CATALOG_DRIVE_CONFIG_KEY) {
+                    await purgeCatalogEdgeCaches(request);
+                }
                 return jsonResponse({ ok: true, key, deleted: true }, 200);
             }
 
@@ -394,8 +609,17 @@ export default {
                     online: isOnline,
                     lastSeen: isOnline ? now : Math.max(0, Number(body && body.lastSeen) || (now - PRESENCE_ONLINE_WINDOW_MS - 1000))
                 };
-                await kv.put(`presence:${accountId}`, JSON.stringify(payload), { expirationTtl: 86400 });
-                return jsonResponse({ ok: true, presence: payload, serverTime: now }, 200);
+                const [, ptr] = await Promise.all([
+                    kv.put(`presence:${accountId}`, JSON.stringify(payload), { expirationTtl: 86400 }),
+                    getCatalogDrivePointerCached(request, ctx, kv).catch(() => null)
+                ]);
+                const catVer = ptr ? (Number(ptr.catalogVersion) || 0) : 0;
+                return jsonResponse({
+                    ok: true,
+                    presence: payload,
+                    catalogVersion: catVer,
+                    serverTime: now
+                }, 200, catVer ? { 'X-Alta-Catalog-Version': String(catVer) } : null);
             }
 
             if (path === '/presence' && request.method === 'GET') {
@@ -413,9 +637,18 @@ export default {
             // ---------- ADMIN PROFILE & PRESENCE ----------
             if (path === '/admin/presence' && request.method === 'GET') {
                 const now = Date.now();
-                const doc = await kvGetJson(kv, 'config:admin_profile').catch(() => null);
+                const [doc, ptr] = await Promise.all([
+                    kvGetJson(kv, 'config:admin_profile').catch(() => null),
+                    getCatalogDrivePointerCached(request, ctx, kv).catch(() => null)
+                ]);
                 const profile = computeAdminProfile(doc, now);
-                return jsonResponse({ ok: true, profile, serverTime: now }, 200);
+                const catVer = ptr ? (Number(ptr.catalogVersion) || 0) : 0;
+                return jsonResponse({
+                    ok: true,
+                    profile,
+                    catalogVersion: catVer,
+                    serverTime: now
+                }, 200, catVer ? { 'X-Alta-Catalog-Version': String(catVer) } : null);
             }
 
             if (path === '/admin/presence' && request.method === 'POST') {
@@ -645,7 +878,11 @@ export default {
                 const markRead = url.searchParams.get('markRead') !== '0';
                 const now = Date.now();
                 const key = `chat:admin:${accountId}`;
-                const existing = (await kvGetJson(kv, key).catch(() => null)) || {
+                const [existingRaw, ptr] = await Promise.all([
+                    kvGetJson(kv, key).catch(() => null),
+                    getCatalogDrivePointerCached(request, ctx, kv).catch(() => null)
+                ]);
+                const existing = existingRaw || {
                     accountId,
                     playerName: accountId,
                     playerLevel: 1,
@@ -665,14 +902,16 @@ export default {
                         await kv.put(key, JSON.stringify(existing));
                     }
                 }
+                const catVer = ptr ? (Number(ptr.catalogVersion) || 0) : 0;
                 return jsonResponse({
                     ok: true,
                     thread: existing,
                     messages: Array.isArray(existing.messages) ? existing.messages : [],
                     unreadForPlayer: Math.max(0, parseInt(existing.unreadForPlayer, 10) || 0),
                     unreadForAdmin: Math.max(0, parseInt(existing.unreadForAdmin, 10) || 0),
+                    catalogVersion: catVer,
                     serverTime: now
-                }, 200);
+                }, 200, catVer ? { 'X-Alta-Catalog-Version': String(catVer) } : null);
             }
 
             if (path === '/chat/admin/threads' && request.method === 'GET') {
