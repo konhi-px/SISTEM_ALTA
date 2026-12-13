@@ -1065,6 +1065,13 @@
             padding: 0.45rem 0.7rem;
             animation: frameLowVitalPulse 1.3s infinite ease-in-out;
         }
+        @keyframes altaNotifyModalIn {
+            0% { opacity: 0; transform: scale(0.94) translateY(8px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .alta-notify-card-in {
+            animation: altaNotifyModalIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
         .v13-anomaly-box {
             background: linear-gradient(155deg, rgba(49, 16, 66, 0.88), rgba(17, 12, 28, 0.95));
             border: 1px solid rgba(192, 132, 252, 0.52);
@@ -4263,11 +4270,18 @@
                         });
                     }
 
+                    const prevRecordsSnap = kvRecordsById;
+                    const hadCachedBaseline = syncedOnce || Object.keys(prevRecordsSnap).length > 0;
+
                     kvRecordsById = nextMap;
                     syncedOnce = true;
                     lastSyncAt = Date.now();
                     saveCacheSync();
                     rebuildActiveCatalogsFromKv();
+
+                    try {
+                        notifyNewAdminCatalogReleases(nextMap, prevRecordsSnap, hadCachedBaseline);
+                    } catch (e) {}
 
                     const reconciled = reconcilePlayerWithKvCatalog();
                     if (reconciled) {
@@ -4306,6 +4320,84 @@
                     syncPromise = null;
                 });
                 return syncPromise;
+            }
+
+            function formatCatalogReleaseStats(rec) {
+                if (!rec) return [];
+                const parts = [];
+                const tierTxt = String(rec.tier || '').trim();
+                const catLabel = rec.category === 'SKILL'
+                    ? (rec.type === 'Pasif' || rec.effectType === 'passive' ? 'Skill Pasif' : 'Skill Aktif')
+                    : (rec.category === 'WEAPON' ? 'Senjata' : (rec.category === 'ARMOR' ? 'Armor / Artefak' : (rec.category === 'POTION' ? 'Potion' : 'Item')));
+                parts.push(`Kategori: ${catLabel}${tierTxt ? ` • ${tierTxt}` : ''}`);
+
+                const statBits = [];
+                if (rec.stats && typeof rec.stats === 'object') {
+                    Object.keys(rec.stats).forEach(k => {
+                        const val = Number(rec.stats[k]) || 0;
+                        if (val !== 0) statBits.push(`+${val} ${String(k).toUpperCase()}`);
+                    });
+                }
+                if (statBits.length === 0 && Number(rec.effectValue) > 0) {
+                    const ev = Number(rec.effectValue);
+                    if (rec.category === 'SKILL') {
+                        if (rec.effectType === 'heal') statBits.push(`Heal ${ev}% HP`);
+                        else if (rec.effectType === 'buff') statBits.push(`Buff +${ev}%`);
+                        else if (rec.effectType === 'passive') statBits.push(`Pasif +${ev}%`);
+                        else statBits.push(`${ev}% Power`);
+                    } else if (rec.category === 'POTION') {
+                        statBits.push(`Efek +${ev}%`);
+                    } else {
+                        statBits.push(`Stat +${ev}`);
+                    }
+                }
+                if (rec.category === 'SKILL' && Number(rec.mp) > 0) statBits.push(`${Math.round(Number(rec.mp))} MP`);
+                if (Number(rec.cooldownSec) > 0) statBits.push(`CD ${Number(rec.cooldownSec)}d`);
+                if (Number(rec.activeDurationSec) > 0) statBits.push(`Durasi ${Number(rec.activeDurationSec)}d`);
+                if (statBits.length > 0) parts.push(`Stat & Efek: ${statBits.join(' • ')}`);
+
+                const priceNum = Math.max(0, Math.round(Number(rec.price) || 0));
+                parts.push(`Harga Toko: ${priceNum > 0 ? `${priceNum.toLocaleString('id-ID')} Gold` : 'Eksklusif Admin'}`);
+                return parts;
+            }
+
+            function notifyNewAdminCatalogReleases(nextMap, prevMap, hadCachedBaseline) {
+                if (typeof window === 'undefined' || typeof window.showAdminBigNotify !== 'function') return;
+                if (!nextMap || typeof nextMap !== 'object') return;
+                const seedMap = getLegacySeedMap();
+                const nowMs = Date.now();
+                const freshWindowMs = 14 * 86400 * 1000;
+                const candidates = [];
+
+                Object.keys(nextMap).forEach(id => {
+                    const rec = nextMap[id];
+                    if (!rec || rec.status !== 'active') return;
+                    if (seedMap[id]) return;
+                    const prev = prevMap && prevMap[id];
+                    const wasActiveBefore = Boolean(prev && prev.status === 'active' && String(prev.updatedAt || '') === String(rec.updatedAt || ''));
+                    if (wasActiveBefore) return;
+                    if (!hadCachedBaseline) {
+                        const ts = Date.parse(rec.updatedAt || rec.createdAt || '');
+                        if (!Number.isFinite(ts) || (nowMs - ts) > freshWindowMs) return;
+                    }
+                    candidates.push(rec);
+                });
+
+                candidates
+                    .sort((a, b) => (Date.parse(b.updatedAt || b.createdAt || '') || 0) - (Date.parse(a.updatedAt || a.createdAt || '') || 0))
+                    .slice(0, hadCachedBaseline ? 6 : 3)
+                    .forEach(rec => {
+                        const isSkill = rec.category === 'SKILL';
+                        window.showAdminBigNotify({
+                            notifyId: `catalog_rel:${rec.id}:${String(rec.updatedAt || '1')}`,
+                            badge: isSkill ? '🆕 RILIS SKILL BARU ADMIN' : '🆕 RILIS ITEM BARU ADMIN',
+                            icon: rec.icon || (isSkill ? '⚡' : '🆕'),
+                            title: rec.name || rec.id,
+                            message: rec.effect || (isSkill ? 'Skill baru dari Admin ALTA kini tersedia!' : 'Item baru dari Admin ALTA kini tersedia di katalog game!'),
+                            highlights: formatCatalogReleaseStats(rec),
+                            tone: 'gold'
+                        });
+                    });
             }
 
             function reconcilePlayerWithKvCatalog() {
@@ -5862,7 +5954,45 @@
             }
 
             const ADMIN_NOTIFY_QUEUE = [];
+            const ADMIN_NOTIFY_PENDING_KEYS = new Set();
+            const ADMIN_NOTIFY_SEEN_KEY_PREFIX = 'ALTA_WIDE_NOTIFY_SEEN_V1_';
             let adminNotifyActive = false;
+
+            function getAdminNotifySeenStorageKey() {
+                const acc = (typeof worldState !== 'undefined' && worldState && worldState.accountId)
+                    ? String(worldState.accountId).trim().toUpperCase()
+                    : 'GLOBAL';
+                return `${ADMIN_NOTIFY_SEEN_KEY_PREFIX}${acc || 'GLOBAL'}`;
+            }
+
+            function readSeenAdminNotifyList() {
+                try {
+                    if (typeof window === 'undefined' || !window.localStorage) return [];
+                    const raw = window.localStorage.getItem(getAdminNotifySeenStorageKey());
+                    if (!raw) return [];
+                    const arr = JSON.parse(raw);
+                    return Array.isArray(arr) ? arr.map(x => String(x || '')).filter(Boolean) : [];
+                } catch (e) {
+                    return [];
+                }
+            }
+
+            function hasSeenAdminNotify(notifyId) {
+                if (!notifyId) return false;
+                return readSeenAdminNotifyList().includes(String(notifyId));
+            }
+
+            function markAdminNotifySeen(notifyId) {
+                const id = String(notifyId || '').trim();
+                if (!id) return;
+                try {
+                    if (typeof window === 'undefined' || !window.localStorage) return;
+                    const arr = readSeenAdminNotifyList().filter(x => x !== id);
+                    arr.push(id);
+                    if (arr.length > 250) arr.splice(0, arr.length - 250);
+                    window.localStorage.setItem(getAdminNotifySeenStorageKey(), JSON.stringify(arr));
+                } catch (e) {}
+            }
 
             function escAdminNotifyHtml(s) {
                 return String(s == null ? '' : s)
@@ -5873,12 +6003,39 @@
                     .replace(/'/g, '&#39;');
             }
 
+            function renderNotifyHighlightRow(item) {
+                if (!item) return '';
+                if (typeof item === 'object' && item.label != null && item.value != null) {
+                    return `<div class="rounded-lg bg-slate-900/90 border border-slate-700/80 px-3 py-2 flex items-center justify-between gap-3 text-[12px]">
+                        <span class="text-slate-300 font-semibold shrink-0">${escAdminNotifyHtml(item.label)}</span>
+                        <span class="text-amber-200 font-bold text-right break-words">${escAdminNotifyHtml(item.value)}</span>
+                    </div>`;
+                }
+                const txt = String(item);
+                const colonIdx = txt.indexOf(':');
+                if (colonIdx > 1 && colonIdx < 28 && !txt.slice(0, colonIdx).includes('http')) {
+                    const left = txt.slice(0, colonIdx).trim();
+                    const right = txt.slice(colonIdx + 1).trim();
+                    if (left && right) {
+                        return `<div class="rounded-lg bg-slate-900/90 border border-slate-700/80 px-3 py-2 flex items-center justify-between gap-3 text-[12px]">
+                            <span class="text-slate-300 font-semibold shrink-0">${escAdminNotifyHtml(left)}</span>
+                            <span class="text-amber-200 font-bold text-right break-words">${escAdminNotifyHtml(right)}</span>
+                        </div>`;
+                    }
+                }
+                return `<div class="rounded-lg bg-slate-900/90 border border-slate-700/80 px-3 py-2 text-[12px] font-bold text-amber-200 flex items-center justify-between gap-2">${escAdminNotifyHtml(txt)}</div>`;
+            }
+
             function renderNextAdminBigNotify() {
                 if (typeof document === 'undefined') return;
                 if (adminNotifyActive) return;
                 const next = ADMIN_NOTIFY_QUEUE.shift();
                 if (!next) return;
                 adminNotifyActive = true;
+                if (next.notifyId) {
+                    markAdminNotifySeen(next.notifyId);
+                    ADMIN_NOTIFY_PENDING_KEYS.delete(next.notifyId);
+                }
 
                 let modal = document.getElementById('modal-admin-big-notify');
                 if (!modal) {
@@ -5888,42 +6045,40 @@
                     document.body.appendChild(modal);
                 }
 
-                const tone = String(next.tone || 'gold');
-                const borderCls = tone === 'emerald'
-                    ? 'border-emerald-400'
-                    : (tone === 'cyan' ? 'border-cyan-400' : 'border-amber-400');
-                const headerBorderCls = tone === 'emerald'
-                    ? 'border-emerald-400/40'
-                    : (tone === 'cyan' ? 'border-cyan-400/40' : 'border-amber-400/40');
-                const badgeCls = tone === 'emerald'
-                    ? 'text-emerald-300'
-                    : (tone === 'cyan' ? 'text-cyan-300' : 'text-amber-300');
-                const btnCls = tone === 'emerald'
-                    ? 'text-emerald-100 border-emerald-400/80'
-                    : (tone === 'cyan' ? 'text-cyan-100 border-cyan-400/80' : 'text-amber-100 border-amber-400/80');
-
                 const highlights = Array.isArray(next.highlights) ? next.highlights.filter(Boolean) : [];
                 const highlightsHtml = highlights.length
-                    ? `<div class="space-y-1.5">${highlights.map(h => `<div class="rounded-lg bg-slate-900/90 border border-slate-700/80 px-3 py-2 text-[12px] font-bold text-amber-200">${escAdminNotifyHtml(h)}</div>`).join('')}</div>`
+                    ? `<div class="space-y-1.5">${highlights.map(renderNotifyHighlightRow).join('')}</div>`
+                    : '';
+                const rawBadge = String(next.badge || '🎁 NOTIFIKASI ADMIN ALTA').toUpperCase();
+                const actionBtnHtml = (next.actionLabel && typeof next.onAction === 'function')
+                    ? `<button type="button" id="btn-action-admin-big" class="sys-btn w-full py-2.5 rounded-lg font-bold text-xs tracking-wider text-cyan-100 border border-cyan-400/75 bg-cyan-500/15 hover:bg-cyan-500/25 transition">${escAdminNotifyHtml(next.actionLabel)}</button>`
                     : '';
 
                 modal.innerHTML = `
-                    <div class="status-frame rounded-xl w-full max-w-[440px] p-4 sm:p-5 space-y-3 font-mono text-xs border-2 ${borderCls} shadow-[0_0_32px_rgba(245,158,11,0.28)]">
-                        <div class="flex items-center justify-between gap-2 pb-2 border-b ${headerBorderCls}">
-                            <span class="sys-title font-extrabold text-sm tracking-wider ${badgeCls}">${escAdminNotifyHtml(next.badge || '🎁 NOTIFIKASI ADMIN ALTA')}</span>
-                            <button type="button" id="btn-close-admin-big-x" class="text-slate-400 hover:text-white text-base px-1">✕</button>
+                    <div class="status-frame alta-notify-card-in rounded-xl w-[92%] max-w-[420px] p-4 sm:p-5 space-y-3 font-mono text-xs border border-amber-400/80 shadow-[0_0_32px_rgba(245,158,11,0.28)]">
+                        <div class="flex items-center justify-between gap-2 pb-2 border-b border-amber-400/35">
+                            <span class="sys-title font-extrabold text-[11px] sm:text-xs tracking-wider uppercase text-amber-300">${escAdminNotifyHtml(rawBadge)}</span>
+                            <button type="button" id="btn-close-admin-big-x" aria-label="Tutup notifikasi" class="text-slate-400 hover:text-white text-base px-1.5 py-0.5 rounded transition">✕</button>
                         </div>
-                        <div class="flex items-center gap-2.5">
+                        <div class="flex items-center gap-3">
                             <span class="text-3xl leading-none shrink-0">${escAdminNotifyHtml(next.icon || '🎁')}</span>
-                            <div class="text-base font-extrabold text-white leading-snug">${escAdminNotifyHtml(next.title || 'Kabar Baik dari Admin!')}</div>
+                            <div class="text-base sm:text-lg font-extrabold text-white leading-snug break-words">${escAdminNotifyHtml(next.title || 'Kabar Baik dari Admin!')}</div>
                         </div>
-                        ${next.message ? `<div class="rounded-lg bg-slate-950/85 border border-slate-800 p-3 text-[12px] text-slate-200 leading-relaxed">${escAdminNotifyHtml(next.message).replace(/\n/g, '<br>')}</div>` : ''}
+                        ${next.message ? `<div class="rounded-lg bg-slate-950/90 border border-slate-800 p-3 text-[12px] text-slate-200 leading-relaxed break-words">${escAdminNotifyHtml(next.message).replace(/\n/g, '<br>')}</div>` : ''}
                         ${highlightsHtml}
-                        <button type="button" id="btn-close-admin-big-ok" class="sys-btn w-full py-2.5 rounded font-bold text-xs tracking-wider ${btnCls}">Mengerti &amp; Lanjutkan</button>
+                        <div class="space-y-2 pt-0.5">
+                            ${actionBtnHtml}
+                            <button type="button" id="btn-close-admin-big-ok" class="sys-btn w-full py-2.5 rounded-lg font-bold text-xs tracking-wider border border-amber-400/80 text-amber-200 hover:text-amber-100">Mengerti &amp; Lanjutkan</button>
+                        </div>
                     </div>
                 `;
                 modal.classList.remove('hidden');
-                try { if (typeof ALTA_SFX !== 'undefined' && typeof ALTA_SFX.playUi === 'function') ALTA_SFX.playUi('unlock'); } catch (e) {}
+                try {
+                    if (typeof ALTA_SFX !== 'undefined') {
+                        if (typeof ALTA_SFX.playNotifyBell === 'function') ALTA_SFX.playNotifyBell();
+                        else if (typeof ALTA_SFX.playUi === 'function') ALTA_SFX.playUi('unlock');
+                    }
+                } catch (e) {}
 
                 const closeNow = () => {
                     modal.classList.add('hidden');
@@ -5932,14 +6087,26 @@
                 };
                 const btnOk = modal.querySelector('#btn-close-admin-big-ok');
                 const btnX = modal.querySelector('#btn-close-admin-big-x');
+                const btnAct = modal.querySelector('#btn-action-admin-big');
                 if (btnOk) btnOk.onclick = closeNow;
                 if (btnX) btnX.onclick = closeNow;
+                if (btnAct && typeof next.onAction === 'function') {
+                    btnAct.onclick = () => {
+                        closeNow();
+                        try { next.onAction(); } catch (e) {}
+                    };
+                }
             }
 
             window.showAdminBigNotify = function (payload) {
                 if (!payload || typeof payload !== 'object') return;
-                if (ADMIN_NOTIFY_QUEUE.length >= 12) return;
-                ADMIN_NOTIFY_QUEUE.push(payload);
+                const nid = String(payload.notifyId || payload.id || '').trim();
+                if (nid) {
+                    if (hasSeenAdminNotify(nid) || ADMIN_NOTIFY_PENDING_KEYS.has(nid)) return;
+                    ADMIN_NOTIFY_PENDING_KEYS.add(nid);
+                }
+                if (ADMIN_NOTIFY_QUEUE.length >= 16) return;
+                ADMIN_NOTIFY_QUEUE.push({ ...payload, notifyId: nid });
                 renderNextAdminBigNotify();
             };
 
@@ -6293,11 +6460,15 @@
                 activeChatFriendId: '',
                 friendChatMessages: [],
                 friendChatDigest: '',
+                lastChatDigest: '',
                 friendUnreadMap: {},
                 adminChatMessages: [],
                 adminChatDigest: '',
+                lastAdminChatDigest: '',
                 adminUnreadCount: 0,
                 adminChatTag: '',
+                drafts: Object.create(null),
+                lastPolicySignature: '',
                 chatSending: false,
                 roomPollTimer: null,
                 chatPollTimer: null,
@@ -6645,7 +6816,26 @@
             function setSocialConfig(cfg, banInfo) {
                 if (cfg && typeof cfg === 'object') state.socialConfig = cfg;
                 if (banInfo !== undefined) state.socialBan = banInfo;
+                const nextPol = getSocialPolicy();
+                const nextSig = JSON.stringify({
+                    e: nextPol.enabled,
+                    v: nextPol.versionAllowed,
+                    fr: nextPol.friend_requests_enabled,
+                    inv: nextPol.invite_enabled,
+                    lob: nextPol.lobby_creation_enabled,
+                    ban: nextPol.isSocialBanned,
+                    br: nextPol.banReason,
+                    min: nextPol.min_client_version
+                });
+                const changed = nextSig !== state.lastPolicySignature;
+                state.lastPolicySignature = nextSig;
+                if (!changed) return;
                 if (state.modalOpen || isInlineHostActive()) {
+                    const inActiveChat = state.activeScreen === 'adminchat' || (state.activeScreen === 'goldreq' && Boolean(state.activeChatFriendId));
+                    if (inActiveChat && nextPol.enabled && !nextPol.isSocialBanned && isChatInputLocked()) {
+                        updateChatViewIncremental(false);
+                        return;
+                    }
                     renderPortal();
                 }
             }
@@ -7276,7 +7466,7 @@
                         safeSfx('unlock');
                         safeToast(`🪙 Klaim otomatis 1:1 berhasil: +${formatNumber(claimedGold)} Gold!`);
                         updateBadgeIndicators();
-                        if (state.modalOpen) renderPortalBody();
+                        if (state.modalOpen && !isChatInputLocked()) renderPortalBody();
                     } else if (showSummaryToast && !capBlocked) {
                         safeToast('Tidak ada Gold baru di inbox.');
                     }
@@ -7767,6 +7957,7 @@
                         safeLog(`[HADIAH ADMIN] ${val.title || 'Hadiah Admin'}: ${applied.parts.join(', ')}`);
                         if (typeof globalScope.showAdminBigNotify === 'function') {
                             globalScope.showAdminBigNotify({
+                                notifyId: `gift:${giftId}`,
                                 badge: '🎁 HADIAH DARI ADMIN ALTA',
                                 icon: '🎁',
                                 title: val.title || 'Hadiah Spesial dari Admin!',
@@ -7817,7 +8008,8 @@
                             safeLog(`[BANTUAN ADMIN] ${res.title}`);
                             if (typeof globalScope.showAdminBigNotify === 'function') {
                                 globalScope.showAdminBigNotify({
-                                    badge: '⚡ BANTUAN INSTAN ADMIN ALTA',
+                                    notifyId: `buffinst:${buffId}`,
+                                    badge: '⚡ BANTU - BUFF INSTAN ADMIN',
                                     icon: res.icon,
                                     title: res.title,
                                     message: res.message,
@@ -7878,13 +8070,15 @@
                                 safeLog(`[BUFF ADMIN] ${nb.title} (${effText}, Durasi ${remText})`);
                                 if (typeof globalScope.showAdminBigNotify === 'function') {
                                     globalScope.showAdminBigNotify({
-                                        badge: '⚡ BUFF LIVE DARI ADMIN ALTA',
+                                        notifyId: `bufftimed:${nb.buffId}`,
+                                        badge: '⚡ BANTU - BUFF ADMIN ALTA',
                                         icon: nb.icon || '⚡',
                                         title: nb.title || nb.buffLabel,
                                         message: 'Buff spesial dari Admin telah aktif secara real-time di karaktermu!',
                                         highlights: [
-                                            `✨ Efek: ${effText}`,
-                                            `⏱️ Sisa Durasi: ${remText}`
+                                            `Jenis Buff: ${nb.buffLabel}`,
+                                            `Efek: ${effText}`,
+                                            `Sisa Durasi: ${remText}`
                                         ],
                                         tone: 'cyan'
                                     });
@@ -8357,7 +8551,7 @@
                         kvFetch(`/chat/admin/history?accountId=${encodeURIComponent(snap.accountId)}&viewer=player&markRead=0`, { method: 'GET' }).catch(async (err) => {
                             if (!err || err.status !== 404) return null;
                             const doc = await kvGet(`chat:admin:${snap.accountId}`).catch(() => null);
-                            return doc ? { ok: true, unreadForPlayer: Number(doc.unreadForPlayer) || 0 } : null;
+                            return doc ? { ok: true, unreadForPlayer: Number(doc.unreadForPlayer) || 0, messages: Array.isArray(doc.messages) ? doc.messages : [] } : null;
                         })
                     ]);
                     if (frRes && frRes.byFriend && typeof frRes.byFriend === 'object') {
@@ -8365,6 +8559,37 @@
                     }
                     if (admRes && typeof admRes.unreadForPlayer === 'number') {
                         state.adminUnreadCount = Math.max(0, admRes.unreadForPlayer);
+                        const isViewingAdminChatNow = Boolean(
+                            (typeof activeTab !== 'undefined' && activeTab === 'friends' && typeof friendsSubTab !== 'undefined' && friendsSubTab === 'adminchat') ||
+                            (state.modalOpen && state.activeScreen === 'adminchat')
+                        );
+                        if (state.adminUnreadCount > 0 && !isViewingAdminChatNow && typeof globalScope.showAdminBigNotify === 'function') {
+                            const msgs = Array.isArray(admRes.messages) ? admRes.messages : [];
+                            const adminMsgs = msgs.filter(m => m && m.senderRole === 'admin');
+                            const latestAdminMsg = adminMsgs.length > 0 ? adminMsgs[adminMsgs.length - 1] : null;
+                            if (latestAdminMsg) {
+                                const msgId = String(latestAdminMsg.id || latestAdminMsg.createdAt || state.adminUnreadCount);
+                                globalScope.showAdminBigNotify({
+                                    notifyId: `admin_chat_reply:${snap.accountId}:${msgId}`,
+                                    badge: '💬 BALASAN CHAT ADMIN',
+                                    icon: '💬',
+                                    title: 'Admin ALTA Membalas Pesanmu',
+                                    message: String(latestAdminMsg.text || '').trim() || 'Admin telah mengirim balasan baru untukmu.',
+                                    highlights: [
+                                        `Pengirim: Admin ALTA`,
+                                        `Pesan Belum Dibaca: ${state.adminUnreadCount} pesan`,
+                                        latestAdminMsg.createdAt ? `Waktu: ${formatTimeAgo(latestAdminMsg.createdAt)}` : ''
+                                    ].filter(Boolean),
+                                    tone: 'cyan',
+                                    actionLabel: '💬 Buka Chat Admin',
+                                    onAction: () => {
+                                        if (typeof globalScope.switchView === 'function') globalScope.switchView('friends');
+                                        if (typeof globalScope.setFriendsSubTab === 'function') globalScope.setFriendsSubTab('adminchat');
+                                        else openAdminChat();
+                                    }
+                                });
+                            }
+                        }
                     }
                     updateBadgeIndicators();
                 } catch (e) {}
@@ -8503,9 +8728,11 @@
                     }
                     safeSfx('click');
                     updateChatViewIncremental(true);
+                    return true;
                 } catch (err) {
                     safeSfx('error');
                     safeToast((err && err.message) || 'Gagal mengirim pesan.', true);
+                    return false;
                 } finally {
                     state.chatSending = false;
                 }
@@ -8609,9 +8836,11 @@
                     state.adminChatTag = '';
                     safeSfx('click');
                     updateChatViewIncremental(true);
+                    return true;
                 } catch (err) {
                     safeSfx('error');
                     safeToast((err && err.message) || 'Gagal mengirim pesan ke Admin.', true);
+                    return false;
                 } finally {
                     state.chatSending = false;
                 }
@@ -9486,11 +9715,64 @@
             }
 
             // E. EVENT LIVE
+            function formatLiveEventRemaining(ev) {
+                const nowMs = Date.now();
+                const endMs = Number(ev && (ev.endsAt || ev.expiresAt || ev.endAt)) || 0;
+                if (endMs > 0) {
+                    const remSec = Math.max(0, Math.ceil((endMs - nowMs) / 1000));
+                    if (remSec <= 0) return 'Berakhir';
+                    if (typeof globalScope.formatAdminBuffRemaining === 'function') {
+                        return globalScope.formatAdminBuffRemaining(remSec);
+                    }
+                    const h = Math.floor(remSec / 3600);
+                    const m = Math.floor((remSec % 3600) / 60);
+                    const s = remSec % 60;
+                    return h > 0 ? `${h}j ${m}m` : (m > 0 ? `${m}m ${s}d` : `${s}d`);
+                }
+                if (ev && ev.durationText) return String(ev.durationText);
+                const durSec = Number(ev && ev.durationSec) || 0;
+                if (durSec > 0) {
+                    if (typeof globalScope.formatAdminBuffRemaining === 'function') {
+                        return globalScope.formatAdminBuffRemaining(Math.round(durSec));
+                    }
+                    return `${Math.round(durSec)} dtk`;
+                }
+                return 'Sedang Berlangsung';
+            }
+
+            function notifyActiveLiveEvents(eventsList) {
+                if (typeof globalScope.showAdminBigNotify !== 'function') return;
+                if (!Array.isArray(eventsList) || eventsList.length === 0) return;
+                const nowMs = Date.now();
+                eventsList.forEach(ev => {
+                    if (!ev || ev.active === false) return;
+                    const endMs = Number(ev.endsAt || ev.expiresAt || ev.endAt) || 0;
+                    if (endMs > 0 && endMs <= nowMs) return;
+                    const evId = String(ev.id || (ev.key ? ev.key.replace(/^event:/, '') : '')).trim();
+                    if (!evId) return;
+                    const verTag = String(ev.updatedAt || ev.createdAt || '1');
+                    const bonusTxt = String(ev.rewardText || ev.bonusText || ev.bonus || 'Bonus & Hadiah Event Dunia ALTA').trim();
+                    const durTxt = formatLiveEventRemaining(ev);
+                    globalScope.showAdminBigNotify({
+                        notifyId: `live_event:${evId}:${verTag}`,
+                        badge: '🔥 EVENT LIVE AKTIF',
+                        icon: '🔥',
+                        title: String(ev.title || evId),
+                        message: String(ev.description || 'Event spesial ALTA sedang berlangsung sekarang!').trim(),
+                        highlights: [
+                            `Bonus Event: ${bonusTxt}`,
+                            `Sisa Durasi: ${durTxt}`
+                        ],
+                        tone: 'gold'
+                    });
+                });
+            }
+
             async function loadLiveEvents() {
                 const keys = await kvList('event:');
                 if (keys.length === 0) {
                     state.events = [];
-                    return;
+                    return [];
                 }
                 const entries = await kvGetMany(keys, 5);
                 state.events = entries
@@ -9502,12 +9784,16 @@
                         if (aAct !== bAct) return bAct - aAct;
                         return (Number(b.updatedAt) || Number(b.createdAt) || 0) - (Number(a.updatedAt) || Number(a.createdAt) || 0);
                     });
+                try { notifyActiveLiveEvents(state.events); } catch (e) {}
+                return state.events;
             }
 
             // ---------- SCREEN LOADER ----------
             async function loadScreenData(screenId, opts) {
                 const forceStatus = opts && opts.withStatus;
-                const silent = Boolean(opts && opts.silent);
+                const inChatScreen = (screenId === 'adminchat') || (screenId === 'goldreq' && Boolean(state.activeChatFriendId));
+                const chatProtected = inChatScreen || isChatInputLocked();
+                const silent = Boolean((opts && opts.silent) || chatProtected);
                 if (!silent) {
                     state.loading = true;
                     state.lastError = '';
@@ -9557,7 +9843,16 @@
                     if (!silent) {
                         state.loading = false;
                     }
-                    renderPortal();
+                    if (inChatScreen) {
+                        if (state.modalOpen) {
+                            renderPortalHeader();
+                            renderPortalMenu();
+                        }
+                        updateBadgeIndicators();
+                        updateChatViewIncremental(false);
+                    } else if (!isChatInputLocked()) {
+                        renderPortal();
+                    }
                 }
             }
 
@@ -10316,51 +10611,145 @@
                 }).join('');
             }
 
-            function updateChatViewIncremental(forceScrollBottom) {
-                const msgBox = document.getElementById('akv-chat-messages');
-                if (!msgBox) return;
+            function getActiveChatKey() {
+                if (state.activeScreen === 'adminchat') return 'admin';
+                if (state.activeScreen === 'goldreq' && state.activeChatFriendId) return state.activeChatFriendId;
+                return '';
+            }
+
+            function getChatContainers(targetBody) {
+                if (targetBody) return [targetBody];
+                const list = [];
+                if (typeof document === 'undefined') return list;
+                const modalBody = document.getElementById('akv-body');
+                if (modalBody && state.modalOpen) list.push(modalBody);
+                if (state.inlineContainerId) {
+                    const inlineBody = document.getElementById(state.inlineContainerId);
+                    if (inlineBody && !list.includes(inlineBody)) list.push(inlineBody);
+                }
+                return list;
+            }
+
+            function saveActiveChatDraft(targetBody) {
+                const containers = getChatContainers(targetBody);
+                containers.forEach(root => {
+                    if (!root || typeof root.querySelector !== 'function') return;
+                    const shell = root.querySelector('[data-chat-shell]');
+                    const shellKey = shell ? String(shell.getAttribute('data-chat-shell') || '') : getActiveChatKey();
+                    if (!shellKey) return;
+                    const inp = (shell || root).querySelector('[data-chat-input="1"], #akv-chat-input');
+                    if (inp && typeof inp.value === 'string') {
+                        state.drafts[shellKey] = inp.value;
+                    }
+                });
+            }
+
+            function isChatInputLocked(targetBody) {
+                const doc = typeof document !== 'undefined' ? document : null;
+                const activeEl = doc ? doc.activeElement : null;
+                const activeKey = getActiveChatKey();
+                const containers = getChatContainers(targetBody);
+                for (let i = 0; i < containers.length; i++) {
+                    const root = containers[i];
+                    if (!root || typeof root.querySelector !== 'function') continue;
+                    const shell = root.querySelector('[data-chat-shell]');
+                    if (!shell) continue;
+                    const shellKey = String(shell.getAttribute('data-chat-shell') || '');
+                    if (!shellKey) continue;
+                    if (shellKey !== activeKey) continue;
+                    const inp = shell.querySelector('[data-chat-input="1"], #akv-chat-input');
+                    if (!inp) continue;
+                    if (activeEl && activeEl === inp) return true;
+                    if (String(inp.value || '').trim() !== '') return true;
+                    if (String(state.drafts[shellKey] || '').trim() !== '') return true;
+                }
+                return false;
+            }
+
+            function isMatchingChatShellMounted(body) {
+                if (!body || typeof body.querySelector !== 'function') return false;
+                const chatKey = getActiveChatKey();
+                if (!chatKey) return false;
+                const shell = body.querySelector('[data-chat-shell]');
+                if (!shell) return false;
+                if (shell.getAttribute('data-chat-shell') !== chatKey) return false;
+                const msgId = chatKey === 'admin' ? '#adminChatMessages' : '#friendChatMessages';
+                return Boolean(shell.querySelector(msgId) && shell.querySelector('[data-chat-input="1"], #akv-chat-input'));
+            }
+
+            function getChatMessageDigest(msgs) {
+                const list = Array.isArray(msgs) ? msgs : [];
+                const last = list.length > 0 ? list[list.length - 1] : null;
+                const lastToken = last ? String(last.id || last.createdAt || '') : 'empty';
+                return list.length + ':' + lastToken;
+            }
+
+            function updateChatViewIncremental(forceScrollBottom, targetBody) {
                 const snap = getPlayerSnapshot();
                 const isAdminThread = state.activeScreen === 'adminchat';
                 const msgs = isAdminThread ? state.adminChatMessages : state.friendChatMessages;
-                const digest = JSON.stringify(msgs.map(m => m.id || m.createdAt));
-                const prevScrollDiff = msgBox.scrollHeight - msgBox.scrollTop - msgBox.clientHeight;
-                const wasNearBottom = forceScrollBottom || prevScrollDiff <= 48;
+                const digest = getChatMessageDigest(msgs);
+                const containers = getChatContainers(targetBody);
 
-                if (digest !== (isAdminThread ? state.lastAdminChatDigest : state.lastChatDigest)) {
-                    msgBox.innerHTML = renderMessagesHtml(msgs, snap.accountId, isAdminThread);
-                    if (isAdminThread) state.lastAdminChatDigest = digest;
-                    else state.lastChatDigest = digest;
-                    if (wasNearBottom) {
+                containers.forEach(root => {
+                    if (!root || typeof root.querySelector !== 'function') return;
+                    const msgBox = root.querySelector(isAdminThread ? '#adminChatMessages' : '#friendChatMessages');
+                    if (!msgBox) return;
+
+                    const currentDomDigest = msgBox.getAttribute('data-chat-digest') || '';
+                    const prevScrollTop = msgBox.scrollTop;
+                    const prevScrollDiff = msgBox.scrollHeight - prevScrollTop - msgBox.clientHeight;
+                    const wasNearBottom = forceScrollBottom === true || prevScrollDiff <= 56;
+
+                    if (digest !== currentDomDigest) {
+                        msgBox.innerHTML = renderMessagesHtml(msgs, snap.accountId, isAdminThread);
+                        msgBox.setAttribute('data-chat-digest', digest);
+                        if (isAdminThread) state.lastAdminChatDigest = digest;
+                        else state.lastChatDigest = digest;
+                        if (forceScrollBottom === true || wasNearBottom) {
+                            msgBox.scrollTop = msgBox.scrollHeight;
+                        } else {
+                            msgBox.scrollTop = prevScrollTop;
+                        }
+                    } else if (forceScrollBottom === true) {
                         msgBox.scrollTop = msgBox.scrollHeight;
                     }
-                }
 
-                const statusEl = document.getElementById('akv-chat-status-line');
-                if (statusEl) {
-                    if (isAdminThread) {
-                        const adm = getAdminPresenceMeta();
-                        statusEl.innerHTML = `<span class="akv-status-dot" style="background:${adm.dotColor};${adm.online ? 'box-shadow:0 0 6px #22c55e;' : ''}"></span> <span style="color:${adm.color};font-weight:700;">${escapeHtml(adm.label)}</span> · ${escapeHtml(adm.adminTitle)}`;
-                        const nameEl = document.getElementById('akv-chat-peer-name');
-                        if (nameEl) nameEl.textContent = adm.adminName;
-                    } else if (state.activeChatFriendId) {
-                        const fObj = state.friends.find(x => x.id === state.activeChatFriendId) || { id: state.activeChatFriendId };
-                        const fm = getFriendLiveMeta(fObj);
-                        statusEl.innerHTML = `<span class="akv-status-dot" style="background:${fm.presMeta.dotColor};${fm.presMeta.online ? 'box-shadow:0 0 6px #22c55e;' : ''}"></span> <span style="color:${fm.presMeta.color};font-weight:700;">${escapeHtml(fm.presMeta.label)}</span> · Lv.${fm.level} ${escapeHtml(fm.job)} · ${escapeHtml(fm.id)}`;
-                        const nameEl = document.getElementById('akv-chat-peer-name');
-                        if (nameEl) nameEl.textContent = fm.name;
+                    const statusEl = root.querySelector('#akv-chat-status-line');
+                    if (statusEl) {
+                        if (isAdminThread) {
+                            const adm = getAdminPresenceMeta();
+                            statusEl.innerHTML = `<span class="akv-status-dot" style="background:${adm.dotColor};${adm.online ? 'box-shadow:0 0 6px #22c55e;' : ''}"></span> <span style="color:${adm.color};font-weight:700;">${escapeHtml(adm.label)}</span> · ${escapeHtml(adm.adminTitle)}`;
+                            const nameEl = root.querySelector('#akv-chat-peer-name');
+                            if (nameEl) nameEl.textContent = adm.adminName;
+                        } else if (state.activeChatFriendId) {
+                            const fObj = state.friends.find(x => x.id === state.activeChatFriendId) || { id: state.activeChatFriendId };
+                            const fm = getFriendLiveMeta(fObj);
+                            statusEl.innerHTML = `<span class="akv-status-dot" style="background:${fm.presMeta.dotColor};${fm.presMeta.online ? 'box-shadow:0 0 6px #22c55e;' : ''}"></span> <span style="color:${fm.presMeta.color};font-weight:700;">${escapeHtml(fm.presMeta.label)}</span> · Lv.${fm.level} ${escapeHtml(fm.job)} · ${escapeHtml(fm.id)}`;
+                            const nameEl = root.querySelector('#akv-chat-peer-name');
+                            if (nameEl) nameEl.textContent = fm.name;
+                        }
                     }
-                }
+                });
             }
 
             function renderFriendChatRoom(body) {
                 const snap = getPlayerSnapshot();
                 const friendObj = state.friends.find(x => x.id === state.activeChatFriendId) || { id: state.activeChatFriendId, name: state.activeChatFriendId };
                 const fm = getFriendLiveMeta(friendObj);
+                const shellKey = fm.id;
+
+                if (isMatchingChatShellMounted(body)) {
+                    updateChatViewIncremental(false, body);
+                    return;
+                }
+
                 const msgHtml = renderMessagesHtml(state.friendChatMessages, snap.accountId, false);
-                state.lastChatDigest = JSON.stringify(state.friendChatMessages.map(m => m.id || m.createdAt));
+                const digest = getChatMessageDigest(state.friendChatMessages);
+                state.lastChatDigest = digest;
 
                 body.innerHTML = `
-                    <div class="akv-chat-shell">
+                    <div class="akv-chat-shell" data-chat-shell="${escapeHtml(shellKey)}">
                         <div class="akv-chat-head">
                             <div style="display:flex;align-items:center;gap:9px;min-width:0;flex:1;">
                                 <button type="button" id="akv-chat-back" class="akv-btn" style="min-height:40px;min-width:40px;padding:6px 10px;">←</button>
@@ -10378,39 +10767,54 @@
                                 </div>
                             </div>
                         </div>
-                        <div id="akv-chat-messages" class="akv-chat-scroll">${msgHtml}</div>
+                        <div id="friendChatMessages" class="akv-chat-scroll" data-chat-digest="${escapeHtml(digest)}">${msgHtml}</div>
                         <div class="akv-chat-chips">
                             <button type="button" class="akv-chip-btn" data-fchat-quick="invite">[Ajak Mabar Room]</button>
                             <button type="button" class="akv-chip-btn" data-fchat-quick="gold">[Minta Gold]</button>
                             <button type="button" class="akv-chip-btn" data-fchat-quick="halo">[Halo!]</button>
                         </div>
                         <div class="akv-chat-compose">
-                            <input id="akv-chat-input" type="text" maxlength="500" class="akv-input" style="flex:1;min-height:44px;font-size:14px;" placeholder="Tulis pesan ke ${escapeHtml(fm.name)}..." autocomplete="off">
+                            <input id="akv-chat-input" data-chat-input="1" type="text" maxlength="500" class="akv-input" style="flex:1;min-height:44px;font-size:14px;" placeholder="Tulis pesan ke ${escapeHtml(fm.name)}..." autocomplete="off">
                             <button type="button" id="akv-chat-send" class="akv-btn akv-btn-gold" style="min-height:44px;padding:8px 14px;">Kirim</button>
                         </div>
                     </div>
                 `;
 
-                const msgBox = document.getElementById('akv-chat-messages');
+                const msgBox = body.querySelector('#friendChatMessages');
                 if (msgBox) msgBox.scrollTop = msgBox.scrollHeight;
 
-                const backBtn = document.getElementById('akv-chat-back');
+                const inp = body.querySelector('#akv-chat-input');
+                const sendBtn = body.querySelector('#akv-chat-send');
+                if (inp) {
+                    const savedDraft = String(state.drafts[shellKey] || '');
+                    if (savedDraft) inp.value = savedDraft;
+                    inp.addEventListener('input', () => {
+                        state.drafts[shellKey] = inp.value;
+                    });
+                }
+
+                const backBtn = body.querySelector('#akv-chat-back');
                 if (backBtn) {
                     backBtn.addEventListener('click', () => {
+                        saveActiveChatDraft(body);
                         state.activeChatFriendId = '';
                         stopChatPolling();
                         renderPortalBody();
                     });
                 }
 
-                const inp = document.getElementById('akv-chat-input');
-                const sendBtn = document.getElementById('akv-chat-send');
                 const handleSend = async () => {
-                    if (!inp) return;
+                    if (!inp || state.chatSending) return;
                     const val = inp.value.trim();
                     if (!val) return;
-                    inp.value = '';
-                    await sendFriendChatMessage(fm.id, val, 'text');
+                    state.drafts[shellKey] = inp.value;
+                    if (sendBtn) sendBtn.disabled = true;
+                    const sentOk = await sendFriendChatMessage(fm.id, val, 'text');
+                    if (sendBtn) sendBtn.disabled = false;
+                    if (sentOk) {
+                        inp.value = '';
+                        delete state.drafts[shellKey];
+                    }
                 };
                 if (sendBtn) sendBtn.addEventListener('click', handleSend);
                 if (inp) {
@@ -10434,6 +10838,7 @@
                                 : 'Ayo mabar Room Live bareng sekarang! Buka tab Room Live ya.';
                             await sendFriendChatMessage(fm.id, msgTxt, 'room_invite', rCode);
                         } else if (mode === 'gold') {
+                            saveActiveChatDraft(body);
                             state.activeChatFriendId = '';
                             stopChatPolling();
                             state.goldReqSubTab = 'send';
@@ -10448,12 +10853,26 @@
             function renderAdminChatScreen(body) {
                 const snap = getPlayerSnapshot();
                 const adm = getAdminPresenceMeta();
+
+                if (isMatchingChatShellMounted(body)) {
+                    body.querySelectorAll('[data-adm-tag]').forEach(b => {
+                        b.classList.toggle('is-selected', b.getAttribute('data-adm-tag') === state.adminChatTag);
+                    });
+                    const inpEl = body.querySelector('#akv-chat-input');
+                    if (inpEl) {
+                        inpEl.placeholder = state.adminChatTag ? `Tulis detail ${state.adminChatTag}...` : 'Tulis pesan ke Admin ALTA...';
+                    }
+                    updateChatViewIncremental(false, body);
+                    return;
+                }
+
                 const msgHtml = renderMessagesHtml(state.adminChatMessages, snap.accountId, true);
-                state.lastAdminChatDigest = JSON.stringify(state.adminChatMessages.map(m => m.id || m.createdAt));
+                const digest = getChatMessageDigest(state.adminChatMessages);
+                state.lastAdminChatDigest = digest;
 
                 const tags = ['Request Item', 'Request Skill', 'Request Gold', 'Lapor Bug'];
                 body.innerHTML = `
-                    <div class="akv-chat-shell">
+                    <div class="akv-chat-shell" data-chat-shell="admin">
                         <div class="akv-chat-head">
                             <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
                                 <div class="akv-avatar is-admin" style="width:40px;height:40px;">
@@ -10474,29 +10893,39 @@
                         <div style="padding:7px 12px;background:rgba(15,23,42,0.7);border-bottom:1px solid rgba(148,163,184,0.14);font-size:11px;color:#cbd5e1;">
                             Info terlampir otomatis: <strong style="color:#fcd34d;">${escapeHtml(snap.name)}</strong> (${escapeHtml(snap.accountId)} · Lv.${snap.level} ${escapeHtml(snap.job)})
                         </div>
-                        <div id="akv-chat-messages" class="akv-chat-scroll">${msgHtml}</div>
+                        <div id="adminChatMessages" class="akv-chat-scroll" data-chat-digest="${escapeHtml(digest)}">${msgHtml}</div>
                         <div class="akv-chat-chips">
                             ${tags.map(t => `<button type="button" class="akv-chip-btn ${state.adminChatTag === t ? 'is-selected' : ''}" data-adm-tag="${escapeHtml(t)}">[${escapeHtml(t)}]</button>`).join('')}
                         </div>
                         <div class="akv-chat-compose">
-                            <input id="akv-chat-input" type="text" maxlength="800" class="akv-input" style="flex:1;min-height:44px;font-size:14px;" placeholder="${state.adminChatTag ? `Tulis detail ${escapeHtml(state.adminChatTag)}...` : 'Tulis pesan ke Admin ALTA...'}" autocomplete="off">
+                            <input id="akv-chat-input" data-chat-input="1" type="text" maxlength="800" class="akv-input" style="flex:1;min-height:44px;font-size:14px;" placeholder="${state.adminChatTag ? `Tulis detail ${escapeHtml(state.adminChatTag)}...` : 'Tulis pesan ke Admin ALTA...'}" autocomplete="off">
                             <button type="button" id="akv-chat-send" class="akv-btn akv-btn-gold" style="min-height:44px;padding:8px 14px;">Kirim</button>
                         </div>
                     </div>
                 `;
 
-                const msgBox = document.getElementById('akv-chat-messages');
+                const msgBox = body.querySelector('#adminChatMessages');
                 if (msgBox) msgBox.scrollTop = msgBox.scrollHeight;
 
-                const refBtn = document.getElementById('akv-admchat-refresh');
+                const refBtn = body.querySelector('#akv-admchat-refresh');
                 if (refBtn) refBtn.addEventListener('click', () => pollActiveChatOnce());
+
+                const inp = body.querySelector('#akv-chat-input');
+                const sendBtn = body.querySelector('#akv-chat-send');
+                if (inp) {
+                    const savedDraft = String(state.drafts.admin || '');
+                    if (savedDraft) inp.value = savedDraft;
+                    inp.addEventListener('input', () => {
+                        state.drafts.admin = inp.value;
+                    });
+                }
 
                 body.querySelectorAll('[data-adm-tag]').forEach(btn => {
                     btn.addEventListener('click', () => {
                         const tag = btn.getAttribute('data-adm-tag');
                         state.adminChatTag = (state.adminChatTag === tag) ? '' : tag;
                         body.querySelectorAll('[data-adm-tag]').forEach(b => b.classList.toggle('is-selected', b.getAttribute('data-adm-tag') === state.adminChatTag));
-                        const inpEl = document.getElementById('akv-chat-input');
+                        const inpEl = body.querySelector('#akv-chat-input');
                         if (inpEl) {
                             inpEl.placeholder = state.adminChatTag ? `Tulis detail ${state.adminChatTag}...` : 'Tulis pesan ke Admin ALTA...';
                             inpEl.focus();
@@ -10504,15 +10933,20 @@
                     });
                 });
 
-                const inp = document.getElementById('akv-chat-input');
-                const sendBtn = document.getElementById('akv-chat-send');
                 const handleSend = async () => {
-                    if (!inp) return;
+                    if (!inp || state.chatSending) return;
                     const val = inp.value.trim();
                     if (!val) return;
-                    inp.value = '';
-                    await sendAdminChatMessage(val, state.adminChatTag);
-                    body.querySelectorAll('[data-adm-tag]').forEach(b => b.classList.remove('is-selected'));
+                    state.drafts.admin = inp.value;
+                    if (sendBtn) sendBtn.disabled = true;
+                    const sentOk = await sendAdminChatMessage(val, state.adminChatTag);
+                    if (sendBtn) sendBtn.disabled = false;
+                    if (sentOk) {
+                        inp.value = '';
+                        delete state.drafts.admin;
+                        body.querySelectorAll('[data-adm-tag]').forEach(b => b.classList.remove('is-selected'));
+                        inp.placeholder = 'Tulis pesan ke Admin ALTA...';
+                    }
                 };
                 if (sendBtn) sendBtn.addEventListener('click', handleSend);
                 if (inp) {
@@ -10528,6 +10962,7 @@
             async function openFriendChat(friendIdRaw) {
                 const friendId = normalizeAccountId(friendIdRaw);
                 if (!isValidTargetAccountId(friendId)) return;
+                saveActiveChatDraft();
                 state.activeScreen = 'goldreq';
                 state.activeChatFriendId = friendId;
                 state.friendChatMessages = [];
@@ -10539,11 +10974,18 @@
                         loadFriendChatHistory(friendId, { silent: false })
                     ]);
                 } catch (e) {}
-                renderPortalBody();
-                startChatPolling();
+                if (state.activeScreen === 'goldreq' && state.activeChatFriendId === friendId) {
+                    if (isMatchingChatShellMounted(document.getElementById(state.inlineContainerId || '')) || isMatchingChatShellMounted(document.getElementById('akv-body'))) {
+                        updateChatViewIncremental(true);
+                    } else {
+                        renderPortalBody();
+                    }
+                    startChatPolling();
+                }
             }
 
             function openAdminChat() {
+                saveActiveChatDraft();
                 if (state.inlineContainerId && typeof globalScope.setFriendsSubTab === 'function') {
                     globalScope.setFriendsSubTab('adminchat');
                     return;
@@ -11114,7 +11556,14 @@
                     </div>`;
                     return;
                 }
-                if (state.loading && !(state.activeScreen === 'room' && state.activeRoom)) {
+                if (isMatchingChatShellMounted(body)) {
+                    updateChatViewIncremental(false, body);
+                    return;
+                }
+                if (isChatInputLocked(body)) {
+                    return;
+                }
+                if (state.loading && !getActiveChatKey() && !(state.activeScreen === 'room' && state.activeRoom)) {
                     body.innerHTML = '<div class="akv-card akv-empty">Memuat data dari Cloudflare Workers...</div>';
                     return;
                 }
@@ -11166,6 +11615,7 @@
             // ---------- PUBLIC NAVIGATION ----------
             function switchScreen(screenId) {
                 if (!SCREEN_META[screenId]) return;
+                saveActiveChatDraft();
                 state.activeScreen = screenId;
                 if (screenId !== 'goldreq') state.activeChatFriendId = '';
                 state.menuOpen = false;
@@ -11178,6 +11628,7 @@
 
             function mountInline(containerId, screenId) {
                 ensureStylesInjected();
+                saveActiveChatDraft();
                 state.inlineContainerId = String(containerId || '');
                 if (screenId && SCREEN_META[screenId]) {
                     if (state.activeScreen !== screenId) state.activeChatFriendId = '';
@@ -11232,6 +11683,7 @@
                     if (typeof document !== 'undefined' && document.hidden) return;
                     syncAndClaimInbox(false);
                     syncAdminGiftsAndBuffs({ force: true }).catch(() => {});
+                    loadLiveEvents().catch(() => {});
                     loadGoldRequests().catch(() => {});
                     loadRoomInvites().catch(() => {});
                     loadUnreadSocialSummary().catch(() => {});
@@ -11258,6 +11710,8 @@
                     state.adminSyncTimer = setInterval(() => {
                         if (typeof document !== 'undefined' && document.hidden) return;
                         syncAdminGiftsAndBuffs({ force: false }).catch(() => {});
+                        loadLiveEvents().catch(() => {});
+                        loadUnreadSocialSummary().catch(() => {});
                     }, ADMIN_FOREGROUND_POLL_MS);
                 }
 
@@ -14906,7 +15360,10 @@
                 if (btn) btn.classList.toggle('active-subtab', k === key);
                 if (pane) pane.classList.toggle('hidden', k !== key);
             });
-            if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('tab');
+            if (typeof ALTA_SFX !== 'undefined') {
+                ALTA_SFX.playUi('tab');
+                if (typeof ALTA_SFX.syncTowerAmbient === 'function') ALTA_SFX.syncTowerAmbient();
+            }
             if (key === 'bantuan') {
                 renderBantuanView();
             } else {
@@ -15030,9 +15487,8 @@
             activeTab = tabName;
             if (typeof ALTA_SFX !== 'undefined') {
                 ALTA_SFX.playUi('tab');
-                if (tabName === 'dungeon') {
-                    const f = (worldState.activeBattle && !worldState.activeBattle.finished) ? worldState.activeBattle.floor : selectedFloor;
-                    ALTA_SFX.updateAmbientZone(getTerrain(f || 1));
+                if (tabName === 'dungeon' && typeof ALTA_SFX.syncTowerAmbient === 'function') {
+                    ALTA_SFX.syncTowerAmbient();
                 } else {
                     ALTA_SFX.stopAmbient();
                 }
@@ -15936,9 +16392,11 @@
             masterGainNode: null,
             compressorNode: null,
             baseBoost: 2.6,
-            ambientGainLevel: 0.10, // ~20% dari rata-rata SFX (18%–22%)
+            ambientGainLevel: 0.08, // Rentang lembut 0.06 - 0.10 untuk drone Menara
             ambientNodes: null,
             ambientZone: null,
+            ambientProfileKey: null,
+            ambientFadeTimer: null,
             activeVoices: 0,
             maxVoices: 14,
             getAudioCfg() {
@@ -15989,7 +16447,14 @@
                         this.compressorNode = null;
                     }
                     if (this.ctx.state === 'suspended' && typeof this.ctx.resume === 'function') {
-                        this.ctx.resume().catch(() => {});
+                        const resumePromise = this.ctx.resume();
+                        if (resumePromise && typeof resumePromise.then === 'function') {
+                            resumePromise.then(() => {
+                                if (typeof activeTab !== 'undefined' && activeTab === 'dungeon' && (typeof appMode === 'undefined' || appMode === 'menara')) {
+                                    this.syncTowerAmbient();
+                                }
+                            }).catch(() => {});
+                        }
                     }
                     this.setupMasterBus(this.ctx);
                     return this.ctx;
@@ -15998,7 +16463,11 @@
                 }
             },
             unlockGesture() {
-                return this.ensureCtx();
+                const ctx = this.ensureCtx();
+                if (ctx && typeof activeTab !== 'undefined' && activeTab === 'dungeon' && (typeof appMode === 'undefined' || appMode === 'menara')) {
+                    this.syncTowerAmbient();
+                }
+                return ctx;
             },
             playTone(opts = {}) {
                 const fullVol = Boolean(opts.fullVolume);
@@ -16050,6 +16519,13 @@
                 } catch (e) {
                     return false;
                 }
+            },
+            playNotifyBell() {
+                const cfg = this.getAudioCfg();
+                if (cfg.muted || cfg.volume <= 0.001) return false;
+                const n1 = this.playTone({ type: 'sine', freq: 880, freqEnd: 880, dur: 0.22, gain: 0.22, filterType: 'lowpass', filterFreq: 2100 });
+                const n2 = this.playTone({ type: 'triangle', freq: 1318.5, freqEnd: 1318.5, dur: 0.30, delay: 0.08, gain: 0.18, filterType: 'lowpass', filterFreq: 2200 });
+                return Boolean(n1 || n2);
             },
             playTestChime() {
                 const cfg = this.getAudioCfg();
@@ -16128,51 +16604,171 @@
                 };
                 return this.playTone(profiles[key] || profiles.Api);
             },
-            updateAmbientZone(zone = 'normal') {
-                const cfg = this.getAudioCfg();
-                if (cfg.muted || !cfg.ambientEnabled || cfg.volume <= 0.001) {
+            getTowerAmbientProfile(floor = 1, isBoss = false) {
+                const f = Math.max(1, Math.min(100, Number(floor) || 1));
+                const floorRatio = (f - 1) / 99;
+                const bossFlag = Boolean(isBoss || f % 10 === 0);
+                const pitchMult = 1 + (floorRatio * 0.14) + (bossFlag ? 0.05 : 0);
+                const freq1 = Number((55 * pitchMult).toFixed(2));
+                const freq2 = Number((110 * pitchMult).toFixed(2));
+                const filterFreq = Math.round(180 + (floorRatio * 55) + (bossFlag ? 35 : 0));
+                const targetGain = Number(Math.min(0.10, Math.max(0.06, 0.06 + (floorRatio * 0.022) + (bossFlag ? 0.014 : 0))).toFixed(4));
+                return { floor: f, isBoss: bossFlag, freq1, freq2, filterFreq, targetGain };
+            },
+            syncTowerAmbient() {
+                if (typeof document !== 'undefined' && document.hidden) {
                     this.stopAmbient();
                     return false;
                 }
-                if (this.ambientNodes && this.ambientZone === zone) return true;
-                this.stopAmbient();
+                const inMenaraMode = (typeof appMode === 'undefined') || appMode === 'menara';
+                const inDungeonTab = (typeof activeTab !== 'undefined') && activeTab === 'dungeon';
+                if (!inMenaraMode || !inDungeonTab) {
+                    this.stopAmbient();
+                    return false;
+                }
+                const battle = (typeof worldState !== 'undefined' && worldState && worldState.activeBattle && !worldState.activeBattle.finished)
+                    ? worldState.activeBattle
+                    : null;
+                const floor = Math.max(1, Number(battle ? battle.floor : (typeof selectedFloor !== 'undefined' ? selectedFloor : 1)) || 1);
+                const isBoss = Boolean(battle && battle.monster && (battle.monster.isBoss || battle.monster.rankKey === 'boss')) || (floor % 10 === 0);
+                const zone = (typeof getTerrain === 'function') ? getTerrain(floor) : 'normal';
+                return this.updateAmbientZone(zone, { floor, isBoss });
+            },
+            updateAmbientZone(zone = 'normal', opts = {}) {
+                const cfg = this.getAudioCfg();
+                if (cfg.muted || !cfg.ambientEnabled || cfg.volume <= 0.001 || (typeof document !== 'undefined' && document.hidden)) {
+                    this.stopAmbient();
+                    return false;
+                }
+                const floor = Math.max(1, Number(opts.floor || (typeof selectedFloor !== 'undefined' ? selectedFloor : 1)) || 1);
+                const isBoss = Boolean(opts.isBoss);
+                const prof = this.getTowerAmbientProfile(floor, isBoss);
+                const profileKey = `${zone}:${prof.floor}:${prof.isBoss ? 1 : 0}`;
                 const ctx = this.ensureCtx();
                 if (!ctx) return false;
-                const zoneFreq = { normal: 110.0, hampa: 92.5, distorsi: 123.5, abyss: 82.4 };
+
+                if (this.ambientNodes) {
+                    const tNow = ctx.currentTime || 0;
+                    if (this.ambientProfileKey === profileKey) return true;
+                    try {
+                        const { osc1, osc2, filter, gain } = this.ambientNodes;
+                        if (osc1 && osc1.frequency) {
+                            if (typeof osc1.frequency.setTargetAtTime === 'function') osc1.frequency.setTargetAtTime(prof.freq1, tNow, 0.25);
+                            else osc1.frequency.setValueAtTime(prof.freq1, tNow);
+                        }
+                        if (osc2 && osc2.frequency) {
+                            if (typeof osc2.frequency.setTargetAtTime === 'function') osc2.frequency.setTargetAtTime(prof.freq2, tNow, 0.25);
+                            else osc2.frequency.setValueAtTime(prof.freq2, tNow);
+                        }
+                        if (filter && filter.frequency) {
+                            if (typeof filter.frequency.setTargetAtTime === 'function') filter.frequency.setTargetAtTime(prof.filterFreq, tNow, 0.25);
+                            else filter.frequency.setValueAtTime(prof.filterFreq, tNow);
+                        }
+                        if (gain && gain.gain) {
+                            if (typeof gain.gain.setTargetAtTime === 'function') gain.gain.setTargetAtTime(prof.targetGain, tNow, 0.25);
+                            else gain.gain.setValueAtTime(prof.targetGain, tNow);
+                        }
+                        this.ambientZone = zone;
+                        this.ambientProfileKey = profileKey;
+                        return true;
+                    } catch (e) {
+                        this.stopAmbient(true);
+                    }
+                }
+
                 try {
-                    const osc = ctx.createOscillator();
+                    const t0 = ctx.currentTime || 0;
+                    const osc1 = ctx.createOscillator();
+                    const osc2 = ctx.createOscillator();
+                    const osc2Gain = ctx.createGain();
                     const gain = ctx.createGain();
                     const filter = (typeof ctx.createBiquadFilter === 'function') ? ctx.createBiquadFilter() : null;
-                    osc.type = zone === 'abyss' ? 'sawtooth' : 'triangle';
-                    osc.frequency.setValueAtTime(zoneFreq[zone] || 110.0, ctx.currentTime || 0);
-                    gain.gain.setValueAtTime(this.ambientGainLevel, ctx.currentTime || 0);
+
+                    osc1.type = 'sine';
+                    osc1.frequency.setValueAtTime(prof.freq1, t0);
+                    osc2.type = 'triangle';
+                    osc2.frequency.setValueAtTime(prof.freq2, t0);
+                    osc2Gain.gain.setValueAtTime(0.45, t0);
+
+                    gain.gain.setValueAtTime(0.0001, t0);
+                    if (typeof gain.gain.linearRampToValueAtTime === 'function') {
+                        gain.gain.linearRampToValueAtTime(prof.targetGain, t0 + 0.30);
+                    } else {
+                        gain.gain.setValueAtTime(prof.targetGain, t0);
+                    }
+
                     if (filter) {
                         filter.type = 'lowpass';
-                        filter.frequency.setValueAtTime(zone === 'abyss' ? 320 : 420, ctx.currentTime || 0);
-                        osc.connect(filter);
+                        filter.frequency.setValueAtTime(prof.filterFreq, t0);
+                        if (filter.Q && typeof filter.Q.setValueAtTime === 'function') {
+                            filter.Q.setValueAtTime(1.2, t0);
+                        }
+                        osc1.connect(filter);
+                        osc2.connect(osc2Gain);
+                        osc2Gain.connect(filter);
                         filter.connect(gain);
                     } else {
-                        osc.connect(gain);
+                        osc1.connect(gain);
+                        osc2.connect(osc2Gain);
+                        osc2Gain.connect(gain);
                     }
                     gain.connect(this.masterGainNode || this.compressorNode || ctx.destination);
-                    osc.start();
-                    this.ambientNodes = { osc, gain, filter };
+                    osc1.start(t0);
+                    osc2.start(t0);
+                    this.ambientNodes = { osc: osc1, osc1, osc2, osc2Gain, gain, filter };
                     this.ambientZone = zone;
+                    this.ambientProfileKey = profileKey;
                     return true;
                 } catch (e) {
                     this.ambientNodes = null;
+                    this.ambientZone = null;
+                    this.ambientProfileKey = null;
                     return false;
                 }
             },
-            stopAmbient() {
+            stopAmbient(immediate = false) {
+                if (this.ambientFadeTimer) {
+                    clearTimeout(this.ambientFadeTimer);
+                    this.ambientFadeTimer = null;
+                }
                 if (!this.ambientNodes) return;
-                const { osc, gain, filter } = this.ambientNodes;
-                try { osc.stop(); } catch (e) {}
-                try { osc.disconnect(); } catch (e) {}
-                try { if (filter) filter.disconnect(); } catch (e) {}
-                try { gain.disconnect(); } catch (e) {}
+                const nodes = this.ambientNodes;
                 this.ambientNodes = null;
                 this.ambientZone = null;
+                this.ambientProfileKey = null;
+
+                const cleanupNow = () => {
+                    try { if (nodes.osc1) nodes.osc1.stop(); } catch (e) {}
+                    try { if (nodes.osc2) nodes.osc2.stop(); } catch (e) {}
+                    try { if (nodes.osc1) nodes.osc1.disconnect(); } catch (e) {}
+                    try { if (nodes.osc2) nodes.osc2.disconnect(); } catch (e) {}
+                    try { if (nodes.osc2Gain) nodes.osc2Gain.disconnect(); } catch (e) {}
+                    try { if (nodes.filter) nodes.filter.disconnect(); } catch (e) {}
+                    try { if (nodes.gain) nodes.gain.disconnect(); } catch (e) {}
+                };
+
+                if (immediate || !this.ctx || !nodes.gain || !nodes.gain.gain) {
+                    cleanupNow();
+                    return;
+                }
+                try {
+                    const t0 = this.ctx.currentTime || 0;
+                    const gParam = nodes.gain.gain;
+                    if (typeof gParam.cancelScheduledValues === 'function') gParam.cancelScheduledValues(t0);
+                    const curVal = Math.max(0.0001, Number(gParam.value) || 0.06);
+                    gParam.setValueAtTime(curVal, t0);
+                    if (typeof gParam.linearRampToValueAtTime === 'function') {
+                        gParam.linearRampToValueAtTime(0.0001, t0 + 0.25);
+                    } else {
+                        gParam.setValueAtTime(0.0001, t0);
+                    }
+                    this.ambientFadeTimer = setTimeout(() => {
+                        this.ambientFadeTimer = null;
+                        cleanupNow();
+                    }, 280);
+                } catch (e) {
+                    cleanupNow();
+                }
             },
             playShowroom(kind = 'pop-chime') {
                 if (kind === 'cash-register') {
@@ -16228,10 +16824,7 @@
                 ALTA_SFX.stopAmbient();
             } else {
                 ALTA_SFX.playUi('click');
-                if (activeTab === 'dungeon') {
-                    const f = (worldState.activeBattle && !worldState.activeBattle.finished) ? worldState.activeBattle.floor : selectedFloor;
-                    ALTA_SFX.updateAmbientZone(getTerrain(f || 1));
-                }
+                if (typeof ALTA_SFX.syncTowerAmbient === 'function') ALTA_SFX.syncTowerAmbient();
             }
             syncAudioUI();
             saveState();
@@ -16243,9 +16836,8 @@
             worldState.audio.ambientEnabled = !worldState.audio.ambientEnabled;
             if (!worldState.audio.ambientEnabled) {
                 ALTA_SFX.stopAmbient();
-            } else if (activeTab === 'dungeon') {
-                const f = (worldState.activeBattle && !worldState.activeBattle.finished) ? worldState.activeBattle.floor : selectedFloor;
-                ALTA_SFX.updateAmbientZone(getTerrain(f || 1));
+            } else if (typeof ALTA_SFX.syncTowerAmbient === 'function') {
+                ALTA_SFX.syncTowerAmbient();
             }
             ALTA_SFX.playUi('click');
             syncAudioUI();
@@ -16258,6 +16850,11 @@
             const v = Math.max(0, Math.min(100, Number(pctVal) || 0)) / 100;
             worldState.audio.volume = Number(v.toFixed(2));
             ALTA_SFX.syncMasterGain();
+            if (v <= 0.001) {
+                ALTA_SFX.stopAmbient();
+            } else if (typeof ALTA_SFX.syncTowerAmbient === 'function') {
+                ALTA_SFX.syncTowerAmbient();
+            }
             syncAudioUI();
             saveState();
         }
@@ -18550,8 +19147,8 @@
             const savedWave = Math.min(WAVES_PER_FLOOR, Math.max(1, (char.floorWaves && char.floorWaves[f]) || 1));
             const anomaly = getFloorAnomaly(f);
             const previewKey = `${f}|${unlocked}|${savedWave}|${isFloorCleared}|${Boolean(char.apexTrialEnabled)}|${anomaly ? anomaly.id : 'none'}|${worldState.seasonKey || ''}`;
-            if (typeof ALTA_SFX !== 'undefined' && activeTab === 'dungeon' && dungeonSubTab === 'tower' && (!worldState.activeBattle || worldState.activeBattle.finished)) {
-                ALTA_SFX.updateAmbientZone(getTerrain(f));
+            if (typeof ALTA_SFX !== 'undefined' && typeof ALTA_SFX.syncTowerAmbient === 'function') {
+                ALTA_SFX.syncTowerAmbient();
             }
             if (previewKey !== lastFloorPreviewKey) {
                 lastFloorPreviewKey = previewKey;
@@ -18829,7 +19426,7 @@
             }
 
             if (typeof ALTA_SFX !== 'undefined') {
-                ALTA_SFX.updateAmbientZone(getTerrain(selectedFloor));
+                if (typeof ALTA_SFX.syncTowerAmbient === 'function') ALTA_SFX.syncTowerAmbient();
                 ALTA_SFX.playCombat('slash');
             }
             saveState();
@@ -20003,6 +20600,9 @@
                 evaluateMonsterBrain(b);
                 if (b.wave === WAVES_PER_FLOOR) {
                     createStrategicCheckpoint('Pra-Boss');
+                }
+                if (typeof ALTA_SFX !== 'undefined' && typeof ALTA_SFX.syncTowerAmbient === 'function') {
+                    ALTA_SFX.syncTowerAmbient();
                 }
                 triggerArenaImpact(`+${expGain} EXP • GELOMBANG ${b.wave}/${WAVES_PER_FLOOR}`, 'bg-emerald-950/95 border-emerald-400 text-emerald-200', true);
                 restoreBattleArenaHeaders();
@@ -25126,9 +25726,19 @@
                 });
 
             if (typeof document !== 'undefined' && typeof ALTA_SFX !== 'undefined') {
-                const unlockOnce = () => { ALTA_SFX.unlockGesture(); };
-                document.addEventListener('pointerdown', unlockOnce, { once: true, passive: true });
-                document.addEventListener('keydown', unlockOnce, { once: true, passive: true });
+                const unlockOnce = () => {
+                    const ctx = ALTA_SFX.unlockGesture();
+                    if (ctx && ctx.state === 'running') {
+                        document.removeEventListener('touchstart', unlockOnce);
+                        document.removeEventListener('pointerdown', unlockOnce);
+                        document.removeEventListener('click', unlockOnce);
+                        document.removeEventListener('keydown', unlockOnce);
+                    }
+                };
+                document.addEventListener('touchstart', unlockOnce, { passive: true });
+                document.addEventListener('pointerdown', unlockOnce, { passive: true });
+                document.addEventListener('click', unlockOnce, { passive: true });
+                document.addEventListener('keydown', unlockOnce, { passive: true });
             }
 
             // Detak 250ms presisi agar hitung mundur 35s HP & 0.40/s MP mulus di semua browser
@@ -25137,6 +25747,7 @@
             // Sinkronisasi instan saat tab/layar ponsel dibuka kembali
             document.addEventListener('visibilitychange', () => {
                 if (document.hidden) {
+                    if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.stopAmbient();
                     flushSave();
                     if (isStateReady && typeof ALTA_CLOUD_KEY !== 'undefined' && typeof ALTA_CLOUD_KEY.flushIfDirty === 'function') {
                         ALTA_CLOUD_KEY.flushIfDirty();
@@ -25144,6 +25755,9 @@
                 } else {
                     unloadFlushDone = false;
                     runRealtimeTick();
+                    if (typeof ALTA_SFX !== 'undefined' && typeof ALTA_SFX.syncTowerAmbient === 'function') {
+                        ALTA_SFX.syncTowerAmbient();
+                    }
                     if (typeof ALTA_SOCIAL_CONFIG !== 'undefined') {
                         ALTA_SOCIAL_CONFIG.syncConfig({ minIntervalMs: 6000 });
                     }

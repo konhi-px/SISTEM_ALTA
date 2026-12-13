@@ -4,14 +4,24 @@
     const WORKER_BASE_URL = 'https://alta-social-backend.opguwehmc.workers.dev';
     const REQUEST_TIMEOUT_MS = 10000;
     const ROOM_POLL_INTERVAL_MS = 1000;
-    const BACKGROUND_INBOX_INTERVAL_MS = 8000;
-    const PRESENCE_ONLINE_MS = 45000;
+    const CHAT_POLL_INTERVAL_MS = 3500;
+    const BACKGROUND_INBOX_INTERVAL_MS = 20000;
+    const PRESENCE_HEARTBEAT_MS = 90000;
+    const PRESENCE_ONLINE_MS = 180000;
+    const PRESENCE_FETCH_COOLDOWN_MS = 18000;
+    const PIGGYBACK_MIN_GAP_MS = 10000;
     const PREFS_STORAGE_KEY = 'ALTA_KV_SOCIAL_PREFS_V1';
     const CLAIMED_TX_STORAGE_PREFIX = 'ALTA_SOCIAL_CLAIMED_TX_V1_';
+    const ADMIN_GIFT_CLAIMED_STORAGE_PREFIX = 'ALTA_ADMIN_GIFT_CLAIMED_V1_';
+    const ADMIN_BUFF_ACT_STORAGE_PREFIX = 'ALTA_ADMIN_BUFF_ACT_V1_';
+    const ADMIN_BUFF_NOTIF_STORAGE_PREFIX = 'ALTA_ADMIN_BUFF_NOTIF_V1_';
+    const ADMIN_SYNC_MIN_GAP_MS = 8000;
+    const ADMIN_FOREGROUND_POLL_MS = 30000;
     const ACTIVE_ROOM_SESSION_KEY = 'ALTA_SOCIAL_ACTIVE_ROOM_V1';
 
     const SCREEN_META = {
-        goldreq: { id: 'goldreq', label: 'Teman & Gold 1:1', icon: '🤝', subtitle: 'Daftar Teman & Transfer Gold 1:1' },
+        goldreq: { id: 'goldreq', label: 'Teman & Gold 1:1', icon: '🤝', subtitle: 'Daftar Teman, Chat 1:1 & Gold 1:1' },
+        adminchat: { id: 'adminchat', label: 'Chat Admin', icon: '💬', subtitle: 'Pesan Langsung 2-Arah ke Admin ALTA' },
         room: { id: 'room', label: 'Room Live & Mabar', icon: '🚪', subtitle: 'Undangan mabar & sinkronisasi 1 detik' },
         market: { id: 'market', label: 'Marketplace 1:1', icon: '🏛️', subtitle: 'Jual beli item antar pemain 1:1' },
         shop: { id: 'shop', label: 'Toko Terbatas', icon: '🛒', subtitle: 'Stok global terbatas real-time' },
@@ -24,17 +34,22 @@
         menuOpen: false,
         inlineContainerId: '',
         activeScreen: 'goldreq',
-        goldReqSubTab: 'incoming', // 'incoming' | 'send' | 'friends'
-        marketSubTab: 'browse',    // 'browse' | 'sell'
+        goldReqSubTab: 'friends', // 'friends' | 'incoming' | 'send'
+        marketSubTab: 'browse',   // 'browse' | 'sell'
         loading: false,
         busyAction: false,
         inboxSyncing: false,
+        adminSyncing: false,
+        lastAdminSyncAt: 0,
+        adminSyncTimer: null,
         lastError: '',
         backendStatus: null,
         showEndedEvents: false,
         shopItems: [],
         friends: [],
         presenceMap: {},
+        presenceFetchedAtById: {},
+        lastFriendsPresenceFetchAt: 0,
         friendLookupPreview: null,
         goldRequests: [],
         roomInvites: [],
@@ -46,7 +61,28 @@
         activeRoomDigest: '',
         events: [],
         recentTxNotes: [],
+        adminProfile: {
+            adminName: 'Admin ALTA',
+            adminTitle: 'Game Master',
+            mode: 'auto',
+            lastSeen: 0,
+            online: false
+        },
+        activeChatFriendId: '',
+        friendChatMessages: [],
+        friendChatDigest: '',
+        lastChatDigest: '',
+        friendUnreadMap: {},
+        adminChatMessages: [],
+        adminChatDigest: '',
+        lastAdminChatDigest: '',
+        adminUnreadCount: 0,
+        adminChatTag: '',
+        drafts: Object.create(null),
+        lastPolicySignature: '',
+        chatSending: false,
         roomPollTimer: null,
+        chatPollTimer: null,
         inboxPollTimer: null,
         heartbeatTimer: null,
         lastHeartbeatAt: 0,
@@ -187,18 +223,20 @@
     async function kvFetch(path, options) {
         const opts = options || {};
         const method = String(opts.method || 'GET').toUpperCase();
+        const allowCache = Boolean(opts.allowCache);
         const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
         const timer = controller ? setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS) : null;
         try {
             let fullUrl = `${WORKER_BASE_URL}${path}`;
-            if (method === 'GET' || method === 'HEAD') {
+            if ((method === 'GET' || method === 'HEAD') && !allowCache) {
                 fullUrl += (fullUrl.includes('?') ? '&' : '?') + `t=${Date.now()}`;
             }
             const resp = await fetch(fullUrl, {
                 method,
                 headers: opts.body ? { 'Content-Type': 'application/json' } : undefined,
                 body: opts.body ? JSON.stringify(opts.body) : undefined,
-                cache: 'no-store',
+                cache: allowCache ? 'default' : 'no-store',
+                keepalive: Boolean(opts.keepalive),
                 signal: controller ? controller.signal : undefined
             });
             const text = await resp.text();
@@ -208,9 +246,13 @@
                 const rawMsg = (json && (json.error || json.message)) || `HTTP ${resp.status}`;
                 const msgStr = typeof rawMsg === 'string' ? rawMsg : JSON.stringify(rawMsg);
                 if (msgStr.includes('10000') || /authentication error/i.test(msgStr)) {
-                    throw new Error('Backend Cloudflare Worker gagal menulis ke KV (Authentication error 10000). Periksa izin KV Write pada token Worker.');
+                    const authErr = new Error('Backend Cloudflare Worker gagal menulis ke KV (Authentication error 10000). Periksa izin KV Write pada token Worker.');
+                    authErr.status = resp.status;
+                    throw authErr;
                 }
-                throw new Error(msgStr);
+                const errObj = new Error(msgStr);
+                errObj.status = resp.status;
+                throw errObj;
             }
             return json;
         } finally {
@@ -230,10 +272,25 @@
     }
 
     async function kvSet(key, value) {
-        return kvFetch('/set', {
+        const keyStr = String(key);
+        const snap = getPlayerSnapshot();
+        const now = Date.now();
+        const lastWrite = Math.max(state.lastHeartbeatAt || 0, Number(globalScope.__ALTA_LAST_PRESENCE_WRITE_AT || 0));
+        const canPiggyback = !keyStr.startsWith('presence:') && snap.ready && !snap.locked && (now - lastWrite) >= PIGGYBACK_MIN_GAP_MS;
+        const body = { key: keyStr, value };
+        if (canPiggyback) {
+            body.presence = buildPresencePayload(false);
+        } else {
+            body.skipPresencePiggyback = true;
+        }
+        const res = await kvFetch('/set', {
             method: 'POST',
-            body: { key: String(key), value }
+            body
         });
+        if (canPiggyback) {
+            markPresencePiggybackWritten(body.presence);
+        }
+        return res;
     }
 
     async function kvDelete(key) {
@@ -340,7 +397,7 @@
             socialBan = globalScope.ALTA_SOCIAL_CONFIG.getBanInfo();
         }
         const heartbeatRaw = parseInt(ss.heartbeat_interval_seconds, 10);
-        const heartbeatSec = Number.isFinite(heartbeatRaw) ? Math.max(8, Math.min(120, heartbeatRaw)) : 20;
+        const heartbeatSec = Number.isFinite(heartbeatRaw) ? Math.max(90, Math.min(120, heartbeatRaw)) : 90;
         const isSocialBanned = Boolean(socialBan && (
             socialBan.social_ban ||
             socialBan.mode === 'BAN' ||
@@ -370,7 +427,26 @@
     function setSocialConfig(cfg, banInfo) {
         if (cfg && typeof cfg === 'object') state.socialConfig = cfg;
         if (banInfo !== undefined) state.socialBan = banInfo;
+        const nextPol = getSocialPolicy();
+        const nextSig = JSON.stringify({
+            e: nextPol.enabled,
+            v: nextPol.versionAllowed,
+            fr: nextPol.friend_requests_enabled,
+            inv: nextPol.invite_enabled,
+            lob: nextPol.lobby_creation_enabled,
+            ban: nextPol.isSocialBanned,
+            br: nextPol.banReason,
+            min: nextPol.min_client_version
+        });
+        const changed = nextSig !== state.lastPolicySignature;
+        state.lastPolicySignature = nextSig;
+        if (!changed) return;
         if (state.modalOpen || isInlineHostActive()) {
+            const inActiveChat = state.activeScreen === 'adminchat' || (state.activeScreen === 'goldreq' && Boolean(state.activeChatFriendId));
+            if (inActiveChat && nextPol.enabled && !nextPol.isSocialBanned && isChatInputLocked()) {
+                updateChatViewIncremental(false);
+                return;
+            }
             renderPortal();
         }
     }
@@ -407,21 +483,30 @@
     }
 
     function ensureSocialMetaOnState(ws) {
-        if (!ws || typeof ws !== 'object') return { claimedTxIds: [] };
+        if (!ws || typeof ws !== 'object') {
+            return { claimedTxIds: [], claimedGiftIds: [], claimedBuffActionIds: [], notifiedAdminBuffIds: [] };
+        }
         if (!ws.altaSocial || typeof ws.altaSocial !== 'object') {
-            ws.altaSocial = { claimedTxIds: [], updatedAt: Date.now() };
+            ws.altaSocial = {
+                claimedTxIds: [],
+                claimedGiftIds: [],
+                claimedBuffActionIds: [],
+                notifiedAdminBuffIds: [],
+                updatedAt: Date.now()
+            };
         }
-        if (!Array.isArray(ws.altaSocial.claimedTxIds)) {
-            ws.altaSocial.claimedTxIds = [];
-        }
+        if (!Array.isArray(ws.altaSocial.claimedTxIds)) ws.altaSocial.claimedTxIds = [];
+        if (!Array.isArray(ws.altaSocial.claimedGiftIds)) ws.altaSocial.claimedGiftIds = [];
+        if (!Array.isArray(ws.altaSocial.claimedBuffActionIds)) ws.altaSocial.claimedBuffActionIds = [];
+        if (!Array.isArray(ws.altaSocial.notifiedAdminBuffIds)) ws.altaSocial.notifiedAdminBuffIds = [];
         return ws.altaSocial;
     }
 
-    function readClaimedStorageSet(accountId) {
+    function readScopedLedgerSet(storagePrefix, metaField, accountId) {
         const out = new Set();
         try {
             if (globalScope.localStorage && accountId) {
-                const raw = globalScope.localStorage.getItem(CLAIMED_TX_STORAGE_PREFIX + accountId);
+                const raw = globalScope.localStorage.getItem(storagePrefix + accountId);
                 if (raw) {
                     const arr = JSON.parse(raw);
                     if (Array.isArray(arr)) arr.forEach(x => { if (x) out.add(String(x)); });
@@ -429,10 +514,38 @@
             }
         } catch (e) {}
         const ws = getWorldState();
-        if (ws && ws.altaSocial && Array.isArray(ws.altaSocial.claimedTxIds)) {
-            ws.altaSocial.claimedTxIds.forEach(x => { if (x) out.add(String(x)); });
+        if (ws && ws.altaSocial && Array.isArray(ws.altaSocial[metaField])) {
+            ws.altaSocial[metaField].forEach(x => { if (x) out.add(String(x)); });
         }
         return out;
+    }
+
+    function markScopedLedgerId(storagePrefix, metaField, accountId, entryId) {
+        if (!entryId) return;
+        const clean = String(entryId);
+        const ws = getWorldState();
+        if (ws) {
+            const meta = ensureSocialMetaOnState(ws);
+            if (!meta[metaField].includes(clean)) {
+                meta[metaField].push(clean);
+                if (meta[metaField].length > 250) {
+                    meta[metaField] = meta[metaField].slice(-250);
+                }
+            }
+            meta.updatedAt = Date.now();
+        }
+        try {
+            if (globalScope.localStorage && accountId) {
+                const set = readScopedLedgerSet(storagePrefix, metaField, accountId);
+                set.add(clean);
+                const list = Array.from(set).slice(-250);
+                globalScope.localStorage.setItem(storagePrefix + accountId, JSON.stringify(list));
+            }
+        } catch (e) {}
+    }
+
+    function readClaimedStorageSet(accountId) {
+        return readScopedLedgerSet(CLAIMED_TX_STORAGE_PREFIX, 'claimedTxIds', accountId);
     }
 
     function isTxClaimed(accountId, txId) {
@@ -441,27 +554,7 @@
     }
 
     function markTxClaimed(accountId, txId) {
-        if (!txId) return;
-        const cleanTx = String(txId);
-        const ws = getWorldState();
-        if (ws) {
-            const meta = ensureSocialMetaOnState(ws);
-            if (!meta.claimedTxIds.includes(cleanTx)) {
-                meta.claimedTxIds.push(cleanTx);
-                if (meta.claimedTxIds.length > 250) {
-                    meta.claimedTxIds = meta.claimedTxIds.slice(-250);
-                }
-            }
-            meta.updatedAt = Date.now();
-        }
-        try {
-            if (globalScope.localStorage && accountId) {
-                const set = readClaimedStorageSet(accountId);
-                set.add(cleanTx);
-                const list = Array.from(set).slice(-250);
-                globalScope.localStorage.setItem(CLAIMED_TX_STORAGE_PREFIX + accountId, JSON.stringify(list));
-            }
-        } catch (e) {}
+        markScopedLedgerId(CLAIMED_TX_STORAGE_PREFIX, 'claimedTxIds', accountId, txId);
     }
 
     function refreshGameViews() {
@@ -469,6 +562,8 @@
         try { if (typeof globalScope.renderCharsExtra === 'function') globalScope.renderCharsExtra(); } catch (e) {}
         try { if (typeof globalScope.renderTokoView === 'function') globalScope.renderTokoView(); } catch (e) {}
         try { if (typeof globalScope.renderShowroomHudOnly === 'function') globalScope.renderShowroomHudOnly(); } catch (e) {}
+        try { if (typeof globalScope.renderShowroomView === 'function') globalScope.renderShowroomView(); } catch (e) {}
+        try { if (typeof globalScope.updateRealtimeVitals === 'function') globalScope.updateRealtimeVitals(); } catch (e) {}
     }
 
     async function sealAndSaveStrict(pillar, reason) {
@@ -982,7 +1077,7 @@
                 safeSfx('unlock');
                 safeToast(`🪙 Klaim otomatis 1:1 berhasil: +${formatNumber(claimedGold)} Gold!`);
                 updateBadgeIndicators();
-                if (state.modalOpen) renderPortalBody();
+                if (state.modalOpen && !isChatInputLocked()) renderPortalBody();
             } else if (showSummaryToast && !capBlocked) {
                 safeToast('Tidak ada Gold baru di inbox.');
             }
@@ -991,6 +1086,635 @@
             return { claimedCount, claimedGold, error: e && e.message };
         } finally {
             state.inboxSyncing = false;
+        }
+    }
+
+    function applyAdminGiftToPlayer(doc) {
+        const ws = getWorldState();
+        if (!ws || !ws.player || !doc) return { ok: false, parts: [] };
+        const br = getHostBridge() || {};
+        const c = ws.player;
+        const parts = [];
+        let deltaGold = 0;
+        let deltaRp = 0;
+
+        const goldAmt = Math.max(0, Math.floor(Number(doc.gold) || 0));
+        if (goldAmt > 0) {
+            const goldCap = getGoldCap();
+            const prevGold = Math.max(0, Math.floor(Number(c.gold) || 0));
+            c.gold = Math.min(goldCap, prevGold + goldAmt);
+            deltaGold = Math.max(0, c.gold - prevGold);
+            parts.push(`🪙 +${formatNumber(goldAmt)} Gold ALTA`);
+        }
+
+        const kasAmt = Math.max(0, Math.round(Number(doc.goldVault ?? doc.kasRp ?? doc.rp ?? 0) || 0));
+        if (kasAmt > 0) {
+            if (!ws.showroom || typeof ws.showroom !== 'object') {
+                ws.showroom = typeof globalScope.createDefaultShowroomState === 'function'
+                    ? globalScope.createDefaultShowroomState(Date.now(), c.highestFloor || 1)
+                    : { kasRp: 0, slotMobilMax: 4, slotMotorMax: 4, garasi: [], mekanikAktif: [] };
+            }
+            ws.showroom.kasRp = Math.max(0, Math.round(Number(ws.showroom.kasRp) || 0) + kasAmt);
+            deltaRp = kasAmt;
+            parts.push(`🏦 +Rp ${formatNumber(kasAmt)} Kas Showroom`);
+        }
+
+        const ensureMats = () => {
+            if (!c.materials || typeof c.materials !== 'object') {
+                c.materials = { elemShards: 0, appraisalLock: 0, couponScraps: 0, craftedCoupons: 0 };
+            }
+        };
+        const ensureSr = () => {
+            if (!ws.showroom || typeof ws.showroom !== 'object') {
+                ws.showroom = typeof globalScope.createDefaultShowroomState === 'function'
+                    ? globalScope.createDefaultShowroomState(Date.now(), c.highestFloor || 1)
+                    : { kasRp: 0, slotMobilMax: 4, slotMotorMax: 4, garasi: [], mekanikAktif: [], reputasiXp: 0 };
+            }
+            if (!Array.isArray(ws.showroom.garasi)) ws.showroom.garasi = [];
+            if (!Array.isArray(ws.showroom.mekanikAktif)) ws.showroom.mekanikAktif = [];
+            return ws.showroom;
+        };
+
+        const giftEntries = [];
+        if (Array.isArray(doc.items) && doc.items.length > 0) {
+            doc.items.forEach(entry => {
+                if (entry && String(entry.itemId || entry.itemCode || entry.id || '').trim()) {
+                    giftEntries.push(entry);
+                }
+            });
+        } else {
+            const legacyId = String(doc.itemId || doc.itemCode || '').trim();
+            if (legacyId && legacyId.toUpperCase() !== 'NONE') {
+                giftEntries.push({
+                    itemId: legacyId,
+                    itemName: doc.itemName || legacyId,
+                    itemIcon: doc.itemIcon || '📦',
+                    itemCategory: doc.itemCategory || 'ITEM',
+                    itemRarity: doc.itemRarity || 'RARE',
+                    effectType: doc.effectType || 'NONE',
+                    effectValue: Number(doc.effectValue) || 0,
+                    activeDurationSec: Number(doc.activeDurationSec) || 0,
+                    cooldownSec: Number(doc.cooldownSec) || 0,
+                    itemDescription: doc.itemDescription || '',
+                    qty: Math.max(1, Math.floor(Number(doc.itemQty) || 1))
+                });
+            }
+        }
+
+        for (let gi = 0; gi < giftEntries.length; gi++) {
+            const entry = giftEntries[gi];
+            const rawItemId = String(entry.itemId || entry.itemCode || entry.id || '').trim();
+            const itemQty = Math.max(1, Math.floor(Number(entry.qty || entry.itemQty) || 1));
+            if (!rawItemId || rawItemId.toUpperCase() === 'NONE') continue;
+            const upId = rawItemId.toUpperCase();
+            const entryName = String(entry.itemName || entry.name || rawItemId);
+            const entryIcon = String(entry.itemIcon || entry.icon || '📦');
+
+            if (upId === 'SLOT_MOBIL') {
+                const sr = ensureSr();
+                sr.slotMobilMax = Math.min(30, Math.max(4, (parseInt(sr.slotMobilMax, 10) || 4) + itemQty));
+                parts.push(`🚗 +${itemQty} Slot Garasi Mobil`);
+            } else if (upId === 'SLOT_MOTOR') {
+                const sr = ensureSr();
+                sr.slotMotorMax = Math.min(30, Math.max(4, (parseInt(sr.slotMotorMax, 10) || 4) + itemQty));
+                parts.push(`🏍️ +${itemQty} Slot Garasi Motor`);
+            } else if (upId === 'POIN_WARISAN') {
+                c.legacyMarks = Math.max(0, (parseInt(c.legacyMarks, 10) || 0) + itemQty);
+                parts.push(`👑 +${formatNumber(itemQty)} Poin Warisan`);
+            } else if (upId === 'SP_POINT') {
+                c.sp = Math.max(0, (parseInt(c.sp, 10) || 0) + itemQty);
+                parts.push(`✨ +${formatNumber(itemQty)} Stat Point (SP)`);
+            } else if (upId === 'EXP_POINT') {
+                if (typeof br.grantExp === 'function') br.grantExp(c, itemQty);
+                else c.exp = Math.max(0, (Number(c.exp) || 0) + itemQty);
+                parts.push(`📈 +${formatNumber(itemQty)} EXP`);
+            } else if (upId === 'REPUTASI_SR') {
+                const sr = ensureSr();
+                sr.reputasiXp = Math.max(0, Math.round((Number(sr.reputasiXp) || 0) + itemQty));
+                parts.push(`⭐ +${formatNumber(itemQty)} Reputasi Showroom`);
+            } else if (upId === 'O2_TURNS') {
+                c.o2Turns = Math.min(999, Math.max(0, (parseInt(c.o2Turns, 10) || 0) + itemQty));
+                parts.push(`🫧 +${formatNumber(itemQty)} Turn Oksigen Menara`);
+            } else if (upId === 'KUPON_EMAS') {
+                ensureMats();
+                c.materials.couponScraps = Math.min(99, Math.max(0, parseInt(c.materials.couponScraps, 10) || 0) + itemQty);
+                parts.push(`🎫 +${itemQty} Serpihan Kupon Emas`);
+            } else if (upId === 'SCROLL_PETIR' || upId === 'SCROLL_BADAI_PETIR') {
+                if (!c.consumables || typeof c.consumables !== 'object') c.consumables = {};
+                c.consumables.scroll_badai_petir = Math.min(99, Math.max(0, parseInt(c.consumables.scroll_badai_petir, 10) || 0) + itemQty);
+                parts.push(`📜 +${itemQty}x Sihir Scroll - Badai Petir`);
+            } else if (upId === 'COSMETIC_AURORA' || upId === 'COSMETIC_ABYSS') {
+                const cosId = upId === 'COSMETIC_AURORA' ? 'cosmetic_aurora' : 'cosmetic_abyss';
+                const cosLabel = cosId === 'cosmetic_aurora' ? '🌌 Aura Bingkai Aurora' : '🕳️ Aura Bingkai Abyss';
+                if (!Array.isArray(c.legacyOwned)) c.legacyOwned = [];
+                if (!c.legacyOwned.includes(cosId)) c.legacyOwned.push(cosId);
+                if (!c.activeCosmetic) c.activeCosmetic = cosId;
+                parts.push(cosLabel);
+            } else if (upId === 'SEALED') {
+                c.sealed = Math.max(0, (parseInt(c.sealed, 10) || 0) + itemQty);
+                parts.push(`📦 Artefak Tersegel ×${itemQty}`);
+            } else if (['ELEMSHARDS', 'APPRAISALLOCK', 'COUPONSCRAPS', 'CRAFTEDCOUPONS'].includes(upId)) {
+                ensureMats();
+                const matKeyMap = {
+                    ELEMSHARDS: ['elemShards', '💎 Serpihan Elemen Murni', 999],
+                    APPRAISALLOCK: ['appraisalLock', '🔑 Katalis Kunci Appraisal', 99],
+                    COUPONSCRAPS: ['couponScraps', '🎫 Serpihan Kupon Emas', 99],
+                    CRAFTEDCOUPONS: ['craftedCoupons', '🎟️ Kupon Emas Rakitan', 99]
+                };
+                const [mKey, mLabel, mCap] = matKeyMap[upId];
+                c.materials[mKey] = Math.min(mCap, Math.max(0, parseInt(c.materials[mKey], 10) || 0) + itemQty);
+                parts.push(`${mLabel} ×${itemQty}`);
+            } else if (upId.startsWith('TITLE:')) {
+                const tId = rawItemId.slice(6).trim().toLowerCase();
+                const titlesPool = Array.isArray(br.TITLE_CATALOG) ? br.TITLE_CATALOG : [];
+                const tObj = titlesPool.find(x => String(x.id).toLowerCase() === tId);
+                if (tObj) {
+                    if (!Array.isArray(c.titles)) c.titles = [];
+                    if (!c.titles.includes(tObj.id)) c.titles.push(tObj.id);
+                    parts.push(`🏆 Gelar: ${tObj.name}`);
+                }
+            } else if (upId.startsWith('VEH:')) {
+                const vKey = rawItemId.slice(4).trim();
+                const srCatalog = Array.isArray(br.SHOWROOM_VEHICLE_CATALOG) ? br.SHOWROOM_VEHICLE_CATALOG : [];
+                const tpl = srCatalog.find(v => String(v.key).toLowerCase() === vKey.toLowerCase());
+                if (tpl && typeof br.createShowroomUnitFromTemplate === 'function') {
+                    const sr = ensureSr();
+                    const countAdded = Math.min(10, itemQty);
+                    const sameTypeCount = sr.garasi.filter(u => u && u.jenis === tpl.jenis).length;
+                    const maxSlotKey = tpl.jenis === 'mobil' ? 'slotMobilMax' : 'slotMotorMax';
+                    const curMax = parseInt(sr[maxSlotKey], 10) || 4;
+                    if (sameTypeCount + countAdded > curMax) {
+                        sr[maxSlotKey] = Math.min(30, sameTypeCount + countAdded);
+                    }
+                    for (let u = 0; u < countAdded; u++) {
+                        const unit = br.createShowroomUnitFromTemplate(tpl, { nowMs: Date.now() + u, forceGood: true });
+                        if (unit) sr.garasi.push(unit);
+                    }
+                    parts.push(`${tpl.jenis === 'mobil' ? '🚗' : '🏍️'} ${tpl.name} ×${countAdded}`);
+                }
+            } else if (upId.startsWith('MEK:')) {
+                const mId = rawItemId.slice(4).trim();
+                const mekPool = Array.isArray(br.SHOWROOM_MECHANICS_CATALOG) ? br.SHOWROOM_MECHANICS_CATALOG : [];
+                const mek = mekPool.find(m => String(m.id).toLowerCase() === mId.toLowerCase());
+                if (mek) {
+                    const sr = ensureSr();
+                    if (!sr.mekanikAktif.includes(mek.id)) sr.mekanikAktif.push(mek.id);
+                    parts.push(`🔧 Mekanik: ${mek.name}`);
+                }
+            } else if (upId.startsWith('BUFF:')) {
+                const rawBuffKey = rawItemId.slice(5).trim();
+                if (!Array.isArray(ws.adminBuffs)) ws.adminBuffs = [];
+                const baseDur = Math.max(60, Number(entry.activeDurationSec) || 600);
+                const durTotal = baseDur * itemQty;
+                const nowB = Date.now();
+                const gftBuffId = 'GFTBUF_' + nowB.toString(36).toUpperCase() + '_' + gi + '_' + Math.random().toString(36).slice(2, 5).toUpperCase();
+                ws.adminBuffs.push({
+                    buffId: gftBuffId,
+                    buffType: rawBuffKey.toUpperCase(),
+                    buffLabel: entryName.replace(/^Buff:\s*/i, ''),
+                    icon: entryIcon || '⚡',
+                    title: entryName.replace(/^Buff:\s*/i, ''),
+                    value: Math.max(1, Number(entry.effectValue) || 100),
+                    durationSec: durTotal,
+                    targetId: String(doc.targetId || 'ALL').toUpperCase(),
+                    createdAt: nowB,
+                    expiresAt: nowB + (durTotal * 1000)
+                });
+                parts.push(`${entryIcon} ${entryName} (${Math.round(durTotal / 60)}m)`);
+            } else if (upId.startsWith('PRESET:') || upId.startsWith('BOSS:') || upId.startsWith('JOB:')) {
+                let skObj = null;
+                if (upId.startsWith('PRESET:')) {
+                    const pName = rawItemId.slice(7).trim();
+                    const pool = Array.isArray(br.PRESET_SKILLS) ? br.PRESET_SKILLS : [];
+                    skObj = pool.find(p => p.name.toLowerCase() === pName.toLowerCase()) || null;
+                } else if (upId.startsWith('BOSS:')) {
+                    const flNum = parseInt(rawItemId.slice(5).replace(/[^0-9]/g, ''), 10) || 0;
+                    const pool = Array.isArray(br.BOSS_AWAKENED_SKILLS) ? br.BOSS_AWAKENED_SKILLS : [];
+                    skObj = pool.find(b => b.floor === flNum) || null;
+                } else if (upId.startsWith('JOB:')) {
+                    const jName = rawItemId.slice(4).trim();
+                    const map = (br.JOB_SKILLS && typeof br.JOB_SKILLS === 'object') ? br.JOB_SKILLS : {};
+                    const foundKey = Object.keys(map).find(k => k.toLowerCase() === jName.toLowerCase());
+                    if (foundKey) {
+                        const js = map[foundKey];
+                        skObj = {
+                            name: js.name,
+                            tier: `Job ${foundKey}`,
+                            type: 'Aktif',
+                            effectKind: 'dmg_phys',
+                            mp: js.mp || 45,
+                            cdSec: js.cd || 3,
+                            desc: `Skill eksklusif Job ${foundKey}: ${js.name}`
+                        };
+                    }
+                }
+                if (skObj) {
+                    if (!Array.isArray(c.skills)) c.skills = [];
+                    const already = c.skills.some(s => s && (String(s.catalogId || '').toLowerCase() === rawItemId.toLowerCase() || s.name === skObj.name));
+                    if (!already) {
+                        c.skills.push({
+                            id: Date.now() + gi + Math.floor(Math.random() * 100000),
+                            catalogId: rawItemId,
+                            name: skObj.name,
+                            icon: entryIcon || '⚡',
+                            tier: skObj.tier || 'Skill',
+                            type: skObj.type || 'Aktif',
+                            effectKind: skObj.effectKind || 'dmg_phys',
+                            mp: skObj.type === 'Aktif' ? (Number(skObj.mp) || 20) : 0,
+                            cdSec: Number(skObj.cdSec) || 0,
+                            passiveStat: skObj.passiveStat || 'atk',
+                            passiveVal: Number(skObj.passiveVal) || 5,
+                            desc: skObj.desc || entry.itemDescription || `Skill Hadiah Admin: ${skObj.name}`
+                        });
+                        parts.push(`${entryIcon} Skill ${skObj.name}`);
+                    } else {
+                        if (!Array.isArray(c.customInventory)) c.customInventory = [];
+                        const ex = c.customInventory.find(x => x && String(x.id).toLowerCase() === rawItemId.toLowerCase());
+                        if (ex) ex.qty = Math.min(999999, (parseInt(ex.qty, 10) || 0) + itemQty);
+                        else c.customInventory.push({ id: rawItemId, name: `${skObj.name} (Scroll Skill)`, qty: itemQty });
+                        parts.push(`${entryIcon} ${skObj.name} ×${itemQty}`);
+                    }
+                }
+            } else {
+                const skillList = (typeof globalScope.ALTA_KV_CATALOG !== 'undefined' && typeof globalScope.ALTA_KV_CATALOG.getSkills === 'function')
+                    ? globalScope.ALTA_KV_CATALOG.getSkills()
+                    : (typeof globalScope.SKILL_CATALOG !== 'undefined' && Array.isArray(globalScope.SKILL_CATALOG) ? globalScope.SKILL_CATALOG : []);
+                const skMatch = skillList.find(sk => String(sk.id || '').toLowerCase() === rawItemId.toLowerCase());
+                const isSkillCat = String(entry.itemCategory || '').toUpperCase() === 'SKILL' || Boolean(skMatch);
+
+                if (isSkillCat) {
+                    if (!Array.isArray(c.skills)) c.skills = [];
+                    const targetName = (skMatch && skMatch.name) || entryName;
+                    const alreadyOwned = skMatch && typeof br.hasCatalogSkill === 'function'
+                        ? br.hasCatalogSkill(c, skMatch)
+                        : c.skills.some(s => s && (String(s.catalogId || '').toLowerCase() === rawItemId.toLowerCase() || s.name === targetName));
+                    if (!alreadyOwned) {
+                        if (skMatch && typeof br.addCatalogSkill === 'function') {
+                            br.addCatalogSkill(c, skMatch);
+                        } else {
+                            c.skills.push({
+                                id: Date.now() + gi + Math.floor(Math.random() * 100000),
+                                catalogId: rawItemId,
+                                name: String(targetName),
+                                icon: entryIcon || '⚡',
+                                tier: 'Admin Gift',
+                                type: String(entry.effectType || '').toLowerCase() === 'passive' ? 'Pasif' : 'Aktif',
+                                effectKind: String(entry.effectType || 'dmg_phys'),
+                                mp: 12,
+                                desc: entry.itemDescription || 'Skill Hadiah Admin ALTA'
+                            });
+                        }
+                        parts.push(`${entryIcon || '⚡'} Skill ${targetName}`);
+                    } else {
+                        if (!Array.isArray(c.customInventory)) c.customInventory = [];
+                        const ex = c.customInventory.find(x => x && String(x.id).toLowerCase() === rawItemId.toLowerCase());
+                        if (ex) ex.qty = Math.min(999999, (parseInt(ex.qty, 10) || 0) + itemQty);
+                        else c.customInventory.push({ id: rawItemId, name: `${targetName} (Scroll Skill)`, qty: itemQty });
+                        parts.push(`${entryIcon || '⚡'} ${targetName} ×${itemQty}`);
+                    }
+                } else {
+                    const grantRes = grantItemToPlayer({
+                        itemId: rawItemId,
+                        id: rawItemId,
+                        name: entryName,
+                        icon: entryIcon,
+                        category: entry.itemCategory || 'ITEM',
+                        rarity: entry.itemRarity || 'RARE',
+                        effectType: entry.effectType || 'NONE',
+                        effectValue: Number(entry.effectValue) || 0,
+                        activeDurationSec: Number(entry.activeDurationSec) || 0,
+                        cooldownSec: Number(entry.cooldownSec) || 0,
+                        description: entry.itemDescription || ''
+                    }, itemQty);
+                    parts.push(`${entryIcon} ${(grantRes && grantRes.label) ? grantRes.label : (entryName + ' ×' + itemQty)}`);
+                }
+            }
+        }
+
+        if (deltaRp > 0 || deltaGold > 0) {
+            try {
+                if (typeof globalScope.logShowroomTx === 'function') {
+                    globalScope.logShowroomTx('hadiah', `Hadiah Admin: ${parts.join(', ')}`, deltaRp, deltaGold);
+                }
+            } catch (e) {}
+        }
+        return { ok: parts.length > 0, parts };
+    }
+
+    function applyInstantAssistAction(doc) {
+        const ws = getWorldState();
+        if (!ws || !ws.player || !doc) return { ok: false, summary: '' };
+        const c = ws.player;
+        const action = String(doc.action || '').toUpperCase();
+        const st = typeof globalScope.computeStats === 'function' ? globalScope.computeStats(c) : { maxHp: 100, maxMp: 50 };
+
+        if (action === 'FULL_HEAL') {
+            c.hp = st.maxHp;
+            c.mp = st.maxMp;
+            c.debuffs = [];
+            c.exhausted = false;
+            if (typeof globalScope.wasDungeonSealed !== 'undefined') globalScope.wasDungeonSealed = false;
+            return {
+                ok: true,
+                icon: doc.icon || '💖',
+                title: 'Full Heal dari Admin ALTA!',
+                message: 'Admin ALTA memulihkan seluruh kondisimu secara instan di tengah petualangan!',
+                highlights: [
+                    `❤️ HP penuh 100% (${formatNumber(st.maxHp)}/${formatNumber(st.maxHp)})`,
+                    `💧 MP penuh 100% (${formatNumber(st.maxMp)}/${formatNumber(st.maxMp)})`,
+                    '✨ Semua debuff & kelelahan dihapus'
+                ]
+            };
+        }
+        if (action === 'FULL_ENERGY') {
+            c.hp = st.maxHp;
+            c.mp = st.maxMp;
+            c.debuffs = [];
+            c.exhausted = false;
+            c.o2Turns = Math.max(parseInt(c.o2Turns, 10) || 0, 5);
+            if (ws.bantuan && typeof ws.bantuan === 'object') ws.bantuan.cooldowns = {};
+            if (ws.batuan && typeof ws.batuan === 'object') ws.batuan.cooldowns = {};
+            if (ws.activeBattle && typeof ws.activeBattle === 'object') ws.activeBattle.skillCds = {};
+            if (typeof globalScope.wasDungeonSealed !== 'undefined') globalScope.wasDungeonSealed = false;
+            return {
+                ok: true,
+                icon: doc.icon || '⚡',
+                title: 'Energi Menara Dipulihkan Penuh!',
+                message: 'Seluruh energi bertarung, cadangan oksigen, dan cooldown bantuan/skill telah di-reset oleh Admin.',
+                highlights: [
+                    '❤️ HP & 💧 MP 100% Penuh',
+                    '🫧 Cadangan O2 aktif & Kelelahan dihapus',
+                    '❄️ Semua Cooldown Skill & Bantuan di-reset'
+                ]
+            };
+        }
+        if (action === 'INSTANT_REVIVE') {
+            c.hp = st.maxHp;
+            c.mp = st.maxMp;
+            c.debuffs = [];
+            c.exhausted = false;
+            if (typeof globalScope.wasDungeonSealed !== 'undefined') globalScope.wasDungeonSealed = false;
+            return {
+                ok: true,
+                icon: doc.icon || '👼',
+                title: 'Karakter Dibangkitkan (Instant Revive)!',
+                message: 'Admin ALTA mengangkat kembali karaktermu dengan vitalitas sempurna dan membuka segel Menara.',
+                highlights: [
+                    '👼 Kebangkitan Penuh — Segel Menara terbuka',
+                    `❤️ HP ${formatNumber(st.maxHp)} & 💧 MP ${formatNumber(st.maxMp)} Penuh`,
+                    '🛡️ Status Kelelahan & Debuff dibersihkan'
+                ]
+            };
+        }
+        return { ok: false, summary: '' };
+    }
+
+    function normalizeTimedAdminBuffEntry(doc, keyFallback) {
+        if (!doc || typeof doc !== 'object') return null;
+        if (doc.kind === 'INSTANT') return null;
+        if (doc.active === false) return null;
+        const expiresAt = Number(doc.expiresAt) || 0;
+        if (expiresAt <= Date.now()) return null;
+        const buffId = String(doc.buffId || keyFallback || '').trim();
+        const buffType = String(doc.buffType || '').trim().toUpperCase();
+        if (!buffId || !buffType) return null;
+        return {
+            buffId,
+            buffType,
+            buffLabel: String(doc.buffLabel || doc.title || buffType),
+            icon: String(doc.icon || '⚡'),
+            title: String(doc.title || doc.buffLabel || buffType),
+            value: Math.max(0, Number(doc.value) || 0),
+            durationSec: Math.max(0, Number(doc.durationSec) || 0),
+            targetId: String(doc.targetId || 'ALL').toUpperCase(),
+            createdAt: Number(doc.createdAt) || Date.now(),
+            expiresAt
+        };
+    }
+
+    async function syncAdminGiftsAndBuffs(opts = {}) {
+        const force = Boolean(opts && opts.force);
+        if (state.adminSyncing) return { gifts: 0, buffsUpdated: false };
+        const snap = getPlayerSnapshot();
+        if (!snap.ready || snap.locked) return { gifts: 0, buffsUpdated: false };
+        const nowMs = Date.now();
+        if (!force && (nowMs - state.lastAdminSyncAt) < ADMIN_SYNC_MIN_GAP_MS) {
+            return { gifts: 0, buffsUpdated: false, skipped: true };
+        }
+
+        state.adminSyncing = true;
+        state.lastAdminSyncAt = nowMs;
+        let giftsClaimedNow = 0;
+        let instantDoneNow = 0;
+        let timedChanged = false;
+
+        try {
+            const [ownGiftKeys, allGiftKeys, ownBuffKeys, allBuffKeys] = await Promise.all([
+                kvList(`gift:${snap.accountId}:`).catch(() => []),
+                kvList('gift:ALL:').catch(() => []),
+                kvList(`buff:${snap.accountId}:`).catch(() => []),
+                kvList('buff:ALL:').catch(() => [])
+            ]);
+
+            const allGiftListKeys = Array.from(new Set([...ownGiftKeys, ...allGiftKeys]));
+            const allBuffListKeys = Array.from(new Set([...ownBuffKeys, ...allBuffKeys]));
+
+            const [giftRecords, buffRecords] = await Promise.all([
+                allGiftListKeys.length ? kvGetMany(allGiftListKeys, 4) : Promise.resolve([]),
+                allBuffListKeys.length ? kvGetMany(allBuffListKeys, 4) : Promise.resolve([])
+            ]);
+
+            const claimedGiftsSet = readScopedLedgerSet(ADMIN_GIFT_CLAIMED_STORAGE_PREFIX, 'claimedGiftIds', snap.accountId);
+            for (let i = 0; i < giftRecords.length; i++) {
+                const rec = giftRecords[i];
+                const val = rec && rec.value;
+                if (!val || typeof val !== 'object') continue;
+                const isAll = String(val.targetId || '').toUpperCase() === 'ALL' || rec.key.startsWith('gift:ALL:');
+                const giftId = String(val.giftId || rec.key.split(':').slice(2).join(':')).trim();
+                if (!giftId) continue;
+                if (claimedGiftsSet.has(giftId)) continue;
+                if (!isAll && val.claimed === true) {
+                    markScopedLedgerId(ADMIN_GIFT_CLAIMED_STORAGE_PREFIX, 'claimedGiftIds', snap.accountId, giftId);
+                    claimedGiftsSet.add(giftId);
+                    continue;
+                }
+
+                const applied = applyAdminGiftToPlayer(val);
+                if (!applied.ok) continue;
+
+                markScopedLedgerId(ADMIN_GIFT_CLAIMED_STORAGE_PREFIX, 'claimedGiftIds', snap.accountId, giftId);
+                claimedGiftsSet.add(giftId);
+                giftsClaimedNow += 1;
+
+                try {
+                    if (isAll) {
+                        await kvSet(`giftclaim:${giftId}:${snap.accountId}`, {
+                            giftId,
+                            accountId: snap.accountId,
+                            playerName: snap.name || 'Petualang',
+                            claimedAt: Date.now()
+                        });
+                    } else {
+                        await kvSet(rec.key, {
+                            ...val,
+                            claimed: true,
+                            claimedAt: Date.now(),
+                            claimedBy: snap.accountId,
+                            updatedAt: Date.now()
+                        });
+                    }
+                } catch (e) {}
+
+                safeLog(`[HADIAH ADMIN] ${val.title || 'Hadiah Admin'}: ${applied.parts.join(', ')}`);
+                if (typeof globalScope.showAdminBigNotify === 'function') {
+                    globalScope.showAdminBigNotify({
+                        badge: '🎁 HADIAH DARI ADMIN ALTA',
+                        icon: '🎁',
+                        title: val.title || 'Hadiah Spesial dari Admin!',
+                        message: val.message || 'Hadiah telah langsung masuk ke akunmu.',
+                        highlights: applied.parts,
+                        tone: 'gold'
+                    });
+                }
+            }
+
+            const claimedBuffActs = readScopedLedgerSet(ADMIN_BUFF_ACT_STORAGE_PREFIX, 'claimedBuffActionIds', snap.accountId);
+            const notifiedBuffs = readScopedLedgerSet(ADMIN_BUFF_NOTIF_STORAGE_PREFIX, 'notifiedAdminBuffIds', snap.accountId);
+            const activeTimedMap = new Map();
+
+            for (let i = 0; i < buffRecords.length; i++) {
+                const rec = buffRecords[i];
+                const val = rec && rec.value;
+                if (!val || typeof val !== 'object') continue;
+                const isAll = String(val.targetId || '').toUpperCase() === 'ALL' || rec.key.startsWith('buff:ALL:');
+                const buffId = String(val.buffId || rec.key.split(':').slice(2).join(':')).trim();
+                if (!buffId) continue;
+
+                if (val.kind === 'INSTANT') {
+                    if (claimedBuffActs.has(buffId)) continue;
+                    if (!isAll && val.executed === true) {
+                        markScopedLedgerId(ADMIN_BUFF_ACT_STORAGE_PREFIX, 'claimedBuffActionIds', snap.accountId, buffId);
+                        claimedBuffActs.add(buffId);
+                        continue;
+                    }
+                    const res = applyInstantAssistAction(val);
+                    if (!res.ok) continue;
+                    markScopedLedgerId(ADMIN_BUFF_ACT_STORAGE_PREFIX, 'claimedBuffActionIds', snap.accountId, buffId);
+                    claimedBuffActs.add(buffId);
+                    instantDoneNow += 1;
+
+                    if (!isAll) {
+                        try {
+                            await kvSet(rec.key, {
+                                ...val,
+                                executed: true,
+                                executedAt: Date.now(),
+                                executedBy: snap.accountId,
+                                updatedAt: Date.now()
+                            });
+                        } catch (e) {}
+                    }
+
+                    safeLog(`[BANTUAN ADMIN] ${res.title}`);
+                    if (typeof globalScope.showAdminBigNotify === 'function') {
+                        globalScope.showAdminBigNotify({
+                            badge: '⚡ BANTUAN INSTAN ADMIN ALTA',
+                            icon: res.icon,
+                            title: res.title,
+                            message: res.message,
+                            highlights: res.highlights,
+                            tone: 'emerald'
+                        });
+                    }
+                } else {
+                    const normalized = normalizeTimedAdminBuffEntry(val, buffId);
+                    if (normalized) {
+                        activeTimedMap.set(normalized.buffId, normalized);
+                    }
+                }
+            }
+
+            const nextTimedList = Array.from(activeTimedMap.values())
+                .sort((a, b) => a.createdAt - b.createdAt);
+
+            const ws = getWorldState();
+            if (ws) {
+                const prevList = Array.isArray(ws.adminBuffs) ? ws.adminBuffs : [];
+                const nowMergeMs = Date.now();
+                prevList.forEach(gb => {
+                    if (gb && String(gb.buffId || '').startsWith('GFTBUF_') && gb.active !== false && Number(gb.expiresAt) > nowMergeMs) {
+                        if (!activeTimedMap.has(gb.buffId)) {
+                            activeTimedMap.set(gb.buffId, gb);
+                        }
+                    }
+                });
+                const mergedTimedList = Array.from(activeTimedMap.values())
+                    .sort((a, b) => a.createdAt - b.createdAt);
+                const prevSig = prevList
+                    .filter(x => x && Number(x.expiresAt) > nowMergeMs)
+                    .map(x => `${x.buffId}:${x.buffType}:${x.value}:${x.expiresAt}`)
+                    .sort()
+                    .join('|');
+                const nextSig = mergedTimedList
+                    .map(x => `${x.buffId}:${x.buffType}:${x.value}:${x.expiresAt}`)
+                    .sort()
+                    .join('|');
+
+                if (prevSig !== nextSig || prevList.length !== mergedTimedList.length) {
+                    ws.adminBuffs = mergedTimedList;
+                    timedChanged = true;
+                }
+
+                nextTimedList.forEach(nb => {
+                    if (!notifiedBuffs.has(nb.buffId)) {
+                        markScopedLedgerId(ADMIN_BUFF_NOTIF_STORAGE_PREFIX, 'notifiedAdminBuffIds', snap.accountId, nb.buffId);
+                        notifiedBuffs.add(nb.buffId);
+                        const remSec = Math.max(1, Math.ceil((nb.expiresAt - Date.now()) / 1000));
+                        const remText = typeof globalScope.formatAdminBuffRemaining === 'function'
+                            ? globalScope.formatAdminBuffRemaining(remSec)
+                            : `${remSec} dtk`;
+                        const effText = nb.buffType === 'INVULNERABLE'
+                            ? 'Kebal 100% Damage & Debuff'
+                            : `+${nb.value}% ${nb.buffLabel}`;
+                        safeLog(`[BUFF ADMIN] ${nb.title} (${effText}, Durasi ${remText})`);
+                        if (typeof globalScope.showAdminBigNotify === 'function') {
+                            globalScope.showAdminBigNotify({
+                                badge: '⚡ BUFF LIVE DARI ADMIN ALTA',
+                                icon: nb.icon || '⚡',
+                                title: nb.title || nb.buffLabel,
+                                message: 'Buff spesial dari Admin telah aktif secara real-time di karaktermu!',
+                                highlights: [
+                                    `✨ Efek: ${effText}`,
+                                    `⏱️ Sisa Durasi: ${remText}`
+                                ],
+                                tone: 'cyan'
+                            });
+                        }
+                    }
+                });
+            }
+
+            if (giftsClaimedNow > 0 || instantDoneNow > 0 || timedChanged) {
+                if (typeof globalScope.userTouchedState !== 'undefined') globalScope.userTouchedState = true;
+                try {
+                    await sealAndSaveStrict(
+                        giftsClaimedNow > 0 ? 'all' : 'state',
+                        giftsClaimedNow > 0 ? 'Klaim Hadiah Admin' : 'Sinkronisasi Buff Admin'
+                    );
+                } catch (e) {
+                    if (typeof globalScope.saveState === 'function') globalScope.saveState();
+                }
+                if (giftsClaimedNow > 0 && typeof globalScope.ALTA_CLOUD_KEY !== 'undefined' && typeof globalScope.ALTA_CLOUD_KEY.markUrgent === 'function') {
+                    globalScope.ALTA_CLOUD_KEY.markUrgent('admin_gift');
+                }
+                refreshGameViews();
+            }
+
+            return { gifts: giftsClaimedNow, instant: instantDoneNow, buffsUpdated: timedChanged };
+        } catch (e) {
+            return { gifts: giftsClaimedNow, buffsUpdated: timedChanged, error: e && e.message };
+        } finally {
+            state.adminSyncing = false;
         }
     }
 
@@ -1076,82 +1800,286 @@
         }
     }
 
-    // B. TEMAN, PRESENCE ONLINE & MINTA GOLD 1:1
+    // B. TEMAN, PRESENCE ONLINE REAL-TIME, ADMIN PROFILE & CHAT 1:1
+    function getAvatarInitials(name, fallbackId) {
+        const clean = String(name || fallbackId || 'AL').trim();
+        const words = clean.split(/\s+/).filter(Boolean);
+        if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
+        return clean.slice(0, 2).toUpperCase();
+    }
+
+    function formatClockTime(ts) {
+        const t = Number(ts) || 0;
+        if (!t) return '';
+        try {
+            return new Date(t).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        } catch (e) {
+            return '';
+        }
+    }
+
+    function getFriendThreadPair(a, b) {
+        return [normalizeAccountId(a), normalizeAccountId(b)].sort();
+    }
+
+    function getFriendChatKvKey(a, b) {
+        const pair = getFriendThreadPair(a, b);
+        return `chat:friend:${pair[0]}:${pair[1]}`;
+    }
+
     function getPresenceBadgeMeta(accountId) {
         const aid = normalizeAccountId(accountId);
         const p = aid && state.presenceMap ? state.presenceMap[aid] : null;
-        if (!p || !p.lastSeen) {
-            return { online: false, status: 'OFFLINE', dot: '⚫', label: 'Offline', color: '#94a3b8' };
+        const lastSeen = Number(p && p.lastSeen) || 0;
+        if (!p || !lastSeen) {
+            return { online: false, status: 'OFFLINE', dotColor: '#64748b', label: 'Offline', color: '#94a3b8' };
         }
-        const age = Math.max(0, Date.now() - (Number(p.lastSeen) || 0));
+        if (p.online === false) {
+            return { online: false, status: 'OFFLINE', dotColor: '#64748b', label: `Offline · ${formatTimeAgo(lastSeen)}`, color: '#94a3b8' };
+        }
+        const age = Math.max(0, Date.now() - lastSeen);
         if (age <= PRESENCE_ONLINE_MS) {
             if (p.inRoom) {
-                return { online: true, status: 'IN_ROOM', dot: '🟡', label: p.roomId ? `Room ${p.roomId}` : 'Dalam Room', color: '#fcd34d' };
+                return { online: true, status: 'IN_ROOM', dotColor: '#fbbf24', label: p.roomId ? `Online · Room ${p.roomId}` : 'Online · Dalam Room', color: '#fcd34d' };
             }
-            return { online: true, status: 'ONLINE', dot: '🟢', label: 'Online', color: '#34d399' };
+            return { online: true, status: 'ONLINE', dotColor: '#22c55e', label: 'Online', color: '#34d399' };
         }
-        return { online: false, status: 'OFFLINE', dot: '⚫', label: `Offline · ${formatTimeAgo(p.lastSeen)}`, color: '#94a3b8' };
+        return { online: false, status: 'OFFLINE', dotColor: '#64748b', label: `Offline · ${formatTimeAgo(lastSeen)}`, color: '#94a3b8' };
     }
 
-    async function fetchPresenceMap(accountIds) {
-        const unique = Array.from(new Set((Array.isArray(accountIds) ? accountIds : []).map(normalizeAccountId).filter(isValidTargetAccountId)));
-        if (unique.length === 0) return {};
-        const keys = unique.map(id => `presence:${id}`);
-        const entries = await kvGetMany(keys, 5);
-        for (let i = 0; i < entries.length; i++) {
-            const e = entries[i];
+    function getAdminPresenceMeta() {
+        const prof = state.adminProfile || {};
+        const mode = ['auto', 'online', 'offline'].includes(prof.mode) ? prof.mode : 'auto';
+        const lastSeen = Number(prof.lastSeen) || 0;
+        let online = false;
+        if (mode === 'online') online = true;
+        else if (mode === 'offline') online = false;
+        else online = Boolean(prof.online) || (lastSeen > 0 && (Date.now() - lastSeen) <= PRESENCE_ONLINE_MS);
+        return {
+            adminName: String(prof.adminName || 'Admin ALTA').trim() || 'Admin ALTA',
+            adminTitle: String(prof.adminTitle || 'Game Master').trim() || 'Game Master',
+            online,
+            dotColor: online ? '#22c55e' : '#64748b',
+            color: online ? '#34d399' : '#94a3b8',
+            label: online ? 'Admin Online' : (lastSeen ? `Offline · ${formatTimeAgo(lastSeen)}` : 'Offline')
+        };
+    }
+
+    function getFriendLiveMeta(friendObj) {
+        const fid = normalizeAccountId(friendObj && friendObj.id);
+        const pres = fid && state.presenceMap ? state.presenceMap[fid] : null;
+        const name = String((pres && pres.playerName) || (friendObj && friendObj.name) || fid).trim().slice(0, 32) || fid;
+        const level = Math.max(1, parseInt((pres && pres.level) || (friendObj && friendObj.level), 10) || 1);
+        const job = String((pres && pres.job) || (friendObj && friendObj.job) || 'Adventurer').trim().slice(0, 32) || 'Adventurer';
+        const unlockedFloor = Math.max(1, parseInt((pres && pres.unlockedFloor) || (friendObj && friendObj.unlockedFloor), 10) || 1);
+        const presMeta = getPresenceBadgeMeta(fid);
+        return { id: fid, name, level, job, unlockedFloor, presMeta };
+    }
+
+    async function loadAdminProfile() {
+        try {
+            const res = await kvFetch('/admin/presence', { method: 'GET' });
+            if (res && res.profile && typeof res.profile === 'object') {
+                state.adminProfile = res.profile;
+                return state.adminProfile;
+            }
+        } catch (err) {
+            if (err && err.status !== 404) return state.adminProfile;
+        }
+        try {
+            const doc = await kvGet('config:admin_profile');
+            if (doc && typeof doc === 'object') {
+                const mode = ['auto', 'online', 'offline'].includes(doc.mode) ? doc.mode : 'auto';
+                const lastSeen = Number(doc.lastSeen) || 0;
+                const online = mode === 'online' ? true : (mode === 'offline' ? false : (lastSeen > 0 && (Date.now() - lastSeen) <= PRESENCE_ONLINE_MS));
+                state.adminProfile = {
+                    adminName: String(doc.adminName || 'Admin ALTA').trim() || 'Admin ALTA',
+                    adminTitle: String(doc.adminTitle || 'Game Master').trim() || 'Game Master',
+                    mode,
+                    lastSeen,
+                    online
+                };
+            }
+        } catch (e) {}
+        return state.adminProfile;
+    }
+
+    function isPresenceFetchContextAllowed(opts) {
+        if (typeof document !== 'undefined' && document.hidden) return false;
+        if (opts && (opts.onDemand || opts.force)) {
+            return Boolean(state.modalOpen || isInlineHostActive() || state.activeScreen === 'goldreq' || state.activeScreen === 'room');
+        }
+        return Boolean(state.modalOpen || isInlineHostActive());
+    }
+
+    async function fetchPresenceMap(accountIds, opts) {
+        const unique = Array.from(new Set((Array.isArray(accountIds) ? accountIds : []).map(normalizeAccountId).filter(isValidTargetAccountId)))
+            .sort()
+            .slice(0, 60);
+        if (unique.length === 0) return state.presenceMap;
+        if (!isPresenceFetchContextAllowed(opts)) return state.presenceMap;
+
+        const now = Date.now();
+        const allFresh = unique.every(id => (now - (Number(state.presenceFetchedAtById[id]) || 0)) < PRESENCE_FETCH_COOLDOWN_MS);
+        if (allFresh) {
+            return state.presenceMap;
+        }
+
+        try {
+            const res = await kvFetch(`/presence?ids=${encodeURIComponent(unique.join(','))}`, {
+                method: 'GET',
+                allowCache: true
+            });
+            if (res && res.presence && typeof res.presence === 'object') {
+                const stampedAt = Date.now();
+                for (let i = 0; i < unique.length; i++) {
+                    const id = unique[i];
+                    state.presenceFetchedAtById[id] = stampedAt;
+                    if (res.presence[id]) state.presenceMap[id] = res.presence[id];
+                }
+                state.lastFriendsPresenceFetchAt = stampedAt;
+                return state.presenceMap;
+            }
+        } catch (err) {
+            if (err && err.status !== 404) return state.presenceMap;
+        }
+
+        const presKeys = unique.map(id => `presence:${id}`);
+        const playerKeys = unique.map(id => `player:${id}`);
+        const [presEntries, playerEntries] = await Promise.all([
+            kvGetMany(presKeys, 5),
+            kvGetMany(playerKeys, 5).catch(() => [])
+        ]);
+        const fallbackAt = Date.now();
+        for (let i = 0; i < unique.length; i++) {
             const id = unique[i];
-            if (e && e.value && typeof e.value === 'object') {
-                state.presenceMap[id] = e.value;
+            state.presenceFetchedAtById[id] = fallbackAt;
+            const presVal = presEntries[i] && presEntries[i].value && typeof presEntries[i].value === 'object' ? presEntries[i].value : null;
+            const pVal = playerEntries[i] && playerEntries[i].value && typeof playerEntries[i].value === 'object' ? playerEntries[i].value : null;
+            const sd = (pVal && pVal.saveData && pVal.saveData.player) ? pVal.saveData.player : {};
+            if (presVal || pVal) {
+                state.presenceMap[id] = {
+                    ...(presVal || {}),
+                    accountId: id,
+                    playerName: (presVal && presVal.playerName) || (pVal && pVal.playerName) || sd.name || id,
+                    level: Math.max(1, parseInt((presVal && presVal.level) || (pVal && pVal.level) || sd.level, 10) || 1),
+                    job: (presVal && presVal.job) || (pVal && pVal.job) || sd.job || 'Adventurer',
+                    unlockedFloor: Math.max(1, parseInt((presVal && presVal.unlockedFloor) || (pVal && pVal.unlockedFloor) || sd.unlockedFloor, 10) || 1),
+                    lastSeen: Number(presVal && presVal.lastSeen) || Number(pVal && pVal.updatedAt) || 0,
+                    online: presVal ? (presVal.online !== false) : false
+                };
             }
         }
+        state.lastFriendsPresenceFetchAt = fallbackAt;
         return state.presenceMap;
     }
 
-    async function publishPresenceHeartbeat(force) {
+    function buildPresencePayload(isOfflineBeacon) {
         const snap = getPlayerSnapshot();
-        const pol = getSocialPolicy();
-        if (!snap.ready || snap.locked || !pol.enabled) return false;
         const now = Date.now();
-        const minMs = Math.max(8000, (pol.heartbeat_interval_seconds || 20) * 1000 - 2000);
-        if (!force && (now - state.lastHeartbeatAt) < minMs) return false;
-        state.lastHeartbeatAt = now;
         const ws = getWorldState();
         const p = ws && ws.player ? ws.player : {};
-        try {
-            const payload = {
-                accountId: snap.accountId,
-                playerName: snap.name,
-                level: snap.level,
-                job: snap.job,
-                unlockedFloor: Math.max(1, Number(p.unlockedFloor) || 1),
-                inRoom: Boolean(state.activeRoomId),
-                roomId: state.activeRoomId || '',
-                lastSeen: now
-            };
-            await kvSet(`presence:${snap.accountId}`, payload);
-            state.presenceMap[snap.accountId] = payload;
-            return true;
-        } catch (e) {
-            return false;
-        }
+        return {
+            accountId: snap.accountId,
+            playerName: snap.name,
+            level: snap.level,
+            job: snap.job,
+            unlockedFloor: Math.max(1, Number(p.unlockedFloor) || 1),
+            inRoom: isOfflineBeacon ? false : Boolean(state.activeRoomId),
+            roomId: isOfflineBeacon ? '' : (state.activeRoomId || ''),
+            online: !isOfflineBeacon,
+            lastSeen: isOfflineBeacon ? (now - PRESENCE_ONLINE_MS - 1000) : now
+        };
+    }
+
+    function getHeartbeatIntervalMs() {
+        const pol = getSocialPolicy();
+        const cfgMs = (Number(pol.heartbeat_interval_seconds) || 90) * 1000;
+        return Math.max(90000, Math.min(120000, cfgMs));
     }
 
     function stopPresenceHeartbeat() {
         if (state.heartbeatTimer) {
-            clearInterval(state.heartbeatTimer);
+            clearTimeout(state.heartbeatTimer);
             state.heartbeatTimer = null;
         }
     }
 
-    function startPresenceHeartbeat() {
+    function resetPresenceHeartbeatTimer(alsoTouchTimestamp) {
+        if (alsoTouchTimestamp) {
+            const now = Date.now();
+            state.lastHeartbeatAt = now;
+            globalScope.__ALTA_LAST_PRESENCE_WRITE_AT = now;
+        }
         stopPresenceHeartbeat();
-        const pol = getSocialPolicy();
-        const ms = Math.max(8000, (pol.heartbeat_interval_seconds || 20) * 1000);
-        state.heartbeatTimer = setInterval(() => {
+        if (typeof document !== 'undefined' && document.hidden) return;
+        const ms = getHeartbeatIntervalMs();
+        state.heartbeatTimer = setTimeout(() => {
+            state.heartbeatTimer = null;
             if (typeof document !== 'undefined' && document.hidden) return;
-            publishPresenceHeartbeat(false);
+            publishPresenceHeartbeat(false).finally(() => {
+                if (typeof document === 'undefined' || !document.hidden) {
+                    resetPresenceHeartbeatTimer(false);
+                }
+            });
         }, ms);
+    }
+
+    function markPresencePiggybackWritten(presenceObj) {
+        const snap = getPlayerSnapshot();
+        const now = Date.now();
+        state.lastHeartbeatAt = now;
+        globalScope.__ALTA_LAST_PRESENCE_WRITE_AT = now;
+        if (snap.ready && presenceObj && typeof presenceObj === 'object') {
+            state.presenceMap[snap.accountId] = { ...presenceObj, lastSeen: now, online: true };
+        }
+        resetPresenceHeartbeatTimer(false);
+    }
+
+    function startPresenceHeartbeat() {
+        resetPresenceHeartbeatTimer(false);
+    }
+
+    async function publishPresenceHeartbeat(force, explicitOnline) {
+        const snap = getPlayerSnapshot();
+        const pol = getSocialPolicy();
+        if (!snap.ready || snap.locked || !pol.enabled) return false;
+        if (typeof document !== 'undefined' && document.hidden && explicitOnline !== false) return false;
+        const now = Date.now();
+        const isOfflineBeacon = explicitOnline === false;
+        const minMs = Math.max(60000, getHeartbeatIntervalMs() - 5000);
+        if (!force && !isOfflineBeacon && (now - state.lastHeartbeatAt) < minMs) return false;
+        state.lastHeartbeatAt = now;
+        globalScope.__ALTA_LAST_PRESENCE_WRITE_AT = now;
+        const payload = buildPresencePayload(isOfflineBeacon);
+        try {
+            const res = await kvFetch('/presence/heartbeat', {
+                method: 'POST',
+                body: payload,
+                keepalive: isOfflineBeacon
+            });
+            if (res && res.presence) {
+                state.presenceMap[snap.accountId] = res.presence;
+            } else {
+                state.presenceMap[snap.accountId] = payload;
+            }
+            resetPresenceHeartbeatTimer(false);
+            return true;
+        } catch (err) {
+            if (err && err.status === 404) {
+                try {
+                    await kvFetch('/set', {
+                        method: 'POST',
+                        body: { key: `presence:${snap.accountId}`, value: payload, skipPresencePiggyback: true },
+                        keepalive: isOfflineBeacon
+                    });
+                    state.presenceMap[snap.accountId] = payload;
+                    resetPresenceHeartbeatTimer(false);
+                    return true;
+                } catch (e2) {}
+            }
+            return false;
+        }
     }
 
     async function lookupFriendPreview(targetIdRaw) {
@@ -1175,10 +2103,10 @@
                 state.friendLookupPreview = {
                     found: true,
                     id: targetId,
-                    name: String(pDoc.playerName || sd.name || targetId).trim().slice(0, 32),
-                    level: Number(pDoc.level || sd.level) || 1,
-                    job: String(sd.job || (presDoc && presDoc.job) || 'Adventurer'),
-                    unlockedFloor: Number(sd.unlockedFloor || (presDoc && presDoc.unlockedFloor)) || 1
+                    name: String((presDoc && presDoc.playerName) || pDoc.playerName || sd.name || targetId).trim().slice(0, 32),
+                    level: Number((presDoc && presDoc.level) || pDoc.level || sd.level) || 1,
+                    job: String((presDoc && presDoc.job) || sd.job || pDoc.job || 'Adventurer'),
+                    unlockedFloor: Number((presDoc && presDoc.unlockedFloor) || sd.unlockedFloor || pDoc.unlockedFloor) || 1
                 };
             } else if (presDoc && typeof presDoc === 'object') {
                 state.friendLookupPreview = {
@@ -1200,7 +2128,50 @@
         }
     }
 
-    async function loadFriendsList() {
+    async function loadUnreadSocialSummary() {
+        const snap = getPlayerSnapshot();
+        if (!snap.ready) {
+            state.friendUnreadMap = {};
+            state.adminUnreadCount = 0;
+            updateBadgeIndicators();
+            return;
+        }
+        try {
+            const [frRes, admRes] = await Promise.all([
+                kvFetch(`/chat/friend/unread?accountId=${encodeURIComponent(snap.accountId)}`, { method: 'GET' }).catch(async (err) => {
+                    if (!err || err.status !== 404) return null;
+                    const keys = await kvList('chat:friend:').catch(() => []);
+                    const mine = keys.filter(k => k.includes(`:${snap.accountId}`));
+                    const entries = await kvGetMany(mine, 5);
+                    const byFriend = {};
+                    entries.forEach(e => {
+                        const doc = e && e.value;
+                        if (!doc || typeof doc !== 'object') return;
+                        const c = Math.max(0, parseInt(doc.unreadBy && doc.unreadBy[snap.accountId], 10) || 0);
+                        if (c > 0 && Array.isArray(doc.participants)) {
+                            const other = doc.participants.find(p => normalizeAccountId(p) !== snap.accountId);
+                            if (other) byFriend[other] = c;
+                        }
+                    });
+                    return { ok: true, byFriend };
+                }),
+                kvFetch(`/chat/admin/history?accountId=${encodeURIComponent(snap.accountId)}&viewer=player&markRead=0`, { method: 'GET' }).catch(async (err) => {
+                    if (!err || err.status !== 404) return null;
+                    const doc = await kvGet(`chat:admin:${snap.accountId}`).catch(() => null);
+                    return doc ? { ok: true, unreadForPlayer: Number(doc.unreadForPlayer) || 0 } : null;
+                })
+            ]);
+            if (frRes && frRes.byFriend && typeof frRes.byFriend === 'object') {
+                state.friendUnreadMap = frRes.byFriend;
+            }
+            if (admRes && typeof admRes.unreadForPlayer === 'number') {
+                state.adminUnreadCount = Math.max(0, admRes.unreadForPlayer);
+            }
+            updateBadgeIndicators();
+        } catch (e) {}
+    }
+
+    async function loadFriendsList(opts) {
         const snap = getPlayerSnapshot();
         if (!snap.ready) {
             state.friends = [];
@@ -1216,12 +2187,275 @@
                     name: String(f.name || f.id).trim().slice(0, 32),
                     addedAt: Number(f.addedAt) || Date.now()
                 }));
-            if (state.friends.length > 0) {
-                await fetchPresenceMap(state.friends.map(f => f.id)).catch(() => {});
+            const tasks = [loadAdminProfile(), loadUnreadSocialSummary()];
+            const shouldFetchPresence = Boolean(
+                state.friends.length > 0 && ((opts && opts.onDemand) || state.modalOpen || isInlineHostActive())
+            );
+            if (shouldFetchPresence) {
+                tasks.push(fetchPresenceMap(state.friends.map(f => f.id), { onDemand: Boolean(opts && opts.onDemand) }));
             }
+            await Promise.all(tasks).catch(() => {});
         } catch (e) {
             state.friends = state.friends || [];
         }
+    }
+
+    async function loadFriendChatHistory(friendIdRaw, opts) {
+        const snap = getPlayerSnapshot();
+        const friendId = normalizeAccountId(friendIdRaw);
+        if (!snap.ready || !isValidTargetAccountId(friendId)) return [];
+        const silent = Boolean(opts && opts.silent);
+        const markRead = !(opts && opts.markRead === false);
+        let msgs = null;
+        try {
+            const res = await kvFetch(`/chat/friend/history?a=${encodeURIComponent(snap.accountId)}&b=${encodeURIComponent(friendId)}&viewer=${encodeURIComponent(snap.accountId)}&markRead=${markRead ? '1' : '0'}`, { method: 'GET' });
+            if (res && Array.isArray(res.messages)) {
+                msgs = res.messages;
+            }
+        } catch (err) {
+            if (err && err.status === 404) {
+                const kvKey = getFriendChatKvKey(snap.accountId, friendId);
+                const doc = await kvGet(kvKey).catch(() => null);
+                msgs = (doc && Array.isArray(doc.messages)) ? doc.messages : [];
+                if (doc && markRead && doc.unreadBy && Number(doc.unreadBy[snap.accountId]) > 0) {
+                    const nextDoc = { ...doc, unreadBy: { ...(doc.unreadBy || {}), [snap.accountId]: 0 } };
+                    kvSet(kvKey, nextDoc).catch(() => {});
+                }
+            } else if (!silent) {
+                throw err;
+            }
+        }
+        if (Array.isArray(msgs)) {
+            state.friendChatMessages = msgs;
+            if (markRead && state.friendUnreadMap && state.friendUnreadMap[friendId]) {
+                delete state.friendUnreadMap[friendId];
+                updateBadgeIndicators();
+            }
+        }
+        return state.friendChatMessages;
+    }
+
+    async function sendFriendChatMessage(friendIdRaw, textRaw, kind, roomIdOpt) {
+        const snap = getPlayerSnapshot();
+        const pol = getSocialPolicy();
+        if (!pol.enabled) return safeToast('Fitur Sosial sedang dinonaktifkan Admin.', true);
+        if (!snap.ready || snap.locked) return safeToast('Akun tidak siap / terkunci.', true);
+        const friendId = normalizeAccountId(friendIdRaw);
+        const text = String(textRaw || '').trim().slice(0, 500);
+        if (!isValidTargetAccountId(friendId)) return safeToast('ID teman tidak valid.', true);
+        if (!text) return;
+        if (state.chatSending) return;
+
+        state.chatSending = true;
+        try {
+            const ws = getWorldState();
+            const p = ws && ws.player ? ws.player : {};
+            const body = {
+                fromId: snap.accountId,
+                toId: friendId,
+                fromName: snap.name,
+                fromLevel: snap.level,
+                fromJob: snap.job,
+                unlockedFloor: Math.max(1, Number(p.unlockedFloor) || 1),
+                inRoom: Boolean(state.activeRoomId),
+                text,
+                kind: kind || 'text',
+                roomId: roomIdOpt || ''
+            };
+            let sentRes = null;
+            try {
+                sentRes = await kvFetch('/chat/friend/send', { method: 'POST', body });
+            } catch (err) {
+                if (!err || err.status !== 404) throw err;
+                const kvKey = getFriendChatKvKey(snap.accountId, friendId);
+                const pair = getFriendThreadPair(snap.accountId, friendId);
+                const existing = (await kvGet(kvKey).catch(() => null)) || {};
+                const prevMsgs = Array.isArray(existing.messages) ? existing.messages : [];
+                const now = Date.now();
+                const msg = {
+                    id: generateShortId('FC'),
+                    fromId: snap.accountId,
+                    fromName: snap.name,
+                    fromLevel: snap.level,
+                    text,
+                    kind: kind || 'text',
+                    roomId: roomIdOpt || '',
+                    createdAt: now
+                };
+                const unreadBy = { ...(existing.unreadBy || {}) };
+                unreadBy[friendId] = Math.max(0, parseInt(unreadBy[friendId], 10) || 0) + 1;
+                unreadBy[snap.accountId] = 0;
+                const thread = {
+                    threadId: `${pair[0]}:${pair[1]}`,
+                    participants: pair,
+                    lastMessageAt: now,
+                    lastPreview: text.slice(0, 90),
+                    unreadBy,
+                    messages: prevMsgs.concat([msg]).slice(-100)
+                };
+                await kvSet(kvKey, thread);
+                sentRes = { ok: true, thread };
+            }
+            markPresencePiggybackWritten(buildPresencePayload(false));
+            if (sentRes && sentRes.thread && Array.isArray(sentRes.thread.messages)) {
+                state.friendChatMessages = sentRes.thread.messages;
+            } else {
+                await loadFriendChatHistory(friendId, { silent: true });
+            }
+            safeSfx('click');
+            updateChatViewIncremental(true);
+            return true;
+        } catch (err) {
+            safeSfx('error');
+            safeToast((err && err.message) || 'Gagal mengirim pesan.', true);
+            return false;
+        } finally {
+            state.chatSending = false;
+        }
+    }
+
+    async function loadAdminChatHistory(opts) {
+        const snap = getPlayerSnapshot();
+        if (!snap.ready) return [];
+        const silent = Boolean(opts && opts.silent);
+        const markRead = !(opts && opts.markRead === false);
+        let msgs = null;
+        try {
+            const res = await kvFetch(`/chat/admin/history?accountId=${encodeURIComponent(snap.accountId)}&viewer=player&markRead=${markRead ? '1' : '0'}`, { method: 'GET' });
+            if (res && Array.isArray(res.messages)) {
+                msgs = res.messages;
+                if (markRead) state.adminUnreadCount = 0;
+            }
+        } catch (err) {
+            if (err && err.status === 404) {
+                const kvKey = `chat:admin:${snap.accountId}`;
+                const doc = await kvGet(kvKey).catch(() => null);
+                msgs = (doc && Array.isArray(doc.messages)) ? doc.messages : [];
+                if (doc && markRead && Number(doc.unreadForPlayer) > 0) {
+                    kvSet(kvKey, { ...doc, unreadForPlayer: 0 }).catch(() => {});
+                    state.adminUnreadCount = 0;
+                }
+            } else if (!silent) {
+                throw err;
+            }
+        }
+        if (Array.isArray(msgs)) {
+            state.adminChatMessages = msgs;
+            updateBadgeIndicators();
+        }
+        return state.adminChatMessages;
+    }
+
+    async function sendAdminChatMessage(textRaw, tagOpt) {
+        const snap = getPlayerSnapshot();
+        const pol = getSocialPolicy();
+        if (!pol.enabled) return safeToast('Fitur Sosial sedang dinonaktifkan Admin.', true);
+        if (!snap.ready || snap.locked) return safeToast('Akun tidak siap / terkunci.', true);
+        const text = String(textRaw || '').trim().slice(0, 800);
+        if (!text) return;
+        if (state.chatSending) return;
+
+        const tag = String(tagOpt || state.adminChatTag || '').trim().slice(0, 32);
+        state.chatSending = true;
+        try {
+            const body = {
+                accountId: snap.accountId,
+                senderRole: 'player',
+                senderId: snap.accountId,
+                senderName: snap.name,
+                playerName: snap.name,
+                playerLevel: snap.level,
+                playerJob: snap.job,
+                tag,
+                text
+            };
+            let res = null;
+            try {
+                res = await kvFetch('/chat/admin/send', { method: 'POST', body });
+            } catch (err) {
+                if (!err || err.status !== 404) throw err;
+                const kvKey = `chat:admin:${snap.accountId}`;
+                const existing = (await kvGet(kvKey).catch(() => null)) || {};
+                const prevMsgs = Array.isArray(existing.messages) ? existing.messages : [];
+                const now = Date.now();
+                const msg = {
+                    id: generateShortId('AC'),
+                    senderRole: 'player',
+                    senderId: snap.accountId,
+                    senderName: snap.name,
+                    playerLevel: snap.level,
+                    tag,
+                    text,
+                    createdAt: now
+                };
+                const thread = {
+                    accountId: snap.accountId,
+                    playerName: snap.name,
+                    playerLevel: snap.level,
+                    playerJob: snap.job,
+                    unreadForAdmin: Math.max(0, parseInt(existing.unreadForAdmin, 10) || 0) + 1,
+                    unreadForPlayer: 0,
+                    lastMessageAt: now,
+                    lastSenderRole: 'player',
+                    lastPreview: text.slice(0, 100),
+                    messages: prevMsgs.concat([msg]).slice(-120)
+                };
+                await kvSet(kvKey, thread);
+                res = { ok: true, thread };
+            }
+            markPresencePiggybackWritten(buildPresencePayload(false));
+            if (res && res.thread && Array.isArray(res.thread.messages)) {
+                state.adminChatMessages = res.thread.messages;
+            } else {
+                await loadAdminChatHistory({ silent: true });
+            }
+            state.adminChatTag = '';
+            safeSfx('click');
+            updateChatViewIncremental(true);
+            return true;
+        } catch (err) {
+            safeSfx('error');
+            safeToast((err && err.message) || 'Gagal mengirim pesan ke Admin.', true);
+            return false;
+        } finally {
+            state.chatSending = false;
+        }
+    }
+
+    function stopChatPolling() {
+        if (state.chatPollTimer) {
+            clearInterval(state.chatPollTimer);
+            state.chatPollTimer = null;
+        }
+    }
+
+    function startChatPolling() {
+        stopChatPolling();
+        if (typeof document !== 'undefined' && document.hidden) return;
+        if (!(state.modalOpen || isInlineHostActive())) return;
+        const inFriendChat = state.activeScreen === 'goldreq' && Boolean(state.activeChatFriendId);
+        const inAdminChat = state.activeScreen === 'adminchat';
+        if (!inFriendChat && !inAdminChat) return;
+        state.chatPollTimer = setInterval(() => {
+            if (!(state.modalOpen || isInlineHostActive())) return;
+            if (typeof document !== 'undefined' && document.hidden) return;
+            pollActiveChatOnce();
+        }, CHAT_POLL_INTERVAL_MS);
+    }
+
+    async function pollActiveChatOnce() {
+        try {
+            if (state.activeScreen === 'adminchat') {
+                await Promise.all([
+                    loadAdminProfile(),
+                    loadAdminChatHistory({ silent: true })
+                ]);
+                updateChatViewIncremental(false);
+            } else if (state.activeScreen === 'goldreq' && state.activeChatFriendId) {
+                await loadFriendChatHistory(state.activeChatFriendId, { silent: true });
+                updateChatViewIncremental(false);
+            }
+        } catch (e) {}
     }
 
     async function addFriendById(targetIdRaw, aliasRaw) {
@@ -2078,7 +3312,9 @@
     // ---------- SCREEN LOADER ----------
     async function loadScreenData(screenId, opts) {
         const forceStatus = opts && opts.withStatus;
-        const silent = Boolean(opts && opts.silent);
+        const inChatScreen = (screenId === 'adminchat') || (screenId === 'goldreq' && Boolean(state.activeChatFriendId));
+        const chatProtected = inChatScreen || isChatInputLocked();
+        const silent = Boolean((opts && opts.silent) || chatProtected);
         if (!silent) {
             state.loading = true;
             state.lastError = '';
@@ -2092,12 +3328,22 @@
                 await loadLimitedShop();
             } else if (screenId === 'goldreq') {
                 await syncAndClaimInbox(false);
-                await Promise.all([loadGoldRequests(), loadFriendsList()]);
+                await Promise.all([loadGoldRequests(), loadFriendsList({ onDemand: true })]);
+                if (state.activeChatFriendId) {
+                    await Promise.all([
+                        fetchPresenceMap([state.activeChatFriendId], { onDemand: true }),
+                        loadFriendChatHistory(state.activeChatFriendId, { silent: true })
+                    ]);
+                    startChatPolling();
+                }
+            } else if (screenId === 'adminchat') {
+                await Promise.all([loadAdminProfile(), loadAdminChatHistory({ silent: true })]);
+                startChatPolling();
             } else if (screenId === 'market') {
                 await syncAndClaimInbox(false);
                 await loadMarketplace();
             } else if (screenId === 'room') {
-                await Promise.all([loadRoomInvites(), loadFriendsList()]);
+                await Promise.all([loadRoomInvites(), loadFriendsList({ onDemand: true })]);
                 const savedRoom = state.activeRoomId || loadActiveRoomSession();
                 if (savedRoom) {
                     state.activeRoomId = savedRoom;
@@ -2118,21 +3364,53 @@
             if (!silent) {
                 state.loading = false;
             }
-            renderPortal();
+            if (inChatScreen) {
+                if (state.modalOpen) {
+                    renderPortalHeader();
+                    renderPortalMenu();
+                }
+                updateBadgeIndicators();
+                updateChatViewIncremental(false);
+            } else if (!isChatInputLocked()) {
+                renderPortal();
+            }
         }
     }
 
     function updateBadgeIndicators() {
-        const reqCount = (state.goldRequests ? state.goldRequests.length : 0) + (state.roomInvites ? state.roomInvites.length : 0);
+        const goldReqCount = state.goldRequests ? state.goldRequests.length : 0;
+        const roomInvCount = state.roomInvites ? state.roomInvites.length : 0;
+        const friendUnreadTotal = Object.values(state.friendUnreadMap || {}).reduce((acc, v) => acc + Math.max(0, parseInt(v, 10) || 0), 0);
+        const adminUnread = Math.max(0, parseInt(state.adminUnreadCount, 10) || 0);
+        const totalBadge = goldReqCount + roomInvCount + friendUnreadTotal + adminUnread;
         const badgeEls = document.querySelectorAll('[data-alta-kv-badge]');
         badgeEls.forEach(el => {
-            if (reqCount > 0) {
-                el.textContent = String(reqCount);
+            if (totalBadge > 0) {
+                el.textContent = String(totalBadge);
                 el.classList.remove('hidden');
             } else {
                 el.classList.add('hidden');
             }
         });
+        const grSubBadge = document.getElementById('fr-badge-goldreq');
+        if (grSubBadge) {
+            const grTotal = goldReqCount + friendUnreadTotal;
+            if (grTotal > 0) {
+                grSubBadge.textContent = String(grTotal);
+                grSubBadge.classList.remove('hidden');
+            } else {
+                grSubBadge.classList.add('hidden');
+            }
+        }
+        const admSubBadge = document.getElementById('fr-badge-adminchat');
+        if (admSubBadge) {
+            if (adminUnread > 0) {
+                admSubBadge.textContent = String(adminUnread);
+                admSubBadge.classList.remove('hidden');
+            } else {
+                admSubBadge.classList.add('hidden');
+            }
+        }
     }
 
     // ---------- STYLES & DOM SHELL ----------
@@ -2420,6 +3698,178 @@
                 margin-bottom: 4px;
                 display: block;
             }
+            .akv-admin-card {
+                background: linear-gradient(135deg, rgba(15, 23, 42, 0.96) 0%, rgba(28, 25, 23, 0.94) 100%);
+                border: 1px solid rgba(251, 191, 36, 0.48);
+                border-radius: 12px;
+                padding: 12px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+            }
+            .akv-friend-card {
+                background: linear-gradient(160deg, rgba(11, 20, 38, 0.94) 0%, rgba(7, 13, 25, 0.98) 100%);
+                border: 1px solid rgba(34, 211, 238, 0.25);
+                border-radius: 12px;
+                padding: 12px;
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+                transition: border-color 0.16s ease;
+            }
+            .akv-friend-card.is-online {
+                border-color: rgba(52, 211, 153, 0.42);
+            }
+            .akv-avatar {
+                width: 42px;
+                height: 42px;
+                border-radius: 11px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                font-weight: 900;
+                font-size: 13px;
+                letter-spacing: 0.04em;
+                flex-shrink: 0;
+                position: relative;
+                background: linear-gradient(145deg, rgba(14, 116, 144, 0.45), rgba(15, 23, 42, 0.95));
+                border: 1px solid rgba(34, 211, 238, 0.45);
+                color: #cffafe;
+            }
+            .akv-avatar.is-admin {
+                background: linear-gradient(145deg, rgba(180, 83, 9, 0.55), rgba(30, 27, 20, 0.95));
+                border-color: rgba(251, 191, 36, 0.65);
+                color: #fef3c7;
+            }
+            .akv-status-dot {
+                display: inline-block;
+                width: 8px;
+                height: 8px;
+                border-radius: 999px;
+                flex-shrink: 0;
+            }
+            .akv-avatar-dot {
+                position: absolute;
+                right: -3px;
+                bottom: -3px;
+                width: 11px;
+                height: 11px;
+                border-radius: 999px;
+                border: 2px solid #070d19;
+            }
+            .akv-friend-actions {
+                display: grid;
+                grid-template-columns: 1fr 1fr auto;
+                gap: 6px;
+            }
+            @media (max-width: 360px) {
+                .akv-friend-actions {
+                    grid-template-columns: 1fr 1fr;
+                }
+            }
+            .akv-chat-shell {
+                background: rgba(8, 14, 28, 0.94);
+                border: 1px solid rgba(34, 211, 238, 0.3);
+                border-radius: 12px;
+                overflow: hidden;
+                display: flex;
+                flex-direction: column;
+            }
+            .akv-chat-head {
+                padding: 10px 12px;
+                background: rgba(15, 23, 42, 0.88);
+                border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+            }
+            .akv-chat-scroll {
+                height: 290px;
+                max-height: 48dvh;
+                overflow-y: auto;
+                padding: 12px;
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+                background: rgba(2, 6, 23, 0.65);
+            }
+            .akv-msg-row {
+                display: flex;
+                flex-direction: column;
+                max-width: 84%;
+            }
+            .akv-msg-row.is-me {
+                align-self: flex-end;
+                align-items: flex-end;
+            }
+            .akv-msg-row.is-other {
+                align-self: flex-start;
+                align-items: flex-start;
+            }
+            .akv-msg-bubble {
+                padding: 8px 11px;
+                border-radius: 11px;
+                font-size: 12px;
+                line-height: 1.45;
+                word-break: break-word;
+            }
+            .akv-msg-row.is-me .akv-msg-bubble {
+                background: rgba(8, 51, 68, 0.92);
+                border: 1px solid rgba(34, 211, 238, 0.45);
+                color: #ecfeff;
+                border-bottom-right-radius: 3px;
+            }
+            .akv-msg-row.is-other .akv-msg-bubble {
+                background: rgba(30, 41, 59, 0.92);
+                border: 1px solid rgba(148, 163, 184, 0.28);
+                color: #f1f5f9;
+                border-bottom-left-radius: 3px;
+            }
+            .akv-msg-row.is-admin-msg .akv-msg-bubble {
+                background: rgba(69, 26, 3, 0.85);
+                border: 1px solid rgba(251, 191, 36, 0.52);
+                color: #fef3c7;
+                border-bottom-left-radius: 3px;
+            }
+            .akv-msg-meta {
+                font-size: 10px;
+                color: #94a3b8;
+                margin-top: 2px;
+                font-variant-numeric: tabular-nums;
+            }
+            .akv-chat-chips {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px;
+                padding: 8px 10px;
+                border-top: 1px solid rgba(148, 163, 184, 0.14);
+                background: rgba(15, 23, 42, 0.55);
+            }
+            .akv-chip-btn {
+                min-height: 32px;
+                padding: 4px 10px;
+                border-radius: 8px;
+                font-size: 11px;
+                font-weight: 700;
+                border: 1px solid rgba(34, 211, 238, 0.35);
+                background: rgba(8, 51, 68, 0.55);
+                color: #cffafe;
+                cursor: pointer;
+            }
+            .akv-chip-btn.is-selected {
+                border-color: #fbbf24;
+                background: rgba(180, 83, 9, 0.45);
+                color: #fef3c7;
+            }
+            .akv-chat-compose {
+                display: flex;
+                gap: 8px;
+                padding: 10px;
+                border-top: 1px solid rgba(148, 163, 184, 0.18);
+                background: rgba(15, 23, 42, 0.9);
+            }
         `;
         document.head.appendChild(style);
     }
@@ -2503,12 +3953,15 @@
         const reqBadge = state.goldRequests.length > 0
             ? `<span style="background:#f59e0b;color:#090d16;border-radius:999px;padding:1px 7px;font-size:10px;font-weight:900;">${state.goldRequests.length}</span>`
             : '';
+        const admBadge = state.adminUnreadCount > 0
+            ? `<span style="background:#f59e0b;color:#090d16;border-radius:999px;padding:1px 7px;font-size:10px;font-weight:900;">${state.adminUnreadCount}</span>`
+            : '';
 
-        const navOrder = ['shop', 'goldreq', 'market', 'room', 'events'];
+        const navOrder = ['shop', 'goldreq', 'adminchat', 'market', 'room', 'events'];
         const navHtml = navOrder.map(k => {
             const m = SCREEN_META[k];
             const active = state.activeScreen === k ? ' is-active' : '';
-            const extra = k === 'goldreq' ? reqBadge : '';
+            const extra = k === 'goldreq' ? reqBadge : (k === 'adminchat' ? admBadge : '');
             return `<button type="button" class="akv-menu-item${active}" data-akv-nav="${k}">
                 <span>${m.icon} ${escapeHtml(m.label)}</span>
                 ${extra}
@@ -2620,14 +4073,460 @@
         });
     }
 
+    function buildAdminSummaryCardHtml() {
+        const adm = getAdminPresenceMeta();
+        const unread = Math.max(0, parseInt(state.adminUnreadCount, 10) || 0);
+        const unreadBadge = unread > 0
+            ? `<span style="background:#f59e0b;color:#090d16;border-radius:999px;padding:1px 6px;font-size:10px;font-weight:900;">${unread}</span>`
+            : '';
+        return `
+            <div class="akv-admin-card">
+                <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
+                    <div class="akv-avatar is-admin">
+                        <span>GM</span>
+                        <span class="akv-avatar-dot" style="background:${adm.dotColor};${adm.online ? 'box-shadow:0 0 8px #22c55e;' : ''}"></span>
+                    </div>
+                    <div style="min-width:0;">
+                        <div style="font-size:13px;font-weight:800;color:#fef3c7;word-break:break-word;">${escapeHtml(adm.adminName)}</div>
+                        <div style="font-size:11px;color:#cbd5e1;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                            <span>${escapeHtml(adm.adminTitle)}</span>
+                            <span aria-hidden="true">·</span>
+                            <span style="display:inline-flex;align-items:center;gap:4px;color:${adm.color};font-weight:700;">
+                                <span class="akv-status-dot" style="background:${adm.dotColor};${adm.online ? 'box-shadow:0 0 6px #22c55e;' : ''}"></span>
+                                ${escapeHtml(adm.label)}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                <button type="button" id="akv-btn-open-adminchat" class="akv-btn akv-btn-gold" style="min-height:42px;padding:8px 12px;flex-shrink:0;">
+                    <span>💬 Chat Admin</span>${unreadBadge}
+                </button>
+            </div>
+        `;
+    }
+
+    function renderMessagesHtml(msgs, myId, isAdminThread) {
+        if (!Array.isArray(msgs) || msgs.length === 0) {
+            return `<div class="akv-empty" style="margin:auto;">${isAdminThread ? 'Belum ada pesan dengan Admin. Pilih tag di bawah atau tulis pesan Anda.' : 'Belum ada riwayat chat. Kirim sapaan pertama ke teman Anda!'}</div>`;
+        }
+        return msgs.map(m => {
+            const isMe = isAdminThread
+                ? (m.senderRole !== 'admin')
+                : (normalizeAccountId(m.fromId) === myId);
+            const rowClass = isMe ? 'is-me' : (isAdminThread ? 'is-other is-admin-msg' : 'is-other');
+            const senderLbl = isMe
+                ? 'Anda'
+                : escapeHtml(m.senderName || m.fromName || (isAdminThread ? getAdminPresenceMeta().adminName : m.fromId || 'Teman'));
+            const tagPrefix = (isAdminThread && m.tag)
+                ? `<div style="font-size:10px;font-weight:800;color:#fbbf24;margin-bottom:2px;">[${escapeHtml(m.tag)}]</div>`
+                : '';
+            return `
+                <div class="akv-msg-row ${rowClass}">
+                    <div class="akv-msg-bubble">
+                        ${tagPrefix}
+                        <div>${escapeHtml(m.text || '')}</div>
+                    </div>
+                    <div class="akv-msg-meta">${senderLbl} · ${escapeHtml(formatClockTime(m.createdAt) || formatTimeAgo(m.createdAt))}</div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function getActiveChatKey() {
+        if (state.activeScreen === 'adminchat') return 'admin';
+        if (state.activeScreen === 'goldreq' && state.activeChatFriendId) return state.activeChatFriendId;
+        return '';
+    }
+
+    function getChatContainers(targetBody) {
+        if (targetBody) return [targetBody];
+        const list = [];
+        if (typeof document === 'undefined') return list;
+        const modalBody = document.getElementById('akv-body');
+        if (modalBody && state.modalOpen) list.push(modalBody);
+        if (state.inlineContainerId) {
+            const inlineBody = document.getElementById(state.inlineContainerId);
+            if (inlineBody && !list.includes(inlineBody)) list.push(inlineBody);
+        }
+        return list;
+    }
+
+    function saveActiveChatDraft(targetBody) {
+        const containers = getChatContainers(targetBody);
+        containers.forEach(root => {
+            if (!root || typeof root.querySelector !== 'function') return;
+            const shell = root.querySelector('[data-chat-shell]');
+            const shellKey = shell ? String(shell.getAttribute('data-chat-shell') || '') : getActiveChatKey();
+            if (!shellKey) return;
+            const inp = (shell || root).querySelector('[data-chat-input="1"], #akv-chat-input');
+            if (inp && typeof inp.value === 'string') {
+                state.drafts[shellKey] = inp.value;
+            }
+        });
+    }
+
+    function isChatInputLocked(targetBody) {
+        const doc = typeof document !== 'undefined' ? document : null;
+        const activeEl = doc ? doc.activeElement : null;
+        const activeKey = getActiveChatKey();
+        const containers = getChatContainers(targetBody);
+        for (let i = 0; i < containers.length; i++) {
+            const root = containers[i];
+            if (!root || typeof root.querySelector !== 'function') continue;
+            const shell = root.querySelector('[data-chat-shell]');
+            if (!shell) continue;
+            const shellKey = String(shell.getAttribute('data-chat-shell') || '');
+            if (!shellKey) continue;
+            if (shellKey !== activeKey) continue;
+            const inp = shell.querySelector('[data-chat-input="1"], #akv-chat-input');
+            if (!inp) continue;
+            if (activeEl && activeEl === inp) return true;
+            if (String(inp.value || '').trim() !== '') return true;
+            if (String(state.drafts[shellKey] || '').trim() !== '') return true;
+        }
+        return false;
+    }
+
+    function isMatchingChatShellMounted(body) {
+        if (!body || typeof body.querySelector !== 'function') return false;
+        const chatKey = getActiveChatKey();
+        if (!chatKey) return false;
+        const shell = body.querySelector('[data-chat-shell]');
+        if (!shell) return false;
+        if (shell.getAttribute('data-chat-shell') !== chatKey) return false;
+        const msgId = chatKey === 'admin' ? '#adminChatMessages' : '#friendChatMessages';
+        return Boolean(shell.querySelector(msgId) && shell.querySelector('[data-chat-input="1"], #akv-chat-input'));
+    }
+
+    function getChatMessageDigest(msgs) {
+        const list = Array.isArray(msgs) ? msgs : [];
+        const last = list.length > 0 ? list[list.length - 1] : null;
+        const lastToken = last ? String(last.id || last.createdAt || '') : 'empty';
+        return list.length + ':' + lastToken;
+    }
+
+    function updateChatViewIncremental(forceScrollBottom, targetBody) {
+        const snap = getPlayerSnapshot();
+        const isAdminThread = state.activeScreen === 'adminchat';
+        const msgs = isAdminThread ? state.adminChatMessages : state.friendChatMessages;
+        const digest = getChatMessageDigest(msgs);
+        const containers = getChatContainers(targetBody);
+
+        containers.forEach(root => {
+            if (!root || typeof root.querySelector !== 'function') return;
+            const msgBox = root.querySelector(isAdminThread ? '#adminChatMessages' : '#friendChatMessages');
+            if (!msgBox) return;
+
+            const currentDomDigest = msgBox.getAttribute('data-chat-digest') || '';
+            const prevScrollTop = msgBox.scrollTop;
+            const prevScrollDiff = msgBox.scrollHeight - prevScrollTop - msgBox.clientHeight;
+            const wasNearBottom = forceScrollBottom === true || prevScrollDiff <= 56;
+
+            if (digest !== currentDomDigest) {
+                msgBox.innerHTML = renderMessagesHtml(msgs, snap.accountId, isAdminThread);
+                msgBox.setAttribute('data-chat-digest', digest);
+                if (isAdminThread) state.lastAdminChatDigest = digest;
+                else state.lastChatDigest = digest;
+                if (forceScrollBottom === true || wasNearBottom) {
+                    msgBox.scrollTop = msgBox.scrollHeight;
+                } else {
+                    msgBox.scrollTop = prevScrollTop;
+                }
+            } else if (forceScrollBottom === true) {
+                msgBox.scrollTop = msgBox.scrollHeight;
+            }
+
+            const statusEl = root.querySelector('#akv-chat-status-line');
+            if (statusEl) {
+                if (isAdminThread) {
+                    const adm = getAdminPresenceMeta();
+                    statusEl.innerHTML = `<span class="akv-status-dot" style="background:${adm.dotColor};${adm.online ? 'box-shadow:0 0 6px #22c55e;' : ''}"></span> <span style="color:${adm.color};font-weight:700;">${escapeHtml(adm.label)}</span> · ${escapeHtml(adm.adminTitle)}`;
+                    const nameEl = root.querySelector('#akv-chat-peer-name');
+                    if (nameEl) nameEl.textContent = adm.adminName;
+                } else if (state.activeChatFriendId) {
+                    const fObj = state.friends.find(x => x.id === state.activeChatFriendId) || { id: state.activeChatFriendId };
+                    const fm = getFriendLiveMeta(fObj);
+                    statusEl.innerHTML = `<span class="akv-status-dot" style="background:${fm.presMeta.dotColor};${fm.presMeta.online ? 'box-shadow:0 0 6px #22c55e;' : ''}"></span> <span style="color:${fm.presMeta.color};font-weight:700;">${escapeHtml(fm.presMeta.label)}</span> · Lv.${fm.level} ${escapeHtml(fm.job)} · ${escapeHtml(fm.id)}`;
+                    const nameEl = root.querySelector('#akv-chat-peer-name');
+                    if (nameEl) nameEl.textContent = fm.name;
+                }
+            }
+        });
+    }
+
+    function renderFriendChatRoom(body) {
+        const snap = getPlayerSnapshot();
+        const friendObj = state.friends.find(x => x.id === state.activeChatFriendId) || { id: state.activeChatFriendId, name: state.activeChatFriendId };
+        const fm = getFriendLiveMeta(friendObj);
+        const shellKey = fm.id;
+
+        if (isMatchingChatShellMounted(body)) {
+            updateChatViewIncremental(false, body);
+            return;
+        }
+
+        const msgHtml = renderMessagesHtml(state.friendChatMessages, snap.accountId, false);
+        const digest = getChatMessageDigest(state.friendChatMessages);
+        state.lastChatDigest = digest;
+
+        body.innerHTML = `
+            <div class="akv-chat-shell" data-chat-shell="${escapeHtml(shellKey)}">
+                <div class="akv-chat-head">
+                    <div style="display:flex;align-items:center;gap:9px;min-width:0;flex:1;">
+                        <button type="button" id="akv-chat-back" class="akv-btn" style="min-height:40px;min-width:40px;padding:6px 10px;">←</button>
+                        <div class="akv-avatar" style="width:38px;height:38px;">
+                            <span>${escapeHtml(getAvatarInitials(fm.name, fm.id))}</span>
+                            <span class="akv-avatar-dot" style="background:${fm.presMeta.dotColor};"></span>
+                        </div>
+                        <div style="min-width:0;">
+                            <div id="akv-chat-peer-name" style="font-size:13px;font-weight:800;color:#fef3c7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(fm.name)}</div>
+                            <div id="akv-chat-status-line" style="font-size:11px;color:#94a3b8;display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                                <span class="akv-status-dot" style="background:${fm.presMeta.dotColor};${fm.presMeta.online ? 'box-shadow:0 0 6px #22c55e;' : ''}"></span>
+                                <span style="color:${fm.presMeta.color};font-weight:700;">${escapeHtml(fm.presMeta.label)}</span>
+                                <span>· Lv.${fm.level} ${escapeHtml(fm.job)} · ${escapeHtml(fm.id)}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div id="friendChatMessages" class="akv-chat-scroll" data-chat-digest="${escapeHtml(digest)}">${msgHtml}</div>
+                <div class="akv-chat-chips">
+                    <button type="button" class="akv-chip-btn" data-fchat-quick="invite">[Ajak Mabar Room]</button>
+                    <button type="button" class="akv-chip-btn" data-fchat-quick="gold">[Minta Gold]</button>
+                    <button type="button" class="akv-chip-btn" data-fchat-quick="halo">[Halo!]</button>
+                </div>
+                <div class="akv-chat-compose">
+                    <input id="akv-chat-input" data-chat-input="1" type="text" maxlength="500" class="akv-input" style="flex:1;min-height:44px;font-size:14px;" placeholder="Tulis pesan ke ${escapeHtml(fm.name)}..." autocomplete="off">
+                    <button type="button" id="akv-chat-send" class="akv-btn akv-btn-gold" style="min-height:44px;padding:8px 14px;">Kirim</button>
+                </div>
+            </div>
+        `;
+
+        const msgBox = body.querySelector('#friendChatMessages');
+        if (msgBox) msgBox.scrollTop = msgBox.scrollHeight;
+
+        const inp = body.querySelector('#akv-chat-input');
+        const sendBtn = body.querySelector('#akv-chat-send');
+        if (inp) {
+            const savedDraft = String(state.drafts[shellKey] || '');
+            if (savedDraft) inp.value = savedDraft;
+            inp.addEventListener('input', () => {
+                state.drafts[shellKey] = inp.value;
+            });
+        }
+
+        const backBtn = body.querySelector('#akv-chat-back');
+        if (backBtn) {
+            backBtn.addEventListener('click', () => {
+                saveActiveChatDraft(body);
+                state.activeChatFriendId = '';
+                stopChatPolling();
+                renderPortalBody();
+            });
+        }
+
+        const handleSend = async () => {
+            if (!inp || state.chatSending) return;
+            const val = inp.value.trim();
+            if (!val) return;
+            state.drafts[shellKey] = inp.value;
+            if (sendBtn) sendBtn.disabled = true;
+            const sentOk = await sendFriendChatMessage(fm.id, val, 'text');
+            if (sendBtn) sendBtn.disabled = false;
+            if (sentOk) {
+                inp.value = '';
+                delete state.drafts[shellKey];
+            }
+        };
+        if (sendBtn) sendBtn.addEventListener('click', handleSend);
+        if (inp) {
+            inp.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    handleSend();
+                }
+            });
+        }
+
+        body.querySelectorAll('[data-fchat-quick]').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const mode = btn.getAttribute('data-fchat-quick');
+                if (mode === 'halo') {
+                    await sendFriendChatMessage(fm.id, `Halo ${fm.name}! Ayo lanjut petualangan di Menara ALTA!`, 'text');
+                } else if (mode === 'invite') {
+                    const rCode = state.activeRoomId || '';
+                    const msgTxt = rCode
+                        ? `Ayo mabar bareng di Room Live [${rCode}]!`
+                        : 'Ayo mabar Room Live bareng sekarang! Buka tab Room Live ya.';
+                    await sendFriendChatMessage(fm.id, msgTxt, 'room_invite', rCode);
+                } else if (mode === 'gold') {
+                    saveActiveChatDraft(body);
+                    state.activeChatFriendId = '';
+                    stopChatPolling();
+                    state.goldReqSubTab = 'send';
+                    renderPortalBody();
+                    const reqInp = document.getElementById('akv-req-friend-id');
+                    if (reqInp) reqInp.value = fm.id;
+                }
+            });
+        });
+    }
+
+    function renderAdminChatScreen(body) {
+        const snap = getPlayerSnapshot();
+        const adm = getAdminPresenceMeta();
+
+        if (isMatchingChatShellMounted(body)) {
+            body.querySelectorAll('[data-adm-tag]').forEach(b => {
+                b.classList.toggle('is-selected', b.getAttribute('data-adm-tag') === state.adminChatTag);
+            });
+            const inpEl = body.querySelector('#akv-chat-input');
+            if (inpEl) {
+                inpEl.placeholder = state.adminChatTag ? `Tulis detail ${state.adminChatTag}...` : 'Tulis pesan ke Admin ALTA...';
+            }
+            updateChatViewIncremental(false, body);
+            return;
+        }
+
+        const msgHtml = renderMessagesHtml(state.adminChatMessages, snap.accountId, true);
+        const digest = getChatMessageDigest(state.adminChatMessages);
+        state.lastAdminChatDigest = digest;
+
+        const tags = ['Request Item', 'Request Skill', 'Request Gold', 'Lapor Bug'];
+        body.innerHTML = `
+            <div class="akv-chat-shell" data-chat-shell="admin">
+                <div class="akv-chat-head">
+                    <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
+                        <div class="akv-avatar is-admin" style="width:40px;height:40px;">
+                            <span>GM</span>
+                            <span class="akv-avatar-dot" style="background:${adm.dotColor};${adm.online ? 'box-shadow:0 0 8px #22c55e;' : ''}"></span>
+                        </div>
+                        <div style="min-width:0;">
+                            <div id="akv-chat-peer-name" style="font-size:13px;font-weight:800;color:#fef3c7;">${escapeHtml(adm.adminName)}</div>
+                            <div id="akv-chat-status-line" style="font-size:11px;color:#94a3b8;display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                                <span class="akv-status-dot" style="background:${adm.dotColor};${adm.online ? 'box-shadow:0 0 6px #22c55e;' : ''}"></span>
+                                <span style="color:${adm.color};font-weight:700;">${escapeHtml(adm.label)}</span>
+                                <span>· ${escapeHtml(adm.adminTitle)}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" id="akv-admchat-refresh" class="akv-btn" style="min-height:40px;min-width:40px;padding:6px 10px;">🔄</button>
+                </div>
+                <div style="padding:7px 12px;background:rgba(15,23,42,0.7);border-bottom:1px solid rgba(148,163,184,0.14);font-size:11px;color:#cbd5e1;">
+                    Info terlampir otomatis: <strong style="color:#fcd34d;">${escapeHtml(snap.name)}</strong> (${escapeHtml(snap.accountId)} · Lv.${snap.level} ${escapeHtml(snap.job)})
+                </div>
+                <div id="adminChatMessages" class="akv-chat-scroll" data-chat-digest="${escapeHtml(digest)}">${msgHtml}</div>
+                <div class="akv-chat-chips">
+                    ${tags.map(t => `<button type="button" class="akv-chip-btn ${state.adminChatTag === t ? 'is-selected' : ''}" data-adm-tag="${escapeHtml(t)}">[${escapeHtml(t)}]</button>`).join('')}
+                </div>
+                <div class="akv-chat-compose">
+                    <input id="akv-chat-input" data-chat-input="1" type="text" maxlength="800" class="akv-input" style="flex:1;min-height:44px;font-size:14px;" placeholder="${state.adminChatTag ? `Tulis detail ${escapeHtml(state.adminChatTag)}...` : 'Tulis pesan ke Admin ALTA...'}" autocomplete="off">
+                    <button type="button" id="akv-chat-send" class="akv-btn akv-btn-gold" style="min-height:44px;padding:8px 14px;">Kirim</button>
+                </div>
+            </div>
+        `;
+
+        const msgBox = body.querySelector('#adminChatMessages');
+        if (msgBox) msgBox.scrollTop = msgBox.scrollHeight;
+
+        const refBtn = body.querySelector('#akv-admchat-refresh');
+        if (refBtn) refBtn.addEventListener('click', () => pollActiveChatOnce());
+
+        const inp = body.querySelector('#akv-chat-input');
+        const sendBtn = body.querySelector('#akv-chat-send');
+        if (inp) {
+            const savedDraft = String(state.drafts.admin || '');
+            if (savedDraft) inp.value = savedDraft;
+            inp.addEventListener('input', () => {
+                state.drafts.admin = inp.value;
+            });
+        }
+
+        body.querySelectorAll('[data-adm-tag]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const tag = btn.getAttribute('data-adm-tag');
+                state.adminChatTag = (state.adminChatTag === tag) ? '' : tag;
+                body.querySelectorAll('[data-adm-tag]').forEach(b => b.classList.toggle('is-selected', b.getAttribute('data-adm-tag') === state.adminChatTag));
+                const inpEl = body.querySelector('#akv-chat-input');
+                if (inpEl) {
+                    inpEl.placeholder = state.adminChatTag ? `Tulis detail ${state.adminChatTag}...` : 'Tulis pesan ke Admin ALTA...';
+                    inpEl.focus();
+                }
+            });
+        });
+
+        const handleSend = async () => {
+            if (!inp || state.chatSending) return;
+            const val = inp.value.trim();
+            if (!val) return;
+            state.drafts.admin = inp.value;
+            if (sendBtn) sendBtn.disabled = true;
+            const sentOk = await sendAdminChatMessage(val, state.adminChatTag);
+            if (sendBtn) sendBtn.disabled = false;
+            if (sentOk) {
+                inp.value = '';
+                delete state.drafts.admin;
+                body.querySelectorAll('[data-adm-tag]').forEach(b => b.classList.remove('is-selected'));
+                inp.placeholder = 'Tulis pesan ke Admin ALTA...';
+            }
+        };
+        if (sendBtn) sendBtn.addEventListener('click', handleSend);
+        if (inp) {
+            inp.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    handleSend();
+                }
+            });
+        }
+    }
+
+    async function openFriendChat(friendIdRaw) {
+        const friendId = normalizeAccountId(friendIdRaw);
+        if (!isValidTargetAccountId(friendId)) return;
+        saveActiveChatDraft();
+        state.activeScreen = 'goldreq';
+        state.activeChatFriendId = friendId;
+        state.friendChatMessages = [];
+        state.lastChatDigest = '';
+        renderPortalBody();
+        try {
+            await Promise.all([
+                fetchPresenceMap([friendId], { onDemand: true }),
+                loadFriendChatHistory(friendId, { silent: false })
+            ]);
+        } catch (e) {}
+        if (state.activeScreen === 'goldreq' && state.activeChatFriendId === friendId) {
+            if (isMatchingChatShellMounted(document.getElementById(state.inlineContainerId || '')) || isMatchingChatShellMounted(document.getElementById('akv-body'))) {
+                updateChatViewIncremental(true);
+            } else {
+                renderPortalBody();
+            }
+            startChatPolling();
+        }
+    }
+
+    function openAdminChat() {
+        saveActiveChatDraft();
+        if (state.inlineContainerId && typeof globalScope.setFriendsSubTab === 'function') {
+            globalScope.setFriendsSubTab('adminchat');
+            return;
+        }
+        switchScreen('adminchat');
+    }
+
     function renderGoldReqScreen(body) {
+        if (state.activeChatFriendId) {
+            renderFriendChatRoom(body);
+            return;
+        }
         const snap = getPlayerSnapshot();
         const pol = getSocialPolicy();
+        const adminCardHtml = buildAdminSummaryCardHtml();
         const segHtml = `
             <div class="akv-seg" style="grid-template-columns:1fr 1fr 1fr;">
+                <button type="button" id="akv-gr-tab-friends" class="akv-seg-btn ${state.goldReqSubTab === 'friends' ? 'is-active' : ''}">Teman (${state.friends.length})</button>
                 <button type="button" id="akv-gr-tab-in" class="akv-seg-btn ${state.goldReqSubTab === 'incoming' ? 'is-active' : ''}">Masuk (${state.goldRequests.length})</button>
                 <button type="button" id="akv-gr-tab-send" class="akv-seg-btn ${state.goldReqSubTab === 'send' ? 'is-active' : ''}">Minta Gold</button>
-                <button type="button" id="akv-gr-tab-friends" class="akv-seg-btn ${state.goldReqSubTab === 'friends' ? 'is-active' : ''}">Teman (${state.friends.length})</button>
             </div>
         `;
 
@@ -2639,18 +4538,38 @@
             const friendRows = state.friends.length === 0
                 ? `<div class="akv-card akv-empty">Belum ada teman tersimpan. Tambahkan ID Teman (ALTA-XXXXXX) di bawah.</div>`
                 : state.friends.map(f => {
-                    const pres = getPresenceBadgeMeta(f.id);
+                    const fm = getFriendLiveMeta(f);
+                    const pres = fm.presMeta;
+                    const unread = Math.max(0, parseInt((state.friendUnreadMap && state.friendUnreadMap[fm.id]) || 0, 10) || 0);
+                    const chatBadge = unread > 0
+                        ? `<span style="background:#f59e0b;color:#090d16;border-radius:999px;padding:1px 6px;font-size:10px;font-weight:900;">${unread}</span>`
+                        : '';
                     return `
-                    <div class="akv-card">
-                        <div class="akv-row-between">
-                            <div style="min-width:0;">
-                                <div style="font-size:13px;font-weight:800;color:#fef3c7;">${escapeHtml(f.name || f.id)}</div>
-                                <div style="font-size:11px;color:#94a3b8;">${escapeHtml(f.id)} · <span style="color:${pres.color};font-weight:700;">${pres.dot} ${escapeHtml(pres.label)}</span></div>
+                    <div class="akv-friend-card ${pres.online ? 'is-online' : ''}">
+                        <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+                            <div class="akv-avatar">
+                                <span>${escapeHtml(getAvatarInitials(fm.name, fm.id))}</span>
+                                <span class="akv-avatar-dot" style="background:${pres.dotColor};${pres.online ? 'box-shadow:0 0 8px #22c55e;' : ''}"></span>
                             </div>
-                            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                                <button type="button" class="akv-btn akv-btn-cyan" style="min-height:36px;padding:6px 10px;" data-friend-askgold="${escapeHtml(f.id)}" ${!pol.friend_requests_enabled ? 'disabled' : ''}>🪙 Minta Gold</button>
-                                <button type="button" class="akv-btn akv-btn-rose" style="min-height:36px;padding:6px 10px;" data-friend-del="${escapeHtml(f.id)}" ${state.busyAction ? 'disabled' : ''}>Hapus</button>
+                            <div style="min-width:0;flex:1;">
+                                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+                                    <span style="font-size:14px;font-weight:800;color:#fef3c7;word-break:break-word;">${escapeHtml(fm.name)}</span>
+                                    <span style="font-size:11px;font-weight:700;color:#67e8f9;font-variant-numeric:tabular-nums;">Lv.${fm.level} · ${escapeHtml(fm.job)}</span>
+                                </div>
+                                <div style="font-size:11px;color:#94a3b8;display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px;">
+                                    <span>${escapeHtml(fm.id)}</span>
+                                    <span aria-hidden="true">·</span>
+                                    <span style="display:inline-flex;align-items:center;gap:4px;color:${pres.color};font-weight:700;">
+                                        <span class="akv-status-dot" style="background:${pres.dotColor};${pres.online ? 'box-shadow:0 0 6px #22c55e;' : ''}"></span>
+                                        ${escapeHtml(pres.label)}
+                                    </span>
+                                </div>
                             </div>
+                        </div>
+                        <div class="akv-friend-actions">
+                            <button type="button" class="akv-btn akv-btn-emerald" style="min-height:42px;padding:6px 10px;" data-friend-chat="${escapeHtml(fm.id)}">💬 Chat${chatBadge}</button>
+                            <button type="button" class="akv-btn akv-btn-cyan" style="min-height:42px;padding:6px 10px;" data-friend-askgold="${escapeHtml(fm.id)}" ${!pol.friend_requests_enabled ? 'disabled' : ''}>🪙 Minta Gold</button>
+                            <button type="button" class="akv-btn akv-btn-rose" style="min-height:42px;padding:6px 12px;" data-friend-del="${escapeHtml(fm.id)}" ${state.busyAction ? 'disabled' : ''}>Hapus</button>
                         </div>
                     </div>
                 `;
@@ -2663,23 +4582,23 @@
                         const pvPres = getPresenceBadgeMeta(pv.id);
                         return `<div style="padding:8px 10px;border-radius:8px;background:#020617;border:1px solid rgba(52,211,153,0.45);font-size:11px;color:#e2e8f0;">
                             <div style="font-weight:800;color:#6ee7b7;">${escapeHtml(pv.name)} (${escapeHtml(pv.id)})</div>
-                            <div>Lv.${pv.level} · ${escapeHtml(pv.job)} · Lantai ${pv.unlockedFloor} · <span style="color:${pvPres.color};font-weight:700;">${pvPres.dot} ${escapeHtml(pvPres.label)}</span></div>
+                            <div>Lv.${pv.level} · ${escapeHtml(pv.job)} · Lantai ${pv.unlockedFloor} · <span style="display:inline-flex;align-items:center;gap:4px;color:${pvPres.color};font-weight:700;"><span class="akv-status-dot" style="background:${pvPres.dotColor};"></span>${escapeHtml(pvPres.label)}</span></div>
                         </div>`;
                     })()
                     : `<div style="padding:8px 10px;border-radius:8px;background:#020617;border:1px solid rgba(251,191,36,0.35);font-size:11px;color:#fcd34d;">ID ${escapeHtml(pv.id)} belum tercatat aktif di server KV (masih bisa ditambahkan jika benar).</div>`)
                 : '';
 
-            body.innerHTML = segHtml + disabledBanner + `
+            body.innerHTML = adminCardHtml + segHtml + disabledBanner + friendRows + `
                 <div class="akv-card">
                     <div class="akv-row-between">
                         <span style="font-size:12px;font-weight:800;color:#67e8f9;">Tambah Teman ALTA</span>
-                        <span style="font-size:11px;color:#94a3b8;">${state.friends.length}/${pol.max_friends}</span>
+                        <span class="akv-num" style="font-size:11px;color:#94a3b8;">${state.friends.length}/${pol.max_friends}</span>
                     </div>
                     <div>
                         <label class="akv-label" for="akv-add-friend-id">ID Akun Teman</label>
                         <div style="display:flex;gap:6px;">
                             <input id="akv-add-friend-id" type="text" class="akv-input" placeholder="ALTA-XXXXXX" autocomplete="off" style="flex:1;" value="${pv && pv.id ? escapeHtml(pv.id) : ''}">
-                            <button type="button" id="akv-btn-lookup-friend" class="akv-btn akv-btn-cyan" style="min-height:38px;padding:6px 10px;white-space:nowrap;" ${state.busyAction ? 'disabled' : ''}>🔍 Cek</button>
+                            <button type="button" id="akv-btn-lookup-friend" class="akv-btn akv-btn-cyan" style="min-height:44px;padding:6px 12px;white-space:nowrap;" ${state.busyAction ? 'disabled' : ''}>🔍 Cek</button>
                         </div>
                     </div>
                     ${lookupHtml}
@@ -2689,14 +4608,17 @@
                     </div>
                     <button type="button" id="akv-btn-add-friend" class="akv-btn akv-btn-gold" ${state.busyAction || !pol.friend_requests_enabled ? 'disabled' : ''}>➕ Tambah Teman</button>
                 </div>
-            ` + friendRows;
+            `;
         } else if (state.goldReqSubTab === 'send') {
             const friendQuickChips = state.friends.length > 0
                 ? `<div style="display:flex;gap:6px;flex-wrap:wrap;padding-top:2px;">
-                    ${state.friends.slice(0, 8).map(f => `<button type="button" class="akv-btn" style="min-height:32px;padding:4px 8px;font-size:11px;" data-pick-friend="${escapeHtml(f.id)}">${escapeHtml(f.name)} (${escapeHtml(f.id)})</button>`).join('')}
+                    ${state.friends.slice(0, 8).map(f => {
+                        const fm = getFriendLiveMeta(f);
+                        return `<button type="button" class="akv-btn" style="min-height:36px;padding:4px 10px;font-size:11px;" data-pick-friend="${escapeHtml(fm.id)}">${escapeHtml(fm.name)} (${escapeHtml(fm.id)})</button>`;
+                    }).join('')}
                    </div>`
                 : '';
-            body.innerHTML = segHtml + disabledBanner + `
+            body.innerHTML = adminCardHtml + segHtml + disabledBanner + `
                 <div class="akv-card">
                     <div style="font-size:12px;font-weight:800;color:#67e8f9;">Minta Gold 1:1 ke Teman</div>
                     <div style="font-size:11px;color:#94a3b8;">ID Anda: <strong style="color:#fcd34d;">${escapeHtml(snap.accountId)}</strong></div>
@@ -2747,8 +4669,11 @@
                    </div>`
                 : '';
 
-            body.innerHTML = segHtml + disabledBanner + reqCards + notesHtml;
+            body.innerHTML = adminCardHtml + segHtml + disabledBanner + reqCards + notesHtml;
         }
+
+        const openAdmBtn = document.getElementById('akv-btn-open-adminchat');
+        if (openAdmBtn) openAdmBtn.addEventListener('click', () => openAdminChat());
 
         const tabIn = document.getElementById('akv-gr-tab-in');
         const tabSend = document.getElementById('akv-gr-tab-send');
@@ -2774,6 +4699,9 @@
                 addFriendById(fid, fname);
             });
         }
+        body.querySelectorAll('[data-friend-chat]').forEach(b => {
+            b.addEventListener('click', () => openFriendChat(b.getAttribute('data-friend-chat')));
+        });
         body.querySelectorAll('[data-friend-del]').forEach(b => {
             b.addEventListener('click', () => removeFriendById(b.getAttribute('data-friend-del')));
         });
@@ -3149,7 +5077,14 @@
             </div>`;
             return;
         }
-        if (state.loading && !(state.activeScreen === 'room' && state.activeRoom)) {
+        if (isMatchingChatShellMounted(body)) {
+            updateChatViewIncremental(false, body);
+            return;
+        }
+        if (isChatInputLocked(body)) {
+            return;
+        }
+        if (state.loading && !getActiveChatKey() && !(state.activeScreen === 'room' && state.activeRoom)) {
             body.innerHTML = '<div class="akv-card akv-empty">Memuat data dari Cloudflare Workers...</div>';
             return;
         }
@@ -3168,6 +5103,7 @@
 
         if (state.activeScreen === 'shop') renderShopScreen(body);
         else if (state.activeScreen === 'goldreq') renderGoldReqScreen(body);
+        else if (state.activeScreen === 'adminchat') renderAdminChatScreen(body);
         else if (state.activeScreen === 'market') renderMarketScreen(body);
         else if (state.activeScreen === 'room') renderRoomScreen(body);
         else if (state.activeScreen === 'events') renderEventsScreen(body);
@@ -3200,20 +5136,28 @@
     // ---------- PUBLIC NAVIGATION ----------
     function switchScreen(screenId) {
         if (!SCREEN_META[screenId]) return;
+        saveActiveChatDraft();
         state.activeScreen = screenId;
+        if (screenId !== 'goldreq') state.activeChatFriendId = '';
         state.menuOpen = false;
         savePrefs();
         if (screenId !== 'room') stopRoomPolling();
+        if (screenId !== 'adminchat' && !(screenId === 'goldreq' && state.activeChatFriendId)) stopChatPolling();
         renderPortal();
         loadScreenData(screenId);
     }
 
     function mountInline(containerId, screenId) {
         ensureStylesInjected();
+        saveActiveChatDraft();
         state.inlineContainerId = String(containerId || '');
         if (screenId && SCREEN_META[screenId]) {
+            if (state.activeScreen !== screenId) state.activeChatFriendId = '';
             state.activeScreen = screenId;
             savePrefs();
+        }
+        if (state.activeScreen !== 'adminchat' && !(state.activeScreen === 'goldreq' && state.activeChatFriendId)) {
+            stopChatPolling();
         }
         init();
         renderPortalBody();
@@ -3246,41 +5190,72 @@
         safeSfx('click');
     }
 
+    function pauseSocialActivity() {
+        stopChatPolling();
+        stopRoomPolling();
+    }
+
     function init() {
         if (state.initialized) return;
         state.initialized = true;
         loadPrefs();
 
         setTimeout(() => {
+            if (typeof document !== 'undefined' && document.hidden) return;
             syncAndClaimInbox(false);
+            syncAdminGiftsAndBuffs({ force: true }).catch(() => {});
             loadGoldRequests().catch(() => {});
             loadRoomInvites().catch(() => {});
+            loadUnreadSocialSummary().catch(() => {});
+            loadAdminProfile().catch(() => {});
             publishPresenceHeartbeat(true);
         }, 900);
 
-        startPresenceHeartbeat();
+        if (typeof document === 'undefined' || !document.hidden) {
+            startPresenceHeartbeat();
+        }
 
         if (!state.inboxPollTimer) {
             state.inboxPollTimer = setInterval(() => {
                 if (typeof document !== 'undefined' && document.hidden) return;
+                if (!(state.modalOpen || isInlineHostActive())) return;
                 syncAndClaimInbox(false);
                 loadGoldRequests().catch(() => {});
                 loadRoomInvites().catch(() => {});
-                if ((state.modalOpen || isInlineHostActive()) && !state.busyAction && !state.loading) {
-                    if (state.activeScreen !== 'room' || !state.activeRoomId) {
-                        loadScreenData(state.activeScreen, { silent: true }).catch(() => {});
-                    }
-                }
+                loadUnreadSocialSummary().catch(() => {});
             }, BACKGROUND_INBOX_INTERVAL_MS);
+        }
+
+        if (!state.adminSyncTimer) {
+            state.adminSyncTimer = setInterval(() => {
+                if (typeof document !== 'undefined' && document.hidden) return;
+                syncAdminGiftsAndBuffs({ force: false }).catch(() => {});
+            }, ADMIN_FOREGROUND_POLL_MS);
         }
 
         if (typeof document !== 'undefined') {
             document.addEventListener('visibilitychange', () => {
-                if (!document.hidden) {
+                if (document.hidden) {
+                    stopPresenceHeartbeat();
+                    stopChatPolling();
+                    stopRoomPolling();
+                    return;
+                }
+                resetPresenceHeartbeatTimer(false);
+                if ((Date.now() - state.lastHeartbeatAt) > 60000) {
+                    publishPresenceHeartbeat(true, true);
+                }
+                syncAdminGiftsAndBuffs({ force: false }).catch(() => {});
+                if (state.modalOpen || isInlineHostActive()) {
                     syncAndClaimInbox(false);
-                    publishPresenceHeartbeat(false);
-                    if ((state.modalOpen || isInlineHostActive()) && state.activeScreen === 'room' && state.activeRoomId) {
+                    loadUnreadSocialSummary().catch(() => {});
+                    if (state.activeScreen === 'room' && state.activeRoomId) {
                         pollActiveRoomOnce(false);
+                        startRoomPolling();
+                    }
+                    if (state.activeScreen === 'adminchat' || (state.activeScreen === 'goldreq' && state.activeChatFriendId)) {
+                        pollActiveChatOnce();
+                        startChatPolling();
                     }
                 }
             });
@@ -3295,6 +5270,15 @@
                 }
             });
         }
+        if (typeof globalScope !== 'undefined' && typeof globalScope.addEventListener === 'function') {
+            globalScope.addEventListener('focus', () => {
+                if (typeof document !== 'undefined' && document.hidden) return;
+                resetPresenceHeartbeatTimer(false);
+                if ((Date.now() - state.lastHeartbeatAt) > 60000) {
+                    publishPresenceHeartbeat(true, true);
+                }
+            });
+        }
     }
 
     const AltaSocial = {
@@ -3304,9 +5288,14 @@
         open: openPortal,
         close: closePortal,
         switchScreen,
+        openFriendChat,
+        openAdminChat,
         setSocialConfig,
         getSocialPolicy,
         syncInbox: syncAndClaimInbox,
+        syncAdminGiftsAndBuffs,
+        resetHeartbeatTimer: resetPresenceHeartbeatTimer,
+        pauseSocialActivity,
         kv: {
             status: kvStatus,
             get: kvGet,
@@ -3322,11 +5311,18 @@
             escrowRemoveItemForListing,
             isTxClaimed,
             markTxClaimed,
+            syncAdminGiftsAndBuffs,
             loadFriendsList,
             loadRoomInvites,
             lookupFriendPreview,
             publishPresenceHeartbeat,
-            fetchPresenceMap
+            resetPresenceHeartbeatTimer,
+            fetchPresenceMap,
+            loadAdminProfile,
+            loadFriendChatHistory,
+            sendFriendChatMessage,
+            loadAdminChatHistory,
+            sendAdminChatMessage
         }
     };
 

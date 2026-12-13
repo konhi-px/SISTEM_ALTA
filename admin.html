@@ -94,11 +94,12 @@
         input:focus, select:focus, textarea:focus { border-color: var(--cyan); }
         textarea { font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; }
 
+        /* GRID WAKTU: DETIK, MENIT, JAM, HARI */
         .time-box {
-            background: rgba(7, 11, 19, 0.72);
-            border: 1px solid rgba(148, 163, 184, 0.22);
-            border-radius: 10px;
-            padding: 9px 10px;
+            background: rgba(7, 11, 19, 0.65);
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            border-radius: 11px;
+            padding: 10px 10px 8px;
             margin-bottom: 10px;
         }
         .time-box-head {
@@ -232,6 +233,260 @@
         .hidden { display: none !important; }
         details { margin-top: 10px; }
         summary { cursor: pointer; font-size: 0.78rem; color: var(--cyan); font-weight: 600; }
+
+        /* INSPEKTOR & EDITOR AKUN 100% */
+        .acc-overview-box {
+            background: rgba(7, 11, 19, 0.82);
+            border: 1px solid rgba(34, 211, 238, 0.35);
+            border-radius: 12px;
+            padding: 11px;
+            margin-bottom: 12px;
+        }
+        .acc-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 6px;
+            margin-top: 8px;
+        }
+        .acc-stat {
+            background: rgba(15, 22, 36, 0.9);
+            border: 1px solid rgba(148, 163, 184, 0.14);
+            border-radius: 8px;
+            padding: 6px 8px;
+            font-size: 0.73rem;
+        }
+        .acc-stat .lbl-sm {
+            display: block;
+            font-size: 0.64rem;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+        .acc-stat .val-sm {
+            font-weight: 700;
+            color: var(--text);
+            word-break: break-word;
+        }
+        .stat-grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 7px;
+        }
+        .stat-grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 7px;
+        }
+        .sub-box {
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            border-radius: 11px;
+            padding: 9px 11px;
+            background: rgba(7, 11, 19, 0.5);
+            margin-top: 9px;
+        }
+        .sub-box summary {
+            margin: 0;
+            color: #e2e8f0;
+            font-size: 0.8rem;
+            font-weight: 700;
+        }
+        .chip-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin: 6px 0 8px;
+        }
+        .item-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: #070b13;
+            border: 1px solid rgba(148, 163, 184, 0.28);
+            border-radius: 999px;
+            padding: 4px 9px;
+            font-size: 0.71rem;
+            color: #e2e8f0;
+        }
+        .item-chip button {
+            background: none;
+            border: none;
+            color: #fda4af;
+            font-weight: 800;
+            cursor: pointer;
+            padding: 0 2px;
+            font-size: 0.85rem;
+            line-height: 1;
+        }
+
+        /* STATUS ONLINE/OFFLINE & INBOX CHAT ADMIN */
+        .adm-status-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #64748b;
+            flex-shrink: 0;
+        }
+        .adm-status-dot.online {
+            background: #10b981;
+            box-shadow: 0 0 8px rgba(16, 185, 129, 0.85);
+        }
+        .adm-thread-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 300px;
+            overflow-y: auto;
+            padding-right: 2px;
+        }
+        .adm-thread-item {
+            width: 100%;
+            text-align: left;
+            background: rgba(7, 11, 19, 0.72);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            border-radius: 12px;
+            padding: 10px 11px;
+            color: var(--text);
+            cursor: pointer;
+            transition: border-color 0.15s ease, background 0.15s ease;
+        }
+        .adm-thread-item:hover {
+            border-color: rgba(34, 211, 238, 0.45);
+        }
+        .adm-thread-item.active {
+            border-color: var(--cyan);
+            background: rgba(34, 211, 238, 0.09);
+        }
+        .adm-thread-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 3px;
+        }
+        .adm-thread-name {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.86rem;
+            font-weight: 700;
+            min-width: 0;
+        }
+        .adm-thread-meta {
+            font-size: 0.7rem;
+            color: var(--muted);
+            margin-bottom: 4px;
+        }
+        .adm-thread-preview {
+            font-size: 0.76rem;
+            color: #cbd5e1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .adm-chat-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 10px;
+        }
+        .adm-chat-messages {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            height: 330px;
+            overflow-y: auto;
+            background: rgba(7, 11, 19, 0.72);
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            border-radius: 12px;
+            padding: 10px;
+            margin-bottom: 10px;
+        }
+        .adm-msg-row {
+            display: flex;
+            flex-direction: column;
+            max-width: 86%;
+        }
+        .adm-msg-row.is-admin {
+            align-self: flex-end;
+            align-items: flex-end;
+        }
+        .adm-msg-row.is-player {
+            align-self: flex-start;
+            align-items: flex-start;
+        }
+        .adm-msg-bubble {
+            border-radius: 12px;
+            padding: 8px 11px;
+            font-size: 0.82rem;
+            line-height: 1.42;
+            word-break: break-word;
+            white-space: pre-wrap;
+        }
+        .adm-msg-row.is-admin .adm-msg-bubble {
+            background: rgba(245, 158, 11, 0.16);
+            border: 1px solid rgba(251, 191, 36, 0.42);
+            color: #fef3c7;
+        }
+        .adm-msg-row.is-player .adm-msg-bubble {
+            background: #131c31;
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            color: #f1f5f9;
+        }
+        .adm-msg-meta {
+            font-size: 0.65rem;
+            color: var(--muted);
+            margin-top: 3px;
+            padding: 0 3px;
+        }
+        .adm-msg-tag {
+            display: inline-block;
+            font-size: 0.66rem;
+            font-weight: 700;
+            color: #67e8f9;
+            background: rgba(34, 211, 238, 0.14);
+            border: 1px solid rgba(34, 211, 238, 0.35);
+            border-radius: 6px;
+            padding: 1px 6px;
+            margin-bottom: 4px;
+        }
+        .adm-quick-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 9px;
+        }
+        .adm-quick-chip {
+            background: #0b1220;
+            border: 1px solid rgba(148, 163, 184, 0.26);
+            color: #cbd5e1;
+            border-radius: 8px;
+            padding: 5px 9px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .adm-quick-chip:hover {
+            border-color: var(--amber);
+            color: #fde68a;
+        }
+        .adm-reply-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        .adm-reply-row input {
+            flex: 1;
+            margin-bottom: 0;
+            min-height: 44px;
+        }
+        .adm-reply-row button {
+            min-height: 44px;
+            flex-shrink: 0;
+        }
     </style>
 </head>
 <body>
@@ -242,7 +497,7 @@
             <div class="brand-title" id="topbar-title">🔥 Event Live</div>
             <div class="brand-sub" id="auth-state-label">Memeriksa sesi...</div>
         </div>
-        <button type="button" class="gear-btn" onclick="toggleTopMenu()">⚙️ Menu</button>
+        <button type="button" class="gear-btn" onclick="toggleTopMenu()">⚙️ Menu <span id="adm-gear-chat-badge" class="pill pill-warn hidden">0</span></button>
     </header>
 
     <!-- MENU POJOK KANAN ATAS -->
@@ -264,6 +519,10 @@
             <span>⚡ BANTU - BUFF</span>
         </button>
         <div class="menu-sep"></div>
+        <button type="button" class="menu-item" data-nav="sec-admin-chat" onclick="openScreen('sec-admin-chat', '💬 Inbox & Chat Pemain')">
+            <span>💬 Inbox &amp; Chat Pemain</span>
+            <span id="adm-chat-menu-badge" class="pill pill-warn hidden">0</span>
+        </button>
         <button type="button" class="menu-item" data-nav="sec-player-keys" onclick="openScreen('sec-player-keys', '🗝️ Kunci Player (1:1)')">
             <span>🗝️ Kunci Player (1:1)</span>
         </button>
@@ -460,14 +719,55 @@
                 </div>
             </div>
 
-            <div class="row">
-                <div style="flex:1">
-                    <label class="lbl" for="kv-shop-dur">Durasi (Detik)</label>
-                    <input type="number" id="kv-shop-dur" min="0" value="0">
+            <!-- DURASI EFEK (DETIK, MENIT, JAM, HARI) -->
+            <div class="time-box">
+                <div class="time-box-head">
+                    <span class="time-box-title">⏱️ Durasi Efek</span>
+                    <span class="time-box-preview" id="kv-shop-dur-preview">0 detik</span>
                 </div>
-                <div style="flex:1">
-                    <label class="lbl" for="kv-shop-cd">Cooldown (Detik)</label>
-                    <input type="number" id="kv-shop-cd" min="0" value="0">
+                <div class="time-grid">
+                    <div class="time-unit">
+                        <label for="kv-shop-dur-detik">Detik</label>
+                        <input type="number" id="kv-shop-dur-detik" min="0" step="any" value="0" oninput="updateDhmsPreview('kv-shop-dur')">
+                    </div>
+                    <div class="time-unit">
+                        <label for="kv-shop-dur-menit">Menit</label>
+                        <input type="number" id="kv-shop-dur-menit" min="0" value="0" oninput="updateDhmsPreview('kv-shop-dur')">
+                    </div>
+                    <div class="time-unit">
+                        <label for="kv-shop-dur-jam">Jam</label>
+                        <input type="number" id="kv-shop-dur-jam" min="0" value="0" oninput="updateDhmsPreview('kv-shop-dur')">
+                    </div>
+                    <div class="time-unit">
+                        <label for="kv-shop-dur-hari">Hari</label>
+                        <input type="number" id="kv-shop-dur-hari" min="0" value="0" oninput="updateDhmsPreview('kv-shop-dur')">
+                    </div>
+                </div>
+            </div>
+
+            <!-- COOLDOWN (DETIK, MENIT, JAM, HARI) -->
+            <div class="time-box">
+                <div class="time-box-head">
+                    <span class="time-box-title">❄️ Cooldown</span>
+                    <span class="time-box-preview" id="kv-shop-cd-preview">0 detik</span>
+                </div>
+                <div class="time-grid">
+                    <div class="time-unit">
+                        <label for="kv-shop-cd-detik">Detik</label>
+                        <input type="number" id="kv-shop-cd-detik" min="0" step="any" value="0" oninput="updateDhmsPreview('kv-shop-cd')">
+                    </div>
+                    <div class="time-unit">
+                        <label for="kv-shop-cd-menit">Menit</label>
+                        <input type="number" id="kv-shop-cd-menit" min="0" value="0" oninput="updateDhmsPreview('kv-shop-cd')">
+                    </div>
+                    <div class="time-unit">
+                        <label for="kv-shop-cd-jam">Jam</label>
+                        <input type="number" id="kv-shop-cd-jam" min="0" value="0" oninput="updateDhmsPreview('kv-shop-cd')">
+                    </div>
+                    <div class="time-unit">
+                        <label for="kv-shop-cd-hari">Hari</label>
+                        <input type="number" id="kv-shop-cd-hari" min="0" value="0" oninput="updateDhmsPreview('kv-shop-cd')">
+                    </div>
                 </div>
             </div>
 
@@ -599,22 +899,63 @@
                     </div>
                 </div>
 
-                <div class="row">
-                    <div style="flex:1">
-                        <label class="lbl" for="f-duration">Durasi (s)</label>
-                        <input type="number" id="f-duration" min="0" value="0">
+                <!-- DURASI KATALOG (DETIK, MENIT, JAM, HARI) -->
+                <div class="time-box">
+                    <div class="time-box-head">
+                        <span class="time-box-title">⏱️ Durasi Aktif</span>
+                        <span class="time-box-preview" id="f-dur-preview">0 detik</span>
                     </div>
-                    <div style="flex:1">
-                        <label class="lbl" for="f-cooldown">Cooldown (s)</label>
-                        <input type="number" id="f-cooldown" min="0" step="0.5" value="0">
+                    <div class="time-grid">
+                        <div class="time-unit">
+                            <label for="f-dur-detik">Detik</label>
+                            <input type="number" id="f-dur-detik" min="0" step="any" value="0" oninput="updateDhmsPreview('f-dur')">
+                        </div>
+                        <div class="time-unit">
+                            <label for="f-dur-menit">Menit</label>
+                            <input type="number" id="f-dur-menit" min="0" value="0" oninput="updateDhmsPreview('f-dur')">
+                        </div>
+                        <div class="time-unit">
+                            <label for="f-dur-jam">Jam</label>
+                            <input type="number" id="f-dur-jam" min="0" value="0" oninput="updateDhmsPreview('f-dur')">
+                        </div>
+                        <div class="time-unit">
+                            <label for="f-dur-hari">Hari</label>
+                            <input type="number" id="f-dur-hari" min="0" value="0" oninput="updateDhmsPreview('f-dur')">
+                        </div>
                     </div>
-                    <div style="flex:1">
-                        <label class="lbl" for="f-mp">MP Skill</label>
-                        <input type="number" id="f-mp" min="0" value="0">
+                </div>
+
+                <!-- COOLDOWN KATALOG (DETIK, MENIT, JAM, HARI) -->
+                <div class="time-box">
+                    <div class="time-box-head">
+                        <span class="time-box-title">❄️ Cooldown</span>
+                        <span class="time-box-preview" id="f-cd-preview">0 detik</span>
+                    </div>
+                    <div class="time-grid">
+                        <div class="time-unit">
+                            <label for="f-cd-detik">Detik</label>
+                            <input type="number" id="f-cd-detik" min="0" step="any" value="0" oninput="updateDhmsPreview('f-cd')">
+                        </div>
+                        <div class="time-unit">
+                            <label for="f-cd-menit">Menit</label>
+                            <input type="number" id="f-cd-menit" min="0" value="0" oninput="updateDhmsPreview('f-cd')">
+                        </div>
+                        <div class="time-unit">
+                            <label for="f-cd-jam">Jam</label>
+                            <input type="number" id="f-cd-jam" min="0" value="0" oninput="updateDhmsPreview('f-cd')">
+                        </div>
+                        <div class="time-unit">
+                            <label for="f-cd-hari">Hari</label>
+                            <input type="number" id="f-cd-hari" min="0" value="0" oninput="updateDhmsPreview('f-cd')">
+                        </div>
                     </div>
                 </div>
 
                 <div class="row">
+                    <div style="flex:1">
+                        <label class="lbl" for="f-mp">MP Skill</label>
+                        <input type="number" id="f-mp" min="0" value="0">
+                    </div>
                     <div style="flex:1">
                         <label class="lbl" for="f-tier">Tier (Opsional)</label>
                         <input type="text" id="f-tier" placeholder="Tier I..V">
@@ -666,18 +1007,18 @@
     </section>
 
     <!-- =====================================================
-         5. LAYAR KUNCI PLAYER 1:1 (ANTI-RESET & PEMULIHAN AKUN)
+         5. LAYAR KUNCI PLAYER 1:1 (OTOMATIS, INSPEKTOR, EDIT 100%, & PEMULIHAN)
          ===================================================== -->
     <section class="screen" id="sec-player-keys">
         <div class="sec-head row">
             <div>
                 <h2>Kunci Player (1:1)</h2>
-                <p>1 Kunci = 1 Akun. Buat kunci baru jika pemain kehilangan kuncinya.</p>
+                <p>1 Kunci = 1 Akun. Kunci baru langsung terganti otomatis di akun pemain.</p>
             </div>
             <button type="button" class="btn btn-sm" onclick="refreshPlayerKeys()">↻ Segarkan</button>
         </div>
 
-        <!-- BUAT / GANTI KUNCI PLAYER MANUAL -->
+        <!-- BUAT / GANTI KUNCI PLAYER (OTOMATIS 1:1) -->
         <div class="card">
             <label class="lbl" for="pk-target-id">ID Akun Player (Friend Code)</label>
             <input type="text" id="pk-target-id" class="mono" placeholder="contoh: ALTA-TN7XK9">
@@ -685,16 +1026,27 @@
             <label class="lbl" for="pk-target-name">Nama Karakter (Opsional)</label>
             <input type="text" id="pk-target-name" placeholder="Nama pemain di game...">
 
+            <label class="lbl" for="pk-custom-key">Kunci Custom (Opsional — kosongkan untuk acak otomatis)</label>
+            <input type="text" id="pk-custom-key" class="mono" placeholder="ALTA-KEY-XXXX-XXXX">
+
+            <div class="toggle-row">
+                <div>
+                    <strong>Otomatis Terapkan ke Akun Pemain</strong>
+                    <span>Kunci langsung terganti di game pemain tanpa input manual</span>
+                </div>
+                <input type="checkbox" id="pk-auto-apply" class="switch" checked>
+            </div>
+
             <button type="button" class="btn btn-primary btn-full" data-kv-admin-btn onclick="issueNewPlayerKeyFromForm()">
-                🗝️ Buatkan Kunci Baru 1:1 (Cabut Kunci Lama)
+                🗝️ Buatkan / Ganti Kunci 1:1 (Langsung ke Akun)
             </button>
             <div id="pk-msg" class="status-text"></div>
         </div>
 
-        <!-- PULIHKAN / EDIT PROGRES PEMAIN & MIGRASI ID -->
+        <!-- LIHAT AKUN USER, EDIT 100%, & KEMBALIKAN AKUN -->
         <div class="card">
             <div class="row" style="margin-bottom:8px;">
-                <strong style="color:#67e8f9;">🛠️ Pulihkan / Edit Progres Pemain</strong>
+                <strong style="color:#67e8f9;">🛠️ Lihat, Edit 100% &amp; Kembalikan Akun</strong>
                 <span class="pill pill-cyan">ANTI-RESET</span>
             </div>
             <div class="row">
@@ -706,29 +1058,210 @@
                     <button type="button" class="btn btn-cyan btn-sm btn-full" onclick="loadPlayerForRecovery()">🔍 Muat</button>
                 </div>
             </div>
-            <div class="row">
-                <div style="flex:2">
-                    <label class="lbl" for="pr-name">Nama Karakter</label>
-                    <input type="text" id="pr-name" placeholder="Petualang ALTA">
+
+            <!-- PANEL LIHAT AKUN USER -->
+            <div id="pr-account-overview" class="acc-overview-box hidden"></div>
+
+            <!-- 1. PROFIL & PROGRES UTAMA -->
+            <details class="sub-box" open>
+                <summary>👤 Profil, Job, Elemen &amp; Progres Utama</summary>
+                <div style="margin-top:8px;">
+                    <div class="row">
+                        <div style="flex:2">
+                            <label class="lbl" for="pr-name">Nama Karakter</label>
+                            <input type="text" id="pr-name" placeholder="Petualang ALTA">
+                        </div>
+                        <div style="flex:1">
+                            <label class="lbl" for="pr-age">Usia</label>
+                            <input type="text" id="pr-age" placeholder="17 Tahun">
+                        </div>
+                    </div>
+                    <label class="lbl" for="pr-title">Gelar Karakter</label>
+                    <input type="text" id="pr-title" placeholder="Pendatang Baru">
+
+                    <div class="stat-grid-2">
+                        <div>
+                            <label class="lbl" for="pr-job">Job</label>
+                            <select id="pr-job">
+                                <option value="Adventurer">Adventurer</option>
+                                <option value="Warrior">Warrior</option>
+                                <option value="Knight">Knight</option>
+                                <option value="Mage">Mage</option>
+                                <option value="Archer">Archer</option>
+                                <option value="Assassin">Assassin</option>
+                                <option value="Healer">Healer</option>
+                                <option value="Blacksmith">Blacksmith</option>
+                                <option value="Hero">Hero (Tunggal)</option>
+                                <option value="Raja Iblis">Raja Iblis (Tunggal)</option>
+                                <option value="Saint">Saint (Tunggal)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="lbl" for="pr-element">Elemen</label>
+                            <select id="pr-element">
+                                <option value="Api">Api</option>
+                                <option value="Air">Air</option>
+                                <option value="Tanah">Tanah</option>
+                                <option value="Angin">Angin</option>
+                                <option value="Petir">Petir</option>
+                                <option value="Es">Es</option>
+                                <option value="Cahaya">Cahaya</option>
+                                <option value="Gelap">Gelap</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="stat-grid-3">
+                        <div>
+                            <label class="lbl" for="pr-level">Level (1-120)</label>
+                            <input type="number" id="pr-level" min="1" max="120" value="1">
+                        </div>
+                        <div>
+                            <label class="lbl" for="pr-exp">EXP</label>
+                            <input type="number" id="pr-exp" min="0" value="0">
+                        </div>
+                        <div>
+                            <label class="lbl" for="pr-sp">SP Bebas</label>
+                            <input type="number" id="pr-sp" min="0" value="0">
+                        </div>
+                    </div>
+
+                    <div class="stat-grid-3">
+                        <div>
+                            <label class="lbl" for="pr-gold">Gold</label>
+                            <input type="number" id="pr-gold" min="0" value="0">
+                        </div>
+                        <div>
+                            <label class="lbl" for="pr-floor">Lantai Terbuka</label>
+                            <input type="number" id="pr-floor" min="1" max="100" value="1">
+                        </div>
+                        <div>
+                            <label class="lbl" for="pr-highest-floor">Lantai Tertinggi</label>
+                            <input type="number" id="pr-highest-floor" min="1" max="100" value="1">
+                        </div>
+                    </div>
+
+                    <div class="stat-grid-3">
+                        <div>
+                            <label class="lbl" for="pr-hp">HP</label>
+                            <input type="number" id="pr-hp" min="0" value="120">
+                        </div>
+                        <div>
+                            <label class="lbl" for="pr-mp">MP</label>
+                            <input type="number" id="pr-mp" min="0" step="0.1" value="80">
+                        </div>
+                        <div>
+                            <label class="lbl" for="pr-sealed">Segel Menara</label>
+                            <input type="number" id="pr-sealed" min="0" value="0">
+                        </div>
+                    </div>
+
+                    <div class="toggle-row" style="margin-top:2px;margin-bottom:0;">
+                        <div><strong>Status Kelelahan (Exhausted)</strong><span>Cabut/aktifkan penalti kelelahan MP</span></div>
+                        <input type="checkbox" id="pr-exhausted" class="switch">
+                    </div>
                 </div>
-                <div style="flex:1">
-                    <label class="lbl" for="pr-level">Level</label>
-                    <input type="number" id="pr-level" min="1" max="120" value="1">
+            </details>
+
+            <!-- 2. STAT ALOKASI, RAMUAN, MATERIAL & SHOWROOM -->
+            <details class="sub-box">
+                <summary>📊 Stat Alokasi, Ramuan, Material &amp; Showroom</summary>
+                <div style="margin-top:8px;">
+                    <label class="lbl">Alokasi Stat Dasar (alloc)</label>
+                    <div class="stat-grid-3">
+                        <div><label class="lbl" for="pr-atk">ATK</label><input type="number" id="pr-atk" min="0" value="0"></div>
+                        <div><label class="lbl" for="pr-def">DEF</label><input type="number" id="pr-def" min="0" value="0"></div>
+                        <div><label class="lbl" for="pr-agi">AGI</label><input type="number" id="pr-agi" min="0" value="0"></div>
+                        <div><label class="lbl" for="pr-int">INT</label><input type="number" id="pr-int" min="0" value="0"></div>
+                        <div><label class="lbl" for="pr-vit">VIT</label><input type="number" id="pr-vit" min="0" value="0"></div>
+                        <div><label class="lbl" for="pr-luk">LUK</label><input type="number" id="pr-luk" min="0" value="0"></div>
+                    </div>
+
+                    <label class="lbl">Ramuan (Potions)</label>
+                    <div class="stat-grid-2">
+                        <div><label class="lbl" for="pr-pot-hp">Potion HP</label><input type="number" id="pr-pot-hp" min="0" value="0"></div>
+                        <div><label class="lbl" for="pr-pot-mp">Potion MP</label><input type="number" id="pr-pot-mp" min="0" value="0"></div>
+                        <div><label class="lbl" for="pr-pot-o2">Potion O₂</label><input type="number" id="pr-pot-o2" min="0" value="0"></div>
+                        <div><label class="lbl" for="pr-pot-elixir">Elixir Pemurni</label><input type="number" id="pr-pot-elixir" min="0" value="0"></div>
+                    </div>
+
+                    <label class="lbl">Material &amp; Showroom</label>
+                    <div class="stat-grid-3">
+                        <div><label class="lbl" for="pr-mat-shards">Pecahan Elemen</label><input type="number" id="pr-mat-shards" min="0" value="0"></div>
+                        <div><label class="lbl" for="pr-mat-lock">Kunci Appraisal</label><input type="number" id="pr-mat-lock" min="0" value="0"></div>
+                        <div><label class="lbl" for="pr-mat-coupon">Kupon Scrap</label><input type="number" id="pr-mat-coupon" min="0" value="0"></div>
+                    </div>
+                    <div class="stat-grid-3">
+                        <div><label class="lbl" for="pr-sr-kas">Kas Showroom (Rp)</label><input type="number" id="pr-sr-kas" min="0" value="25000000"></div>
+                        <div><label class="lbl" for="pr-sr-day">Hari Bisnis SR</label><input type="number" id="pr-sr-day" min="1" value="1"></div>
+                        <div><label class="lbl" for="pr-sr-rating">Rating SR (1-5)</label><input type="number" id="pr-sr-rating" min="1" max="5" step="0.1" value="3.0"></div>
+                    </div>
                 </div>
+            </details>
+
+            <!-- 3. EQUIPMENT, ITEM & SKILL -->
+            <details class="sub-box">
+                <summary>🎒 Equipment, Item &amp; Skill Pemain</summary>
+                <div style="margin-top:8px;">
+                    <div class="stat-grid-2">
+                        <div>
+                            <label class="lbl" for="pr-eq-weapon">Senjata Terpasang</label>
+                            <select id="pr-eq-weapon"></select>
+                        </div>
+                        <div>
+                            <label class="lbl" for="pr-eq-artifact">Artefak Terpasang</label>
+                            <select id="pr-eq-artifact"></select>
+                        </div>
+                    </div>
+
+                    <label class="lbl">Item Dimiliki (<span id="pr-items-count">0</span>)</label>
+                    <div id="pr-items-chips" class="chip-list"></div>
+                    <div class="row">
+                        <div style="flex:2">
+                            <select id="pr-add-item-select"></select>
+                        </div>
+                        <div style="flex:1;margin-bottom:10px;">
+                            <button type="button" class="btn btn-sm btn-cyan btn-full" onclick="addRecoveryItemFromSelect()">+ Tambah</button>
+                        </div>
+                    </div>
+
+                    <label class="lbl">Skill Dimiliki (<span id="pr-skills-count">0</span>)</label>
+                    <div id="pr-skills-chips" class="chip-list"></div>
+                    <div class="row">
+                        <div style="flex:2">
+                            <select id="pr-add-skill-select"></select>
+                        </div>
+                        <div style="flex:1;margin-bottom:10px;">
+                            <button type="button" class="btn btn-sm btn-cyan btn-full" onclick="addRecoverySkillFromSelect()">+ Tambah</button>
+                        </div>
+                    </div>
+                </div>
+            </details>
+
+            <!-- 4. EDITOR JSON SAVE DATA 100% (LENGKAP) -->
+            <details class="sub-box" id="pr-json-details">
+                <summary>🧬 Editor JSON Save 100% (Semua Field Mentah)</summary>
+                <div style="margin-top:8px;">
+                    <div class="row-wrap" style="margin-bottom:8px;">
+                        <button type="button" class="btn btn-sm" onclick="syncRecoveryFormToJson()">🔄 Tarik Form → JSON</button>
+                        <button type="button" class="btn btn-sm btn-cyan" onclick="applyRecoveryJsonToForm()">⬆️ Muat JSON → Form</button>
+                    </div>
+                    <textarea id="pr-raw-json" rows="9" placeholder="{ ...saveData 100%... }"></textarea>
+                    <button type="button" class="btn btn-primary btn-sm btn-full" data-kv-admin-btn onclick="saveRawJsonPlayerSave()">
+                        🧬 Terapkan JSON Save 100% Langsung ke Akun
+                    </button>
+                </div>
+            </details>
+
+            <div class="row-wrap" style="margin-top:12px;">
+                <button type="button" class="btn btn-emerald btn-full" data-kv-admin-btn onclick="saveRecoveredPlayerProgress()">
+                    💾 Simpan Edit 100% &amp; Terapkan ke Akun (Force Cloud Restore)
+                </button>
+                <button type="button" class="btn btn-cyan btn-full" id="pr-btn-undo" data-kv-admin-btn onclick="restorePreviousAccountSnapshot()" disabled>
+                    ⏪ Kembalikan Akun ke Backup Sebelumnya (Undo Edit)
+                </button>
             </div>
-            <div class="row">
-                <div style="flex:1">
-                    <label class="lbl" for="pr-gold">Gold</label>
-                    <input type="number" id="pr-gold" min="0" value="0">
-                </div>
-                <div style="flex:1">
-                    <label class="lbl" for="pr-floor">Lantai Terbuka</label>
-                    <input type="number" id="pr-floor" min="1" value="1">
-                </div>
-            </div>
-            <button type="button" class="btn btn-emerald btn-full" data-kv-admin-btn onclick="saveRecoveredPlayerProgress()">
-                💾 Terapkan Pemulihan ke Akun (Force Cloud Restore)
-            </button>
+
             <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(148,163,184,0.16);">
                 <label class="lbl" for="pr-migrate-from">Migrasi Save Penuh dari ID Lama → ID Target di Atas</label>
                 <div class="row">
@@ -743,7 +1276,7 @@
             <div id="pr-msg" class="status-text"></div>
         </div>
 
-        <input type="text" id="pk-search" placeholder="🔍 Cari ID Akun (ALTA-...), Nama, atau Kunci..." oninput="renderPlayerKeysList()">
+        <input type="text" id="pk-search" placeholder="🔍 Cari ID Akun (ALTA-...), Nama, Job, atau Kunci..." oninput="renderPlayerKeysList()">
         <div id="player-keys-list"></div>
     </section>
 
@@ -789,6 +1322,82 @@
                 <div style="flex:1">
                     <label class="lbl" for="txt-min-ver">Min Versi</label>
                     <input type="text" id="txt-min-ver" value="15.0.0" class="mono" oninput="renderReleaseOutput()">
+                </div>
+            </div>
+
+            <!-- PENGATURAN TIMER SOCIAL (DETIK, MENIT, JAM, HARI) -->
+            <div class="time-box">
+                <div class="time-box-head">
+                    <span class="time-box-title">⏳ Masa Berlaku Invite Room</span>
+                    <span class="time-box-preview" id="rel-ttl-preview">2 Menit (120 dtk)</span>
+                </div>
+                <div class="time-grid">
+                    <div class="time-unit">
+                        <label for="rel-ttl-detik">Detik</label>
+                        <input type="number" id="rel-ttl-detik" min="0" value="0" oninput="onReleaseTimeChange('rel-ttl')">
+                    </div>
+                    <div class="time-unit">
+                        <label for="rel-ttl-menit">Menit</label>
+                        <input type="number" id="rel-ttl-menit" min="0" value="2" oninput="onReleaseTimeChange('rel-ttl')">
+                    </div>
+                    <div class="time-unit">
+                        <label for="rel-ttl-jam">Jam</label>
+                        <input type="number" id="rel-ttl-jam" min="0" value="0" oninput="onReleaseTimeChange('rel-ttl')">
+                    </div>
+                    <div class="time-unit">
+                        <label for="rel-ttl-hari">Hari</label>
+                        <input type="number" id="rel-ttl-hari" min="0" value="0" oninput="onReleaseTimeChange('rel-ttl')">
+                    </div>
+                </div>
+            </div>
+
+            <div class="time-box">
+                <div class="time-box-head">
+                    <span class="time-box-title">❄️ Cooldown Invite Room</span>
+                    <span class="time-box-preview" id="rel-cd-preview">15 Detik</span>
+                </div>
+                <div class="time-grid">
+                    <div class="time-unit">
+                        <label for="rel-cd-detik">Detik</label>
+                        <input type="number" id="rel-cd-detik" min="0" value="15" oninput="onReleaseTimeChange('rel-cd')">
+                    </div>
+                    <div class="time-unit">
+                        <label for="rel-cd-menit">Menit</label>
+                        <input type="number" id="rel-cd-menit" min="0" value="0" oninput="onReleaseTimeChange('rel-cd')">
+                    </div>
+                    <div class="time-unit">
+                        <label for="rel-cd-jam">Jam</label>
+                        <input type="number" id="rel-cd-jam" min="0" value="0" oninput="onReleaseTimeChange('rel-cd')">
+                    </div>
+                    <div class="time-unit">
+                        <label for="rel-cd-hari">Hari</label>
+                        <input type="number" id="rel-cd-hari" min="0" value="0" oninput="onReleaseTimeChange('rel-cd')">
+                    </div>
+                </div>
+            </div>
+
+            <div class="time-box">
+                <div class="time-box-head">
+                    <span class="time-box-title">💓 Interval Heartbeat Online (90–120 dtk)</span>
+                    <span class="time-box-preview" id="rel-hb-preview">1 Menit 30 Detik (90 dtk)</span>
+                </div>
+                <div class="time-grid">
+                    <div class="time-unit">
+                        <label for="rel-hb-detik">Detik</label>
+                        <input type="number" id="rel-hb-detik" min="0" value="30" oninput="onReleaseTimeChange('rel-hb')">
+                    </div>
+                    <div class="time-unit">
+                        <label for="rel-hb-menit">Menit</label>
+                        <input type="number" id="rel-hb-menit" min="0" value="1" oninput="onReleaseTimeChange('rel-hb')">
+                    </div>
+                    <div class="time-unit">
+                        <label for="rel-hb-jam">Jam</label>
+                        <input type="number" id="rel-hb-jam" min="0" value="0" oninput="onReleaseTimeChange('rel-hb')">
+                    </div>
+                    <div class="time-unit">
+                        <label for="rel-hb-hari">Hari</label>
+                        <input type="number" id="rel-hb-hari" min="0" value="0" oninput="onReleaseTimeChange('rel-hb')">
+                    </div>
                 </div>
             </div>
 
@@ -872,7 +1481,97 @@
     </section>
 
     <!-- =====================================================
-         9. LAYAR KIRIM HADIAH (1x KLIK KE KV)
+         9. LAYAR INBOX & LIVE CHAT PEMAIN + STATUS ADMIN REAL-TIME
+         ===================================================== -->
+    <section class="screen" id="sec-admin-chat">
+        <div class="sec-head row">
+            <div>
+                <h2>Inbox &amp; Chat Pemain</h2>
+                <p>Status Admin real-time &amp; chat 2-arah dengan pemain.</p>
+            </div>
+            <button type="button" class="btn btn-sm" onclick="refreshAdminChatInbox({ manual: true })">↻ Segarkan</button>
+        </div>
+
+        <div class="card">
+            <div class="row" style="margin-bottom: 10px;">
+                <strong style="font-size:0.9rem;">🛡️ Profil &amp; Status Admin</strong>
+                <span id="adm-prof-live-pill" class="pill"><span id="adm-prof-live-dot" class="adm-status-dot"></span> <span id="adm-prof-live-text">Memeriksa...</span></span>
+            </div>
+
+            <div class="stat-grid-2">
+                <div>
+                    <label class="lbl" for="adm-prof-name">Nama Admin (Tampil ke Pemain)</label>
+                    <input type="text" id="adm-prof-name" maxlength="36" placeholder="Admin ALTA" value="Admin ALTA">
+                </div>
+                <div>
+                    <label class="lbl" for="adm-prof-title">Jabatan / Gelar</label>
+                    <input type="text" id="adm-prof-title" maxlength="40" placeholder="Game Master" value="Game Master">
+                </div>
+            </div>
+
+            <label class="lbl" for="adm-prof-mode">Mode Kehadiran Real-Time</label>
+            <select id="adm-prof-mode">
+                <option value="auto">Real-Time Otomatis (Online saat Panel Admin terbuka)</option>
+                <option value="online">Selalu Tampil Online</option>
+                <option value="offline">Tampil Offline (Tetap bisa balas chat)</option>
+            </select>
+
+            <button type="button" class="btn btn-primary btn-full" data-kv-admin-btn onclick="saveAdminProfileSettings()">⚡ Simpan &amp; Terapkan Status Admin</button>
+            <div id="adm-prof-msg" class="status-text"></div>
+        </div>
+
+        <div class="card">
+            <div class="row" style="margin-bottom: 8px;">
+                <strong style="font-size:0.9rem;">📥 Daftar Pesan Pemain</strong>
+                <span id="adm-chat-unread-summary" class="pill">0 belum dibaca</span>
+            </div>
+            <input type="text" id="adm-chat-search" placeholder="Cari nama atau ID pemain (ALTA-...)" oninput="renderAdminThreadsList()">
+            <div id="adm-chat-threads" class="adm-thread-list">
+                <div class="status-text" style="margin-top:0;">Memuat daftar chat pemain...</div>
+            </div>
+        </div>
+
+        <div class="card" id="adm-chat-room-card">
+            <div id="adm-chat-empty" class="status-text" style="margin-top:0;">
+                Pilih pemain pada daftar pesan di atas untuk membaca &amp; membalas chat secara real-time.
+            </div>
+
+            <div id="adm-chat-active" class="hidden">
+                <div class="adm-chat-head">
+                    <div style="min-width:0;">
+                        <div class="adm-thread-name">
+                            <span id="adm-chat-peer-dot" class="adm-status-dot"></span>
+                            <span id="adm-chat-peer-name">-</span>
+                            <span id="adm-chat-peer-status" class="pill">Offline</span>
+                        </div>
+                        <div id="adm-chat-peer-meta" class="adm-thread-meta mono">-</div>
+                    </div>
+                    <div class="row-wrap" style="flex-shrink:0;">
+                        <button type="button" class="btn btn-sm btn-cyan" id="adm-chat-jump-acc-btn" onclick="jumpToSelectedChatPlayerAccount()">👁️ Akun</button>
+                        <button type="button" class="btn btn-sm" id="adm-chat-refresh-btn" onclick="loadSelectedAdminChatHistory({ manual: true })">🔄</button>
+                    </div>
+                </div>
+
+                <div id="adm-chat-messages" class="adm-chat-messages"></div>
+
+                <div class="adm-quick-chips" id="adm-chat-quick-chips">
+                    <button type="button" class="adm-quick-chip" data-quick-reply="Permintaan sudah diproses! Silakan segarkan/cek di game.">✅ Selesai diproses</button>
+                    <button type="button" class="adm-quick-chip" data-quick-reply="Silakan tekan Segarkan / relog agar pembaruan masuk.">🔄 Minta Segarkan</button>
+                    <button type="button" class="adm-quick-chip" data-quick-reply="Item / Gold sudah dikirim ke akunmu, silakan cek!">🎁 Sudah dikirim</button>
+                    <button type="button" class="adm-quick-chip" data-quick-reply="Halo! Ada lagi yang bisa Admin bantu?">💬 Tanya lanjut</button>
+                </div>
+
+                <div class="adm-reply-row">
+                    <input type="text" id="adm-chat-reply-input" maxlength="800" placeholder="Tulis balasan ke pemain..." onkeydown="if(event.key==='Enter'){event.preventDefault();sendAdminReply();}">
+                    <button type="button" class="btn btn-primary" id="adm-chat-reply-btn" data-kv-admin-btn onclick="sendAdminReply()">Kirim</button>
+                </div>
+                <div id="adm-chat-msg" class="status-text"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- =====================================================
+         10. LAYAR KIRIM HADIAH (1x KLIK KE KV)
          ===================================================== -->
     <section class="screen" id="sec-kv-gifts">
         <div class="sec-head row">
@@ -973,7 +1672,7 @@
     </section>
 
     <!-- =====================================================
-         10. LAYAR BANTU - BUFF (1x KLIK KE KV)
+         11. LAYAR BANTU - BUFF (1x KLIK KE KV)
          ===================================================== -->
     <section class="screen" id="sec-kv-buff">
         <div class="sec-head row">
@@ -1074,6 +1773,7 @@
         'sec-kv-catalog': '🎒 Semua Item (100%)',
         'sec-kv-gifts': '🎁 Kirim Hadiah',
         'sec-kv-buff': '⚡ BANTU - BUFF',
+        'sec-admin-chat': '💬 Inbox & Chat Pemain',
         'sec-player-keys': '🗝️ Kunci Player (1:1)',
         'sec-release': '📡 Social & Kill-Switch',
         'sec-moderation': '🛡️ Ban & Sita Akun',
@@ -1089,7 +1789,8 @@
         const jam = Math.floor(remAfterDay / 3600);
         const remAfterHour = remAfterDay - (jam * 3600);
         const menit = Math.floor(remAfterHour / 60);
-        const detik = Math.round((remAfterHour - (menit * 60)) * 100) / 100;
+        const detikRaw = remAfterHour - (menit * 60);
+        const detik = Math.round(detikRaw * 100) / 100;
         return { detik, menit, jam, hari };
     }
 
@@ -1098,7 +1799,8 @@
         const m = Math.max(0, Math.floor(Number(document.getElementById(`${prefix}-menit`)?.value) || 0));
         const j = Math.max(0, Math.floor(Number(document.getElementById(`${prefix}-jam`)?.value) || 0));
         const h = Math.max(0, Math.floor(Number(document.getElementById(`${prefix}-hari`)?.value) || 0));
-        return Math.round((d + (m * 60) + (j * 3600) + (h * 86400)) * 100) / 100;
+        const total = d + (m * 60) + (j * 3600) + (h * 86400);
+        return Math.round(total * 100) / 100;
     }
 
     function formatDurationHuman(totalSec) {
@@ -1240,6 +1942,13 @@
         if (targetId === 'sec-kv-catalog') refreshKvCatalog();
         if (targetId === 'sec-kv-gifts') refreshKvGiftsScreen();
         if (targetId === 'sec-kv-buff') refreshKvBuffScreen();
+        if (targetId === 'sec-admin-chat') {
+            loadAdminProfileFromServer().catch(() => {});
+            refreshAdminChatInbox().catch(() => {});
+            startAdminChatPolling();
+        } else {
+            stopAdminChatPolling();
+        }
         if (targetId === 'sec-player-keys') refreshPlayerKeys();
         if (targetId === 'sec-release') loadReleaseFromKv();
         if (targetId === 'sec-moderation') refreshBanList();
@@ -1261,11 +1970,13 @@
             stateLbl.style.color = '#34d399';
             loginBox.classList.add('hidden');
             activeBox.classList.remove('hidden');
+            if (typeof startAdminHeartbeat === 'function') startAdminHeartbeat();
         } else {
             stateLbl.textContent = 'Terkunci · Buka Menu > Kunci Admin';
             stateLbl.style.color = '#fda4af';
             loginBox.classList.remove('hidden');
             activeBox.classList.add('hidden');
+            if (typeof stopAdminHeartbeat === 'function') stopAdminHeartbeat();
         }
 
         document.querySelectorAll('[data-kv-admin-btn]').forEach(btn => {
@@ -1290,6 +2001,11 @@
     }
 
     function logoutAdmin() {
+        if (typeof sendAdminHeartbeat === 'function') {
+            sendAdminHeartbeat(true, false).catch(() => {});
+        }
+        if (typeof stopAdminHeartbeat === 'function') stopAdminHeartbeat();
+        if (typeof stopAdminChatPolling === 'function') stopAdminChatPolling();
         workerAdminToken = '';
         localStorage.removeItem(TOKEN_STORAGE_KEY);
         setMsg('auth-msg', 'Sesi dikunci.');
@@ -1513,13 +2229,19 @@
             box.innerHTML = cachedKvShopItems.map(it => {
                 const iid = escapeHtml(it.id || it.key.replace(/^shop:item:/, ''));
                 const stock = Math.max(0, parseInt(it.stock, 10) || 0);
+                const durVal = Number(it.activeDurationSec) || 0;
+                const cdVal = Number(it.cooldownSec) || 0;
+                const timeInfo = (durVal > 0 || cdVal > 0)
+                    ? `<div class="status-text" style="margin-top:2px;margin-bottom:8px;font-size:0.74rem;color:#67e8f9;">⏱️ Durasi: ${escapeHtml(formatDurationHuman(durVal))} · ❄️ CD: ${escapeHtml(formatDurationHuman(cdVal))}</div>`
+                    : '';
                 return `
                     <div class="card">
                         <div class="row" style="margin-bottom:6px;">
                             <strong>${escapeHtml(it.icon || '🎁')} ${escapeHtml(it.name || iid)}</strong>
                             <span class="pill ${stock > 0 ? 'pill-ok' : 'pill-err'}">Stok: ${stock}</span>
                         </div>
-                        <div class="status-text" style="margin-bottom:10px;">Harga: 🪙 ${Number(it.price || 0).toLocaleString('id-ID')} · ${escapeHtml(it.category || 'ITEM')}</div>
+                        <div class="status-text" style="margin-bottom:${timeInfo ? '2px' : '10px'};">Harga: 🪙 ${Number(it.price || 0).toLocaleString('id-ID')} · ${escapeHtml(it.category || 'ITEM')}</div>
+                        ${timeInfo}
                         <div class="row-wrap">
                             <button type="button" class="btn btn-sm" onclick="editKvShopItem('${iid}')">Edit</button>
                             <button type="button" class="btn btn-sm btn-emerald" data-kv-admin-btn ${ok ? '' : 'disabled'} onclick="restockKvShopItem('${iid}', 5)">+5 Stok</button>
@@ -1539,6 +2261,8 @@
         document.getElementById('kv-shop-icon').value = '🧪';
         document.getElementById('kv-shop-price').value = '250';
         document.getElementById('kv-shop-stock').value = '10';
+        setDhmsInputs('kv-shop-dur', 0);
+        setDhmsInputs('kv-shop-cd', 0);
         document.getElementById('kv-shop-desc').value = '';
         document.getElementById('kv-shop-active').checked = true;
     }
@@ -1555,8 +2279,8 @@
         document.getElementById('kv-shop-stock').value = it.stock || 0;
         document.getElementById('kv-shop-effect').value = it.effectType || 'NONE';
         document.getElementById('kv-shop-effval').value = it.effectValue || 0;
-        document.getElementById('kv-shop-dur').value = it.activeDurationSec || 0;
-        document.getElementById('kv-shop-cd').value = it.cooldownSec || 0;
+        setDhmsInputs('kv-shop-dur', it.activeDurationSec || 0);
+        setDhmsInputs('kv-shop-cd', it.cooldownSec || 0);
         document.getElementById('kv-shop-desc').value = it.description || '';
         document.getElementById('kv-shop-active').checked = it.active !== false;
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1569,6 +2293,8 @@
         const name = String(document.getElementById('kv-shop-name').value || '').trim();
         if (!name) return setMsg('kv-shop-msg', 'Nama item wajib diisi.', true);
         const stock = Math.max(0, parseInt(document.getElementById('kv-shop-stock').value, 10) || 0);
+        const activeDurationSec = combineDhmsToSeconds('kv-shop-dur');
+        const cooldownSec = combineDhmsToSeconds('kv-shop-cd');
         try {
             await workerKvSet(`shop:item:${id}`, {
                 id, name,
@@ -1579,8 +2305,8 @@
                 stock, maxStock: stock,
                 effectType: document.getElementById('kv-shop-effect').value,
                 effectValue: Math.max(0, Number(document.getElementById('kv-shop-effval').value) || 0),
-                activeDurationSec: Math.max(0, Number(document.getElementById('kv-shop-dur').value) || 0),
-                cooldownSec: Math.max(0, Number(document.getElementById('kv-shop-cd').value) || 0),
+                activeDurationSec,
+                cooldownSec,
                 description: String(document.getElementById('kv-shop-desc').value || '').trim(),
                 active: document.getElementById('kv-shop-active').checked,
                 updatedAt: Date.now()
@@ -1740,6 +2466,12 @@
             else if (st === 'disabled') badgeHtml = `<span class="pill pill-warn">NONAKTIF</span>`;
             const seedTag = it._inKv ? '' : `<span class="pill pill-cyan">LOKAL</span>`;
 
+            const durVal = Number(it.activeDurationSec) || 0;
+            const cdVal = Number(it.cooldownSec) || 0;
+            const timeLine = (durVal > 0 || cdVal > 0)
+                ? `<div class="status-text" style="background:none;border:none;padding:0;margin-bottom:6px;font-size:0.74rem;color:#67e8f9;">⏱️ Durasi: ${escapeHtml(formatDurationHuman(durVal))} · ❄️ CD: ${escapeHtml(formatDurationHuman(cdVal))}</div>`
+                : '';
+
             const toggleBtn = st === 'deleted'
                 ? `<button type="button" class="btn btn-sm btn-emerald" data-kv-admin-btn ${ok ? '' : 'disabled'} data-cat-status="${safeId}" data-next="active">Pulihkan</button>`
                 : `<button type="button" class="btn btn-sm" data-kv-admin-btn ${ok ? '' : 'disabled'} data-cat-status="${safeId}" data-next="${st === 'disabled' ? 'active' : 'disabled'}">${st === 'disabled' ? 'Aktifkan' : 'Nonaktifkan'}</button>`;
@@ -1755,7 +2487,8 @@
                         <div class="row-wrap" style="gap:4px;">${seedTag}${badgeHtml}</div>
                     </div>
                     <div class="mono status-text" style="margin-bottom:4px;background:none;border:none;padding:0;">ID: ${safeId} · ${escapeHtml(it.category || 'ITEM')} · 🪙 ${Number(it.price || 0).toLocaleString('id-ID')}</div>
-                    <div class="status-text" style="margin-bottom:10px;background:none;border:none;padding:0;">${escapeHtml(it.effect || '-')}</div>
+                    <div class="status-text" style="margin-bottom:${timeLine ? '4px' : '10px'};background:none;border:none;padding:0;">${escapeHtml(it.effect || '-')}</div>
+                    ${timeLine}
                     <div class="row-wrap">
                         <button type="button" class="btn btn-sm btn-cyan" data-cat-edit="${safeId}">Edit</button>
                         ${toggleBtn}
@@ -1787,8 +2520,8 @@
         document.getElementById('f-effect').value = existing ? (existing.effect || '') : '';
         document.getElementById('f-effect-type').value = existing ? (existing.effectType || 'special') : 'atk_flat';
         document.getElementById('f-effect-value').value = existing ? Number(existing.effectValue || 0) : 0;
-        document.getElementById('f-duration').value = existing ? Number(existing.activeDurationSec || 0) : 0;
-        document.getElementById('f-cooldown').value = existing ? Number(existing.cooldownSec || 0) : 0;
+        setDhmsInputs('f-dur', existing ? Number(existing.activeDurationSec || 0) : 0);
+        setDhmsInputs('f-cd', existing ? Number(existing.cooldownSec || 0) : 0);
         document.getElementById('f-mp').value = existing ? Number(existing.mp || 0) : 0;
         document.getElementById('f-tier').value = existing ? (existing.tier || '') : '';
         document.getElementById('f-status').value = existing ? (existing.status || 'active') : 'active';
@@ -1824,6 +2557,8 @@
 
         const base = kvItemsMap[id] || legacyById[id] || {};
         const category = document.getElementById('f-category').value;
+        const activeDurationSec = combineDhmsToSeconds('f-dur');
+        const cooldownSec = combineDhmsToSeconds('f-cd');
         const payload = {
             ...base,
             id,
@@ -1834,8 +2569,8 @@
             effect: String(document.getElementById('f-effect').value || '').trim(),
             effectType: document.getElementById('f-effect-type').value,
             effectValue: Number(document.getElementById('f-effect-value').value) || 0,
-            activeDurationSec: Math.max(0, Number(document.getElementById('f-duration').value) || 0),
-            cooldownSec: Math.max(0, Number(document.getElementById('f-cooldown').value) || 0),
+            activeDurationSec,
+            cooldownSec,
             status: document.getElementById('f-status').value,
             updatedAt: new Date().toISOString()
         };
@@ -1900,17 +2635,400 @@
         }
     }
 
-    // --- 4. KUNCI PLAYER 1:1 (ANTI-RESET & PEMULIHAN AKUN) ---
+    // --- 4. KUNCI PLAYER 1:1 (OTOMATIS, LIHAT AKUN, EDIT 100%, & PEMULIHAN) ---
+    let prLoadedDoc = null;
+    let prLoadedBan = null;
+    let prLoadedPkey = null;
+    let prEditItems = [];
+    let prEditSkills = [];
+    let cachedBanSet = Object.create(null);
+
     function generateSecretPlayerKey() {
         const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
         const block = () => Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
         return `ALTA-KEY-${block()}-${block()}`;
     }
 
+    function normalizePlayerKeyInput(raw) {
+        return String(raw || '').trim().toUpperCase();
+    }
+
+    function buildSequentialClearedFloors(unlockedFloor) {
+        const floor = Math.max(1, Math.min(100, parseInt(unlockedFloor, 10) || 1));
+        const out = [];
+        for (let f = 1; f < floor; f++) out.push(f);
+        return out;
+    }
+
+    function populateRecoveryCatalogDropdowns(curWeapon = '', curArtifact = '') {
+        const all = getMergedCatalogList().filter(x => (x.status || 'active').toLowerCase() !== 'deleted');
+        const weapons = all.filter(x => x.slot === 'weapon' || x.category === 'WEAPON');
+        const artifacts = all.filter(x => x.slot === 'artifact' || x.category === 'ARMOR' || x.category === 'ITEM');
+        const items = all.filter(x => x.category === 'WEAPON' || x.category === 'ARMOR' || x.category === 'ITEM' || x.slot === 'weapon' || x.slot === 'artifact');
+        const skills = all.filter(x => x.category === 'SKILL' || x.sourceGroup === 'skill');
+
+        const wSel = document.getElementById('pr-eq-weapon');
+        const aSel = document.getElementById('pr-eq-artifact');
+        const iSel = document.getElementById('pr-add-item-select');
+        const sSel = document.getElementById('pr-add-skill-select');
+
+        if (wSel) {
+            let html = '<option value="">— Kosong / Tidak Ada —</option>';
+            weapons.forEach(w => {
+                html += `<option value="${escapeHtml(w.id)}">${escapeHtml(w.icon || '⚔️')} ${escapeHtml(w.name)} (${escapeHtml(w.id)})</option>`;
+            });
+            if (curWeapon && !weapons.some(w => w.id === curWeapon)) {
+                html += `<option value="${escapeHtml(curWeapon)}">${escapeHtml(curWeapon)} (Terpasang)</option>`;
+            }
+            wSel.innerHTML = html;
+            wSel.value = curWeapon || '';
+        }
+        if (aSel) {
+            let html = '<option value="">— Kosong / Tidak Ada —</option>';
+            artifacts.forEach(a => {
+                html += `<option value="${escapeHtml(a.id)}">${escapeHtml(a.icon || '🧿')} ${escapeHtml(a.name)} (${escapeHtml(a.id)})</option>`;
+            });
+            if (curArtifact && !artifacts.some(a => a.id === curArtifact)) {
+                html += `<option value="${escapeHtml(curArtifact)}">${escapeHtml(curArtifact)} (Terpasang)</option>`;
+            }
+            aSel.innerHTML = html;
+            aSel.value = curArtifact || '';
+        }
+        if (iSel) {
+            iSel.innerHTML = items.map(it => `<option value="${escapeHtml(it.id)}">${escapeHtml(it.icon || '📦')} ${escapeHtml(it.name)} (${escapeHtml(it.id)})</option>`).join('');
+        }
+        if (sSel) {
+            sSel.innerHTML = skills.map(sk => `<option value="${escapeHtml(sk.id)}">${escapeHtml(sk.icon || '⚡')} ${escapeHtml(sk.name)} [${escapeHtml(sk.tier || 'Skill')}] (${escapeHtml(sk.id)})</option>`).join('');
+        }
+    }
+
+    function renderRecoveryChips() {
+        const itemsBox = document.getElementById('pr-items-chips');
+        const itemsCnt = document.getElementById('pr-items-count');
+        const skillsBox = document.getElementById('pr-skills-chips');
+        const skillsCnt = document.getElementById('pr-skills-count');
+        const all = getMergedCatalogList();
+        const byId = Object.create(null);
+        all.forEach(x => { byId[x.id] = x; });
+
+        if (itemsCnt) itemsCnt.textContent = String(prEditItems.length);
+        if (itemsBox) {
+            itemsBox.innerHTML = prEditItems.length
+                ? prEditItems.map((id, idx) => {
+                    const meta = byId[id];
+                    const label = meta ? `${meta.icon || '📦'} ${meta.name} (${id})` : id;
+                    return `<span class="item-chip">${escapeHtml(label)}<button type="button" data-rm-item="${idx}" title="Hapus">×</button></span>`;
+                }).join('')
+                : '<span style="font-size:0.72rem;color:var(--muted);">Belum ada item.</span>';
+            itemsBox.querySelectorAll('[data-rm-item]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const i = parseInt(btn.getAttribute('data-rm-item'), 10);
+                    if (!Number.isNaN(i)) {
+                        prEditItems.splice(i, 1);
+                        renderRecoveryChips();
+                    }
+                });
+            });
+        }
+
+        if (skillsCnt) skillsCnt.textContent = String(prEditSkills.length);
+        if (skillsBox) {
+            skillsBox.innerHTML = prEditSkills.length
+                ? prEditSkills.map((sk, idx) => {
+                    const name = (sk && sk.name) ? sk.name : (sk && sk.id ? String(sk.id) : 'Skill');
+                    const tier = (sk && sk.tier) ? sk.tier : 'Skill';
+                    const mpTxt = (sk && sk.type === 'Pasif') ? 'Pasif' : `${Number(sk && sk.mp) || 0} MP`;
+                    return `<span class="item-chip">⚡ ${escapeHtml(name)} (${escapeHtml(tier)} · ${escapeHtml(mpTxt)})<button type="button" data-rm-skill="${idx}" title="Hapus">×</button></span>`;
+                }).join('')
+                : '<span style="font-size:0.72rem;color:var(--muted);">Belum ada skill.</span>';
+            skillsBox.querySelectorAll('[data-rm-skill]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const i = parseInt(btn.getAttribute('data-rm-skill'), 10);
+                    if (!Number.isNaN(i)) {
+                        prEditSkills.splice(i, 1);
+                        renderRecoveryChips();
+                    }
+                });
+            });
+        }
+    }
+
+    function addRecoveryItemFromSelect() {
+        const sel = document.getElementById('pr-add-item-select');
+        const id = sel ? String(sel.value || '').trim() : '';
+        if (!id) return;
+        if (!prEditItems.includes(id)) prEditItems.push(id);
+        renderRecoveryChips();
+    }
+
+    function addRecoverySkillFromSelect() {
+        const sel = document.getElementById('pr-add-skill-select');
+        const id = sel ? String(sel.value || '').trim() : '';
+        if (!id) return;
+        const item = kvItemsMap[id] || legacyById[id] || null;
+        if (!item) return;
+        const already = prEditSkills.some(s => (s.catalogId && s.catalogId === id) || (s.name && s.name === item.name && s.tier === (item.tier || 'Skill')));
+        if (already) return setMsg('pr-msg', `Skill "${item.name}" sudah dimiliki akun.`, true, true);
+        const typeVal = item.type || (item.effectType === 'passive' ? 'Pasif' : 'Aktif');
+        const skillObj = {
+            id: Date.now() + Math.floor(Math.random() * 1000),
+            catalogId: item.id,
+            name: item.name,
+            tier: item.tier || 'Skill',
+            type: typeVal,
+            effectKind: item.effectKind || (item.effectType === 'heal' ? 'heal' : item.effectType === 'buff' ? 'buff' : item.effectType === 'dmg_mag' ? 'dmg_mag' : 'dmg_phys'),
+            mp: typeVal === 'Pasif' ? 0 : (Number(item.mp) || 0),
+            passiveStat: item.passiveStat || 'mpRegen',
+            passiveVal: Number(item.passiveVal) || 1
+        };
+        if (item.tierCode) skillObj.tierCode = item.tierCode;
+        if (item.skillKind) skillObj.skillKind = item.skillKind;
+        if (item.cooldownSec || item.cdSec) skillObj.cdSec = Number(item.cooldownSec || item.cdSec) || 0;
+        if (item.meta) skillObj.meta = item.meta;
+        if (item.spec && typeof item.spec === 'object') skillObj.spec = JSON.parse(JSON.stringify(item.spec));
+        if (item.stats && typeof item.stats === 'object') skillObj.stats = JSON.parse(JSON.stringify(item.stats));
+        if (item.effect) skillObj.desc = item.effect;
+        prEditSkills.push(skillObj);
+        renderRecoveryChips();
+    }
+
+    function renderAccountOverview(doc, banDoc = null, pkeyDoc = null) {
+        const box = document.getElementById('pr-account-overview');
+        if (!box) return;
+        if (!doc || typeof doc !== 'object') {
+            box.classList.add('hidden');
+            box.innerHTML = '';
+            return;
+        }
+        const sd = (doc.saveData && typeof doc.saveData === 'object') ? doc.saveData : {};
+        const pl = (sd.player && typeof sd.player === 'object') ? sd.player : {};
+        const sr = (sd.showroom && typeof sd.showroom === 'object') ? sd.showroom : {};
+        const alloc = (pl.alloc && typeof pl.alloc === 'object') ? pl.alloc : {};
+        const pots = (pl.potions && typeof pl.potions === 'object') ? pl.potions : {};
+        const mats = (pl.materials && typeof pl.materials === 'object') ? pl.materials : {};
+        const eq = (pl.equip && typeof pl.equip === 'object') ? pl.equip : {};
+
+        const aid = doc.accountId || sd.accountId || '';
+        const pname = doc.playerName || pl.name || 'Petualang ALTA';
+        const activeKey = doc.activeKey || '';
+        const keyActive = !(pkeyDoc && pkeyDoc.active === false);
+        const autoFlag = doc.autoApplyNewKey !== false;
+        const lv = doc.level || pl.level || 1;
+        const gold = Number(doc.gold ?? pl.gold ?? 0).toLocaleString('id-ID');
+        const floor = Number(doc.unlockedFloor ?? pl.unlockedFloor ?? 1);
+        const hiFloor = Number(pl.highestFloor ?? floor);
+        const clearedCnt = Array.isArray(pl.clearedFloors) ? pl.clearedFloors.length : Math.max(0, floor - 1);
+        const kasVal = Number(sr.kasRp ?? sr.goldVault ?? 0).toLocaleString('id-ID');
+        const syncStr = doc.updatedAt ? new Date(doc.updatedAt).toLocaleString('id-ID') : '-';
+        const backupStr = doc.previousBackupAt ? new Date(doc.previousBackupAt).toLocaleString('id-ID') : 'Belum ada';
+        const ok = isAuthorized();
+
+        const keyPill = !activeKey
+            ? '<span class="pill">BELUM ADA KUNCI</span>'
+            : (!keyActive
+                ? '<span class="pill pill-err">KUNCI NONAKTIF</span>'
+                : (autoFlag ? '<span class="pill pill-ok">KUNCI AKTIF · AUTO</span>' : '<span class="pill pill-warn">KUNCI AKTIF</span>'));
+
+        const banPill = banDoc
+            ? `<span class="pill pill-err">BANNED (${escapeHtml(banDoc.mode || 'BAN')})</span>`
+            : '<span class="pill pill-ok">AKUN BERSIH</span>';
+
+        box.classList.remove('hidden');
+        box.innerHTML = `
+            <div class="row" style="margin-bottom:6px;">
+                <strong style="color:#fde68a;">👁️ Profil Lengkap: ${escapeHtml(pname)}</strong>
+                <div class="row-wrap" style="gap:4px;">${keyPill}${banPill}</div>
+            </div>
+            <div class="mono" style="font-size:0.73rem;color:#cbd5e1;">ID: ${escapeHtml(aid)} · Sync: ${escapeHtml(syncStr)}</div>
+            <code class="mono key-badge">${escapeHtml(activeKey || 'BELUM ADA KUNCI')}</code>
+            <div class="row-wrap" style="margin-bottom:8px;">
+                <button type="button" class="btn btn-sm btn-cyan" id="ov-copy-key" ${activeKey ? '' : 'disabled'}>📋 Salin Kunci</button>
+                <button type="button" class="btn btn-sm btn-primary" id="ov-rotate-key" data-kv-admin-btn ${ok ? '' : 'disabled'}>🔄 Ganti Kunci Otomatis</button>
+                ${activeKey ? `<button type="button" class="btn btn-sm ${keyActive ? 'btn-danger' : 'btn-emerald'}" id="ov-toggle-key" data-kv-admin-btn ${ok ? '' : 'disabled'}>${keyActive ? '🔒 Nonaktifkan Kunci' : '🔓 Aktifkan Kunci'}</button>` : ''}
+                ${banDoc ? `<button type="button" class="btn btn-sm btn-emerald" id="ov-unban-btn" data-kv-admin-btn ${ok ? '' : 'disabled'}>✅ Cabut Ban</button>` : ''}
+            </div>
+            <div class="acc-grid">
+                <div class="acc-stat"><span class="lbl-sm">Job &amp; Elemen</span><span class="val-sm">${escapeHtml(pl.job || 'Adventurer')} · ${escapeHtml(pl.element || 'Api')}</span></div>
+                <div class="acc-stat"><span class="lbl-sm">Level / EXP / SP</span><span class="val-sm">Lv.${lv} · ${Number(pl.exp || 0).toLocaleString('id-ID')} EXP · ${Number(pl.sp || 0)} SP</span></div>
+                <div class="acc-stat"><span class="lbl-sm">Gold &amp; Segel</span><span class="val-sm">🪙 ${gold} · Segel: ${Number(pl.sealed || 0)}</span></div>
+                <div class="acc-stat"><span class="lbl-sm">Menara (Lantai)</span><span class="val-sm">Buka Lt.${floor} · Max Lt.${hiFloor} (${clearedCnt} clear)</span></div>
+                <div class="acc-stat"><span class="lbl-sm">HP / MP</span><span class="val-sm">❤️ ${Math.round(Number(pl.hp || 0))} · 💧 ${Math.round(Number(pl.mp || 0))}${pl.exhausted ? ' (Lelah)' : ''}</span></div>
+                <div class="acc-stat"><span class="lbl-sm">Stat Alloc</span><span class="val-sm">ATK ${alloc.atk||0} · DEF ${alloc.def||0} · AGI ${alloc.agi||0} · INT ${alloc.int||0} · VIT ${alloc.vit||0} · LUK ${alloc.luk||0}</span></div>
+                <div class="acc-stat"><span class="lbl-sm">Equipment &amp; Tas</span><span class="val-sm">⚔️ ${escapeHtml(eq.weapon || '-')} · 🧿 ${escapeHtml(eq.artifact || '-')} · 🎒 ${Array.isArray(pl.items) ? pl.items.length : 0} item · ⚡ ${Array.isArray(pl.skills) ? pl.skills.length : 0} skill</span></div>
+                <div class="acc-stat"><span class="lbl-sm">Ramuan &amp; Material</span><span class="val-sm">HP ${pots.hp||0} · MP ${pots.mp||0} · O₂ ${pots.o2||0} · Elx ${pots.elixir||0} · Shard ${mats.elemShards||0}</span></div>
+                <div class="acc-stat"><span class="lbl-sm">Showroom</span><span class="val-sm">Kas Rp ${kasVal} · Hari ${sr.hariBisnis || 1} · Garasi ${Array.isArray(sr.garasi) ? sr.garasi.length : 0}</span></div>
+                <div class="acc-stat"><span class="lbl-sm">Backup Terakhir</span><span class="val-sm">${escapeHtml(backupStr)}</span></div>
+            </div>
+        `;
+
+        const copyBtn = document.getElementById('ov-copy-key');
+        if (copyBtn) copyBtn.addEventListener('click', () => copyPlayerKey(activeKey));
+        const rotBtn = document.getElementById('ov-rotate-key');
+        if (rotBtn) rotBtn.addEventListener('click', () => rotatePlayerKey1to1(aid, pname));
+        const togBtn = document.getElementById('ov-toggle-key');
+        if (togBtn) togBtn.addEventListener('click', () => togglePlayerKeyActive(aid, activeKey, !keyActive));
+        const unbanBtn = document.getElementById('ov-unban-btn');
+        if (unbanBtn) unbanBtn.addEventListener('click', async () => {
+            await quickUnban(aid);
+            await loadPlayerForRecovery(aid);
+        });
+    }
+
+    function populateRecoveryFormFromSave(accId, saveObj, docMeta = {}) {
+        const sd = (saveObj && typeof saveObj === 'object') ? JSON.parse(JSON.stringify(saveObj)) : {};
+        const pl = (sd.player && typeof sd.player === 'object') ? sd.player : {};
+        const sr = (sd.showroom && typeof sd.showroom === 'object') ? sd.showroom : {};
+        const alloc = (pl.alloc && typeof pl.alloc === 'object') ? pl.alloc : {};
+        const pots = (pl.potions && typeof pl.potions === 'object') ? pl.potions : {};
+        const mats = (pl.materials && typeof pl.materials === 'object') ? pl.materials : {};
+        const eq = (pl.equip && typeof pl.equip === 'object') ? pl.equip : {};
+
+        document.getElementById('pr-acc-id').value = accId;
+        document.getElementById('pr-name').value = pl.name || docMeta.playerName || '';
+        document.getElementById('pr-age').value = pl.age || '17 Tahun';
+        document.getElementById('pr-title').value = pl.title || 'Pendatang Baru';
+        document.getElementById('pr-job').value = pl.job || 'Warrior';
+        document.getElementById('pr-element').value = pl.element || 'Api';
+        const lv = Math.max(1, Math.min(120, Number(pl.level ?? docMeta.level) || 1));
+        const fl = Math.max(1, Math.min(100, Number(pl.unlockedFloor ?? docMeta.unlockedFloor) || 1));
+        const hi = Math.max(fl, Math.min(100, Number(pl.highestFloor ?? fl) || fl));
+        document.getElementById('pr-level').value = lv;
+        document.getElementById('pr-exp').value = Math.max(0, Number(pl.exp) || 0);
+        document.getElementById('pr-sp').value = Math.max(0, Number(pl.sp) || 0);
+        document.getElementById('pr-gold').value = Math.max(0, Number(pl.gold ?? docMeta.gold ?? 0) || 0);
+        document.getElementById('pr-floor').value = fl;
+        document.getElementById('pr-highest-floor').value = hi;
+        document.getElementById('pr-hp').value = Math.max(0, Math.round(Number(pl.hp) || 0));
+        document.getElementById('pr-mp').value = Math.max(0, Number(Number(pl.mp || 0).toFixed(2)) || 0);
+        document.getElementById('pr-sealed').value = Math.max(0, Number(pl.sealed) || 0);
+        document.getElementById('pr-exhausted').checked = Boolean(pl.exhausted);
+
+        document.getElementById('pr-atk').value = Math.max(0, Number(alloc.atk) || 0);
+        document.getElementById('pr-def').value = Math.max(0, Number(alloc.def) || 0);
+        document.getElementById('pr-agi').value = Math.max(0, Number(alloc.agi) || 0);
+        document.getElementById('pr-int').value = Math.max(0, Number(alloc.int) || 0);
+        document.getElementById('pr-vit').value = Math.max(0, Number(alloc.vit) || 0);
+        document.getElementById('pr-luk').value = Math.max(0, Number(alloc.luk) || 0);
+
+        document.getElementById('pr-pot-hp').value = Math.max(0, Number(pots.hp) || 0);
+        document.getElementById('pr-pot-mp').value = Math.max(0, Number(pots.mp) || 0);
+        document.getElementById('pr-pot-o2').value = Math.max(0, Number(pots.o2) || 0);
+        document.getElementById('pr-pot-elixir').value = Math.max(0, Number(pots.elixir) || 0);
+
+        document.getElementById('pr-mat-shards').value = Math.max(0, Number(mats.elemShards) || 0);
+        document.getElementById('pr-mat-lock').value = Math.max(0, Number(mats.appraisalLock) || 0);
+        document.getElementById('pr-mat-coupon').value = Math.max(0, Number(mats.couponScraps) || 0);
+
+        document.getElementById('pr-sr-kas').value = Math.max(0, Number(sr.kasRp ?? sr.goldVault ?? 25000000) || 0);
+        document.getElementById('pr-sr-day').value = Math.max(1, Number(sr.hariBisnis) || 1);
+        document.getElementById('pr-sr-rating').value = Number(sr.rating) || 3.0;
+
+        prEditItems = Array.isArray(pl.items) ? pl.items.map(x => String(x)).filter(Boolean) : [];
+        prEditSkills = Array.isArray(pl.skills) ? JSON.parse(JSON.stringify(pl.skills)) : [];
+        populateRecoveryCatalogDropdowns(eq.weapon || '', eq.artifact || '');
+        renderRecoveryChips();
+        document.getElementById('pr-raw-json').value = JSON.stringify(sd, null, 2);
+    }
+
+    function buildSaveDataFromRecoveryForm(accId, baseSaveInput) {
+        const baseSave = (baseSaveInput && typeof baseSaveInput === 'object')
+            ? JSON.parse(JSON.stringify(baseSaveInput))
+            : {};
+        if (!baseSave.player || typeof baseSave.player !== 'object') baseSave.player = {};
+        if (!baseSave.player.alloc || typeof baseSave.player.alloc !== 'object') baseSave.player.alloc = {};
+        if (!baseSave.player.potions || typeof baseSave.player.potions !== 'object') baseSave.player.potions = {};
+        if (!baseSave.player.materials || typeof baseSave.player.materials !== 'object') baseSave.player.materials = {};
+        if (!baseSave.player.equip || typeof baseSave.player.equip !== 'object') baseSave.player.equip = {};
+        if (!baseSave.showroom || typeof baseSave.showroom !== 'object') baseSave.showroom = {};
+
+        const name = String(document.getElementById('pr-name').value || '').trim() || 'Petualang ALTA';
+        const level = Math.max(1, Math.min(120, parseInt(document.getElementById('pr-level').value, 10) || 1));
+        const gold = Math.max(0, Math.floor(Number(document.getElementById('pr-gold').value) || 0));
+        const floor = Math.max(1, Math.min(100, parseInt(document.getElementById('pr-floor').value, 10) || 1));
+        const hiFloor = Math.max(floor, Math.min(100, parseInt(document.getElementById('pr-highest-floor').value, 10) || floor));
+
+        const pl = baseSave.player;
+        baseSave.accountId = accId;
+        pl.name = name;
+        pl.age = String(document.getElementById('pr-age').value || '').trim() || '17 Tahun';
+        pl.title = String(document.getElementById('pr-title').value || '').trim() || 'Pendatang Baru';
+        pl.job = document.getElementById('pr-job').value || 'Warrior';
+        pl.element = document.getElementById('pr-element').value || 'Api';
+        pl.level = level;
+        pl.exp = Math.max(0, parseInt(document.getElementById('pr-exp').value, 10) || 0);
+        pl.sp = Math.max(0, parseInt(document.getElementById('pr-sp').value, 10) || 0);
+        pl.gold = gold;
+        pl.unlockedFloor = floor;
+        pl.highestFloor = hiFloor;
+        pl.clearedFloors = buildSequentialClearedFloors(floor);
+        pl.hp = Math.max(0, Math.round(Number(document.getElementById('pr-hp').value) || 0));
+        pl.mp = Math.max(0, Number(Number(document.getElementById('pr-mp').value || 0).toFixed(2)) || 0);
+        pl.sealed = Math.max(0, parseInt(document.getElementById('pr-sealed').value, 10) || 0);
+        pl.exhausted = Boolean(document.getElementById('pr-exhausted').checked);
+
+        pl.alloc.atk = Math.max(0, parseInt(document.getElementById('pr-atk').value, 10) || 0);
+        pl.alloc.def = Math.max(0, parseInt(document.getElementById('pr-def').value, 10) || 0);
+        pl.alloc.agi = Math.max(0, parseInt(document.getElementById('pr-agi').value, 10) || 0);
+        pl.alloc.int = Math.max(0, parseInt(document.getElementById('pr-int').value, 10) || 0);
+        pl.alloc.vit = Math.max(0, parseInt(document.getElementById('pr-vit').value, 10) || 0);
+        pl.alloc.luk = Math.max(0, parseInt(document.getElementById('pr-luk').value, 10) || 0);
+
+        pl.potions.hp = Math.max(0, parseInt(document.getElementById('pr-pot-hp').value, 10) || 0);
+        pl.potions.mp = Math.max(0, parseInt(document.getElementById('pr-pot-mp').value, 10) || 0);
+        pl.potions.o2 = Math.max(0, parseInt(document.getElementById('pr-pot-o2').value, 10) || 0);
+        pl.potions.elixir = Math.max(0, parseInt(document.getElementById('pr-pot-elixir').value, 10) || 0);
+
+        pl.materials.elemShards = Math.max(0, parseInt(document.getElementById('pr-mat-shards').value, 10) || 0);
+        pl.materials.appraisalLock = Math.max(0, parseInt(document.getElementById('pr-mat-lock').value, 10) || 0);
+        pl.materials.couponScraps = Math.max(0, parseInt(document.getElementById('pr-mat-coupon').value, 10) || 0);
+
+        const eqW = document.getElementById('pr-eq-weapon').value || null;
+        const eqA = document.getElementById('pr-eq-artifact').value || null;
+        const itemsOut = Array.from(new Set(prEditItems.filter(Boolean)));
+        if (eqW && !itemsOut.includes(eqW)) itemsOut.push(eqW);
+        if (eqA && !itemsOut.includes(eqA)) itemsOut.push(eqA);
+        pl.items = itemsOut;
+        pl.equip = { weapon: eqW, artifact: eqA };
+        pl.skills = JSON.parse(JSON.stringify(prEditSkills));
+
+        baseSave.showroom.kasRp = Math.max(0, Math.round(Number(document.getElementById('pr-sr-kas').value) || 0));
+        baseSave.showroom.hariBisnis = Math.max(1, parseInt(document.getElementById('pr-sr-day').value, 10) || 1);
+        baseSave.showroom.rating = Math.min(5, Math.max(1, Number(document.getElementById('pr-sr-rating').value) || 3));
+        baseSave.savedAt = Date.now();
+        return baseSave;
+    }
+
+    function syncRecoveryFormToJson() {
+        const accId = String(document.getElementById('pr-acc-id').value || '').trim().toUpperCase() || 'ALTA-TARGET';
+        const base = (prLoadedDoc && prLoadedDoc.accountId === accId && prLoadedDoc.saveData) ? prLoadedDoc.saveData : {};
+        const merged = buildSaveDataFromRecoveryForm(accId, base);
+        document.getElementById('pr-raw-json').value = JSON.stringify(merged, null, 2);
+        setMsg('pr-msg', 'Form berhasil ditarik ke JSON Save 100%.', false, true);
+    }
+
+    function applyRecoveryJsonToForm() {
+        const accId = String(document.getElementById('pr-acc-id').value || '').trim().toUpperCase();
+        try {
+            const parsed = JSON.parse(document.getElementById('pr-raw-json').value || '{}');
+            if (!parsed || typeof parsed !== 'object') throw new Error('JSON harus berupa objek.');
+            populateRecoveryFormFromSave(accId || parsed.accountId || '', parsed, prLoadedDoc || {});
+            setMsg('pr-msg', 'JSON berhasil dimuat ke form editor!', false, true);
+        } catch (err) {
+            setMsg('pr-msg', 'JSON tidak valid: ' + err.message, true);
+        }
+    }
+
     async function refreshPlayerKeys() {
         const box = document.getElementById('player-keys-list');
         try {
-            const keys = await workerKvList('player:');
+            const [keys, banKeys] = await Promise.all([
+                workerKvList('player:'),
+                workerKvList('banlist:').catch(() => [])
+            ]);
+            const nextBan = Object.create(null);
+            banKeys.forEach(k => { nextBan[k.replace(/^banlist:/, '').toUpperCase()] = true; });
+            cachedBanSet = nextBan;
+
             const loaded = [];
             await runPool(keys, 6, async (k) => {
                 const val = await workerKvGet(k).catch(() => null);
@@ -1931,7 +3049,9 @@
         const q = String(document.getElementById('pk-search').value || '').trim().toLowerCase();
         const filtered = cachedPlayerRecords.filter(p => {
             if (!q) return true;
-            const hay = `${p.accountId || ''} ${p.playerName || ''} ${p.activeKey || ''}`.toLowerCase();
+            const sd = (p.saveData && typeof p.saveData === 'object') ? p.saveData : {};
+            const pl = (sd.player && typeof sd.player === 'object') ? sd.player : {};
+            const hay = `${p.accountId || ''} ${p.playerName || ''} ${pl.name || ''} ${pl.job || ''} ${p.activeKey || ''}`.toLowerCase();
             return hay.includes(q);
         });
 
@@ -1942,35 +3062,53 @@
 
         const ok = isAuthorized();
         box.innerHTML = filtered.map(p => {
-            const aid = escapeHtml(p.accountId || '');
-            const pname = escapeHtml(p.playerName || 'Petualang ALTA');
-            const akey = escapeHtml(p.activeKey || 'BELUM ADA KUNCI');
+            const rawAid = String(p.accountId || '');
+            const rawName = String(p.playerName || 'Petualang ALTA');
+            const rawKey = String(p.activeKey || '');
+            const aid = escapeHtml(rawAid);
+            const pname = escapeHtml(rawName);
+            const akey = escapeHtml(rawKey || 'BELUM ADA KUNCI');
             const sd = (p.saveData && typeof p.saveData === 'object') ? p.saveData : {};
             const pl = (sd.player && typeof sd.player === 'object') ? sd.player : {};
             const lv = p.level || pl.level || 1;
             const gold = Number(p.gold ?? pl.gold ?? 0).toLocaleString('id-ID');
             const floor = Number(p.unlockedFloor ?? pl.unlockedFloor ?? 1);
             const job = escapeHtml(pl.job || p.job || 'Adventurer');
-            const srKas = sd.showroom && Number(sd.showroom.goldVault) ? ` · Kas SR: 🪙 ${Number(sd.showroom.goldVault).toLocaleString('id-ID')}` : '';
+            const elName = escapeHtml(pl.element || 'Api');
+            const itemCnt = Array.isArray(pl.items) ? pl.items.length : 0;
+            const skillCnt = Array.isArray(pl.skills) ? pl.skills.length : 0;
+            const srRaw = sd.showroom && Number(sd.showroom.kasRp ?? sd.showroom.goldVault);
+            const srKas = srRaw ? ` · SR Rp ${Number(srRaw).toLocaleString('id-ID')}` : '';
             const upd = p.updatedAt ? new Date(p.updatedAt).toLocaleString('id-ID') : '-';
+            const isBanned = Boolean(cachedBanSet[rawAid.toUpperCase()]);
+            const hasBackup = Boolean(p.previousSaveData && p.previousSaveData.player);
+            const autoBadge = rawKey ? (p.autoApplyNewKey === false ? '<span class="pill pill-warn">MANUAL</span>' : '<span class="pill pill-ok">AUTO 1:1</span>') : '';
+            const banBadge = isBanned ? '<span class="pill pill-err">BANNED</span>' : '';
+            const backupBadge = hasBackup ? '<span class="pill pill-cyan">BACKUP</span>' : '';
 
             return `
                 <div class="card">
                     <div class="row" style="margin-bottom:4px;">
                         <strong>🗝️ ${pname}</strong>
-                        <span class="pill pill-ok">Lv.${lv} · 🪙 ${gold}</span>
+                        <div class="row-wrap" style="gap:4px;">${banBadge}${backupBadge}${autoBadge}<span class="pill pill-ok">Lv.${lv} · 🪙 ${gold}</span></div>
                     </div>
-                    <div class="mono status-text" style="background:none;border:none;padding:0;margin-bottom:4px;">ID: ${aid} · ${job} · Lantai ${floor}${srKas}</div>
-                    <div class="status-text" style="background:none;border:none;padding:0;margin-bottom:6px;font-size:0.7rem;">Sync: ${escapeHtml(upd)}</div>
+                    <div class="mono status-text" style="background:none;border:none;padding:0;margin-bottom:3px;">ID: ${aid} · ${job} (${elName}) · Lantai ${floor}${srKas}</div>
+                    <div class="status-text" style="background:none;border:none;padding:0;margin-bottom:5px;font-size:0.71rem;">HP ${Math.round(Number(pl.hp || 0))} · MP ${Math.round(Number(pl.mp || 0))} · 🎒 ${itemCnt} Item · ⚡ ${skillCnt} Skill · Sync: ${escapeHtml(upd)}</div>
                     <code class="mono key-badge">${akey}</code>
                     <div class="row-wrap">
-                        <button type="button" class="btn btn-sm btn-cyan" onclick="copyPlayerKey('${akey}')">📋 Salin Kunci</button>
-                        <button type="button" class="btn btn-sm btn-emerald" onclick="loadPlayerForRecovery('${aid}')">🛠️ Pulihkan / Edit</button>
-                        <button type="button" class="btn btn-sm btn-primary" data-kv-admin-btn ${ok ? '' : 'disabled'} onclick="rotatePlayerKey1to1('${aid}')">🔄 Kunci Baru (1:1)</button>
+                        <button type="button" class="btn btn-sm btn-cyan" data-pk-copy="${escapeHtml(rawKey)}" ${rawKey ? '' : 'disabled'}>📋 Salin Kunci</button>
+                        <button type="button" class="btn btn-sm btn-emerald" data-pk-load="${aid}">👁️ Lihat / Edit 100%</button>
+                        <button type="button" class="btn btn-sm btn-primary" data-kv-admin-btn ${ok ? '' : 'disabled'} data-pk-rotate="${aid}" data-pk-name="${pname}">🔄 Kunci Baru (Otomatis)</button>
+                        ${hasBackup ? `<button type="button" class="btn btn-sm" data-kv-admin-btn ${ok ? '' : 'disabled'} data-pk-undo="${aid}">⏪ Kembalikan Backup</button>` : ''}
                     </div>
                 </div>
             `;
         }).join('');
+
+        box.querySelectorAll('[data-pk-copy]').forEach(b => b.addEventListener('click', () => copyPlayerKey(b.getAttribute('data-pk-copy'))));
+        box.querySelectorAll('[data-pk-load]').forEach(b => b.addEventListener('click', () => loadPlayerForRecovery(b.getAttribute('data-pk-load'))));
+        box.querySelectorAll('[data-pk-rotate]').forEach(b => b.addEventListener('click', () => rotatePlayerKey1to1(b.getAttribute('data-pk-rotate'), b.getAttribute('data-pk-name'))));
+        box.querySelectorAll('[data-pk-undo]').forEach(b => b.addEventListener('click', () => restorePreviousAccountSnapshot(b.getAttribute('data-pk-undo'))));
     }
 
     async function loadPlayerForRecovery(accIdOpt) {
@@ -1978,59 +3116,158 @@
         if (!accId) return setMsg('pr-msg', 'Masukkan ID Akun Target (ALTA-XXXXXX).', true);
         document.getElementById('pr-acc-id').value = accId;
         try {
-            const doc = cachedPlayerRecords.find(x => String(x.accountId || '').toUpperCase() === accId) || await workerKvGet(`player:${accId}`);
+            const [doc, banDoc] = await Promise.all([
+                workerKvGet(`player:${accId}`).catch(() => null),
+                workerKvGet(`banlist:${accId}`).catch(() => null)
+            ]);
             if (!doc || typeof doc !== 'object') {
+                prLoadedDoc = null;
+                prLoadedBan = banDoc;
+                prLoadedPkey = null;
+                document.getElementById('pr-btn-undo').disabled = true;
+                renderAccountOverview(null, null, null);
+                populateRecoveryCatalogDropdowns('', '');
                 return setMsg('pr-msg', `Data server untuk ${accId} belum ada (Anda tetap bisa mengisi form atau menyalin dari ID lama).`, true);
             }
-            const pl = (doc.saveData && doc.saveData.player) ? doc.saveData.player : {};
-            document.getElementById('pr-name').value = doc.playerName || pl.name || '';
-            document.getElementById('pr-level').value = Number(doc.level || pl.level) || 1;
-            document.getElementById('pr-gold').value = Math.max(0, Number(doc.gold ?? pl.gold ?? 0) || 0);
-            document.getElementById('pr-floor').value = Math.max(1, Number(doc.unlockedFloor || pl.unlockedFloor) || 1);
-            setMsg('pr-msg', `Data ${accId} (${doc.playerName || pl.name || 'Petualang'}) berhasil dimuat.`);
+            const pkeyDoc = doc.activeKey ? await workerKvGet(`pkey:${doc.activeKey}`).catch(() => null) : null;
+            prLoadedDoc = doc;
+            prLoadedBan = banDoc;
+            prLoadedPkey = pkeyDoc;
+            document.getElementById('pr-btn-undo').disabled = !(isAuthorized() && doc.previousSaveData && doc.previousSaveData.player);
+
+            renderAccountOverview(doc, banDoc, pkeyDoc);
+            populateRecoveryFormFromSave(accId, doc.saveData || {}, doc);
+
+            if (Object.keys(kvItemsMap).length === 0) {
+                workerKvList(CAT_PREFIX).then(async keys => {
+                    if (!keys.length) return;
+                    await runPool(keys, 8, async k => {
+                        const val = await workerKvGet(k).catch(() => null);
+                        if (val && typeof val === 'object') {
+                            const id = val.id || k.slice(CAT_PREFIX.length);
+                            kvItemsMap[id] = { ...val, id };
+                        }
+                    });
+                    const pl = (doc.saveData && doc.saveData.player) || {};
+                    const eq = pl.equip || {};
+                    populateRecoveryCatalogDropdowns(eq.weapon || '', eq.artifact || '');
+                    renderRecoveryChips();
+                }).catch(() => {});
+            }
+
+            setMsg('pr-msg', `Akun ${accId} (${doc.playerName || (doc.saveData && doc.saveData.player && doc.saveData.player.name) || 'Petualang'}) berhasil dimuat ke Inspektor & Editor 100%.`, false, true);
             document.getElementById('pr-acc-id').scrollIntoView({ behavior: 'smooth', block: 'center' });
         } catch (err) {
             setMsg('pr-msg', 'Gagal memuat akun: ' + err.message, true);
         }
     }
 
+    async function persistPlayerSaveDocument(accId, existingDoc, nextSaveData, successMsg) {
+        const pl = (nextSaveData && nextSaveData.player) ? nextSaveData.player : {};
+        const name = String(pl.name || existingDoc.playerName || 'Petualang ALTA').trim() || 'Petualang ALTA';
+        const level = Math.max(1, Math.min(120, parseInt(pl.level, 10) || 1));
+        const gold = Math.max(0, Math.floor(Number(pl.gold) || 0));
+        const floor = Math.max(1, Math.min(100, parseInt(pl.unlockedFloor, 10) || 1));
+
+        const payload = {
+            ...existingDoc,
+            accountId: accId,
+            playerName: name,
+            level,
+            gold,
+            unlockedFloor: floor,
+            saveData: nextSaveData,
+            forceCloudRestore: true,
+            restoredAt: Date.now(),
+            updatedAt: Date.now()
+        };
+        if (existingDoc && existingDoc.saveData && existingDoc.saveData.player) {
+            payload.previousSaveData = JSON.parse(JSON.stringify(existingDoc.saveData));
+            payload.previousBackupAt = Date.now();
+        }
+        await workerKvSet(`player:${accId}`, payload);
+        await refreshPlayerKeys();
+        await loadPlayerForRecovery(accId);
+        setMsg('pr-msg', successMsg);
+    }
+
     async function saveRecoveredPlayerProgress() {
         if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Admin');
         const accId = String(document.getElementById('pr-acc-id').value || '').trim().toUpperCase();
         if (!/^ALTA-[A-Z0-9]{4,16}$/.test(accId)) return setMsg('pr-msg', 'Format ID Akun target harus ALTA-XXXXXX.', true);
-        const name = String(document.getElementById('pr-name').value || '').trim() || 'Petualang ALTA';
-        const level = Math.max(1, Math.min(120, parseInt(document.getElementById('pr-level').value, 10) || 1));
-        const gold = Math.max(0, Math.floor(Number(document.getElementById('pr-gold').value) || 0));
-        const floor = Math.max(1, parseInt(document.getElementById('pr-floor').value, 10) || 1);
 
         try {
             const existing = (await workerKvGet(`player:${accId}`).catch(() => null)) || {};
-            const baseSave = (existing.saveData && typeof existing.saveData === 'object') ? JSON.parse(JSON.stringify(existing.saveData)) : {};
-            if (!baseSave.player || typeof baseSave.player !== 'object') baseSave.player = {};
-            baseSave.accountId = accId;
-            baseSave.player.name = name;
-            baseSave.player.level = level;
-            baseSave.player.gold = gold;
-            baseSave.player.unlockedFloor = floor;
-            baseSave.savedAt = Date.now();
-
-            const payload = {
-                ...existing,
-                accountId: accId,
-                playerName: name,
-                level,
-                gold,
-                unlockedFloor: floor,
-                saveData: baseSave,
-                forceCloudRestore: true,
-                restoredAt: Date.now(),
-                updatedAt: Date.now()
-            };
-            await workerKvSet(`player:${accId}`, payload);
-            setMsg('pr-msg', `✓ Pemulihan ${accId} (Lv.${level}, 🪙 ${gold.toLocaleString('id-ID')}, Lantai ${floor}) aktif! Akan langsung diterapkan di perangkat pemain.`);
-            await refreshPlayerKeys();
+            const baseSave = (existing.saveData && typeof existing.saveData === 'object')
+                ? existing.saveData
+                : ((prLoadedDoc && prLoadedDoc.accountId === accId && prLoadedDoc.saveData) ? prLoadedDoc.saveData : {});
+            const mergedSave = buildSaveDataFromRecoveryForm(accId, baseSave);
+            const pl = mergedSave.player;
+            await persistPlayerSaveDocument(
+                accId,
+                existing,
+                mergedSave,
+                `✓ Edit 100% akun ${accId} (${pl.name}, Lv.${pl.level}, 🪙 ${pl.gold.toLocaleString('id-ID')}, Lt.${pl.unlockedFloor}) disimpan & dipulihkan ke perangkat pemain!`
+            );
         } catch (err) {
-            setMsg('pr-msg', 'Gagal menyimpan pemulihan: ' + err.message, true);
+            setMsg('pr-msg', 'Gagal menyimpan edit akun: ' + err.message, true);
+        }
+    }
+
+    async function saveRawJsonPlayerSave() {
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Admin');
+        const accId = String(document.getElementById('pr-acc-id').value || '').trim().toUpperCase();
+        if (!/^ALTA-[A-Z0-9]{4,16}$/.test(accId)) return setMsg('pr-msg', 'Format ID Akun target harus ALTA-XXXXXX.', true);
+        let parsed;
+        try {
+            parsed = JSON.parse(document.getElementById('pr-raw-json').value || '');
+        } catch (err) {
+            return setMsg('pr-msg', 'JSON Save tidak valid: ' + err.message, true);
+        }
+        if (!parsed || typeof parsed !== 'object' || !parsed.player || typeof parsed.player !== 'object') {
+            return setMsg('pr-msg', 'JSON Save wajib memiliki objek "player".', true);
+        }
+        parsed.accountId = accId;
+        parsed.savedAt = Date.now();
+        const floor = Math.max(1, Math.min(100, parseInt(parsed.player.unlockedFloor, 10) || 1));
+        parsed.player.unlockedFloor = floor;
+        if (!Array.isArray(parsed.player.clearedFloors) || parsed.player.clearedFloors.length < floor - 1) {
+            parsed.player.clearedFloors = buildSequentialClearedFloors(floor);
+        }
+        try {
+            const existing = (await workerKvGet(`player:${accId}`).catch(() => null)) || {};
+            await persistPlayerSaveDocument(
+                accId,
+                existing,
+                parsed,
+                `✓ JSON Save 100% untuk ${accId} (${parsed.player.name || 'Petualang'}, Lv.${parsed.player.level || 1}) langsung diterapkan ke akun pemain!`
+            );
+        } catch (err) {
+            setMsg('pr-msg', 'Gagal menyimpan JSON Save: ' + err.message, true);
+        }
+    }
+
+    async function restorePreviousAccountSnapshot(accIdOpt) {
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Admin');
+        const accId = String(accIdOpt || document.getElementById('pr-acc-id').value || '').trim().toUpperCase();
+        if (!/^ALTA-[A-Z0-9]{4,16}$/.test(accId)) return setMsg('pr-msg', 'Pilih ID Akun target terlebih dahulu.', true);
+        try {
+            const existing = await workerKvGet(`player:${accId}`);
+            if (!existing || !existing.previousSaveData || !existing.previousSaveData.player) {
+                return setMsg('pr-msg', `Belum ada backup sebelumnya untuk ${accId}.`, true);
+            }
+            const restoredSave = JSON.parse(JSON.stringify(existing.previousSaveData));
+            restoredSave.accountId = accId;
+            restoredSave.savedAt = Date.now();
+            const pl = restoredSave.player;
+            await persistPlayerSaveDocument(
+                accId,
+                existing,
+                restoredSave,
+                `⏪ Akun ${accId} (${pl.name || 'Petualang'}, Lv.${pl.level || 1}) berhasil dikembalikan ke backup sebelumnya!`
+            );
+        } catch (err) {
+            setMsg('pr-msg', 'Gagal mengembalikan backup: ' + err.message, true);
         }
     }
 
@@ -2051,23 +3288,13 @@
             const migratedSave = JSON.parse(JSON.stringify(oldDoc.saveData));
             migratedSave.accountId = targetId;
             migratedSave.savedAt = Date.now();
-            const pl = migratedSave.player || {};
-            const payload = {
-                ...targetDoc,
-                accountId: targetId,
-                playerName: oldDoc.playerName || pl.name || targetDoc.playerName || 'Petualang ALTA',
-                level: Number(oldDoc.level || pl.level) || 1,
-                gold: Number(oldDoc.gold ?? pl.gold ?? 0) || 0,
-                unlockedFloor: Number(oldDoc.unlockedFloor || pl.unlockedFloor) || 1,
-                saveData: migratedSave,
-                migratedFrom: oldId,
-                forceCloudRestore: true,
-                restoredAt: Date.now(),
-                updatedAt: Date.now()
-            };
-            await workerKvSet(`player:${targetId}`, payload);
-            setMsg('pr-msg', `✓ Save penuh dari ${oldId} disalin ke ${targetId} dengan Force Cloud Restore!`);
-            await refreshPlayerKeys();
+            targetDoc.migratedFrom = oldId;
+            await persistPlayerSaveDocument(
+                targetId,
+                targetDoc,
+                migratedSave,
+                `✓ Save penuh dari ${oldId} berhasil dikembalikan ke ${targetId} dengan Force Cloud Restore!`
+            );
         } catch (err) {
             setMsg('pr-msg', 'Migrasi gagal: ' + err.message, true);
         }
@@ -2077,9 +3304,30 @@
         if (!keyStr || keyStr === 'BELUM ADA KUNCI') return;
         try {
             await navigator.clipboard.writeText(keyStr);
-            setMsg('pk-msg', `Kunci ${keyStr} disalin! Tinggal kirim ke pemain.`);
+            setMsg('pk-msg', `Kunci ${keyStr} disalin!`);
         } catch {
             setMsg('pk-msg', `Salin manual kunci ini: ${keyStr}`);
+        }
+    }
+
+    async function togglePlayerKeyActive(accountId, keyStr, makeActive) {
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Admin');
+        if (!accountId || !keyStr) return;
+        try {
+            const pkeyDoc = (await workerKvGet(`pkey:${keyStr}`).catch(() => null)) || { accountId, createdAt: Date.now() };
+            await workerKvSet(`pkey:${keyStr}`, {
+                ...pkeyDoc,
+                accountId,
+                active: Boolean(makeActive),
+                updatedAt: Date.now()
+            });
+            setMsg('pr-msg', makeActive
+                ? `🔓 Kunci ${keyStr} (${accountId}) diaktifkan kembali!`
+                : `🔒 Kunci ${keyStr} (${accountId}) dinonaktifkan sementara.`);
+            await refreshPlayerKeys();
+            await loadPlayerForRecovery(accountId);
+        } catch (err) {
+            setMsg('pr-msg', 'Gagal mengubah status kunci: ' + err.message, true);
         }
     }
 
@@ -2088,19 +3336,25 @@
         const rawId = String(document.getElementById('pk-target-id').value || '').trim().toUpperCase();
         if (!rawId) return setMsg('pk-msg', 'Masukkan ID Akun Player (contoh: ALTA-TN7XK9).', true);
         const customName = String(document.getElementById('pk-target-name').value || '').trim();
-        await rotatePlayerKey1to1(rawId, customName);
+        const customKey = normalizePlayerKeyInput(document.getElementById('pk-custom-key').value);
+        if (customKey && !/^ALTA-KEY-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(customKey)) {
+            return setMsg('pk-msg', 'Format Kunci Custom harus ALTA-KEY-XXXX-XXXX.', true);
+        }
+        const autoApply = document.getElementById('pk-auto-apply') ? document.getElementById('pk-auto-apply').checked : true;
+        await rotatePlayerKey1to1(rawId, customName, customKey, autoApply);
         document.getElementById('pk-target-id').value = '';
         document.getElementById('pk-target-name').value = '';
+        document.getElementById('pk-custom-key').value = '';
     }
 
-    async function rotatePlayerKey1to1(accountId, overrideName = '') {
+    async function rotatePlayerKey1to1(accountId, overrideName = '', customKey = '', autoApply = true) {
         if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Admin');
         if (isBusy) return;
         isBusy = true;
         try {
             const existing = (await workerKvGet(`player:${accountId}`).catch(() => null)) || {};
             const oldKey = existing.activeKey ? String(existing.activeKey).trim() : '';
-            const newKey = generateSecretPlayerKey();
+            const newKey = (customKey && /^ALTA-KEY-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(customKey)) ? customKey : generateSecretPlayerKey();
             const playerName = overrideName || existing.playerName || 'Petualang ALTA';
 
             if (oldKey && oldKey !== newKey) {
@@ -2112,6 +3366,7 @@
                 playerName,
                 active: true,
                 issuedByAdmin: true,
+                autoApply: Boolean(autoApply),
                 createdAt: Date.now()
             });
 
@@ -2120,14 +3375,18 @@
                 accountId,
                 playerName,
                 activeKey: newKey,
+                autoApplyNewKey: Boolean(autoApply),
                 keyRotatedAt: Date.now(),
                 updatedAt: existing.updatedAt || Date.now()
             };
             await workerKvSet(`player:${accountId}`, updatedPlayer);
 
             try { await navigator.clipboard.writeText(newKey); } catch {}
-            setMsg('pk-msg', `Kunci Baru 1:1 untuk ${accountId} (${playerName}): ${newKey} (Kunci lama otomatis dicabut & kunci baru sudah disalin!)`);
+            setMsg('pk-msg', `Kunci Baru 1:1 untuk ${accountId} (${playerName}): ${newKey} — ${autoApply ? 'Langsung otomatis terganti di akun pemain tanpa input kunci manual!' : 'Kunci lama dicabut, pemain perlu input manual.'}`);
             await refreshPlayerKeys();
+            if (String(document.getElementById('pr-acc-id').value || '').trim().toUpperCase() === accountId) {
+                await loadPlayerForRecovery(accountId);
+            }
         } catch (err) {
             setMsg('pk-msg', 'Gagal membuat kunci baru: ' + err.message, true);
         } finally {
@@ -2136,8 +3395,16 @@
     }
 
     // --- 5. SOCIAL & KILL-SWITCH (1x KLIK LANGSUNG KE KV) ---
+    function onReleaseTimeChange(prefix) {
+        updateDhmsPreview(prefix);
+        renderReleaseOutput();
+    }
+
     function buildReleasePayload() {
         const maxLobby = Math.max(2, Math.min(4, parseInt(document.getElementById('num-max-lobby').value, 10) || 4));
+        const inviteTtl = Math.max(10, Math.round(combineDhmsToSeconds('rel-ttl')) || 120);
+        const inviteCd = Math.max(1, Math.round(combineDhmsToSeconds('rel-cd')) || 15);
+        const hbSec = Math.max(90, Math.min(120, Math.round(combineDhmsToSeconds('rel-hb')) || 90));
         return {
             version: String(document.getElementById('txt-min-ver').value || '15.0.0').trim(),
             updatedAt: Date.now(),
@@ -2148,9 +3415,9 @@
                 lobby_creation_enabled: document.getElementById('chk-lobby-creation').checked,
                 max_friends: Math.max(1, parseInt(document.getElementById('num-max-friends').value, 10) || 50),
                 max_lobby_size: maxLobby,
-                invite_ttl_seconds: 120,
-                invite_cooldown_seconds: 15,
-                heartbeat_interval_seconds: 90,
+                invite_ttl_seconds: inviteTtl,
+                invite_cooldown_seconds: inviteCd,
+                heartbeat_interval_seconds: hbSec,
                 min_client_version: String(document.getElementById('txt-min-ver').value || '15.0.0').trim()
             }
         };
@@ -2163,7 +3430,12 @@
     async function loadReleaseFromKv() {
         try {
             const doc = await workerKvGet('config:release');
-            if (!doc || !doc.social_system) return renderReleaseOutput();
+            if (!doc || !doc.social_system) {
+                setDhmsInputs('rel-ttl', 120);
+                setDhmsInputs('rel-cd', 15);
+                setDhmsInputs('rel-hb', 90);
+                return renderReleaseOutput();
+            }
             const s = doc.social_system;
             document.getElementById('chk-enabled').checked = s.enabled !== false;
             document.getElementById('chk-friend-requests').checked = s.friend_requests_enabled !== false;
@@ -2172,8 +3444,17 @@
             document.getElementById('num-max-friends').value = s.max_friends || 50;
             document.getElementById('num-max-lobby').value = s.max_lobby_size || 4;
             document.getElementById('txt-min-ver').value = s.min_client_version || '15.0.0';
+            setDhmsInputs('rel-ttl', s.invite_ttl_seconds ?? 120);
+            setDhmsInputs('rel-cd', s.invite_cooldown_seconds ?? 15);
+            const loadedHb = Number(s.heartbeat_interval_seconds);
+            setDhmsInputs('rel-hb', Number.isFinite(loadedHb) ? Math.max(90, Math.min(120, loadedHb)) : 90);
             renderReleaseOutput();
-        } catch (e) { renderReleaseOutput(); }
+        } catch (e) {
+            setDhmsInputs('rel-ttl', 120);
+            setDhmsInputs('rel-cd', 15);
+            setDhmsInputs('rel-hb', 90);
+            renderReleaseOutput();
+        }
     }
 
     async function applyReleaseToKv() {
@@ -2313,6 +3594,643 @@
         } catch (e) { setMsg(msgId, 'Gagal salin otomatis.', true); }
     }
 
+    // --- 8. STATUS ADMIN REAL-TIME & INBOX CHAT PEMAIN 2-ARAH ---
+    const ADMIN_PRESENCE_WINDOW_MS = 180000;
+    const ADMIN_HEARTBEAT_INTERVAL_MS = 12000;
+    const ADMIN_CHAT_POLL_MS = 3500;
+
+    let admProfileState = {
+        adminName: 'Admin ALTA',
+        adminTitle: 'Game Master',
+        mode: 'auto',
+        online: false,
+        lastSeen: 0
+    };
+    let admChatThreads = [];
+    let admSelectedChatAccountId = '';
+    let admSelectedChatMessages = [];
+    let admChatMsgsSignature = '';
+    let admThreadsSignature = '';
+    let admChatDrafts = Object.create(null);
+    let admHeartbeatTimer = null;
+    let admBgUnreadTimer = null;
+    let admChatPollTimer = null;
+    let admChatSending = false;
+    let admLifecycleBound = false;
+
+    async function adminWorkerFetch(path, opts = {}) {
+        const method = opts.method || 'GET';
+        const hasBody = opts.body !== undefined;
+        const headers = getWorkerHeaders(hasBody);
+        const fetchOpts = {
+            method,
+            headers,
+            cache: 'no-store'
+        };
+        if (opts.keepalive) fetchOpts.keepalive = true;
+        if (hasBody) {
+            fetchOpts.body = typeof opts.body === 'string' ? opts.body : JSON.stringify(opts.body);
+        }
+        const resp = await fetch(`${WORKER_KV_BASE}${path}`, fetchOpts);
+        let json = null;
+        try { json = await resp.json(); } catch (_) { json = null; }
+        if (!resp.ok) {
+            const err = new Error((json && json.error) || ('HTTP ' + resp.status));
+            err.status = resp.status;
+            throw err;
+        }
+        return json;
+    }
+
+    function computeLocalAdminOnline(doc) {
+        if (!doc || typeof doc !== 'object') return false;
+        const mode = ['auto', 'online', 'offline'].includes(doc.mode) ? doc.mode : 'auto';
+        if (mode === 'online') return true;
+        if (mode === 'offline') return false;
+        const ls = Number(doc.lastSeen) || 0;
+        return ls > 0 && (Date.now() - ls) <= ADMIN_PRESENCE_WINDOW_MS;
+    }
+
+    function formatShortTime(ts) {
+        const n = Number(ts) || 0;
+        if (!n) return '-';
+        try {
+            return new Date(n).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        } catch (_) {
+            return '-';
+        }
+    }
+
+    function updateAdminUnreadBadges(totalUnread) {
+        const count = Math.max(0, parseInt(totalUnread, 10) || 0);
+        const menuBadge = document.getElementById('adm-chat-menu-badge');
+        const gearBadge = document.getElementById('adm-gear-chat-badge');
+        const summaryPill = document.getElementById('adm-chat-unread-summary');
+        [menuBadge, gearBadge].forEach(el => {
+            if (!el) return;
+            el.textContent = count > 99 ? '99+' : String(count);
+            el.classList.toggle('hidden', count <= 0);
+        });
+        if (summaryPill) {
+            summaryPill.textContent = count > 0 ? `${count} belum dibaca` : 'Semua terbaca';
+            summaryPill.className = `pill ${count > 0 ? 'pill-warn' : 'pill-ok'}`;
+        }
+    }
+
+    function renderAdminProfileLivePill(profile) {
+        const p = profile || admProfileState;
+        const online = Boolean(p && p.online);
+        const mode = (p && p.mode) || 'auto';
+        const pill = document.getElementById('adm-prof-live-pill');
+        const dot = document.getElementById('adm-prof-live-dot');
+        const txt = document.getElementById('adm-prof-live-text');
+        if (dot) dot.className = 'adm-status-dot' + (online ? ' online' : '');
+        if (pill) pill.className = 'pill ' + (online ? 'pill-ok' : '');
+        if (txt) {
+            const modeLabel = mode === 'online' ? 'Paksa Online' : (mode === 'offline' ? 'Paksa Offline' : 'Real-Time');
+            txt.textContent = `${online ? 'Online' : 'Offline'} (${modeLabel})`;
+        }
+    }
+
+    async function loadAdminProfileFromServer() {
+        let profile = null;
+        try {
+            const res = await adminWorkerFetch('/admin/presence', { method: 'GET' });
+            profile = res && res.profile ? res.profile : null;
+        } catch (err) {
+            if (err && err.status === 404) {
+                const doc = await workerKvGet('config:admin_profile').catch(() => null);
+                if (doc && typeof doc === 'object') {
+                    profile = {
+                        adminName: doc.adminName || 'Admin ALTA',
+                        adminTitle: doc.adminTitle || 'Game Master',
+                        mode: doc.mode || 'auto',
+                        online: computeLocalAdminOnline(doc),
+                        lastSeen: Number(doc.lastSeen) || 0
+                    };
+                }
+            }
+        }
+        if (profile) {
+            admProfileState = { ...admProfileState, ...profile };
+            const nameInp = document.getElementById('adm-prof-name');
+            const titleInp = document.getElementById('adm-prof-title');
+            const modeSel = document.getElementById('adm-prof-mode');
+            if (nameInp && document.activeElement !== nameInp) nameInp.value = admProfileState.adminName || 'Admin ALTA';
+            if (titleInp && document.activeElement !== titleInp) titleInp.value = admProfileState.adminTitle || 'Game Master';
+            if (modeSel && document.activeElement !== modeSel) modeSel.value = admProfileState.mode || 'auto';
+        }
+        renderAdminProfileLivePill(admProfileState);
+        return admProfileState;
+    }
+
+    async function saveAdminProfileSettings() {
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Admin');
+        const adminName = String(document.getElementById('adm-prof-name')?.value || '').trim().slice(0, 36) || 'Admin ALTA';
+        const adminTitle = String(document.getElementById('adm-prof-title')?.value || '').trim().slice(0, 40) || 'Game Master';
+        const mode = document.getElementById('adm-prof-mode')?.value || 'auto';
+        try {
+            const payload = {
+                adminName,
+                adminTitle,
+                mode,
+                online: mode !== 'offline'
+            };
+            let profile = null;
+            try {
+                const res = await adminWorkerFetch('/admin/presence', { method: 'POST', body: payload });
+                profile = res && res.profile ? res.profile : null;
+            } catch (err) {
+                if (!err || err.status !== 404) throw err;
+                const now = Date.now();
+                const doc = {
+                    adminName,
+                    adminTitle,
+                    mode,
+                    lastSeen: mode === 'offline' ? Math.max(0, now - ADMIN_PRESENCE_WINDOW_MS - 1000) : now,
+                    updatedAt: now
+                };
+                await workerKvSet('config:admin_profile', doc);
+                profile = { ...doc, online: computeLocalAdminOnline(doc) };
+            }
+            if (profile) admProfileState = { ...admProfileState, ...profile };
+            renderAdminProfileLivePill(admProfileState);
+            setMsg('adm-prof-msg', `Profil & status Admin (${admProfileState.online ? 'Online' : 'Offline'}) aktif di game!`);
+        } catch (err) {
+            setMsg('adm-prof-msg', 'Gagal menyimpan status Admin: ' + (err && err.message ? err.message : 'Error'), true);
+        }
+    }
+
+    async function sendAdminHeartbeat(force = false, explicitOnline = undefined) {
+        if (!isAuthorized()) return;
+        if (!force && typeof document !== 'undefined' && document.hidden && explicitOnline === undefined) return;
+        const now = Date.now();
+        const isOfflineBeacon = explicitOnline === false;
+        const body = {
+            online: !isOfflineBeacon
+        };
+        try {
+            const res = await adminWorkerFetch('/admin/presence', {
+                method: 'POST',
+                body,
+                keepalive: isOfflineBeacon
+            });
+            if (res && res.profile) {
+                admProfileState = { ...admProfileState, ...res.profile };
+                renderAdminProfileLivePill(admProfileState);
+            }
+        } catch (err) {
+            if (err && err.status === 404 && !isOfflineBeacon) {
+                const existing = (await workerKvGet('config:admin_profile').catch(() => null)) || {};
+                const doc = {
+                    adminName: existing.adminName || admProfileState.adminName || 'Admin ALTA',
+                    adminTitle: existing.adminTitle || admProfileState.adminTitle || 'Game Master',
+                    mode: existing.mode || admProfileState.mode || 'auto',
+                    lastSeen: now,
+                    updatedAt: now
+                };
+                await workerKvSet('config:admin_profile', doc).catch(() => {});
+                admProfileState = { ...admProfileState, ...doc, online: computeLocalAdminOnline(doc) };
+                renderAdminProfileLivePill(admProfileState);
+            }
+        }
+    }
+
+    function bindAdminPresenceLifecycle() {
+        if (admLifecycleBound) return;
+        admLifecycleBound = true;
+        document.addEventListener('visibilitychange', () => {
+            if (!isAuthorized()) return;
+            if (document.visibilityState === 'visible') {
+                sendAdminHeartbeat(true).catch(() => {});
+                pollBackgroundUnreadOnce().catch(() => {});
+                if (document.getElementById('sec-admin-chat')?.classList.contains('active')) {
+                    pollAdminChatScreenOnce().catch(() => {});
+                }
+            }
+        });
+        window.addEventListener('focus', () => {
+            if (!isAuthorized()) return;
+            sendAdminHeartbeat(true).catch(() => {});
+        });
+        const onLeave = () => {
+            if (!isAuthorized()) return;
+            if ((admProfileState.mode || 'auto') === 'auto') {
+                sendAdminHeartbeat(true, false).catch(() => {});
+            }
+        };
+        window.addEventListener('pagehide', onLeave);
+        window.addEventListener('beforeunload', onLeave);
+    }
+
+    function startAdminHeartbeat() {
+        bindAdminPresenceLifecycle();
+        stopAdminHeartbeat();
+        if (!isAuthorized()) return;
+        loadAdminProfileFromServer().then(() => sendAdminHeartbeat(true)).catch(() => {});
+        admHeartbeatTimer = setInterval(() => {
+            if (isAuthorized()) sendAdminHeartbeat(false).catch(() => {});
+        }, ADMIN_HEARTBEAT_INTERVAL_MS);
+
+        pollBackgroundUnreadOnce().catch(() => {});
+        admBgUnreadTimer = setInterval(() => {
+            if (isAuthorized() && !document.hidden) {
+                pollBackgroundUnreadOnce().catch(() => {});
+            }
+        }, 10500);
+    }
+
+    function stopAdminHeartbeat() {
+        if (admHeartbeatTimer) { clearInterval(admHeartbeatTimer); admHeartbeatTimer = null; }
+        if (admBgUnreadTimer) { clearInterval(admBgUnreadTimer); admBgUnreadTimer = null; }
+    }
+
+    async function fetchAdminThreadsData() {
+        if (!isAuthorized()) return { totalUnread: 0, threads: [] };
+        try {
+            const res = await adminWorkerFetch('/chat/admin/threads', { method: 'GET' });
+            return {
+                totalUnread: Math.max(0, parseInt(res && res.totalUnread, 10) || 0),
+                threads: Array.isArray(res && res.threads) ? res.threads : []
+            };
+        } catch (err) {
+            if (!err || err.status !== 404) throw err;
+            const keys = await workerKvList('chat:admin:').catch(() => []);
+            const now = Date.now();
+            const threads = [];
+            let totalUnread = 0;
+            await runPool(keys, 6, async (k) => {
+                const doc = await workerKvGet(k).catch(() => null);
+                if (!doc || typeof doc !== 'object') return;
+                const accId = String(doc.accountId || k.slice('chat:admin:'.length)).trim().toUpperCase();
+                if (!accId) return;
+                const pres = await workerKvGet(`presence:${accId}`).catch(() => null);
+                const unread = Math.max(0, parseInt(doc.unreadForAdmin, 10) || 0);
+                totalUnread += unread;
+                const isOnlineNow = Boolean(
+                    pres && pres.online !== false && Number(pres.lastSeen) > 0 && (now - Number(pres.lastSeen)) <= ADMIN_PRESENCE_WINDOW_MS
+                );
+                threads.push({
+                    accountId: accId,
+                    playerName: (pres && pres.playerName) || doc.playerName || accId,
+                    playerLevel: Math.max(1, parseInt((pres && pres.level) || doc.playerLevel, 10) || 1),
+                    playerJob: (pres && pres.job) || doc.playerJob || 'Adventurer',
+                    isOnlineNow,
+                    lastSeen: Number(pres && pres.lastSeen) || 0,
+                    unreadForAdmin: unread,
+                    lastMessageAt: Number(doc.lastMessageAt) || 0,
+                    lastSenderRole: doc.lastSenderRole || 'player',
+                    lastPreview: doc.lastPreview || ''
+                });
+            });
+            threads.sort((a, b) => (b.lastMessageAt || 0) - (a.lastMessageAt || 0));
+            return { totalUnread, threads };
+        }
+    }
+
+    async function pollBackgroundUnreadOnce() {
+        if (!isAuthorized()) return;
+        try {
+            const data = await fetchAdminThreadsData();
+            admChatThreads = data.threads;
+            updateAdminUnreadBadges(data.totalUnread);
+        } catch (_) { /* ignore transient background poll error */ }
+    }
+
+    function isAdminChatTypingLocked() {
+        const replyInp = document.getElementById('adm-chat-reply-input');
+        const searchInp = document.getElementById('adm-chat-search');
+        const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
+        if (replyInp && (activeEl === replyInp || String(replyInp.value || '').trim() !== '')) return true;
+        if (searchInp && activeEl === searchInp) return true;
+        if (admSelectedChatAccountId && String(admChatDrafts[admSelectedChatAccountId] || '').trim() !== '') return true;
+        return false;
+    }
+
+    function saveAdminCurrentDraft() {
+        if (!admSelectedChatAccountId) return;
+        const replyInp = document.getElementById('adm-chat-reply-input');
+        if (replyInp && typeof replyInp.value === 'string') {
+            admChatDrafts[admSelectedChatAccountId] = replyInp.value;
+        }
+    }
+
+    function renderAdminThreadsList() {
+        const box = document.getElementById('adm-chat-threads');
+        if (!box) return;
+        if (!isAuthorized()) {
+            if (admThreadsSignature !== '__unauth__') {
+                admThreadsSignature = '__unauth__';
+                box.innerHTML = '<div class="status-text" style="margin-top:0;">Buka Kunci Admin terlebih dahulu untuk membaca inbox pemain.</div>';
+            }
+            return;
+        }
+        const q = String(document.getElementById('adm-chat-search')?.value || '').trim().toLowerCase();
+        const filtered = admChatThreads.filter(t => {
+            if (!q) return true;
+            return String(t.playerName || '').toLowerCase().includes(q)
+                || String(t.accountId || '').toLowerCase().includes(q)
+                || String(t.playerJob || '').toLowerCase().includes(q);
+        });
+        const nextSig = JSON.stringify({
+            q,
+            sel: admSelectedChatAccountId,
+            items: filtered.map(t => [
+                t.accountId,
+                Boolean(t.isOnlineNow),
+                Math.max(0, parseInt(t.unreadForAdmin, 10) || 0),
+                Number(t.lastMessageAt) || 0,
+                t.lastSenderRole || '',
+                t.lastPreview || '',
+                t.playerName || '',
+                Math.max(1, parseInt(t.playerLevel, 10) || 1),
+                t.playerJob || ''
+            ])
+        });
+        if (nextSig === admThreadsSignature) return;
+        admThreadsSignature = nextSig;
+        const prevScrollTop = box.scrollTop;
+
+        if (!filtered.length) {
+            box.innerHTML = q
+                ? '<div class="status-text" style="margin-top:0;">Tidak ada chat pemain yang cocok dengan pencarian.</div>'
+                : '<div class="status-text" style="margin-top:0;">Belum ada pesan masuk dari pemain.</div>';
+            return;
+        }
+        box.innerHTML = filtered.map(t => {
+            const active = t.accountId === admSelectedChatAccountId;
+            const online = Boolean(t.isOnlineNow);
+            const unread = Math.max(0, parseInt(t.unreadForAdmin, 10) || 0);
+            return `
+                <button type="button" class="adm-thread-item${active ? ' active' : ''}" data-chat-acc="${escapeHtml(t.accountId)}">
+                    <div class="adm-thread-top">
+                        <span class="adm-thread-name">
+                            <span class="adm-status-dot${online ? ' online' : ''}"></span>
+                            <span>${escapeHtml(t.playerName || t.accountId)}</span>
+                        </span>
+                        <span class="row-wrap" style="gap:5px;">
+                            ${unread > 0 ? `<span class="pill pill-warn">${unread} baru</span>` : ''}
+                            <span class="pill">${escapeHtml(formatShortTime(t.lastMessageAt))}</span>
+                        </span>
+                    </div>
+                    <div class="adm-thread-meta mono">${escapeHtml(t.accountId)} · Lv.${Math.max(1, parseInt(t.playerLevel, 10) || 1)} ${escapeHtml(t.playerJob || 'Adventurer')} · ${online ? 'Online' : 'Offline'}</div>
+                    <div class="adm-thread-preview">${t.lastSenderRole === 'admin' ? 'Admin: ' : ''}${escapeHtml(t.lastPreview || '(Belum ada pesan)')}</div>
+                </button>
+            `;
+        }).join('');
+        box.scrollTop = prevScrollTop;
+
+        box.querySelectorAll('[data-chat-acc]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                selectAdminChatThread(btn.getAttribute('data-chat-acc'));
+            });
+        });
+    }
+
+    async function refreshAdminChatInbox(opts = {}) {
+        const box = document.getElementById('adm-chat-threads');
+        if (!isAuthorized()) {
+            renderAdminThreadsList();
+            return;
+        }
+        try {
+            const data = await fetchAdminThreadsData();
+            admChatThreads = data.threads;
+            updateAdminUnreadBadges(data.totalUnread);
+            renderAdminThreadsList();
+            if (admSelectedChatAccountId) {
+                updateSelectedChatHeaderFromThread();
+            } else if (admChatThreads.length > 0 && !opts.keepEmpty && !isAdminChatTypingLocked()) {
+                await selectAdminChatThread(admChatThreads[0].accountId);
+            }
+        } catch (err) {
+            if (admChatThreads.length > 0 || isAdminChatTypingLocked()) {
+                setMsg('adm-chat-msg', err && err.message ? err.message : 'Gagal memuat inbox chat.', true, true);
+            } else if (box) {
+                admThreadsSignature = '';
+                box.innerHTML = `<div class="status-text status-err">${escapeHtml(err && err.message ? err.message : 'Gagal memuat inbox chat.')}</div>`;
+            }
+        }
+    }
+
+    function updateSelectedChatHeaderFromThread() {
+        const t = admChatThreads.find(item => item.accountId === admSelectedChatAccountId);
+        const nameEl = document.getElementById('adm-chat-peer-name');
+        const dotEl = document.getElementById('adm-chat-peer-dot');
+        const statusEl = document.getElementById('adm-chat-peer-status');
+        const metaEl = document.getElementById('adm-chat-peer-meta');
+        if (!t) return;
+        const online = Boolean(t.isOnlineNow);
+        if (nameEl) nameEl.textContent = t.playerName || t.accountId;
+        if (dotEl) dotEl.className = 'adm-status-dot' + (online ? ' online' : '');
+        if (statusEl) {
+            statusEl.textContent = online ? 'Online' : 'Offline';
+            statusEl.className = 'pill ' + (online ? 'pill-ok' : '');
+        }
+        if (metaEl) {
+            metaEl.textContent = `${t.accountId} · Lv.${Math.max(1, parseInt(t.playerLevel, 10) || 1)} · ${t.playerJob || 'Adventurer'}`;
+        }
+    }
+
+    function renderAdminMessagesBox(messages, forceScroll = false) {
+        const box = document.getElementById('adm-chat-messages');
+        if (!box) return;
+        const list = Array.isArray(messages) ? messages : [];
+        const sig = list.length + ':' + (list.length ? (list[list.length - 1].id || list[list.length - 1].createdAt || '') : 'empty');
+        if (!forceScroll && sig === admChatMsgsSignature) return;
+        const prevScrollTop = box.scrollTop;
+        const wasNearBottom = (box.scrollHeight - prevScrollTop - box.clientHeight) < 80;
+        admChatMsgsSignature = sig;
+
+        if (!list.length) {
+            box.innerHTML = '<div class="status-text" style="margin-top:0;">Belum ada riwayat percakapan dengan pemain ini.</div>';
+            return;
+        }
+        box.innerHTML = list.map(m => {
+            const isAdmin = m.senderRole === 'admin';
+            const tagHtml = m.tag ? `<div class="adm-msg-tag">${escapeHtml(m.tag)}</div>` : '';
+            const who = isAdmin ? (m.senderName || 'Admin ALTA') : (m.senderName || admSelectedChatAccountId);
+            return `
+                <div class="adm-msg-row ${isAdmin ? 'is-admin' : 'is-player'}">
+                    <div class="adm-msg-bubble">${tagHtml}<div>${escapeHtml(m.text || '')}</div></div>
+                    <div class="adm-msg-meta">${escapeHtml(who)} · ${escapeHtml(formatShortTime(m.createdAt))}</div>
+                </div>
+            `;
+        }).join('');
+
+        if (forceScroll || wasNearBottom) {
+            box.scrollTop = box.scrollHeight;
+        } else {
+            box.scrollTop = prevScrollTop;
+        }
+    }
+
+    async function selectAdminChatThread(accountId) {
+        const cleanId = String(accountId || '').trim().toUpperCase();
+        if (!cleanId) return;
+        saveAdminCurrentDraft();
+        const isSwitching = admSelectedChatAccountId !== cleanId;
+        admSelectedChatAccountId = cleanId;
+        if (isSwitching) {
+            admChatMsgsSignature = '';
+        }
+        document.getElementById('adm-chat-empty')?.classList.add('hidden');
+        document.getElementById('adm-chat-active')?.classList.remove('hidden');
+        const replyInp = document.getElementById('adm-chat-reply-input');
+        if (replyInp && isSwitching) {
+            replyInp.value = String(admChatDrafts[cleanId] || '');
+        }
+        renderAdminThreadsList();
+        updateSelectedChatHeaderFromThread();
+        await loadSelectedAdminChatHistory({ forceScroll: true });
+    }
+
+    async function loadSelectedAdminChatHistory(opts = {}) {
+        if (!isAuthorized() || !admSelectedChatAccountId) return;
+        const accId = admSelectedChatAccountId;
+        const markRead = opts.markRead === false ? '0' : '1';
+        let msgs = null;
+        try {
+            const res = await adminWorkerFetch(`/chat/admin/history?accountId=${encodeURIComponent(accId)}&viewer=admin&markRead=${markRead}`, { method: 'GET' });
+            msgs = Array.isArray(res && res.messages) ? res.messages : [];
+        } catch (err) {
+            if (err && err.status === 404) {
+                const kvKey = `chat:admin:${accId}`;
+                const doc = await workerKvGet(kvKey).catch(() => null);
+                msgs = (doc && Array.isArray(doc.messages)) ? doc.messages : [];
+                if (doc && markRead === '1' && Number(doc.unreadForAdmin) > 0) {
+                    workerKvSet(kvKey, { ...doc, unreadForAdmin: 0 }).catch(() => {});
+                }
+            } else {
+                if (!opts.silent) setMsg('adm-chat-msg', err && err.message ? err.message : 'Gagal memuat chat.', true, true);
+                return;
+            }
+        }
+        admSelectedChatMessages = msgs;
+        const threadRef = admChatThreads.find(t => t.accountId === accId);
+        if (threadRef && markRead === '1' && threadRef.unreadForAdmin > 0) {
+            threadRef.unreadForAdmin = 0;
+            const totalUnread = admChatThreads.reduce((sum, item) => sum + (Number(item.unreadForAdmin) || 0), 0);
+            updateAdminUnreadBadges(totalUnread);
+            renderAdminThreadsList();
+        }
+        renderAdminMessagesBox(admSelectedChatMessages, Boolean(opts.forceScroll));
+    }
+
+    async function sendAdminReply(quickText) {
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Admin');
+        if (!admSelectedChatAccountId) return setMsg('adm-chat-msg', 'Pilih pemain terlebih dahulu.', true, true);
+        if (admChatSending) return;
+        const targetAccId = admSelectedChatAccountId;
+        const inp = document.getElementById('adm-chat-reply-input');
+        const text = String(quickText !== undefined ? quickText : (inp ? inp.value : '')).trim().slice(0, 800);
+        if (!text) return;
+
+        admChatSending = true;
+        const btn = document.getElementById('adm-chat-reply-btn');
+        if (btn) btn.disabled = true;
+        try {
+            const adminName = String(document.getElementById('adm-prof-name')?.value || admProfileState.adminName || 'Admin ALTA').trim() || 'Admin ALTA';
+            const body = {
+                accountId: targetAccId,
+                senderRole: 'admin',
+                senderName: adminName,
+                text
+            };
+            let res = null;
+            try {
+                res = await adminWorkerFetch('/chat/admin/send', { method: 'POST', body });
+            } catch (err) {
+                if (!err || err.status !== 404) throw err;
+                const kvKey = `chat:admin:${targetAccId}`;
+                const existing = (await workerKvGet(kvKey).catch(() => null)) || {};
+                const prevMsgs = Array.isArray(existing.messages) ? existing.messages : [];
+                const now = Date.now();
+                const msg = {
+                    id: 'AC' + now.toString(36).toUpperCase(),
+                    senderRole: 'admin',
+                    senderId: 'ADMIN',
+                    senderName: adminName,
+                    playerLevel: Math.max(1, parseInt(existing.playerLevel, 10) || 1),
+                    tag: '',
+                    text,
+                    createdAt: now
+                };
+                const thread = {
+                    accountId: targetAccId,
+                    playerName: existing.playerName || targetAccId,
+                    playerLevel: Math.max(1, parseInt(existing.playerLevel, 10) || 1),
+                    playerJob: existing.playerJob || 'Adventurer',
+                    unreadForAdmin: 0,
+                    unreadForPlayer: Math.max(0, parseInt(existing.unreadForPlayer, 10) || 0) + 1,
+                    lastMessageAt: now,
+                    lastSenderRole: 'admin',
+                    lastPreview: text.slice(0, 100),
+                    messages: prevMsgs.concat([msg]).slice(-120)
+                };
+                await workerKvSet(kvKey, thread);
+                res = { ok: true, thread };
+            }
+
+            if (quickText === undefined) {
+                delete admChatDrafts[targetAccId];
+                if (inp && admSelectedChatAccountId === targetAccId) inp.value = '';
+            }
+            if (res && res.thread && Array.isArray(res.thread.messages)) {
+                admSelectedChatMessages = res.thread.messages;
+            } else {
+                await loadSelectedAdminChatHistory({ silent: true, forceScroll: true });
+            }
+            renderAdminMessagesBox(admSelectedChatMessages, true);
+            await refreshAdminChatInbox({ keepEmpty: true });
+            setMsg('adm-chat-msg', 'Balasan terkirim!', false, true);
+        } catch (err) {
+            setMsg('adm-chat-msg', 'Gagal kirim balasan: ' + (err && err.message ? err.message : 'Error'), true);
+        } finally {
+            admChatSending = false;
+            if (btn) btn.disabled = !isAuthorized();
+        }
+    }
+
+    function jumpToSelectedChatPlayerAccount() {
+        if (!admSelectedChatAccountId) return;
+        const accId = admSelectedChatAccountId;
+        openScreen('sec-player-keys', SCREEN_TITLES['sec-player-keys']);
+        loadPlayerForRecovery(accId);
+    }
+
+    async function pollAdminChatScreenOnce() {
+        if (!isAuthorized()) return;
+        if (!document.getElementById('sec-admin-chat')?.classList.contains('active')) return;
+        if (typeof document !== 'undefined' && document.hidden) return;
+        try {
+            await loadAdminProfileFromServer();
+            const data = await fetchAdminThreadsData();
+            admChatThreads = data.threads;
+            updateAdminUnreadBadges(data.totalUnread);
+            renderAdminThreadsList();
+            if (admSelectedChatAccountId) {
+                updateSelectedChatHeaderFromThread();
+                await loadSelectedAdminChatHistory({ silent: true, markRead: true });
+            }
+        } catch (_) { /* ignore transient polling error */ }
+    }
+
+    function startAdminChatPolling() {
+        stopAdminChatPolling();
+        if (!isAuthorized()) return;
+        admChatPollTimer = setInterval(() => {
+            pollAdminChatScreenOnce().catch(() => {});
+        }, ADMIN_CHAT_POLL_MS);
+    }
+
+    function stopAdminChatPolling() {
+        if (admChatPollTimer) {
+            clearInterval(admChatPollTimer);
+            admChatPollTimer = null;
+        }
+    }
+
     // --- 8. KIRIM HADIAH (sec-kv-gifts) & BANTU - BUFF (sec-kv-buff) ---
     const SPECIAL_GIFT_EXTRAS = [
         { id: 'SLOT_MOBIL', name: 'Slot Garasi Mobil (+Slot)', icon: '🚗', category: 'SPECIAL', effect: 'Menambah kapasitas slot showroom mobil (+1/qty)' },
@@ -2388,7 +4306,6 @@
     ];
 
     const ADMIN_BUFF_CATALOG = [
-        // 10 Buff Inti Admin
         { id: 'BUFF_ALL_STATS', group: 'ADMIN', icon: '🌟', name: 'BUFF_ALL_STATS (+Semua Stat %)', defaultVal: 50, durationSec: 600, desc: 'Menambah seluruh stat tempur (ATK, DEF, AGI, INT, VIT, LUK) sesuai persentase.' },
         { id: 'BUFF_ATK', group: 'ADMIN', icon: '⚔️', name: 'BUFF_ATK (+ATK %)', defaultVal: 50, durationSec: 600, desc: 'Meningkatkan ATK tempur sesuai persentase.' },
         { id: 'BUFF_DEF', group: 'ADMIN', icon: '🛡️', name: 'BUFF_DEF (+DEF %)', defaultVal: 50, durationSec: 600, desc: 'Meningkatkan DEF pertahanan sesuai persentase.' },
@@ -2399,10 +4316,8 @@
         { id: 'BOOST_GOLD', group: 'ADMIN', icon: '🪙', name: 'BOOST_GOLD (+Drop Gold %)', defaultVal: 100, durationSec: 600, desc: 'Melipatgandakan perolehan Gold Menara sesuai persentase.' },
         { id: 'BOOST_EXP', group: 'ADMIN', icon: '✨', name: 'BOOST_EXP (+EXP %)', defaultVal: 100, durationSec: 600, desc: 'Melipatgandakan perolehan EXP monster sesuai persentase.' },
         { id: 'INVULNERABLE', group: 'ADMIN', icon: '👼', name: 'INVULNERABLE (Kebal Damage 100%)', defaultVal: 100, durationSec: 600, desc: 'Kebal mutlak terhadap seluruh serangan monster & debuff.' },
-        // 2 Buff Batuan Eksklusif
         { id: 'STONE:stone_darkness', group: 'STONE', icon: '🌑', name: 'Buff Kegelapan (Batuan)', defaultVal: 100, durationSec: 1200, desc: 'Kekuatan asli: Stat +99% selama 20 Menit (100% = kekuatan penuh).' },
         { id: 'STONE:stone_divine', group: 'STONE', icon: '✨', name: 'Buff Cahaya Ilahi (Batuan)', defaultVal: 100, durationSec: 900, desc: 'Kekuatan asli: Status +100% selama 15 Menit (100% = kekuatan penuh).' },
-        // 56 Buff Bantuan Game (6 Klasik + 50 Kategori I-V)
         { id: 'BANTUAN:divine_shield', group: 'bantuan_pertahanan', icon: '🛡️', name: 'Perisai Ilahi [Tier V]', defaultVal: 100, durationSec: 600, desc: 'Kebal 100% Serangan & Debuff Elemen.' },
         { id: 'BANTUAN:overdrive_all', group: 'bantuan_taktis', icon: '⚡', name: 'Overdrive Tempur [Tier IV]', defaultVal: 100, durationSec: 120, desc: '+50% Semua Stat Tempur (ATK/DEF/AGI/INT/VIT/LUK).' },
         { id: 'BANTUAN:wrath_offense', group: 'bantuan_agresi', icon: '🔥', name: 'Amukan Serangan [Tier III]', defaultVal: 100, durationSec: 120, desc: '+75% ATK & INT.' },
@@ -3127,9 +5042,36 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
+        const replyInp = document.getElementById('adm-chat-reply-input');
+        if (replyInp) {
+            replyInp.addEventListener('input', () => {
+                if (admSelectedChatAccountId) {
+                    admChatDrafts[admSelectedChatAccountId] = replyInp.value;
+                }
+            });
+        }
+        document.querySelectorAll('#adm-chat-quick-chips [data-quick-reply]').forEach(chip => {
+            chip.addEventListener('click', () => {
+                const inp = document.getElementById('adm-chat-reply-input');
+                if (inp) {
+                    inp.value = chip.getAttribute('data-quick-reply') || '';
+                    if (admSelectedChatAccountId) {
+                        admChatDrafts[admSelectedChatAccountId] = inp.value;
+                    }
+                    inp.focus();
+                }
+            });
+        });
         syncAdminUiState();
         populateGiftItemDropdown();
         populateAdminBuffDropdown();
+        setDhmsInputs('kv-shop-dur', 0);
+        setDhmsInputs('kv-shop-cd', 0);
+        setDhmsInputs('f-dur', 0);
+        setDhmsInputs('f-cd', 0);
+        setDhmsInputs('rel-ttl', 120);
+        setDhmsInputs('rel-cd', 15);
+        setDhmsInputs('rel-hb', 90);
         setDhmsInputs('kv-buff-dur', 600);
         renderReleaseOutput();
         const targetScreen = getSavedScreenId();
@@ -3141,4 +5083,4 @@
     });
 </script>
 </body>
-        </html>
+                </html>
