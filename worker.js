@@ -836,6 +836,8 @@ export default {
                     text,
                     createdAt: now
                 };
+                const prevRequests = Array.isArray(existing.requests) ? existing.requests : [];
+                const customMusicUnlocked = Boolean(existing.customMusicUnlocked);
                 const nextMsgs = prevMsgs.concat([msg]).slice(-120);
                 const thread = {
                     accountId,
@@ -851,6 +853,9 @@ export default {
                     lastMessageAt: now,
                     lastSenderRole: senderRole,
                     lastPreview: text.slice(0, 100),
+                    customMusicUnlocked,
+                    customMusicUpdatedAt: Number(existing.customMusicUpdatedAt) || 0,
+                    requests: prevRequests,
                     messages: nextMsgs
                 };
                 const chatWrites = [kv.put(key, JSON.stringify(thread))];
@@ -891,8 +896,12 @@ export default {
                     unreadForPlayer: 0,
                     lastMessageAt: 0,
                     lastPreview: '',
+                    customMusicUnlocked: false,
+                    requests: [],
                     messages: []
                 };
+                if (!Array.isArray(existing.requests)) existing.requests = [];
+                existing.customMusicUnlocked = Boolean(existing.customMusicUnlocked);
                 if (markRead) {
                     if (viewer === 'player' && Number(existing.unreadForPlayer) > 0) {
                         existing.unreadForPlayer = 0;
@@ -907,6 +916,8 @@ export default {
                     ok: true,
                     thread: existing,
                     messages: Array.isArray(existing.messages) ? existing.messages : [],
+                    requests: existing.requests,
+                    customMusicUnlocked: existing.customMusicUnlocked,
                     unreadForPlayer: Math.max(0, parseInt(existing.unreadForPlayer, 10) || 0),
                     unreadForAdmin: Math.max(0, parseInt(existing.unreadForAdmin, 10) || 0),
                     catalogVersion: catVer,
@@ -922,6 +933,7 @@ export default {
                 const keys = await kvListAllKeys(kv, 'chat:admin:');
                 const threads = [];
                 let totalUnread = 0;
+                let totalOpenRequests = 0;
                 await Promise.all(keys.map(async (k) => {
                     const doc = await kvGetJson(kv, k).catch(() => null);
                     if (!doc || typeof doc !== 'object') return;
@@ -931,6 +943,9 @@ export default {
                     const unread = Math.max(0, parseInt(doc.unreadForAdmin, 10) || 0);
                     totalUnread += unread;
                     const msgs = Array.isArray(doc.messages) ? doc.messages : [];
+                    const reqs = Array.isArray(doc.requests) ? doc.requests : [];
+                    const openRequestCount = reqs.filter(r => r && (r.status === 'pending' || r.status === 'processing')).length;
+                    totalOpenRequests += openRequestCount;
                     threads.push({
                         accountId: accId,
                         playerName: (pres && pres.playerName) || doc.playerName || accId,
@@ -939,6 +954,9 @@ export default {
                         isOnlineNow: computePresenceOnline(pres, now),
                         lastSeen: Number(pres && pres.lastSeen) || 0,
                         unreadForAdmin: unread,
+                        openRequestCount,
+                        customMusicUnlocked: Boolean(doc.customMusicUnlocked),
+                        requests: reqs,
                         lastMessageAt: Number(doc.lastMessageAt) || 0,
                         lastSenderRole: doc.lastSenderRole || 'player',
                         lastPreview: doc.lastPreview || '',
@@ -946,7 +964,313 @@ export default {
                     });
                 }));
                 threads.sort((a, b) => (b.lastMessageAt || 0) - (a.lastMessageAt || 0));
-                return jsonResponse({ ok: true, totalUnread, threads, serverTime: now }, 200);
+                return jsonResponse({ ok: true, totalUnread, totalOpenRequests, threads, serverTime: now }, 200);
+            }
+
+            // ---------- INTEGRATED REQUEST TICKETS & CUSTOM MP3 PERMISSION ----------
+            if (path === '/chat/admin/ticket/create' && request.method === 'POST') {
+                const body = await request.json().catch(() => null);
+                const accountId = normalizeAccountId(body && body.accountId);
+                if (!isValidAccountId(accountId)) {
+                    return jsonResponse({ ok: false, error: 'accountId pemain tidak valid.' }, 400);
+                }
+                const category = String((body && body.category) || 'Request Hadiah').trim().slice(0, 48) || 'Request Hadiah';
+                const detail = String((body && body.detail) || '').trim().slice(0, 500);
+                if (!detail) {
+                    return jsonResponse({ ok: false, error: 'Detail request tidak boleh kosong.' }, 400);
+                }
+                const now = Date.now();
+                const key = `chat:admin:${accountId}`;
+                const existing = (await kvGetJson(kv, key).catch(() => null)) || {};
+                const prevRequests = Array.isArray(existing.requests) ? existing.requests : [];
+                const playerName = String((body && body.playerName) || existing.playerName || accountId).trim().slice(0, 32) || accountId;
+                const playerLevel = Math.max(1, parseInt((body && body.playerLevel) || existing.playerLevel, 10) || 1);
+                const playerJob = String((body && body.playerJob) || existing.playerJob || 'Adventurer').trim().slice(0, 32) || 'Adventurer';
+
+                const ticket = {
+                    id: makeMsgId('TK'),
+                    category,
+                    detail,
+                    status: 'pending',
+                    rewardGold: 0,
+                    rewardItemId: '',
+                    rewardItemName: '',
+                    rewardItemCategory: '',
+                    rewardItemIcon: '',
+                    rewardQty: 1,
+                    claimed: false,
+                    adminNote: '',
+                    createdAt: now,
+                    updatedAt: now
+                };
+                const nextRequests = [ticket].concat(prevRequests).slice(0, 30);
+                const thread = {
+                    accountId,
+                    playerName,
+                    playerLevel,
+                    playerJob,
+                    unreadForAdmin: Math.max(0, parseInt(existing.unreadForAdmin, 10) || 0) + 1,
+                    unreadForPlayer: Math.max(0, parseInt(existing.unreadForPlayer, 10) || 0),
+                    lastMessageAt: now,
+                    lastSenderRole: 'player',
+                    lastPreview: `[Tiket: ${category}] ${detail}`.slice(0, 100),
+                    customMusicUnlocked: Boolean(existing.customMusicUnlocked),
+                    customMusicUpdatedAt: Number(existing.customMusicUpdatedAt) || 0,
+                    requests: nextRequests,
+                    messages: Array.isArray(existing.messages) ? existing.messages : []
+                };
+                await Promise.all([
+                    kv.put(key, JSON.stringify(thread)),
+                    touchPresencePiggyback(kv, {
+                        accountId,
+                        playerName,
+                        level: playerLevel,
+                        job: playerJob
+                    }, now)
+                ]);
+                return jsonResponse({ ok: true, ticket, requests: nextRequests, thread, piggybackUpdated: true, serverTime: now }, 200);
+            }
+
+            if (path === '/chat/admin/ticket/update' && request.method === 'POST') {
+                if (!checkAdminAuthIfConfigured(request, env, 'config:admin_chat')) {
+                    return jsonResponse({ ok: false, error: 'Unauthorized admin ticket update.' }, 401);
+                }
+                const body = await request.json().catch(() => null);
+                const accountId = normalizeAccountId(body && body.accountId);
+                const ticketId = String((body && body.ticketId) || '').trim();
+                const status = String((body && body.status) || '').trim();
+                if (!isValidAccountId(accountId) || !ticketId) {
+                    return jsonResponse({ ok: false, error: 'accountId dan ticketId wajib diisi.' }, 400);
+                }
+                if (!['pending', 'processing', 'completed', 'rejected'].includes(status)) {
+                    return jsonResponse({ ok: false, error: 'Status tiket tidak valid.' }, 400);
+                }
+                const now = Date.now();
+                const key = `chat:admin:${accountId}`;
+                const existing = (await kvGetJson(kv, key).catch(() => null)) || {};
+                const prevRequests = Array.isArray(existing.requests) ? existing.requests : [];
+                let updatedTicket = null;
+                const nextRequests = prevRequests.map(r => {
+                    if (!r || String(r.id) !== ticketId) return r;
+                    const gold = Math.max(0, Math.floor(Number(body.rewardGold !== undefined ? body.rewardGold : r.rewardGold) || 0));
+                    const itemId = String(body.rewardItemId !== undefined ? body.rewardItemId : (r.rewardItemId || '')).trim().slice(0, 80);
+                    const itemName = String(body.rewardItemName !== undefined ? body.rewardItemName : (r.rewardItemName || '')).trim().slice(0, 80);
+                    const itemCat = String(body.rewardItemCategory !== undefined ? body.rewardItemCategory : (r.rewardItemCategory || '')).trim().slice(0, 40);
+                    const itemIcon = String(body.rewardItemIcon !== undefined ? body.rewardItemIcon : (r.rewardItemIcon || '')).trim().slice(0, 16);
+                    const itemQty = Math.max(1, Math.floor(Number(body.rewardQty !== undefined ? body.rewardQty : r.rewardQty) || 1));
+                    const adminNote = String(body.adminNote !== undefined ? body.adminNote : (r.adminNote || '')).trim().slice(0, 240);
+                    updatedTicket = {
+                        ...r,
+                        status,
+                        rewardGold: gold,
+                        rewardItemId: itemId,
+                        rewardItemName: itemName,
+                        rewardItemCategory: itemCat,
+                        rewardItemIcon: itemIcon,
+                        rewardQty: itemQty,
+                        adminNote,
+                        updatedAt: now
+                    };
+                    return updatedTicket;
+                });
+                if (!updatedTicket) {
+                    return jsonResponse({ ok: false, error: 'Tiket tidak ditemukan.' }, 404);
+                }
+                const statusTxt = status === 'completed' ? 'Selesai' : (status === 'processing' ? 'Sedang Diproses' : (status === 'rejected' ? 'Ditolak' : 'Menunggu'));
+                const thread = {
+                    accountId,
+                    playerName: existing.playerName || accountId,
+                    playerLevel: Math.max(1, parseInt(existing.playerLevel, 10) || 1),
+                    playerJob: existing.playerJob || 'Adventurer',
+                    unreadForAdmin: 0,
+                    unreadForPlayer: Math.max(0, parseInt(existing.unreadForPlayer, 10) || 0) + 1,
+                    lastMessageAt: now,
+                    lastSenderRole: 'admin',
+                    lastPreview: `[Tiket ${statusTxt}] ${updatedTicket.category}`.slice(0, 100),
+                    customMusicUnlocked: Boolean(existing.customMusicUnlocked),
+                    customMusicUpdatedAt: Number(existing.customMusicUpdatedAt) || 0,
+                    requests: nextRequests,
+                    messages: Array.isArray(existing.messages) ? existing.messages : []
+                };
+                await kv.put(key, JSON.stringify(thread));
+                return jsonResponse({ ok: true, ticket: updatedTicket, requests: nextRequests, thread, serverTime: now }, 200);
+            }
+
+            if (path === '/chat/admin/ticket/claim' && request.method === 'POST') {
+                const body = await request.json().catch(() => null);
+                const accountId = normalizeAccountId(body && body.accountId);
+                const ticketId = String((body && body.ticketId) || '').trim();
+                if (!isValidAccountId(accountId) || !ticketId) {
+                    return jsonResponse({ ok: false, error: 'accountId dan ticketId wajib diisi.' }, 400);
+                }
+                const now = Date.now();
+                const key = `chat:admin:${accountId}`;
+                const existing = (await kvGetJson(kv, key).catch(() => null)) || {};
+                const prevRequests = Array.isArray(existing.requests) ? existing.requests : [];
+                let targetTicket = null;
+                let alreadyClaimed = false;
+                let notCompleted = false;
+                const nextRequests = prevRequests.map(r => {
+                    if (!r || String(r.id) !== ticketId) return r;
+                    if (r.claimed) {
+                        alreadyClaimed = true;
+                        targetTicket = r;
+                        return r;
+                    }
+                    if (r.status !== 'completed') {
+                        notCompleted = true;
+                        targetTicket = r;
+                        return r;
+                    }
+                    targetTicket = { ...r, claimed: true, claimedAt: now, updatedAt: now };
+                    return targetTicket;
+                });
+                if (!targetTicket) {
+                    return jsonResponse({ ok: false, error: 'Tiket tidak ditemukan.' }, 404);
+                }
+                if (alreadyClaimed) {
+                    return jsonResponse({ ok: false, error: 'Hadiah tiket sudah diklaim.', alreadyClaimed: true, ticket: targetTicket }, 409);
+                }
+                if (notCompleted) {
+                    return jsonResponse({ ok: false, error: 'Tiket belum selesai diproses Admin.' }, 400);
+                }
+                const thread = {
+                    accountId,
+                    playerName: existing.playerName || accountId,
+                    playerLevel: Math.max(1, parseInt(existing.playerLevel, 10) || 1),
+                    playerJob: existing.playerJob || 'Adventurer',
+                    unreadForAdmin: Math.max(0, parseInt(existing.unreadForAdmin, 10) || 0),
+                    unreadForPlayer: Math.max(0, parseInt(existing.unreadForPlayer, 10) || 0),
+                    lastMessageAt: Number(existing.lastMessageAt) || now,
+                    lastSenderRole: existing.lastSenderRole || 'admin',
+                    lastPreview: existing.lastPreview || '',
+                    customMusicUnlocked: Boolean(existing.customMusicUnlocked),
+                    customMusicUpdatedAt: Number(existing.customMusicUpdatedAt) || 0,
+                    requests: nextRequests,
+                    messages: Array.isArray(existing.messages) ? existing.messages : []
+                };
+                await Promise.all([
+                    kv.put(key, JSON.stringify(thread)),
+                    touchPresencePiggyback(kv, {
+                        accountId,
+                        playerName: thread.playerName,
+                        level: thread.playerLevel,
+                        job: thread.playerJob
+                    }, now)
+                ]);
+                return jsonResponse({ ok: true, ticket: targetTicket, requests: nextRequests, thread, piggybackUpdated: true, serverTime: now }, 200);
+            }
+
+            if (path === '/admin/music-permission' && request.method === 'POST') {
+                if (!checkAdminAuthIfConfigured(request, env, 'config:admin_chat')) {
+                    return jsonResponse({ ok: false, error: 'Unauthorized admin music permission write.' }, 401);
+                }
+                const body = await request.json().catch(() => null);
+                const accountId = normalizeAccountId(body && body.accountId);
+                if (!isValidAccountId(accountId)) {
+                    return jsonResponse({ ok: false, error: 'accountId pemain tidak valid.' }, 400);
+                }
+                const unlocked = Boolean(body && body.unlocked);
+                const now = Date.now();
+                const chatKey = `chat:admin:${accountId}`;
+                const playerKey = `player:${accountId}`;
+                const [existingChat, existingPlayer] = await Promise.all([
+                    kvGetJson(kv, chatKey).catch(() => null),
+                    kvGetJson(kv, playerKey).catch(() => null)
+                ]);
+                const chatDoc = (existingChat && typeof existingChat === 'object') ? existingChat : {};
+                const thread = {
+                    accountId,
+                    playerName: chatDoc.playerName || (existingPlayer && existingPlayer.playerName) || accountId,
+                    playerLevel: Math.max(1, parseInt(chatDoc.playerLevel || (existingPlayer && existingPlayer.level), 10) || 1),
+                    playerJob: chatDoc.playerJob || 'Adventurer',
+                    unreadForAdmin: Math.max(0, parseInt(chatDoc.unreadForAdmin, 10) || 0),
+                    unreadForPlayer: Math.max(0, parseInt(chatDoc.unreadForPlayer, 10) || 0) + (unlocked ? 1 : 0),
+                    lastMessageAt: Number(chatDoc.lastMessageAt) || now,
+                    lastSenderRole: 'admin',
+                    lastPreview: unlocked ? '🎵 Izin Musik MP3 Kustom diaktifkan!' : '🔒 Izin Musik MP3 Kustom dicabut.',
+                    customMusicUnlocked: unlocked,
+                    customMusicUpdatedAt: now,
+                    requests: Array.isArray(chatDoc.requests) ? chatDoc.requests : [],
+                    messages: Array.isArray(chatDoc.messages) ? chatDoc.messages : []
+                };
+                const writes = [kv.put(chatKey, JSON.stringify(thread))];
+                if (existingPlayer && typeof existingPlayer === 'object') {
+                    writes.push(kv.put(playerKey, JSON.stringify({
+                        ...existingPlayer,
+                        customMusicUnlocked: unlocked,
+                        customMusicUpdatedAt: now
+                    })));
+                }
+                await Promise.all(writes);
+                return jsonResponse({ ok: true, accountId, customMusicUnlocked: unlocked, thread, serverTime: now }, 200);
+            }
+
+            if (path === '/catalog/edge-cache' && request.method === 'GET') {
+                const fileIdParam = String(url.searchParams.get('fileId') || '').trim().replace(/[^A-Za-z0-9_-]/g, '');
+                const forceFresh = url.searchParams.get('fresh') === '1';
+                const cache = (typeof caches !== 'undefined' && caches && caches.default) ? caches.default : null;
+                const cacheUrl = new URL(url.origin + '/catalog/edge-cache');
+                if (fileIdParam) cacheUrl.searchParams.set('fileId', fileIdParam);
+                const cacheKey = new Request(cacheUrl.toString(), { method: 'GET' });
+
+                if (cache && !forceFresh) {
+                    const cachedResp = await cache.match(cacheKey).catch(() => null);
+                    if (cachedResp) {
+                        const headers = new Headers(cachedResp.headers);
+                        headers.set('Access-Control-Allow-Origin', '*');
+                        headers.set('X-Alta-Cache', 'HIT');
+                        return new Response(cachedResp.body, { status: cachedResp.status, headers });
+                    }
+                }
+
+                let targetFileId = fileIdParam;
+                let directUrl = '';
+                if (!targetFileId) {
+                    const gdCfg = await kvGetJson(kv, 'config:google_drive').catch(() => null);
+                    if (gdCfg && typeof gdCfg === 'object' && gdCfg.catalogCacheEnabled !== false) {
+                        targetFileId = String(gdCfg.catalogFileId || '').trim().replace(/[^A-Za-z0-9_-]/g, '');
+                        directUrl = String(gdCfg.catalogUrl || '').trim();
+                    }
+                }
+                if (!targetFileId && !directUrl) {
+                    return jsonResponse({ ok: false, enabled: false, error: 'Google Drive Edge Catalog Cache belum dikonfigurasi.' }, 404);
+                }
+                const fetchUrl = targetFileId
+                    ? `https://drive.google.com/uc?export=download&id=${encodeURIComponent(targetFileId)}`
+                    : directUrl;
+                const driveRes = await fetch(fetchUrl, { redirect: 'follow' });
+                if (!driveRes.ok) {
+                    return jsonResponse({ ok: false, error: `Drive fetch HTTP ${driveRes.status}` }, 502);
+                }
+                const rawJson = await driveRes.json().catch(() => null);
+                if (!rawJson || typeof rawJson !== 'object') {
+                    return jsonResponse({ ok: false, error: 'Format JSON Katalog Google Drive tidak valid.' }, 502);
+                }
+                const payload = JSON.stringify({
+                    ok: true,
+                    source: 'google_drive_edge',
+                    fileId: targetFileId,
+                    updatedAt: rawJson.updatedAt || Date.now(),
+                    items: Array.isArray(rawJson.items) ? rawJson.items : (Array.isArray(rawJson) ? rawJson : [])
+                });
+                const resp = new Response(payload, {
+                    status: 200,
+                    headers: {
+                        'Content-Type': 'application/json; charset=utf-8',
+                        'Access-Control-Allow-Origin': '*',
+                        'Access-Control-Allow-Methods': 'GET, POST, HEAD, OPTIONS',
+                        'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+                        'Cache-Control': 'public, max-age=300',
+                        'X-Alta-Cache': 'MISS'
+                    }
+                });
+                if (cache) {
+                    const putP = cache.put(cacheKey, resp.clone()).catch(() => {});
+                    if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(putP);
+                    else await putP;
+                }
+                return resp;
             }
 
             return jsonResponse({ ok: false, error: 'Endpoint tidak ditemukan.' }, 404);

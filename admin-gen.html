@@ -487,6 +487,76 @@
             min-height: 44px;
             flex-shrink: 0;
         }
+        .adm-ticket-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .adm-ticket-card {
+            background: rgba(15, 23, 42, 0.92);
+            border: 1px solid rgba(56, 189, 248, 0.32);
+            border-radius: 12px;
+            padding: 10px;
+        }
+        .adm-ticket-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 4px;
+        }
+        .adm-ticket-status {
+            display: inline-flex;
+            align-items: center;
+            border-radius: 999px;
+            padding: 2px 8px;
+            font-size: 0.66rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+        .adm-ticket-pending { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.45); }
+        .adm-ticket-processing { background: rgba(34, 211, 238, 0.16); color: #67e8f9; border: 1px solid rgba(34, 211, 238, 0.45); }
+        .adm-ticket-completed { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.45); }
+        .adm-ticket-rejected { background: rgba(244, 63, 94, 0.16); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.45); }
+        .adm-ticket-detail {
+            font-size: 0.78rem;
+            color: #e2e8f0;
+            margin-bottom: 8px;
+            line-height: 1.4;
+            word-break: break-word;
+        }
+        .adm-ticket-grid {
+            display: grid;
+            grid-template-columns: 95px 1fr 70px;
+            gap: 6px;
+            margin-bottom: 6px;
+        }
+        @media (max-width: 520px) {
+            .adm-ticket-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        .adm-ticket-grid input,
+        .adm-ticket-grid select {
+            margin-bottom: 0;
+            min-height: 36px;
+            padding: 6px 8px;
+            font-size: 0.76rem;
+        }
+        .adm-ticket-note {
+            margin-bottom: 6px !important;
+            min-height: 34px !important;
+            padding: 6px 8px !important;
+            font-size: 0.75rem !important;
+        }
+        .adm-mp3-unlocked {
+            background: rgba(16, 185, 129, 0.18) !important;
+            border-color: rgba(16, 185, 129, 0.55) !important;
+            color: #6ee7b7 !important;
+        }
     </style>
 </head>
 <body>
@@ -525,6 +595,9 @@
         </button>
         <button type="button" class="menu-item" data-nav="sec-player-keys" onclick="openScreen('sec-player-keys', '🗝️ Kunci Player (1:1)')">
             <span>🗝️ Kunci Player (1:1)</span>
+        </button>
+        <button type="button" class="menu-item" data-nav="sec-gdrive-vault" onclick="openScreen('sec-gdrive-vault', '☁️ Drive Vault & Config')">
+            <span>☁️ Drive Vault &amp; Config</span>
         </button>
         <button type="button" class="menu-item" data-nav="sec-release" onclick="openScreen('sec-release', '📡 Social & Kill-Switch')">
             <span>📡 Social &amp; Kill-Switch</span>
@@ -1547,10 +1620,13 @@
                         <div id="adm-chat-peer-meta" class="adm-thread-meta mono">-</div>
                     </div>
                     <div class="row-wrap" style="flex-shrink:0;">
+                        <button type="button" class="btn btn-sm" id="adm-chat-music-btn" data-kv-admin-btn onclick="toggleSelectedChatMusicPermission()">🎵 Izinkan Musik MP3</button>
                         <button type="button" class="btn btn-sm btn-cyan" id="adm-chat-jump-acc-btn" onclick="jumpToSelectedChatPlayerAccount()">👁️ Akun</button>
                         <button type="button" class="btn btn-sm" id="adm-chat-refresh-btn" onclick="loadSelectedAdminChatHistory({ manual: true })">🔄</button>
                     </div>
                 </div>
+
+                <div id="adm-chat-tickets-box" class="adm-ticket-wrap hidden"></div>
 
                 <div id="adm-chat-messages" class="adm-chat-messages"></div>
 
@@ -1759,6 +1835,68 @@
         </div>
         <div id="kv-buff-active-list"></div>
     </section>
+
+    <!-- =====================================================
+         12. LAYAR BRANKAS MASTER ADMIN & KONFIGURASI GOOGLE DRIVE
+         ===================================================== -->
+    <section class="screen" id="sec-gdrive-vault">
+        <div class="sec-head row">
+            <div>
+                <h2>☁️ Drive Vault &amp; Config</h2>
+                <p>Auto-backup Brankas Master Admin, Edge Cache Katalog &amp; Client ID pemain (<span class="mono">config:google_drive</span>).</p>
+            </div>
+            <button type="button" class="btn btn-sm" onclick="refreshGoogleDriveVaultScreen()">↻ Segarkan</button>
+        </div>
+
+        <div class="card">
+            <div class="row" style="margin-bottom:8px;">
+                <strong style="font-size:0.9rem;">🔑 Konfigurasi Google OAuth &amp; Edge Cache (KV)</strong>
+                <span id="gd-admin-status-pill" class="pill">Belum Terhubung</span>
+            </div>
+            <label class="lbl" for="gd-client-id">Google OAuth Client ID (Dipakai Admin &amp; Pemain di <span class="mono">config:google_drive</span>)</label>
+            <input type="text" id="gd-client-id" class="mono" placeholder="1234567890-xxxxx.apps.googleusercontent.com">
+
+            <div class="row" style="margin-bottom:8px;">
+                <label class="lbl" for="gd-catalog-cache-enabled" style="margin:0;">Aktifkan Katalog Google Drive Edge Cache (0 Kuota KV)</label>
+                <input type="checkbox" id="gd-catalog-cache-enabled" style="width:auto;margin:0;transform:scale(1.15);">
+            </div>
+
+            <div class="stat-grid-2">
+                <div>
+                    <label class="lbl" for="gd-catalog-file-id">ID File Katalog Drive (Opsional)</label>
+                    <input type="text" id="gd-catalog-file-id" class="mono" placeholder="Otomatis terisi saat terbitkan...">
+                </div>
+                <div>
+                    <label class="lbl" for="gd-vault-file-id">ID File Brankas Master Admin</label>
+                    <input type="text" id="gd-vault-file-id" class="mono" placeholder="ALTA_ADMIN_MASTER_VAULT.json">
+                </div>
+            </div>
+
+            <div class="row-wrap">
+                <button type="button" class="btn btn-primary" data-kv-admin-btn onclick="saveGoogleDriveConfigKv()">💾 Simpan Config KV</button>
+                <button type="button" class="btn btn-cyan" id="gd-connect-btn" onclick="connectAdminGoogleDrive()">🔗 Hubungkan Google Drive Admin</button>
+                <button type="button" class="btn hidden" id="gd-disconnect-btn" onclick="disconnectAdminGoogleDrive()">🔌 Putuskan Drive</button>
+            </div>
+            <div id="gd-config-msg" class="status-text"></div>
+        </div>
+
+        <div class="card">
+            <div class="row" style="margin-bottom:8px;">
+                <strong style="font-size:0.9rem;">🛡️ Auto-Backup Brankas Master Admin</strong>
+                <span id="gd-vault-status-pill" class="pill">Menunggu</span>
+            </div>
+            <div class="status-text" style="margin-top:0;margin-bottom:10px;">
+                Saat Google Drive Admin berstatus <strong>TERHUBUNG</strong>, Panel Admin otomatis memeriksa pembaruan <span class="mono">player:*</span> 3 detik setelah dimuat (maksimal 1x per sesi) dan mencadangkan ke <span class="mono">ALTA_ADMIN_MASTER_VAULT.json</span>. Data <span class="mono">player:*</span> di KV <strong>tidak pernah dihapus</strong> agar login Kunci 1:1 tetap aktif 100%.
+            </div>
+            <div class="row-wrap">
+                <button type="button" class="btn btn-emerald" onclick="runAdminMasterVaultBackup({ manual: true })">☁️ Backup Brankas Sekarang</button>
+                <button type="button" class="btn btn-cyan" onclick="publishCatalogEdgeCacheToDrive()">📤 Terbitkan Edge Cache Katalog (0 KV)</button>
+                <button type="button" class="btn" onclick="downloadAdminMasterVaultLocal()">📥 Unduh JSON Lokal</button>
+            </div>
+            <div id="gd-vault-summary" class="status-text"></div>
+            <div id="gd-vault-msg" class="status-text"></div>
+        </div>
+    </section>
 </div>
 
 <script>
@@ -1775,6 +1913,7 @@
         'sec-kv-buff': '⚡ BANTU - BUFF',
         'sec-admin-chat': '💬 Inbox & Chat Pemain',
         'sec-player-keys': '🗝️ Kunci Player (1:1)',
+        'sec-gdrive-vault': '☁️ Drive Vault & Config',
         'sec-release': '📡 Social & Kill-Switch',
         'sec-moderation': '🛡️ Ban & Sita Akun',
         'sec-lobbies': '🚪 Kontrol Room',
@@ -1950,6 +2089,7 @@
             stopAdminChatPolling();
         }
         if (targetId === 'sec-player-keys') refreshPlayerKeys();
+        if (targetId === 'sec-gdrive-vault') refreshGoogleDriveVaultScreen();
         if (targetId === 'sec-release') loadReleaseFromKv();
         if (targetId === 'sec-moderation') refreshBanList();
         if (targetId === 'sec-lobbies') refreshKvRooms();
@@ -3597,7 +3737,7 @@
     // --- 8. STATUS ADMIN REAL-TIME & INBOX CHAT PEMAIN 2-ARAH ---
     const ADMIN_PRESENCE_WINDOW_MS = 180000;
     const ADMIN_HEARTBEAT_INTERVAL_MS = 12000;
-    const ADMIN_CHAT_POLL_MS = 3500;
+    const ADMIN_CHAT_POLL_MS = 2500;
 
     let admProfileState = {
         adminName: 'Admin ALTA',
@@ -3608,8 +3748,14 @@
     };
     let admChatThreads = [];
     let admSelectedChatAccountId = '';
+    let admSelectedChatDoc = null;
     let admSelectedChatMessages = [];
     let admChatMsgsSignature = '';
+    let admChatTicketsDigest = '';
+    let admThreadsSignature = '';
+    let admChatDrafts = {};
+    let admTicketDrafts = {};
+    let admProfDirty = false;
     let admHeartbeatTimer = null;
     let admBgUnreadTimer = null;
     let admChatPollTimer = null;
@@ -3714,9 +3860,11 @@
             const nameInp = document.getElementById('adm-prof-name');
             const titleInp = document.getElementById('adm-prof-title');
             const modeSel = document.getElementById('adm-prof-mode');
-            if (nameInp && document.activeElement !== nameInp) nameInp.value = admProfileState.adminName || 'Admin ALTA';
-            if (titleInp && document.activeElement !== titleInp) titleInp.value = admProfileState.adminTitle || 'Game Master';
-            if (modeSel && document.activeElement !== modeSel) modeSel.value = admProfileState.mode || 'auto';
+            if (!admProfDirty) {
+                if (nameInp && document.activeElement !== nameInp) nameInp.value = admProfileState.adminName || 'Admin ALTA';
+                if (titleInp && document.activeElement !== titleInp) titleInp.value = admProfileState.adminTitle || 'Game Master';
+                if (modeSel && document.activeElement !== modeSel) modeSel.value = admProfileState.mode || 'auto';
+            }
         }
         renderAdminProfileLivePill(admProfileState);
         return admProfileState;
@@ -3752,6 +3900,7 @@
                 profile = { ...doc, online: computeLocalAdminOnline(doc) };
             }
             if (profile) admProfileState = { ...admProfileState, ...profile };
+            admProfDirty = false;
             renderAdminProfileLivePill(admProfileState);
             setMsg('adm-prof-msg', `Profil & status Admin (${admProfileState.online ? 'Online' : 'Offline'}) aktif di game!`);
         } catch (err) {
@@ -3899,7 +4048,10 @@
         const box = document.getElementById('adm-chat-threads');
         if (!box) return;
         if (!isAuthorized()) {
-            box.innerHTML = '<div class="status-text" style="margin-top:0;">Buka Kunci Admin terlebih dahulu untuk membaca inbox pemain.</div>';
+            if (admThreadsSignature !== 'unauth') {
+                admThreadsSignature = 'unauth';
+                box.innerHTML = '<div class="status-text" style="margin-top:0;">Buka Kunci Admin terlebih dahulu untuk membaca inbox pemain.</div>';
+            }
             return;
         }
         const q = String(document.getElementById('adm-chat-search')?.value || '').trim().toLowerCase();
@@ -3909,6 +4061,22 @@
                 || String(t.accountId || '').toLowerCase().includes(q)
                 || String(t.playerJob || '').toLowerCase().includes(q);
         });
+        const nextSig = q + '|' + admSelectedChatAccountId + '|' + JSON.stringify(
+            filtered.map(t => [
+                t.accountId,
+                Boolean(t.isOnlineNow),
+                Math.max(0, parseInt(t.unreadForAdmin, 10) || 0),
+                Number(t.lastMessageAt) || 0,
+                t.lastSenderRole || '',
+                t.lastPreview || '',
+                t.playerName || '',
+                t.playerLevel || 1
+            ])
+        );
+        if (nextSig === admThreadsSignature) return;
+        admThreadsSignature = nextSig;
+
+        const prevScroll = box.scrollTop;
         if (!filtered.length) {
             box.innerHTML = q
                 ? '<div class="status-text" style="margin-top:0;">Tidak ada chat pemain yang cocok dengan pencarian.</div>'
@@ -3942,6 +4110,7 @@
                 selectAdminChatThread(btn.getAttribute('data-chat-acc'));
             });
         });
+        box.scrollTop = prevScroll;
     }
 
     async function refreshAdminChatInbox(opts = {}) {
@@ -3955,13 +4124,23 @@
             admChatThreads = data.threads;
             updateAdminUnreadBadges(data.totalUnread);
             renderAdminThreadsList();
+            const replyInp = document.getElementById('adm-chat-reply-input');
+            const isReplyActive = Boolean(replyInp && (document.activeElement === replyInp || String(replyInp.value || '').trim() !== ''));
             if (admSelectedChatAccountId) {
                 updateSelectedChatHeaderFromThread();
-            } else if (admChatThreads.length > 0 && !opts.keepEmpty) {
+                if (opts.manual) {
+                    await loadSelectedAdminChatHistory({ manual: true, markRead: true, forceScroll: false });
+                }
+            } else if (admChatThreads.length > 0 && !opts.keepEmpty && !isReplyActive) {
                 await selectAdminChatThread(admChatThreads[0].accountId);
             }
         } catch (err) {
-            if (box) box.innerHTML = `<div class="status-text status-err">${escapeHtml(err && err.message ? err.message : 'Gagal memuat inbox chat.')}</div>`;
+            if (box && !admChatThreads.length) {
+                admThreadsSignature = '';
+                box.innerHTML = `<div class="status-text status-err">${escapeHtml(err && err.message ? err.message : 'Gagal memuat inbox chat.')}</div>`;
+            } else if (opts.manual) {
+                setMsg('adm-chat-msg', err && err.message ? err.message : 'Gagal memuat inbox chat.', true, true);
+            }
         }
     }
 
@@ -3988,28 +4167,34 @@
         const box = document.getElementById('adm-chat-messages');
         if (!box) return;
         const list = Array.isArray(messages) ? messages : [];
-        const sig = list.length + ':' + (list.length ? (list[list.length - 1].id || list[list.length - 1].createdAt || '') : 'empty');
-        if (!forceScroll && sig === admChatMsgsSignature) return;
-        const wasNearBottom = (box.scrollHeight - box.scrollTop - box.clientHeight) < 80;
-        admChatMsgsSignature = sig;
+        const sig = list.length + ':' + (list.length ? ((list[list.length - 1].id || '') + ':' + (list[list.length - 1].createdAt || '')) : 'empty');
+        const prevScrollTop = box.scrollTop;
+        const wasNearBottom = (box.scrollHeight - box.scrollTop - box.clientHeight) <= 64;
 
-        if (!list.length) {
-            box.innerHTML = '<div class="status-text" style="margin-top:0;">Belum ada riwayat percakapan dengan pemain ini.</div>';
-            return;
-        }
-        box.innerHTML = list.map(m => {
-            const isAdmin = m.senderRole === 'admin';
-            const tagHtml = m.tag ? `<div class="adm-msg-tag">${escapeHtml(m.tag)}</div>` : '';
-            const who = isAdmin ? (m.senderName || 'Admin ALTA') : (m.senderName || admSelectedChatAccountId);
-            return `
-                <div class="adm-msg-row ${isAdmin ? 'is-admin' : 'is-player'}">
-                    <div class="adm-msg-bubble">${tagHtml}<div>${escapeHtml(m.text || '')}</div></div>
-                    <div class="adm-msg-meta">${escapeHtml(who)} · ${escapeHtml(formatShortTime(m.createdAt))}</div>
-                </div>
-            `;
-        }).join('');
+        if (sig !== admChatMsgsSignature) {
+            admChatMsgsSignature = sig;
+            if (!list.length) {
+                box.innerHTML = '<div class="status-text" style="margin-top:0;">Belum ada riwayat percakapan dengan pemain ini.</div>';
+                return;
+            }
+            box.innerHTML = list.map(m => {
+                const isAdmin = m.senderRole === 'admin';
+                const tagHtml = m.tag ? `<div class="adm-msg-tag">${escapeHtml(m.tag)}</div>` : '';
+                const who = isAdmin ? (m.senderName || 'Admin ALTA') : (m.senderName || admSelectedChatAccountId);
+                return `
+                    <div class="adm-msg-row ${isAdmin ? 'is-admin' : 'is-player'}">
+                        <div class="adm-msg-bubble">${tagHtml}<div>${escapeHtml(m.text || '')}</div></div>
+                        <div class="adm-msg-meta">${escapeHtml(who)} · ${escapeHtml(formatShortTime(m.createdAt))}</div>
+                    </div>
+                `;
+            }).join('');
 
-        if (forceScroll || wasNearBottom) {
+            if (forceScroll || wasNearBottom) {
+                box.scrollTop = box.scrollHeight;
+            } else {
+                box.scrollTop = prevScrollTop;
+            }
+        } else if (forceScroll) {
             box.scrollTop = box.scrollHeight;
         }
     }
@@ -4017,13 +4202,284 @@
     async function selectAdminChatThread(accountId) {
         const cleanId = String(accountId || '').trim().toUpperCase();
         if (!cleanId) return;
+        const inp = document.getElementById('adm-chat-reply-input');
+        if (admSelectedChatAccountId && admSelectedChatAccountId !== cleanId && inp) {
+            admChatDrafts[admSelectedChatAccountId] = inp.value;
+        }
+        const isSwitching = admSelectedChatAccountId !== cleanId;
         admSelectedChatAccountId = cleanId;
-        admChatMsgsSignature = '';
+        if (isSwitching) {
+            admChatMsgsSignature = '';
+            admChatTicketsDigest = '';
+            admSelectedChatDoc = null;
+        }
         document.getElementById('adm-chat-empty')?.classList.add('hidden');
         document.getElementById('adm-chat-active')?.classList.remove('hidden');
+        if (inp && isSwitching) {
+            inp.value = admChatDrafts[cleanId] || '';
+        }
         renderAdminThreadsList();
         updateSelectedChatHeaderFromThread();
-        await loadSelectedAdminChatHistory({ forceScroll: true });
+        renderAdminMusicPermissionBtn();
+        await loadSelectedAdminChatHistory({ forceScroll: isSwitching });
+    }
+
+    function renderAdminMusicPermissionBtn() {
+        const btn = document.getElementById('adm-chat-music-btn');
+        if (!btn) return;
+        const threadRef = admChatThreads.find(t => t.accountId === admSelectedChatAccountId);
+        const unlocked = Boolean(
+            (admSelectedChatDoc && admSelectedChatDoc.customMusicUnlocked) ||
+            (threadRef && threadRef.customMusicUnlocked)
+        );
+        btn.disabled = !isAuthorized() || !admSelectedChatAccountId;
+        if (unlocked) {
+            btn.textContent = '🎵 Musik MP3: Aktif (Cabut)';
+            btn.classList.add('adm-mp3-unlocked');
+        } else {
+            btn.textContent = '🎵 Izinkan Musik MP3';
+            btn.classList.remove('adm-mp3-unlocked');
+        }
+    }
+
+    async function toggleSelectedChatMusicPermission() {
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Admin');
+        if (!admSelectedChatAccountId) return;
+        const accId = admSelectedChatAccountId;
+        const threadRef = admChatThreads.find(t => t.accountId === accId);
+        const curUnlocked = Boolean(
+            (admSelectedChatDoc && admSelectedChatDoc.customMusicUnlocked) ||
+            (threadRef && threadRef.customMusicUnlocked)
+        );
+        const nextUnlocked = !curUnlocked;
+        const btn = document.getElementById('adm-chat-music-btn');
+        if (btn) btn.disabled = true;
+        try {
+            let res = null;
+            try {
+                res = await adminWorkerFetch('/admin/music-permission', {
+                    method: 'POST',
+                    body: { accountId: accId, unlocked: nextUnlocked }
+                });
+            } catch (err) {
+                if (!err || err.status !== 404) throw err;
+                const now = Date.now();
+                const chatKey = `chat:admin:${accId}`;
+                const playerKey = `player:${accId}`;
+                const [existingChat, existingPlayer] = await Promise.all([
+                    workerKvGet(chatKey).catch(() => null),
+                    workerKvGet(playerKey).catch(() => null)
+                ]);
+                const chatDoc = (existingChat && typeof existingChat === 'object') ? existingChat : {};
+                const thread = {
+                    accountId: accId,
+                    playerName: chatDoc.playerName || (existingPlayer && existingPlayer.playerName) || accId,
+                    playerLevel: Math.max(1, parseInt(chatDoc.playerLevel || (existingPlayer && existingPlayer.level), 10) || 1),
+                    playerJob: chatDoc.playerJob || 'Adventurer',
+                    unreadForAdmin: Math.max(0, parseInt(chatDoc.unreadForAdmin, 10) || 0),
+                    unreadForPlayer: Math.max(0, parseInt(chatDoc.unreadForPlayer, 10) || 0) + (nextUnlocked ? 1 : 0),
+                    lastMessageAt: Number(chatDoc.lastMessageAt) || now,
+                    lastSenderRole: 'admin',
+                    lastPreview: nextUnlocked ? '🎵 Izin Musik MP3 Kustom diaktifkan!' : '🔒 Izin Musik MP3 Kustom dicabut.',
+                    customMusicUnlocked: nextUnlocked,
+                    customMusicUpdatedAt: now,
+                    requests: Array.isArray(chatDoc.requests) ? chatDoc.requests : [],
+                    messages: Array.isArray(chatDoc.messages) ? chatDoc.messages : []
+                };
+                const tasks = [workerKvSet(chatKey, thread)];
+                if (existingPlayer && typeof existingPlayer === 'object') {
+                    tasks.push(workerKvSet(playerKey, { ...existingPlayer, customMusicUnlocked: nextUnlocked, customMusicUpdatedAt: now }));
+                }
+                await Promise.all(tasks);
+                res = { ok: true, thread, customMusicUnlocked: nextUnlocked };
+            }
+            if (res && res.thread) admSelectedChatDoc = res.thread;
+            if (!admSelectedChatDoc) admSelectedChatDoc = { accountId: accId };
+            admSelectedChatDoc.customMusicUnlocked = nextUnlocked;
+            if (threadRef) threadRef.customMusicUnlocked = nextUnlocked;
+            renderAdminMusicPermissionBtn();
+            setMsg('adm-chat-msg', nextUnlocked
+                ? `🎵 Izin Musik MP3 Lokal diaktifkan untuk ${accId}!`
+                : `🔒 Izin Musik MP3 Lokal dicabut untuk ${accId}.`, false, true);
+        } catch (err) {
+            setMsg('adm-chat-msg', 'Gagal ubah izin musik: ' + (err && err.message ? err.message : 'Error'), true);
+        } finally {
+            if (btn) btn.disabled = !isAuthorized();
+        }
+    }
+
+    function getAdminTicketStatusInfo(status) {
+        if (status === 'processing') return { cls: 'adm-ticket-processing', label: '⚙️ Diproses' };
+        if (status === 'completed') return { cls: 'adm-ticket-completed', label: '✅ Selesai' };
+        if (status === 'rejected') return { cls: 'adm-ticket-rejected', label: '❌ Ditolak' };
+        return { cls: 'adm-ticket-pending', label: '⏳ Menunggu' };
+    }
+
+    function ensureCatalogForTicketDropdown() {
+        if (Object.keys(kvItemsMap).length === 0 && typeof workerKvList === 'function') {
+            workerKvList(CAT_PREFIX).then(async keys => {
+                if (!keys.length) return;
+                await runPool(keys, 8, async k => {
+                    const val = await workerKvGet(k).catch(() => null);
+                    if (val && typeof val === 'object') {
+                        const id = val.id || k.slice(CAT_PREFIX.length);
+                        kvItemsMap[id] = { ...val, id };
+                    }
+                });
+                admChatTicketsDigest = '';
+                renderAdminTicketsBox();
+            }).catch(() => {});
+        }
+    }
+
+    function buildTicketRewardOptionsHtml(selectedId) {
+        const opts = typeof getGiftCatalogOptions === 'function' ? getGiftCatalogOptions() : [];
+        let html = '<option value="">-- Tanpa Hadiah Item --</option>';
+        opts.forEach(it => {
+            const sel = String(selectedId || '') === String(it.id) ? ' selected' : '';
+            html += `<option value="${escapeHtml(it.id)}"${sel}>${escapeHtml(it.icon || '🎁')} ${escapeHtml(it.name || it.id)}</option>`;
+        });
+        return html;
+    }
+
+    function saveTicketDraftInput(ticketId, field, value) {
+        if (!admTicketDrafts[ticketId]) admTicketDrafts[ticketId] = {};
+        admTicketDrafts[ticketId][field] = value;
+    }
+
+    function renderAdminTicketsBox() {
+        const box = document.getElementById('adm-chat-tickets-box');
+        if (!box) return;
+        const activeEl = document.activeElement;
+        if (activeEl && box.contains(activeEl)) return;
+
+        const threadRef = admChatThreads.find(t => t.accountId === admSelectedChatAccountId);
+        const requests = Array.isArray(admSelectedChatDoc && admSelectedChatDoc.requests)
+            ? admSelectedChatDoc.requests
+            : (Array.isArray(threadRef && threadRef.requests) ? threadRef.requests : []);
+
+        if (!requests.length) {
+            admChatTicketsDigest = 'empty';
+            box.classList.add('hidden');
+            box.innerHTML = '';
+            return;
+        }
+        const digest = admSelectedChatAccountId + '|' + JSON.stringify(requests.slice(0, 10).map(r => [
+            r.id, r.status, r.rewardGold, r.rewardItemId, r.rewardQty, r.claimed, r.updatedAt
+        ]));
+        if (digest === admChatTicketsDigest) return;
+        admChatTicketsDigest = digest;
+
+        ensureCatalogForTicketDropdown();
+        box.classList.remove('hidden');
+        const ok = isAuthorized();
+        box.innerHTML = requests.slice(0, 8).map(t => {
+            const st = getAdminTicketStatusInfo(t.status);
+            const draft = admTicketDrafts[t.id] || {};
+            const goldVal = draft.gold !== undefined ? draft.gold : (Number(t.rewardGold) || 0);
+            const itemVal = draft.itemId !== undefined ? draft.itemId : (t.rewardItemId || '');
+            const qtyVal = draft.qty !== undefined ? draft.qty : Math.max(1, Number(t.rewardQty) || 1);
+            const noteVal = draft.note !== undefined ? draft.note : (t.adminNote || '');
+            const claimInfo = t.claimed ? '<span class="pill pill-ok">🎁 Diklaim</span>' : '';
+            return `
+                <div class="adm-ticket-card" data-ticket-id="${escapeHtml(t.id)}">
+                    <div class="adm-ticket-head">
+                        <strong style="font-size:0.8rem;">🎫 ${escapeHtml(t.category || 'Request')}</strong>
+                        <div class="row-wrap" style="gap:4px;">
+                            ${claimInfo}
+                            <span class="adm-ticket-status ${st.cls}">${st.label}</span>
+                        </div>
+                    </div>
+                    <div class="adm-ticket-detail">${escapeHtml(t.detail || '-')}</div>
+                    <div class="adm-ticket-grid">
+                        <input type="number" min="0" id="tk-gold-${escapeHtml(t.id)}" value="${escapeHtml(goldVal)}" placeholder="Gold" oninput="saveTicketDraftInput('${escapeHtml(t.id)}','gold',this.value)">
+                        <select id="tk-item-${escapeHtml(t.id)}" onchange="saveTicketDraftInput('${escapeHtml(t.id)}','itemId',this.value)">${buildTicketRewardOptionsHtml(itemVal)}</select>
+                        <input type="number" min="1" id="tk-qty-${escapeHtml(t.id)}" value="${escapeHtml(qtyVal)}" placeholder="Qty" oninput="saveTicketDraftInput('${escapeHtml(t.id)}','qty',this.value)">
+                    </div>
+                    <input type="text" class="adm-ticket-note" id="tk-note-${escapeHtml(t.id)}" value="${escapeHtml(noteVal)}" maxlength="200" placeholder="Catatan Admin (opsional)..." oninput="saveTicketDraftInput('${escapeHtml(t.id)}','note',this.value)">
+                    <div class="row-wrap" style="gap:6px;">
+                        <button type="button" class="btn btn-sm btn-cyan" ${ok ? '' : 'disabled'} onclick="updateAdminTicketStatus('${escapeHtml(t.id)}','processing')">⚙️ Sedang Diproses</button>
+                        <button type="button" class="btn btn-sm btn-emerald" ${ok ? '' : 'disabled'} onclick="updateAdminTicketStatus('${escapeHtml(t.id)}','completed')">✅ Selesai (+Hadiah)</button>
+                        <button type="button" class="btn btn-sm btn-danger" ${ok ? '' : 'disabled'} onclick="updateAdminTicketStatus('${escapeHtml(t.id)}','rejected')">❌ Tolak</button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    async function updateAdminTicketStatus(ticketId, status) {
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Admin');
+        if (!admSelectedChatAccountId || !ticketId) return;
+        const accId = admSelectedChatAccountId;
+        const goldInp = document.getElementById(`tk-gold-${ticketId}`);
+        const itemSel = document.getElementById(`tk-item-${ticketId}`);
+        const qtyInp = document.getElementById(`tk-qty-${ticketId}`);
+        const noteInp = document.getElementById(`tk-note-${ticketId}`);
+
+        const rewardGold = Math.max(0, Math.floor(Number(goldInp ? goldInp.value : 0) || 0));
+        const rewardItemId = String(itemSel ? itemSel.value : '').trim();
+        const rewardQty = Math.max(1, Math.floor(Number(qtyInp ? qtyInp.value : 1) || 1));
+        const adminNote = String(noteInp ? noteInp.value : '').trim().slice(0, 240);
+
+        const opts = typeof getGiftCatalogOptions === 'function' ? getGiftCatalogOptions() : [];
+        const foundItem = rewardItemId ? opts.find(it => String(it.id) === rewardItemId) : null;
+        const rewardItemName = foundItem ? String(foundItem.name || foundItem.id) : rewardItemId;
+        const rewardItemCategory = foundItem ? String(foundItem.category || 'ITEM') : '';
+        const rewardItemIcon = foundItem ? String(foundItem.icon || '🎁') : '';
+
+        try {
+            let res = null;
+            const payload = {
+                accountId: accId,
+                ticketId,
+                status,
+                rewardGold,
+                rewardItemId,
+                rewardItemName,
+                rewardItemCategory,
+                rewardItemIcon,
+                rewardQty,
+                adminNote
+            };
+            try {
+                res = await adminWorkerFetch('/chat/admin/ticket/update', { method: 'POST', body: payload });
+            } catch (err) {
+                if (!err || err.status !== 404) throw err;
+                const now = Date.now();
+                const kvKey = `chat:admin:${accId}`;
+                const existing = (await workerKvGet(kvKey).catch(() => null)) || {};
+                const prevReq = Array.isArray(existing.requests) ? existing.requests : [];
+                const nextReq = prevReq.map(r => (r && String(r.id) === String(ticketId))
+                    ? { ...r, ...payload, updatedAt: now }
+                    : r);
+                const thread = {
+                    accountId: accId,
+                    playerName: existing.playerName || accId,
+                    playerLevel: Math.max(1, parseInt(existing.playerLevel, 10) || 1),
+                    playerJob: existing.playerJob || 'Adventurer',
+                    unreadForAdmin: 0,
+                    unreadForPlayer: Math.max(0, parseInt(existing.unreadForPlayer, 10) || 0) + 1,
+                    lastMessageAt: now,
+                    lastSenderRole: 'admin',
+                    lastPreview: `[Tiket ${status}] ${rewardItemName || (rewardGold > 0 ? rewardGold + 'G' : '')}`.slice(0, 100),
+                    customMusicUnlocked: Boolean(existing.customMusicUnlocked),
+                    customMusicUpdatedAt: Number(existing.customMusicUpdatedAt) || 0,
+                    requests: nextReq,
+                    messages: Array.isArray(existing.messages) ? existing.messages : []
+                };
+                await workerKvSet(kvKey, thread);
+                res = { ok: true, thread, requests: nextReq };
+            }
+            delete admTicketDrafts[ticketId];
+            if (res && res.thread) admSelectedChatDoc = res.thread;
+            else if (admSelectedChatDoc && Array.isArray(res && res.requests)) admSelectedChatDoc.requests = res.requests;
+            admChatTicketsDigest = '';
+            renderAdminTicketsBox();
+            await refreshAdminChatInbox({ keepEmpty: true });
+            setMsg('adm-chat-msg', `Tiket ${ticketId} diperbarui (${status})!`, false, true);
+        } catch (err) {
+            setMsg('adm-chat-msg', 'Gagal update tiket: ' + (err && err.message ? err.message : 'Error'), true);
+        }
     }
 
     async function loadSelectedAdminChatHistory(opts = {}) {
@@ -4031,14 +4487,21 @@
         const accId = admSelectedChatAccountId;
         const markRead = opts.markRead === false ? '0' : '1';
         let msgs = null;
+        let docData = null;
         try {
             const res = await adminWorkerFetch(`/chat/admin/history?accountId=${encodeURIComponent(accId)}&viewer=admin&markRead=${markRead}`, { method: 'GET' });
             msgs = Array.isArray(res && res.messages) ? res.messages : [];
+            docData = (res && res.thread && typeof res.thread === 'object') ? res.thread : {
+                accountId: accId,
+                requests: Array.isArray(res && res.requests) ? res.requests : [],
+                customMusicUnlocked: Boolean(res && res.customMusicUnlocked)
+            };
         } catch (err) {
             if (err && err.status === 404) {
                 const kvKey = `chat:admin:${accId}`;
                 const doc = await workerKvGet(kvKey).catch(() => null);
                 msgs = (doc && Array.isArray(doc.messages)) ? doc.messages : [];
+                docData = (doc && typeof doc === 'object') ? doc : null;
                 if (doc && markRead === '1' && Number(doc.unreadForAdmin) > 0) {
                     workerKvSet(kvKey, { ...doc, unreadForAdmin: 0 }).catch(() => {});
                 }
@@ -4047,7 +4510,12 @@
                 return;
             }
         }
-        admSelectedChatMessages = msgs;
+        if (admSelectedChatAccountId !== accId) return;
+        if (docData) admSelectedChatDoc = docData;
+        if (!admChatSending) {
+            admSelectedChatMessages = msgs;
+            renderAdminMessagesBox(admSelectedChatMessages, Boolean(opts.forceScroll));
+        }
         const threadRef = admChatThreads.find(t => t.accountId === accId);
         if (threadRef && markRead === '1' && threadRef.unreadForAdmin > 0) {
             threadRef.unreadForAdmin = 0;
@@ -4055,24 +4523,46 @@
             updateAdminUnreadBadges(totalUnread);
             renderAdminThreadsList();
         }
-        renderAdminMessagesBox(admSelectedChatMessages, Boolean(opts.forceScroll));
+        renderAdminMusicPermissionBtn();
+        renderAdminTicketsBox();
     }
 
     async function sendAdminReply(quickText) {
         if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Admin');
         if (!admSelectedChatAccountId) return setMsg('adm-chat-msg', 'Pilih pemain terlebih dahulu.', true, true);
         if (admChatSending) return;
+        const targetAccId = admSelectedChatAccountId;
         const inp = document.getElementById('adm-chat-reply-input');
-        const text = String(quickText !== undefined ? quickText : (inp ? inp.value : '')).trim().slice(0, 800);
+        const rawInputVal = inp ? inp.value : '';
+        const text = String(quickText !== undefined ? quickText : rawInputVal).trim().slice(0, 800);
         if (!text) return;
 
+        const adminName = String(document.getElementById('adm-prof-name')?.value || admProfileState.adminName || 'Admin ALTA').trim() || 'Admin ALTA';
+        const optimisticNow = Date.now();
+        const optimisticMsg = {
+            id: 'TMP_' + optimisticNow.toString(36).toUpperCase(),
+            senderRole: 'admin',
+            senderId: 'ADMIN',
+            senderName: adminName,
+            tag: '',
+            text,
+            createdAt: optimisticNow,
+            _optimistic: true
+        };
+
+        // 0-Detik Optimistic Render + Bersihkan input langsung
+        if (quickText === undefined) {
+            delete admChatDrafts[targetAccId];
+            if (inp && admSelectedChatAccountId === targetAccId) inp.value = '';
+        }
+        admSelectedChatMessages = (Array.isArray(admSelectedChatMessages) ? admSelectedChatMessages : []).concat([optimisticMsg]);
+        renderAdminMessagesBox(admSelectedChatMessages, true);
+        setMsg('adm-chat-msg', 'Mengirim balasan...', false, true);
+
         admChatSending = true;
-        const btn = document.getElementById('adm-chat-reply-btn');
-        if (btn) btn.disabled = true;
         try {
-            const adminName = String(document.getElementById('adm-prof-name')?.value || admProfileState.adminName || 'Admin ALTA').trim() || 'Admin ALTA';
             const body = {
-                accountId: admSelectedChatAccountId,
+                accountId: targetAccId,
                 senderRole: 'admin',
                 senderName: adminName,
                 text
@@ -4082,7 +4572,7 @@
                 res = await adminWorkerFetch('/chat/admin/send', { method: 'POST', body });
             } catch (err) {
                 if (!err || err.status !== 404) throw err;
-                const kvKey = `chat:admin:${admSelectedChatAccountId}`;
+                const kvKey = `chat:admin:${targetAccId}`;
                 const existing = (await workerKvGet(kvKey).catch(() => null)) || {};
                 const prevMsgs = Array.isArray(existing.messages) ? existing.messages : [];
                 const now = Date.now();
@@ -4097,8 +4587,8 @@
                     createdAt: now
                 };
                 const thread = {
-                    accountId: admSelectedChatAccountId,
-                    playerName: existing.playerName || admSelectedChatAccountId,
+                    accountId: targetAccId,
+                    playerName: existing.playerName || targetAccId,
                     playerLevel: Math.max(1, parseInt(existing.playerLevel, 10) || 1),
                     playerJob: existing.playerJob || 'Adventurer',
                     unreadForAdmin: 0,
@@ -4106,26 +4596,36 @@
                     lastMessageAt: now,
                     lastSenderRole: 'admin',
                     lastPreview: text.slice(0, 100),
+                    customMusicUnlocked: Boolean(existing.customMusicUnlocked),
+                    customMusicUpdatedAt: Number(existing.customMusicUpdatedAt) || 0,
+                    requests: Array.isArray(existing.requests) ? existing.requests : [],
                     messages: prevMsgs.concat([msg]).slice(-120)
                 };
                 await workerKvSet(kvKey, thread);
                 res = { ok: true, thread };
             }
 
-            if (inp && quickText === undefined) inp.value = '';
-            if (res && res.thread && Array.isArray(res.thread.messages)) {
-                admSelectedChatMessages = res.thread.messages;
-            } else {
-                await loadSelectedAdminChatHistory({ silent: true, forceScroll: true });
+            if (admSelectedChatAccountId === targetAccId) {
+                if (res && res.thread) admSelectedChatDoc = res.thread;
+                if (res && res.thread && Array.isArray(res.thread.messages)) {
+                    admSelectedChatMessages = res.thread.messages;
+                    renderAdminMessagesBox(admSelectedChatMessages, true);
+                }
             }
-            renderAdminMessagesBox(admSelectedChatMessages, true);
-            await refreshAdminChatInbox({ keepEmpty: true });
+            refreshAdminChatInbox({ keepEmpty: true }).catch(() => {});
             setMsg('adm-chat-msg', 'Balasan terkirim!', false, true);
         } catch (err) {
+            if (admSelectedChatAccountId === targetAccId) {
+                admSelectedChatMessages = admSelectedChatMessages.filter(m => m.id !== optimisticMsg.id);
+                renderAdminMessagesBox(admSelectedChatMessages, false);
+                if (quickText === undefined && inp && !inp.value) {
+                    inp.value = rawInputVal;
+                    admChatDrafts[targetAccId] = rawInputVal;
+                }
+            }
             setMsg('adm-chat-msg', 'Gagal kirim balasan: ' + (err && err.message ? err.message : 'Error'), true);
         } finally {
             admChatSending = false;
-            if (btn) btn.disabled = !isAuthorized();
         }
     }
 
@@ -4138,7 +4638,11 @@
 
     async function pollAdminChatScreenOnce() {
         if (!isAuthorized()) return;
-        if (!document.getElementById('sec-admin-chat')?.classList.contains('active')) return;
+        const chatSec = document.getElementById('sec-admin-chat');
+        if (!chatSec || !chatSec.classList.contains('active')) {
+            stopAdminChatPolling();
+            return;
+        }
         if (typeof document !== 'undefined' && document.hidden) return;
         try {
             await loadAdminProfileFromServer();
@@ -4156,6 +4660,8 @@
     function startAdminChatPolling() {
         stopAdminChatPolling();
         if (!isAuthorized()) return;
+        const chatSec = document.getElementById('sec-admin-chat');
+        if (!chatSec || !chatSec.classList.contains('active')) return;
         admChatPollTimer = setInterval(() => {
             pollAdminChatScreenOnce().catch(() => {});
         }, ADMIN_CHAT_POLL_MS);
@@ -4978,16 +5484,472 @@
         }
     }
 
+    // --- 9. BRANKAS MASTER ADMIN & GOOGLE DRIVE CONFIG (config:google_drive) ---
+    const GDRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+    const ADMIN_GD_LINKED_KEY = 'ALTA_ADMIN_GDRIVE_LINKED';
+    const ADMIN_GD_TOKEN_KEY = 'ALTA_ADMIN_GDRIVE_TOKEN';
+    const ADMIN_VAULT_META_KEY = 'ALTA_ADMIN_VAULT_META';
+    const ADMIN_VAULT_FILENAME = 'ALTA_ADMIN_MASTER_VAULT.json';
+    const CATALOG_EDGE_FILENAME = 'ALTA_CATALOG_EDGE_CACHE.json';
+
+    let admGdConfig = {
+        clientId: '',
+        vaultFileId: '',
+        vaultFileName: ADMIN_VAULT_FILENAME,
+        catalogCacheEnabled: true,
+        catalogFileId: '',
+        catalogUrl: '',
+        updatedAt: 0
+    };
+    let admGdAccessToken = '';
+    let admGdTokenExp = 0;
+    let admGisLoadPromise = null;
+    let admVaultAutoCheckedSession = false;
+
+    function hydrateCachedAdminGdToken() {
+        try {
+            const raw = localStorage.getItem(ADMIN_GD_TOKEN_KEY);
+            if (!raw) return '';
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.token && Number(parsed.exp) > (Date.now() + 60000)) {
+                admGdAccessToken = parsed.token;
+                admGdTokenExp = Number(parsed.exp);
+                return admGdAccessToken;
+            }
+        } catch (_) {}
+        return '';
+    }
+
+    function saveCachedAdminGdToken(token, expiresInSec) {
+        admGdAccessToken = token || '';
+        admGdTokenExp = token ? (Date.now() + (Math.max(300, Number(expiresInSec) || 3500) * 1000)) : 0;
+        try {
+            if (token) {
+                localStorage.setItem(ADMIN_GD_TOKEN_KEY, JSON.stringify({ token, exp: admGdTokenExp }));
+                localStorage.setItem(ADMIN_GD_LINKED_KEY, '1');
+            } else {
+                localStorage.removeItem(ADMIN_GD_TOKEN_KEY);
+            }
+        } catch (_) {}
+    }
+
+    function isAdminGoogleDriveLinked() {
+        return localStorage.getItem(ADMIN_GD_LINKED_KEY) === '1';
+    }
+
+    function loadGoogleGisScript() {
+        if (typeof window !== 'undefined' && window.google && window.google.accounts && window.google.accounts.oauth2) {
+            return Promise.resolve(true);
+        }
+        if (admGisLoadPromise) return admGisLoadPromise;
+        admGisLoadPromise = new Promise((resolve, reject) => {
+            const s = document.createElement('script');
+            s.src = 'https://accounts.google.com/gsi/client';
+            s.async = true;
+            s.defer = true;
+            s.onload = () => resolve(true);
+            s.onerror = () => {
+                admGisLoadPromise = null;
+                reject(new Error('Gagal memuat Google Identity Services.'));
+            };
+            document.head.appendChild(s);
+        });
+        return admGisLoadPromise;
+    }
+
+    async function requestAdminDriveToken(interactive = true) {
+        if (admGdAccessToken && admGdTokenExp > (Date.now() + 60000)) {
+            return admGdAccessToken;
+        }
+        const cached = hydrateCachedAdminGdToken();
+        if (cached) return cached;
+        const clientId = String(document.getElementById('gd-client-id')?.value || admGdConfig.clientId || '').trim();
+        if (!clientId) throw new Error('Client ID Google Drive belum diatur.');
+        await loadGoogleGisScript();
+        return new Promise((resolve, reject) => {
+            const client = window.google.accounts.oauth2.initTokenClient({
+                client_id: clientId,
+                scope: GDRIVE_SCOPE,
+                callback: (resp) => {
+                    if (resp && resp.access_token) {
+                        saveCachedAdminGdToken(resp.access_token, resp.expires_in);
+                        updateAdminDriveStatusUi();
+                        resolve(resp.access_token);
+                    } else {
+                        reject(new Error((resp && (resp.error_description || resp.error)) || 'Otorisasi Drive dibatalkan.'));
+                    }
+                },
+                error_callback: (err) => {
+                    reject(new Error((err && err.message) || 'Popup Google Drive diblokir/gagal.'));
+                }
+            });
+            client.requestAccessToken({ prompt: interactive ? 'consent' : '' });
+        });
+    }
+
+    function updateAdminDriveStatusUi() {
+        const linked = isAdminGoogleDriveLinked();
+        const hasValidToken = Boolean((admGdAccessToken && admGdTokenExp > Date.now() + 60000) || hydrateCachedAdminGdToken());
+        const pill = document.getElementById('gd-admin-status-pill');
+        const cBtn = document.getElementById('gd-connect-btn');
+        const dBtn = document.getElementById('gd-disconnect-btn');
+        if (pill) {
+            if (linked && hasValidToken) {
+                pill.textContent = 'TERHUBUNG';
+                pill.className = 'pill pill-ok';
+            } else if (linked) {
+                pill.textContent = 'TERHUBUNG (Siap)';
+                pill.className = 'pill pill-cyan';
+            } else {
+                pill.textContent = 'Belum Terhubung';
+                pill.className = 'pill';
+            }
+        }
+        if (cBtn) cBtn.textContent = linked ? '🔄 Perbarui Token Drive' : '🔗 Hubungkan Google Drive Admin';
+        if (dBtn) dBtn.classList.toggle('hidden', !linked);
+
+        const vaultPill = document.getElementById('gd-vault-status-pill');
+        const summaryEl = document.getElementById('gd-vault-summary');
+        let meta = null;
+        try {
+            meta = JSON.parse(localStorage.getItem(ADMIN_VAULT_META_KEY) || 'null');
+        } catch (_) {}
+        if (vaultPill) {
+            vaultPill.textContent = meta && meta.lastBackupAt ? 'Auto-Backup Aktif' : (linked ? 'Siap Backup' : 'Nonaktif');
+            vaultPill.className = 'pill ' + (meta && meta.lastBackupAt ? 'pill-ok' : (linked ? 'pill-cyan' : ''));
+        }
+        if (summaryEl) {
+            if (meta && meta.lastBackupAt) {
+                summaryEl.textContent = `Backup terakhir: ${new Date(meta.lastBackupAt).toLocaleString('id-ID')} · ${meta.totalAccounts || 0} akun tersimpan aman (KV 1:1 tetap utuh).`;
+            } else {
+                summaryEl.textContent = 'Belum ada riwayat backup Brankas Master di sesi browser ini.';
+            }
+        }
+    }
+
+    async function loadGoogleDriveConfigKv(opts = {}) {
+        try {
+            const doc = await workerKvGet('config:google_drive').catch(() => null);
+            if (doc && typeof doc === 'object') {
+                admGdConfig = {
+                    clientId: String(doc.clientId || '').trim(),
+                    vaultFileId: String(doc.vaultFileId || '').trim(),
+                    vaultFileName: String(doc.vaultFileName || ADMIN_VAULT_FILENAME),
+                    catalogCacheEnabled: doc.catalogCacheEnabled !== false,
+                    catalogFileId: String(doc.catalogFileId || '').trim(),
+                    catalogUrl: String(doc.catalogUrl || '').trim(),
+                    updatedAt: Number(doc.updatedAt) || 0
+                };
+            }
+        } catch (_) {}
+        const cidInp = document.getElementById('gd-client-id');
+        const catChk = document.getElementById('gd-catalog-cache-enabled');
+        const catFidInp = document.getElementById('gd-catalog-file-id');
+        const vFidInp = document.getElementById('gd-vault-file-id');
+        if (cidInp && document.activeElement !== cidInp) cidInp.value = admGdConfig.clientId || '';
+        if (catChk) catChk.checked = admGdConfig.catalogCacheEnabled !== false;
+        if (catFidInp && document.activeElement !== catFidInp) catFidInp.value = admGdConfig.catalogFileId || '';
+        if (vFidInp && document.activeElement !== vFidInp) vFidInp.value = admGdConfig.vaultFileId || '';
+        updateAdminDriveStatusUi();
+        return admGdConfig;
+    }
+
+    async function saveGoogleDriveConfigKv(overridePatch = null, silent = false) {
+        if (!isAuthorized()) {
+            if (!silent) openScreen('sec-auth', '🔑 Kunci Admin');
+            return false;
+        }
+        const clientId = String((overridePatch && overridePatch.clientId !== undefined)
+            ? overridePatch.clientId
+            : (document.getElementById('gd-client-id')?.value || admGdConfig.clientId || '')).trim();
+        const catalogCacheEnabled = (overridePatch && overridePatch.catalogCacheEnabled !== undefined)
+            ? Boolean(overridePatch.catalogCacheEnabled)
+            : Boolean(document.getElementById('gd-catalog-cache-enabled')?.checked);
+        const catalogFileId = String((overridePatch && overridePatch.catalogFileId !== undefined)
+            ? overridePatch.catalogFileId
+            : (document.getElementById('gd-catalog-file-id')?.value || admGdConfig.catalogFileId || '')).trim();
+        const vaultFileId = String((overridePatch && overridePatch.vaultFileId !== undefined)
+            ? overridePatch.vaultFileId
+            : (document.getElementById('gd-vault-file-id')?.value || admGdConfig.vaultFileId || '')).trim();
+        const catalogUrl = catalogFileId ? `https://drive.google.com/uc?export=download&id=${encodeURIComponent(catalogFileId)}` : '';
+
+        const nextCfg = {
+            clientId,
+            vaultFileId,
+            vaultFileName: ADMIN_VAULT_FILENAME,
+            catalogCacheEnabled,
+            catalogFileId,
+            catalogUrl,
+            updatedAt: Date.now()
+        };
+        try {
+            await workerKvSet('config:google_drive', nextCfg);
+            admGdConfig = nextCfg;
+            await loadGoogleDriveConfigKv({ silent: true });
+            if (!silent) setMsg('gd-config-msg', 'Konfigurasi Google Drive (config:google_drive) tersimpan ke KV!');
+            return true;
+        } catch (err) {
+            if (!silent) setMsg('gd-config-msg', 'Gagal simpan config:google_drive: ' + (err && err.message ? err.message : 'Error'), true);
+            return false;
+        }
+    }
+
+    async function refreshGoogleDriveVaultScreen() {
+        hydrateCachedAdminGdToken();
+        await loadGoogleDriveConfigKv();
+        updateAdminDriveStatusUi();
+    }
+
+    async function connectAdminGoogleDrive() {
+        try {
+            const clientId = String(document.getElementById('gd-client-id')?.value || admGdConfig.clientId || '').trim();
+            if (!clientId) return setMsg('gd-config-msg', 'Isi Google OAuth Client ID terlebih dahulu.', true);
+            if (isAuthorized() && clientId !== admGdConfig.clientId) {
+                await saveGoogleDriveConfigKv({ clientId }, true);
+            }
+            await requestAdminDriveToken(true);
+            setMsg('gd-config-msg', 'Google Drive Admin BERHASIL terhubung! Auto-backup Brankas Master aktif.');
+            updateAdminDriveStatusUi();
+        } catch (err) {
+            setMsg('gd-config-msg', 'Gagal menghubungkan Google Drive: ' + (err && err.message ? err.message : 'Error'), true);
+        }
+    }
+
+    function disconnectAdminGoogleDrive() {
+        try {
+            if (admGdAccessToken && window.google && window.google.accounts && window.google.accounts.oauth2) {
+                window.google.accounts.oauth2.revoke(admGdAccessToken, () => {});
+            }
+        } catch (_) {}
+        admGdAccessToken = '';
+        admGdTokenExp = 0;
+        localStorage.removeItem(ADMIN_GD_LINKED_KEY);
+        localStorage.removeItem(ADMIN_GD_TOKEN_KEY);
+        updateAdminDriveStatusUi();
+        setMsg('gd-config-msg', 'Koneksi Google Drive Admin diputuskan.', false, true);
+    }
+
+    async function driveFindJsonFileId(token, filename, preferredId = '') {
+        if (preferredId) {
+            try {
+                const chk = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(preferredId)}?fields=id,name,trashed`, {
+                    headers: { Authorization: 'Bearer ' + token }
+                });
+                if (chk.ok) {
+                    const f = await chk.json().catch(() => null);
+                    if (f && f.id && !f.trashed) return f.id;
+                }
+            } catch (_) {}
+        }
+        const q = `name='${filename.replace(/'/g, "\\'")}' and trashed=false`;
+        const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id,name,modifiedTime)&pageSize=5`, {
+            headers: { Authorization: 'Bearer ' + token }
+        });
+        if (!res.ok) throw new Error(`Drive search HTTP ${res.status}`);
+        const json = await res.json().catch(() => ({}));
+        const files = Array.isArray(json.files) ? json.files : [];
+        return files.length ? files[0].id : '';
+    }
+
+    async function driveUpsertJsonFile(token, filename, dataObj, existingId = '') {
+        const fileId = await driveFindJsonFileId(token, filename, existingId);
+        const boundary = 'alta_drive_boundary_' + Date.now().toString(36);
+        const metadata = fileId
+            ? { name: filename, mimeType: 'application/json' }
+            : { name: filename, mimeType: 'application/json' };
+        const body = [
+            `--${boundary}`,
+            'Content-Type: application/json; charset=UTF-8',
+            '',
+            JSON.stringify(metadata),
+            `--${boundary}`,
+            'Content-Type: application/json; charset=UTF-8',
+            '',
+            JSON.stringify(dataObj, null, 2),
+            `--${boundary}--`
+        ].join('\r\n');
+        const url = fileId
+            ? `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(fileId)}?uploadType=multipart&fields=id,name,modifiedTime`
+            : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,modifiedTime';
+        const resp = await fetch(url, {
+            method: fileId ? 'PATCH' : 'POST',
+            headers: {
+                Authorization: 'Bearer ' + token,
+                'Content-Type': `multipart/related; boundary=${boundary}`
+            },
+            body
+        });
+        const resJson = await resp.json().catch(() => null);
+        if (!resp.ok || !resJson || !resJson.id) {
+            throw new Error((resJson && resJson.error && resJson.error.message) || `Drive upload HTTP ${resp.status}`);
+        }
+        return resJson;
+    }
+
+    async function collectAllPlayersSnapshotFromKv() {
+        const keys = await workerKvList('player:');
+        const players = [];
+        let maxUpdatedAt = 0;
+        await runPool(keys, 6, async (k) => {
+            const val = await workerKvGet(k).catch(() => null);
+            if (val && typeof val === 'object') {
+                const accountId = val.accountId || k.replace(/^player:/, '');
+                const upd = Number(val.updatedAt) || 0;
+                if (upd > maxUpdatedAt) maxUpdatedAt = upd;
+                players.push({ ...val, accountId });
+            }
+        });
+        players.sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
+        cachedPlayerRecords = players;
+        const fingerprint = `${players.length}:${maxUpdatedAt}:${players.map(p => p.accountId).sort().join(',')}`;
+        return { players, totalAccounts: players.length, maxUpdatedAt, fingerprint };
+    }
+
+    async function runAdminMasterVaultBackup(opts = {}) {
+        if (!isAuthorized()) {
+            if (!opts.silent) openScreen('sec-auth', '🔑 Kunci Admin');
+            return false;
+        }
+        try {
+            if (!opts.silent) setMsg('gd-vault-msg', 'Memeriksa data akun pemain di KV...', false, true);
+            const snap = await collectAllPlayersSnapshotFromKv();
+            let prevMeta = null;
+            try { prevMeta = JSON.parse(localStorage.getItem(ADMIN_VAULT_META_KEY) || 'null'); } catch (_) {}
+
+            if (!opts.manual && prevMeta && prevMeta.fingerprint === snap.fingerprint) {
+                updateAdminDriveStatusUi();
+                return true; // Tidak ada perubahan data baru di server
+            }
+
+            const token = await requestAdminDriveToken(Boolean(opts.manual));
+            const vaultPayload = {
+                version: 'ALTA_ADMIN_VAULT_V1',
+                exportedAt: Date.now(),
+                exportedAtIso: new Date().toISOString(),
+                totalAccounts: snap.totalAccounts,
+                maxUpdatedAt: snap.maxUpdatedAt,
+                players: snap.players
+            };
+            const uploaded = await driveUpsertJsonFile(token, ADMIN_VAULT_FILENAME, vaultPayload, admGdConfig.vaultFileId);
+            const nextMeta = {
+                fingerprint: snap.fingerprint,
+                totalAccounts: snap.totalAccounts,
+                maxUpdatedAt: snap.maxUpdatedAt,
+                fileId: uploaded.id,
+                lastBackupAt: Date.now()
+            };
+            localStorage.setItem(ADMIN_VAULT_META_KEY, JSON.stringify(nextMeta));
+            if (uploaded.id && uploaded.id !== admGdConfig.vaultFileId) {
+                await saveGoogleDriveConfigKv({ vaultFileId: uploaded.id }, true);
+            }
+            updateAdminDriveStatusUi();
+            setMsg('gd-vault-msg', `✅ Brankas Master (${snap.totalAccounts} akun) berhasil dicadangkan ke Google Drive!`);
+            return true;
+        } catch (err) {
+            if (!opts.silent) {
+                setMsg('gd-vault-msg', 'Gagal backup Brankas Master: ' + (err && err.message ? err.message : 'Error'), true);
+            }
+            return false;
+        }
+    }
+
+    async function publishCatalogEdgeCacheToDrive() {
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Admin');
+        try {
+            setMsg('gd-vault-msg', 'Menyiapkan snapshot katalog KV untuk Edge Cache...', false, true);
+            const token = await requestAdminDriveToken(true);
+            const keys = await workerKvList(CAT_PREFIX);
+            const items = [];
+            await runPool(keys, 8, async (k) => {
+                const val = await workerKvGet(k).catch(() => null);
+                if (val && typeof val === 'object') items.push(val);
+            });
+            const snapshot = {
+                version: 'ALTA_CATALOG_EDGE_V1',
+                updatedAt: Date.now(),
+                count: items.length,
+                items
+            };
+            const uploaded = await driveUpsertJsonFile(token, CATALOG_EDGE_FILENAME, snapshot, admGdConfig.catalogFileId);
+            await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(uploaded.id)}/permissions`, {
+                method: 'POST',
+                headers: {
+                    Authorization: 'Bearer ' + token,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ role: 'reader', type: 'anyone' })
+            }).catch(() => {});
+            await saveGoogleDriveConfigKv({ catalogCacheEnabled: true, catalogFileId: uploaded.id }, true);
+            fetch(`${WORKER_KV_BASE}/catalog/edge-cache?fresh=1&fileId=${encodeURIComponent(uploaded.id)}`).catch(() => {});
+            setMsg('gd-vault-msg', `✅ Edge Cache Katalog (${items.length} item) diterbitkan ke Google Drive (0 Kuota KV)!`);
+        } catch (err) {
+            setMsg('gd-vault-msg', 'Gagal menerbitkan Edge Cache Katalog: ' + (err && err.message ? err.message : 'Error'), true);
+        }
+    }
+
+    async function downloadAdminMasterVaultLocal() {
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Admin');
+        try {
+            setMsg('gd-vault-msg', 'Mengambil snapshot player:* dari KV...', false, true);
+            const snap = await collectAllPlayersSnapshotFromKv();
+            const blob = new Blob([JSON.stringify({
+                version: 'ALTA_ADMIN_VAULT_V1',
+                exportedAt: Date.now(),
+                totalAccounts: snap.totalAccounts,
+                players: snap.players
+            }, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `ALTA_ADMIN_MASTER_VAULT_${new Date().toISOString().slice(0, 10)}.json`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+            setMsg('gd-vault-msg', `✅ Unduhan JSON Brankas Master (${snap.totalAccounts} akun) selesai.`);
+        } catch (err) {
+            setMsg('gd-vault-msg', 'Gagal mengunduh JSON lokal: ' + (err && err.message ? err.message : 'Error'), true);
+        }
+    }
+
+    function scheduleAdminVaultAutoBackup() {
+        if (admVaultAutoCheckedSession) return;
+        admVaultAutoCheckedSession = true;
+        setTimeout(() => {
+            if (!isAuthorized() || !isAdminGoogleDriveLinked()) return;
+            runAdminMasterVaultBackup({ manual: false, silent: true }).catch(() => {});
+        }, 3000);
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
+        const replyInp = document.getElementById('adm-chat-reply-input');
+        if (replyInp) {
+            replyInp.addEventListener('input', () => {
+                if (admSelectedChatAccountId) {
+                    admChatDrafts[admSelectedChatAccountId] = replyInp.value;
+                }
+            });
+        }
+        ['adm-prof-name', 'adm-prof-title', 'adm-prof-mode'].forEach(elId => {
+            const el = document.getElementById(elId);
+            if (el) {
+                el.addEventListener('input', () => { admProfDirty = true; });
+                el.addEventListener('change', () => { admProfDirty = true; });
+            }
+        });
         document.querySelectorAll('#adm-chat-quick-chips [data-quick-reply]').forEach(chip => {
             chip.addEventListener('click', () => {
                 const inp = document.getElementById('adm-chat-reply-input');
                 if (inp) {
                     inp.value = chip.getAttribute('data-quick-reply') || '';
+                    if (admSelectedChatAccountId) {
+                        admChatDrafts[admSelectedChatAccountId] = inp.value;
+                    }
                     inp.focus();
                 }
             });
         });
+        hydrateCachedAdminGdToken();
         syncAdminUiState();
         populateGiftItemDropdown();
         populateAdminBuffDropdown();
@@ -5006,7 +5968,10 @@
         } else {
             openScreen(targetScreen, SCREEN_TITLES[targetScreen], { skipScroll: true });
         }
+        loadGoogleDriveConfigKv({ silent: true }).then(() => {
+            scheduleAdminVaultAutoBackup();
+        }).catch(() => {});
     });
 </script>
 </body>
-                </html>
+</html>
