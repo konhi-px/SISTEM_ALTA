@@ -1385,6 +1385,8 @@
 
                 <div id="status-v13-badges" class="hidden space-y-1.5 font-mono text-xs"></div>
 
+                <div id="status-unique-tickets-box" class="hidden space-y-2 font-mono text-xs"></div>
+
                 <div id="vital-warning-panel" class="hidden rounded-lg overflow-hidden border-2 shadow-xl">
                     <div id="vital-hazard-top" class="h-2 w-full hazard-bar-critical"></div>
                     <div id="vital-warning-body" class="p-3 space-y-1.5 font-mono">
@@ -1944,12 +1946,12 @@
                 </div>
             </div>
 
-            <div id="tk-coupon-banner" class="hidden rounded-lg bg-amber-950/85 border border-amber-400 px-3 py-2 font-mono text-xs space-y-1 shadow-[0_0_18px_rgba(245,158,11,0.25)]">
+            <div id="tk-discount1x-banner" class="hidden rounded-lg bg-amber-950/85 border border-amber-400 px-3 py-2 font-mono text-xs space-y-1 shadow-[0_0_18px_rgba(245,158,11,0.25)]">
                 <div class="flex items-center justify-between gap-2">
-                    <span class="font-extrabold text-amber-200 tracking-wider">🎟️ KUPON EMAS AKTIF</span>
-                    <span id="tk-coupon-countdown" class="font-bold px-2 py-0.5 rounded bg-black/55 text-amber-300 border border-amber-400/60 shrink-0">1x GRATIS</span>
+                    <span class="font-extrabold text-amber-200 tracking-wider">🎟️ DISKON TOKO 1x AKTIF</span>
+                    <span id="tk-discount1x-badge" class="font-bold px-2 py-0.5 rounded bg-black/55 text-amber-300 border border-amber-400/60 shrink-0">DISKON 100%</span>
                 </div>
-                <div class="text-[11px] text-amber-100/90">Memberikan 1x pembelian gratis (0 Gold) untuk item Toko apa saja, lalu Kupon Emas langsung hilang setelah digunakan.</div>
+                <div id="tk-discount1x-desc" class="text-[11px] text-amber-100/90">Diskon spesial dari Tiket 1:1 untuk 1x pembelian item Toko, lalu otomatis habis setelah dipakai.</div>
             </div>
 
             <div class="subtab-bar" role="tablist" aria-label="Sub-menu Pasar">
@@ -2602,6 +2604,36 @@
     </div>
 
     <!-- ======================================================================
+         MODAL: GUNAKAN TIKET PERAK 1:1 (GANTI NAMA & JOB)
+         ====================================================================== -->
+    <div id="modal-ticket-perak" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-3">
+        <div class="status-frame rounded-xl w-full max-w-[440px] p-4 sm:p-5 space-y-3.5 font-mono text-xs max-h-[88dvh] overflow-y-auto border border-cyan-400/60">
+            <div class="flex items-center justify-between gap-2 pb-2 border-b border-cyan-500/30">
+                <span class="sys-title font-bold text-sm tracking-wider text-cyan-200">🥈 TIKET PERAK 1:1 // IDENTITAS BARU</span>
+                <button type="button" onclick="ALTA_UNIQUE_TICKETS.closePerakModal()" class="text-slate-400 hover:text-white font-mono text-base px-1">✕</button>
+            </div>
+            <p class="text-[11px] text-slate-300 leading-snug">
+                Ubah <span class="text-cyan-300 font-bold">Nama Karakter</span> &amp; <span class="text-cyan-300 font-bold">Job</span> sekarang serta dapatkan <span class="text-amber-300 font-bold">Diskon Toko 50% (1x)</span>. Setelah dipakai, Tiket Perak otomatis kembali ke Admin.
+            </p>
+            <div class="space-y-2.5">
+                <div>
+                    <label for="tp-name-input" class="block text-[10px] font-bold text-cyan-300 mb-1">NAMA KARAKTER BARU (1–24 karakter)</label>
+                    <input type="text" id="tp-name-input" maxlength="24" placeholder="Masukkan nama karakter baru..." class="sys-input w-full rounded px-3 py-2 text-xs text-white" />
+                </div>
+                <div>
+                    <label for="tp-job-select" class="block text-[10px] font-bold text-cyan-300 mb-1">PILIH JOB BARU</label>
+                    <select id="tp-job-select" class="sys-input w-full rounded px-3 py-2 text-xs text-white"></select>
+                </div>
+            </div>
+            <div id="tp-error" class="hidden rounded border border-rose-500/50 bg-rose-950/60 px-2.5 py-2 text-[11px] text-rose-200 font-bold"></div>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+                <button type="button" onclick="ALTA_UNIQUE_TICKETS.closePerakModal()" class="py-2 rounded border border-slate-700 bg-slate-900 text-slate-300 font-bold text-xs">Batal</button>
+                <button type="button" id="tp-confirm-btn" onclick="ALTA_UNIQUE_TICKETS.confirmPerakTicket()" class="sys-btn py-2 rounded font-bold text-xs text-cyan-200 border-cyan-400/70">✨ Konfirmasi &amp; Gunakan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================================================
          MODAL: REKAP SEASON BARU (MONTHLY REAL-TIME SEASON SYSTEM)
          ====================================================================== -->
     <div id="modal-season-recap" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-3">
@@ -2779,8 +2811,6 @@
         const STORAGE_BACKUP_KEY = 'SISTEM_ALTA_CANON_BACKUP';
         const STORAGE_RECOVERY_KEY = 'SISTEM_ALTA_CANON_RECOVERY';
         const LEGACY_KEYS = ['SISTEM_ALTA_CANON_V5', 'SISTEM_ALTA_CANON_V4'];
-        const SHOP_COUPON_STORAGE_KEY = 'SISTEM_ALTA_SHOP_COUPON_V1';
-        const GOLDEN_COUPON_LOCK_KEY = 'SISTEM_ALTA_GOLDEN_COUPON_LOCK_V1';
         const BASE_EXCLUSIVE_SCROLL_CATALOG = Object.freeze([
             {
                 id: 'scroll_badai_petir',
@@ -2836,9 +2866,6 @@
         const PRE_V20_BACKUP_KEY = 'ALTA_SAVE_BACKUP_PRE_V20';
         const BACKUP_INTERVAL_MS = 30000;
         let lastBackupAt = 0;
-
-        // Event v12: Kupon Emas (1x Pembelian Gratis 0 Gold, Hilang Setelah Digunakan)
-        const V12_EVENT_ID = 'v12_golden_coupon_event';
 
         // Hadiah Login Harian (1x / Hari)
         const DAILY_LOGIN_REWARDS = {
@@ -3491,7 +3518,6 @@
         const BASE_BLACK_MARKET_CATALOG = Object.freeze([
             { id: 'bm_elem_shard', name: 'Serpihan Elemen Murni', basePrice: 280, maxStock: 3, rewardKind: 'material', key: 'elemShards', qty: 1, desc: 'Gunakan 1 Serpihan untuk mengubah Elemen Bawaan secara instan (+35% bebas biaya MP).' },
             { id: 'bm_appraisal_lock', name: 'Katalis Pengunci Appraisal', basePrice: 450, maxStock: 2, rewardKind: 'material', key: 'appraisalLock', qty: 1, desc: 'Mengunci kategori stat saat melakukan Appraisal Relik agar hasil terarah.' },
-            { id: 'bm_coupon_scrap', name: 'Serpihan Kupon Emas', basePrice: 520, maxStock: 2, rewardKind: 'material', key: 'couponScraps', qty: 1, desc: 'Kumpulkan 3 Serpihan untuk dirakit menjadi 1 🎟️ Kupon Emas (1x Beli Gratis).' },
             { id: 'bm_elixir', name: 'Elixir Gelap Selundupan', basePrice: 260, maxStock: 3, rewardKind: 'potion', key: 'elixir', qty: 1, desc: 'Elixir penuh (100% HP & MP) dengan harga Pasar Gelap terbatas.' }
         ]);
         let BLACK_MARKET_CATALOG = BASE_BLACK_MARKET_CATALOG.map(x => ({ ...x }));
@@ -7772,9 +7798,9 @@
                     return { ok: true, label: `${itemName} x${qty}` };
                 }
 
-                if (kind === 'material' && ['elemShards', 'appraisalLock', 'couponScraps', 'craftedCoupons'].includes(itemData.nativeKey)) {
+                if (kind === 'material' && ['elemShards', 'appraisalLock'].includes(itemData.nativeKey)) {
                     if (!c.materials || typeof c.materials !== 'object') {
-                        c.materials = { elemShards: 0, appraisalLock: 0, couponScraps: 0, craftedCoupons: 0 };
+                        c.materials = { elemShards: 0, appraisalLock: 0 };
                     }
                     const mKey = itemData.nativeKey;
                     const mCap = mKey === 'elemShards' ? 999 : 99;
@@ -7939,9 +7965,7 @@
                 const mats = c.materials || {};
                 const matMeta = [
                     { key: 'elemShards', name: 'Serpihan Elemen Murni', icon: '💎', desc: 'Ubah elemen bawaan secara instan' },
-                    { key: 'appraisalLock', name: 'Katalis Kunci Appraisal', icon: '🔑', desc: 'Mengunci kategori stat Appraisal' },
-                    { key: 'couponScraps', name: 'Serpihan Kupon Emas', icon: '🎫', desc: 'Bahan perakitan Kupon Emas' },
-                    { key: 'craftedCoupons', name: 'Kupon Emas Rakitan', icon: '🎟️', desc: '1x pembelian gratis di Toko' }
+                    { key: 'appraisalLock', name: 'Katalis Kunci Appraisal', icon: '🔑', desc: 'Mengunci kategori stat Appraisal' }
                 ];
                 matMeta.forEach(mm => {
                     const q = Math.max(0, parseInt(mats[mm.key], 10) || 0);
@@ -8201,7 +8225,7 @@
 
                 const ensureMats = () => {
                     if (!c.materials || typeof c.materials !== 'object') {
-                        c.materials = { elemShards: 0, appraisalLock: 0, couponScraps: 0, craftedCoupons: 0 };
+                        c.materials = { elemShards: 0, appraisalLock: 0 };
                     }
                 };
                 const ensureSr = () => {
@@ -8275,10 +8299,6 @@
                     } else if (upId === 'O2_TURNS') {
                         c.o2Turns = Math.min(999, Math.max(0, (parseInt(c.o2Turns, 10) || 0) + itemQty));
                         parts.push(`🫧 +${formatNumber(itemQty)} Turn Oksigen Menara`);
-                    } else if (upId === 'KUPON_EMAS') {
-                        ensureMats();
-                        c.materials.couponScraps = Math.min(99, Math.max(0, parseInt(c.materials.couponScraps, 10) || 0) + itemQty);
-                        parts.push(`🎫 +${itemQty} Serpihan Kupon Emas`);
                     } else if (upId === 'SCROLL_PETIR' || upId === 'SCROLL_BADAI_PETIR') {
                         if (!c.consumables || typeof c.consumables !== 'object') c.consumables = {};
                         c.consumables.scroll_badai_petir = Math.min(99, Math.max(0, parseInt(c.consumables.scroll_badai_petir, 10) || 0) + itemQty);
@@ -8293,13 +8313,11 @@
                     } else if (upId === 'SEALED') {
                         c.sealed = Math.max(0, (parseInt(c.sealed, 10) || 0) + itemQty);
                         parts.push(`📦 Artefak Tersegel ×${itemQty}`);
-                    } else if (['ELEMSHARDS', 'APPRAISALLOCK', 'COUPONSCRAPS', 'CRAFTEDCOUPONS'].includes(upId)) {
+                    } else if (['ELEMSHARDS', 'APPRAISALLOCK'].includes(upId)) {
                         ensureMats();
                         const matKeyMap = {
                             ELEMSHARDS: ['elemShards', '💎 Serpihan Elemen Murni', 999],
-                            APPRAISALLOCK: ['appraisalLock', '🔑 Katalis Kunci Appraisal', 99],
-                            COUPONSCRAPS: ['couponScraps', '🎫 Serpihan Kupon Emas', 99],
-                            CRAFTEDCOUPONS: ['craftedCoupons', '🎟️ Kupon Emas Rakitan', 99]
+                            APPRAISALLOCK: ['appraisalLock', '🔑 Katalis Kunci Appraisal', 99]
                         };
                         const [mKey, mLabel, mCap] = matKeyMap[upId];
                         c.materials[mKey] = Math.min(mCap, Math.max(0, parseInt(c.materials[mKey], 10) || 0) + itemQty);
@@ -12893,9 +12911,7 @@
                 customInventory,
                 materials: {
                     elemShards: Math.min(999, n(mRaw.elemShards)),
-                    appraisalLock: Math.min(99, n(mRaw.appraisalLock)),
-                    couponScraps: Math.min(99, n(mRaw.couponScraps)),
-                    craftedCoupons: Math.min(99, n(mRaw.craftedCoupons))
+                    appraisalLock: Math.min(99, n(mRaw.appraisalLock))
                 },
                 appraisalLockNext: Boolean(pRaw.appraisalLockNext),
                 appraisalLockTarget: APPRAISAL_LOCK_TARGETS[pRaw.appraisalLockTarget] ? pRaw.appraisalLockTarget : 'combat',
@@ -13475,15 +13491,11 @@
                     userPillar.accountId = normalizeAltaAccountId(s.accountId);
                 }
 
+                const rawDisc = Number(p.shopDiscount1x);
+                const validDisc = [20, 50, 100].includes(rawDisc) ? rawDisc : 0;
                 const goldPillar = {
                     goldAlta: Math.max(0, parseInt(p.gold, 10) || 0),
-                    kuponEmas: {
-                        claimed: Boolean(ev.goldenCouponClaimed),
-                        active: Boolean(ev.goldenCouponActive),
-                        used: Boolean(ev.goldenCouponUsed),
-                        scraps: Math.max(0, parseInt(mats.couponScraps, 10) || 0),
-                        crafted: Math.max(0, parseInt(mats.craftedCoupons, 10) || 0)
-                    },
+                    shopDiscount1x: validDisc,
                     poinWarisan: Math.max(0, parseInt(p.legacyMarks, 10) || 0)
                 };
 
@@ -13576,6 +13588,32 @@
                 const seal = state && state.altaChainSeal;
                 if (!seal || typeof seal !== 'object' || !seal.merkleRoot || !seal.blockHash || !seal.hmacSignature) {
                     return { ok: false, status: 'unsealed', mismatchedPillars: [], actual, seal: null };
+                }
+
+                // Kompatibilitas mundur 1x untuk save lama sebelum migrasi Kupon Emas -> shopDiscount1x
+                if (actual.goldHash !== seal.goldHash && actual.userHash === seal.userHash && actual.uangHash === seal.uangHash && actual.itemHash === seal.itemHash) {
+                    const pOld = (state && state.player && typeof state.player === 'object') ? state.player : {};
+                    const evOld = (state && state.event && typeof state.event === 'object') ? state.event : {};
+                    const matsOld = (pOld.materials && typeof pOld.materials === 'object') ? pOld.materials : {};
+                    const legacyGoldPillar = {
+                        goldAlta: Math.max(0, parseInt(pOld.gold, 10) || 0),
+                        kuponEmas: {
+                            claimed: Boolean(evOld.goldenCouponClaimed),
+                            active: Boolean(evOld.goldenCouponActive),
+                            used: Boolean(evOld.goldenCouponUsed),
+                            scraps: Math.max(0, parseInt(matsOld.couponScraps, 10) || 0),
+                            crafted: Math.max(0, parseInt(matsOld.craftedCoupons, 10) || 0)
+                        },
+                        poinWarisan: Math.max(0, parseInt(pOld.legacyMarks, 10) || 0)
+                    };
+                    const legacyGoldHash = await sha256HexAsync(canonicalStringify(legacyGoldPillar));
+                    if (legacyGoldHash === seal.goldHash) {
+                        const legacyMerkle = await sha256HexAsync(`${actual.userHash}|${legacyGoldHash}|${actual.uangHash}|${actual.itemHash}`);
+                        if (legacyMerkle === seal.merkleRoot) {
+                            actual.goldHash = legacyGoldHash;
+                            actual.merkleRoot = legacyMerkle;
+                        }
+                    }
                 }
 
                 const mismatched = [];
@@ -14079,8 +14117,8 @@
             }
             if (p.name && p.name !== 'Atl') score += 150;
             if (p.title && p.title !== 'Pendatang Baru') score += 50;
-            if (state.event && (state.event.goldClaimed || state.event.bantuanClaimed || state.event.shopCouponClaimed || state.event.goldenCouponClaimed || state.event.goldenCouponUsed)) {
-                score += state.event.goldenCouponUsed ? 40 : 30;
+            if (state.event && (state.event.goldClaimed || state.event.bantuanClaimed)) {
+                score += 30;
             }
             if (state.dailyLogin && state.dailyLogin.lastClaimDate) score += 15;
             if (state.bantuan && Array.isArray(state.bantuan.usedTodayIds)) score += state.bantuan.usedTodayIds.length * 10;
@@ -14131,8 +14169,7 @@
                 && (!p.skills || p.skills.length <= 2)
                 && allocSum === 0
                 && (p.name === 'Atl' || !p.name)
-                && !ev.goldClaimed && !ev.bantuanClaimed && !ev.shopCouponClaimed
-                && !ev.goldenCouponClaimed && !ev.goldenCouponUsed
+                && !ev.goldClaimed && !ev.bantuanClaimed
                 && !(state.dailyLogin && state.dailyLogin.lastClaimDate)
                 && (!Array.isArray(state.redeemedHashes) || state.redeemedHashes.length === 0)
                 && (!Array.isArray(state.helpRedeemedLocks) || state.helpRedeemedLocks.length === 0)
@@ -14491,114 +14528,33 @@
         }
 
         /* ==========================================================================
-           2B. SISTEM EVENT (KUPON EMAS 1x GRATIS) & LOGIN HARIAN (1x / HARI)
+           2B. SISTEM EVENT SERVER, DISKON TOKO 1x & LOGIN HARIAN (1x / HARI)
            ========================================================================== */
-        let memoryCouponLock = null;
-
         function clearDeprecatedCouponStorage() {
             try {
                 if (typeof window !== 'undefined' && window.localStorage) {
-                    window.localStorage.removeItem(SHOP_COUPON_STORAGE_KEY);
+                    window.localStorage.removeItem('SISTEM_ALTA_SHOP_COUPON_V1');
+                    window.localStorage.removeItem('SISTEM_ALTA_GOLDEN_COUPON_LOCK_V1');
+                    window.localStorage.removeItem('SISTEM_ALTA_GOLDEN_COUPON_LOCK');
                 }
             } catch (e) {}
-        }
-
-        function readCouponStorageRecord(key) {
-            try {
-                if (typeof window !== 'undefined' && window.localStorage) {
-                    const raw = window.localStorage.getItem(key);
-                    if (raw) {
-                        const parsed = JSON.parse(raw);
-                        if (parsed && typeof parsed === 'object') return parsed;
-                    }
-                }
-            } catch (e) {}
-            return null;
-        }
-
-        function readPersistentCouponLock() {
-            const v12Lock = readCouponStorageRecord(GOLDEN_COUPON_LOCK_KEY);
-            const legacyLock = readCouponStorageRecord(SHOP_COUPON_STORAGE_KEY);
-            const sources = [v12Lock, legacyLock, memoryCouponLock].filter(Boolean);
-            if (sources.length === 0) {
-                return { claimed: false, active: false, used: false, usedAt: 0 };
-            }
-            let used = false;
-            let claimed = false;
-            let active = false;
-            let usedAt = 0;
-            for (const s of sources) {
-                if (s.used) {
-                    used = true;
-                    usedAt = Math.max(usedAt, Number(s.usedAt) || 0);
-                }
-                if (s.claimed) claimed = true;
-                if (s.active && !s.used) active = true;
-            }
-            if (legacyLock && legacyLock.claimed && !legacyLock.active && legacyLock.used !== false) {
-                used = true;
-            }
-            if (used) {
-                claimed = true;
-                active = false;
-            }
-            return { claimed, active, used, usedAt };
-        }
-
-        function writePersistentCouponLock(ev) {
-            if (!ev || typeof ev !== 'object') return;
-            const used = Boolean(ev.goldenCouponUsed);
-            const claimed = Boolean(ev.goldenCouponClaimed) || used;
-            const active = !used && Boolean(ev.goldenCouponActive);
-            if (!claimed && !used && !active) return;
-            const payload = {
-                eventId: ev.eventId || V12_EVENT_ID,
-                claimed,
-                active,
-                used,
-                usedAt: used ? (Number(ev.goldenCouponUsedAt) || Date.now()) : 0
-            };
-            memoryCouponLock = payload;
-            safeLocalStorageSet(GOLDEN_COUPON_LOCK_KEY, JSON.stringify(payload));
         }
 
         function createDefaultEventState(nowMs = Date.now()) {
             return {
-                eventId: V12_EVENT_ID,
-                startedAt: nowMs,
-                goldenCouponClaimed: false,
-                goldenCouponActive: false,
-                goldenCouponUsed: false,
-                goldenCouponUsedAt: 0
+                startedAt: nowMs
             };
         }
 
         function sanitizeEventState(rawEv, nowMs = Date.now()) {
-            const lock = readPersistentCouponLock();
             const rawObj = (rawEv && typeof rawEv === 'object') ? rawEv : {};
-            const isSameEvent = rawObj.eventId === V12_EVENT_ID;
-
-            const legacyClaimed = Boolean(rawObj.shopCouponClaimed);
-            const legacyUsed = Boolean(rawObj.shopCouponUsed) || (legacyClaimed && !lock.active);
-
-            const used = Boolean(rawObj.goldenCouponUsed) || legacyUsed || lock.used;
-            const claimed = used || Boolean(rawObj.goldenCouponClaimed) || legacyClaimed || lock.claimed;
-            const active = !used && (Boolean(rawObj.goldenCouponActive) || lock.active);
-
-            const sanitized = {
-                eventId: V12_EVENT_ID,
-                startedAt: isSameEvent ? (Number(rawObj.startedAt) || nowMs) : nowMs,
-                goldenCouponClaimed: claimed,
-                goldenCouponActive: active,
-                goldenCouponUsed: used,
-                goldenCouponUsedAt: used ? (Number(rawObj.goldenCouponUsedAt) || lock.usedAt || nowMs) : 0
+            clearDeprecatedCouponStorage();
+            const out = {
+                startedAt: Number(rawObj.startedAt) || nowMs
             };
-
-            if (claimed || used || active) {
-                writePersistentCouponLock(sanitized);
-                clearDeprecatedCouponStorage();
-            }
-            return sanitized;
+            if (rawObj.goldClaimed) out.goldClaimed = true;
+            if (rawObj.bantuanClaimed) out.bantuanClaimed = true;
+            return out;
         }
 
         function createDefaultDailyLoginState() {
@@ -14684,75 +14640,27 @@
             return DAILY_BUFF_LIMIT;
         }
 
-        function hasAvailableGoldenCoupon() {
-            const ev = worldState && worldState.event;
-            return Boolean(ev && ev.eventId === V12_EVENT_ID && !ev.goldenCouponClaimed && !ev.goldenCouponUsed);
-        }
-
-        function hasActiveGoldenCoupon() {
-            const ev = worldState && worldState.event;
-            const eventCoupon = Boolean(ev && ev.eventId === V12_EVENT_ID && ev.goldenCouponActive && !ev.goldenCouponUsed);
-            const craftedCoupon = Boolean(worldState && worldState.player && worldState.player.materials && (worldState.player.materials.craftedCoupons || 0) > 0);
-            return eventCoupon || craftedCoupon;
-        }
-
-        function isShopCouponActive() {
-            return hasActiveGoldenCoupon();
-        }
-
-        function claimGoldenCoupon() {
-            const now = Date.now();
-            processEventLifecycle(now);
-            const ev = worldState.event;
-            if (!ev || ev.goldenCouponUsed) {
-                showToast('Kupon Emas sudah digunakan dan telah menghilang.', true);
-                renderEventModal(now);
-                return false;
-            }
-            if (ev.goldenCouponActive || ev.goldenCouponClaimed) {
-                showToast('Kupon Emas sudah diklaim! Gunakan di Toko untuk 1x pembelian gratis (0 Gold).', true);
-                renderEventModal(now);
-                return false;
-            }
-            ev.goldenCouponClaimed = true;
-            ev.goldenCouponActive = true;
-            ev.goldenCouponUsed = false;
-            writePersistentCouponLock(ev);
-            addLog(`[EVENT] ${worldState.player.name} mengklaim 🎟️ Kupon Emas! Pembelian item Toko berikutnya GRATIS (0 Gold, 1x pakai).`, 'system');
-            showToast('🎟️ Kupon Emas AKTIF! 1x Pembelian Toko GRATIS!');
-            flushSave({ userAction: true, forceOverwrite: true });
-            syncEventNotifDot(now);
-            renderEventModal(now);
-            if (activeTab === 'toko') renderTokoView();
-            return true;
-        }
-
-        function consumeGoldenCoupon(itemName = 'Item Toko') {
-            if (!hasActiveGoldenCoupon()) return false;
-            const ev = worldState.event;
-            if (ev && ev.eventId === V12_EVENT_ID && ev.goldenCouponActive && !ev.goldenCouponUsed) {
-                ev.goldenCouponActive = false;
-                ev.goldenCouponUsed = true;
-                ev.goldenCouponUsedAt = Date.now();
-                writePersistentCouponLock(ev);
-                addLog(`[EVENT] 🎟️ Kupon Emas telah digunakan untuk [${itemName}] (0 Gold) dan langsung menghilang.`, 'system');
-                syncEventNotifDot();
-                return true;
-            }
-            const mats = worldState && worldState.player && worldState.player.materials;
-            if (mats && (mats.craftedCoupons || 0) > 0) {
-                mats.craftedCoupons -= 1;
-                addLog(`[PASAR GELAP] 🎟️ Kupon Emas Rakitan digunakan untuk [${itemName}] (0 Gold).`, 'system');
-                syncEventNotifDot();
-                return true;
-            }
-            return false;
+        function getActiveShopDiscountPct() {
+            const p = worldState && worldState.player;
+            if (!p) return 0;
+            const d = Number(p.shopDiscount1x) || 0;
+            return [20, 50, 100].includes(d) ? d : 0;
         }
 
         function getShopPrice(basePrice) {
             const raw = Math.max(0, Number(basePrice) || 0);
-            if (hasActiveGoldenCoupon()) return 0;
-            return raw;
+            const pct = getActiveShopDiscountPct();
+            if (pct <= 0) return raw;
+            if (pct >= 100) return 0;
+            return Math.max(0, Math.round((raw * (100 - pct)) / 100));
+        }
+
+        function consumeShopDiscount1x(itemName = 'Item Toko') {
+            const pct = getActiveShopDiscountPct();
+            if (pct <= 0 || !worldState || !worldState.player) return 0;
+            worldState.player.shopDiscount1x = 0;
+            addLog(`[TIKET 1:1] 🎟️ Diskon Toko ${pct}% (1x) telah digunakan untuk [${itemName}].`, 'system');
+            return pct;
         }
 
         function formatRemainingDuration(ms) {
@@ -14772,16 +14680,16 @@
             const prev = worldState.event;
             const next = sanitizeEventState(prev, nowMs);
             const changed = !prev
-                || prev.eventId !== next.eventId
-                || Boolean(prev.goldenCouponClaimed) !== next.goldenCouponClaimed
-                || Boolean(prev.goldenCouponActive) !== next.goldenCouponActive
-                || Boolean(prev.goldenCouponUsed) !== next.goldenCouponUsed;
+                || Number(prev.startedAt) !== next.startedAt
+                || Object.prototype.hasOwnProperty.call(prev, 'goldenCouponUsed')
+                || Object.prototype.hasOwnProperty.call(prev, 'goldenCouponActive')
+                || Object.prototype.hasOwnProperty.call(prev, 'goldenCouponClaimed');
             worldState.event = next;
             return changed;
         }
 
         function hasUnclaimedEventRewards() {
-            return hasAvailableGoldenCoupon();
+            return false;
         }
 
         function syncEventNotifDot() {
@@ -14844,37 +14752,8 @@
         function renderEventModal() {
             const body = document.getElementById('event-modal-body');
             if (!body || !worldState) return;
-            const ev = worldState.event || createDefaultEventState();
-
-            const couponHtml = ev.goldenCouponUsed
-                ? `<div class="rounded-lg border border-slate-800 bg-slate-950/75 p-4 text-[11px] text-slate-400 text-center">
-                        Kupon Emas telah digunakan (1x gratis) dan menghilang.
-                   </div>`
-                : (() => {
-                    const isActive = hasActiveGoldenCoupon();
-                    return `
-                        <div class="rounded-lg border ${isActive ? 'border-amber-400 bg-amber-950/35' : 'border-amber-400/65 bg-amber-950/20'} p-3.5 space-y-2.5">
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="font-extrabold text-amber-300 tracking-wider">🎟️ KUPON EMAS</span>
-                                <span class="text-[10px] font-bold px-2 py-0.5 rounded border ${
-                                    isActive
-                                        ? 'bg-emerald-950 text-emerald-200 border-emerald-400/60'
-                                        : 'bg-amber-950 text-amber-200 border-amber-400/60'
-                                }">${isActive ? 'AKTIF • SIAP DIPAKAI' : 'SIAP KLAIM'}</span>
-                            </div>
-                            <p class="text-[11px] text-slate-200 leading-snug">
-                                Memberikan <span class="text-amber-300 font-bold">1x pembelian gratis (0 Gold)</span> di Toko untuk item apa saja (Potion, Skill, Senjata, atau Artefak), dan langsung <span class="text-rose-300 font-bold">hilang setelah 1x digunakan</span>.
-                            </p>
-                            ${isActive
-                                ? `<button type="button" onclick="goToShopFromEvent()" class="sys-btn w-full py-2 rounded text-[11px] font-bold text-amber-200 border-amber-400/75">🛒 BUKA TOKO &amp; PAKAI KUPON EMAS</button>`
-                                : `<button type="button" onclick="claimGoldenCoupon()" class="sys-btn w-full py-2 rounded text-[11px] font-bold text-amber-200 border-amber-400/75">🎟️ KLAIM KUPON EMAS (1x GRATIS)</button>`
-                            }
-                        </div>
-                    `;
-                })();
-
             const liveKvHtml = cachedLiveKvEventsForModal.length > 0
-                ? `<div class="space-y-2 pt-1">
+                ? `<div class="space-y-2">
                         <div class="text-[10px] font-mono font-bold text-cyan-300 tracking-widest">📣 EVENT LIVE SERVER</div>
                         ${cachedLiveKvEventsForModal.map(item => `
                             <div class="rounded-lg border border-emerald-500/45 bg-emerald-950/20 p-3 space-y-1">
@@ -14887,10 +14766,412 @@
                             </div>
                         `).join('')}
                    </div>`
-                : '';
+                : `<div class="space-y-2">
+                        <div class="text-[10px] font-mono font-bold text-cyan-300 tracking-widest">📣 EVENT LIVE SERVER</div>
+                        <div class="rounded-lg border border-slate-800 bg-slate-950/75 p-4 text-[11px] text-slate-400 text-center">
+                            Belum ada Event Live Server yang aktif saat ini.
+                        </div>
+                   </div>`;
 
-            body.innerHTML = couponHtml + liveKvHtml;
+            body.innerHTML = liveKvHtml;
         }
+
+        /* ==========================================================================
+           2C. ARTEFAK 3 TIKET 1:1 EKSKLUSIF SERVER (EMAS, PERAK, KAYU — SOULBOUND)
+           ========================================================================== */
+        const ALTA_UNIQUE_TICKETS = (() => {
+            const WORKER_BASE = 'https://alta-social-backend.opguwehmc.workers.dev';
+            const RANK_ORDER = ['EMAS', 'PERAK', 'KAYU'];
+            const RANK_META = {
+                EMAS: {
+                    label: 'Tiket Emas 1:1',
+                    icon: '🏆',
+                    borderCls: 'border-amber-400/80 bg-gradient-to-br from-amber-950/80 via-slate-950 to-amber-950/50 shadow-[0_0_22px_rgba(245,158,11,0.35)]',
+                    badgeCls: 'bg-amber-950 text-amber-200 border-amber-400/70',
+                    titleCls: 'text-amber-300',
+                    btnCls: 'border-amber-400 text-amber-200 bg-amber-950/70 hover:bg-amber-900/80',
+                    effectText: '+5 Level (maks Lv.120), buka +10 Lantai Tertinggi (maks 100), & Diskon Toko 100% (1x).'
+                },
+                PERAK: {
+                    label: 'Tiket Perak 1:1',
+                    icon: '🥈',
+                    borderCls: 'border-cyan-300/75 bg-gradient-to-br from-slate-900/90 via-slate-950 to-cyan-950/60 shadow-[0_0_20px_rgba(34,211,238,0.28)]',
+                    badgeCls: 'bg-cyan-950 text-cyan-200 border-cyan-400/70',
+                    titleCls: 'text-cyan-200',
+                    btnCls: 'border-cyan-400 text-cyan-200 bg-cyan-950/70 hover:bg-cyan-900/80',
+                    effectText: 'Ubah Nama & Job (termasuk saat karakter terkunci) + Diskon Toko 50% (1x).'
+                },
+                KAYU: {
+                    label: 'Tiket Kayu 1:1',
+                    icon: '🪵',
+                    borderCls: 'border-emerald-400/65 bg-gradient-to-br from-emerald-950/70 via-slate-950 to-amber-950/40 shadow-[0_0_16px_rgba(16,185,129,0.25)]',
+                    badgeCls: 'bg-emerald-950 text-emerald-200 border-emerald-400/70',
+                    titleCls: 'text-emerald-300',
+                    btnCls: 'border-emerald-400 text-emerald-200 bg-emerald-950/70 hover:bg-emerald-900/80',
+                    effectText: 'Memberikan Diskon Toko 20% (1x pembelian item Toko).'
+                }
+            };
+
+            let serverTickets = null; // STRICT MEMORY-ONLY: Tidak pernah disimpan di localStorage
+            let lastFetchAt = 0;
+            let fetchPromise = null;
+            let useInFlight = false;
+
+            function getMyId() {
+                if (!worldState) return '';
+                const raw = worldState.accountId || (typeof ensureSyncAccountId === 'function' ? ensureSyncAccountId() : '');
+                return normalizeAltaAccountId(raw);
+            }
+
+            function getOwnedTickets() {
+                const myId = getMyId();
+                if (!myId || !serverTickets || typeof serverTickets !== 'object') return [];
+                const owned = [];
+                RANK_ORDER.forEach(rank => {
+                    const t = serverTickets[rank];
+                    if (t && typeof t === 'object') {
+                        const hId = normalizeAltaAccountId(t.holderId || '');
+                        const lId = normalizeAltaAccountId(t.lockedToId || '');
+                        if (hId === myId && lId === myId) {
+                            owned.push({ rank, ...t });
+                        }
+                    }
+                });
+                return owned;
+            }
+
+            async function refresh(opts = {}) {
+                const now = Date.now();
+                if (!opts.force && fetchPromise) return fetchPromise;
+                if (!opts.force && serverTickets && (now - lastFetchAt) < (opts.minIntervalMs || 5000)) {
+                    renderStatusBox();
+                    return serverTickets;
+                }
+                fetchPromise = (async () => {
+                    try {
+                        const resp = await fetch(`${WORKER_BASE}/artifacts/tickets?t=${Date.now()}`, { cache: 'no-store' });
+                        const data = await resp.json().catch(() => null);
+                        if (resp.ok && data && data.ok && data.tickets && typeof data.tickets === 'object') {
+                            serverTickets = data.tickets;
+                            lastFetchAt = Date.now();
+                            renderStatusBox();
+                        }
+                    } catch (e) {}
+                    finally {
+                        fetchPromise = null;
+                    }
+                    return serverTickets;
+                })();
+                return fetchPromise;
+            }
+
+            function renderStatusBox() {
+                if (typeof document === 'undefined') return;
+                const box = document.getElementById('status-unique-tickets-box');
+                if (!box) return;
+                const myId = getMyId();
+                const owned = getOwnedTickets();
+                if (!myId || owned.length === 0) {
+                    box.classList.add('hidden');
+                    setHtmlIfChanged(box, '');
+                    return;
+                }
+                box.classList.remove('hidden');
+                const cardsHtml = owned.map(tk => {
+                    const meta = RANK_META[tk.rank] || RANK_META.KAYU;
+                    return `
+                        <div class="rounded-lg border p-3 space-y-2 ${meta.borderCls}">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="font-extrabold text-xs tracking-wider ${meta.titleCls}">${meta.icon} ${escapeHtml(meta.label)}</div>
+                                <span class="text-[9px] font-bold px-1.5 py-0.5 rounded border ${meta.badgeCls}">1:1 SERVER</span>
+                            </div>
+                            <p class="text-[11px] text-slate-200 leading-snug">${escapeHtml(meta.effectText)}</p>
+                            <div class="text-[10px] text-amber-200/90 bg-black/45 border border-amber-500/30 rounded px-2 py-1 leading-snug">
+                                🔒 Terkunci pada ID: <strong class="text-white">${escapeHtml(myId)}</strong> • 0 Kepemilikan (Tidak dapat dikirim ke pemain lain)
+                            </div>
+                            <button type="button" onclick="ALTA_UNIQUE_TICKETS.useTicket('${tk.rank}')" ${useInFlight ? 'disabled' : ''} class="sys-btn w-full py-2 rounded font-bold text-[11px] border ${meta.btnCls}">
+                                ⚡ Gunakan Sekarang (1x Pakai)
+                            </button>
+                        </div>
+                    `;
+                }).join('');
+                setHtmlIfChanged(box, `
+                    <div class="rounded-xl border border-amber-400/50 bg-slate-950/90 p-2.5 space-y-2 shadow-[0_0_24px_rgba(245,158,11,0.18)]">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[10px] font-bold tracking-widest text-amber-300">✨ TIKET 1:1 EKSKLUSIF</span>
+                            <span class="text-[9px] text-slate-400">${owned.length} Aktif di Akun</span>
+                        </div>
+                        ${cardsHtml}
+                    </div>
+                `);
+            }
+
+            async function postUseToWorker(rank, accountId) {
+                let pKey = (typeof ALTA_CLOUD_KEY !== 'undefined' && typeof ALTA_CLOUD_KEY.getLocalPlayerKey === 'function')
+                    ? ALTA_CLOUD_KEY.getLocalPlayerKey()
+                    : '';
+                if (!pKey) {
+                    throw new Error('Kunci Akun 1:1 belum tersedia. Buka Tab Sistem -> Simpan untuk mengecek Kunci Akun.');
+                }
+                const sendReq = async (keyToUse) => {
+                    const resp = await fetch(`${WORKER_BASE}/artifacts/tickets/use`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ rank, accountId, playerKey: keyToUse })
+                    });
+                    const data = await resp.json().catch(() => null);
+                    return { resp, data };
+                };
+
+                let { resp, data } = await sendReq(pKey);
+                if ((!resp.ok || !data || !data.ok) && (resp.status === 404 || resp.status === 403 || resp.status === 409)
+                    && typeof ALTA_CLOUD_KEY !== 'undefined' && typeof ALTA_CLOUD_KEY.uploadSaveToKv === 'function') {
+                    await ALTA_CLOUD_KEY.uploadSaveToKv({ manual: true, forceKv: true, immediate: true });
+                    pKey = ALTA_CLOUD_KEY.getLocalPlayerKey();
+                    if (pKey) {
+                        const retry = await sendReq(pKey);
+                        resp = retry.resp;
+                        data = retry.data;
+                    }
+                }
+                if (!resp.ok || !data || !data.ok) {
+                    if (data && data.tickets) {
+                        serverTickets = data.tickets;
+                        lastFetchAt = Date.now();
+                        renderStatusBox();
+                    }
+                    throw new Error((data && (data.message || data.error)) || `Gagal menggunakan Tiket ${rank} (HTTP ${resp.status}).`);
+                }
+                if (data.tickets && typeof data.tickets === 'object') {
+                    serverTickets = data.tickets;
+                    lastFetchAt = Date.now();
+                }
+                return data;
+            }
+
+            async function persistTicketChange(reasonText) {
+                userTouchedState = true;
+                const saveRes = flushSaveStrict({
+                    userAction: true,
+                    forceOverwrite: true,
+                    pillar: 'gold',
+                    reason: reasonText
+                });
+                if (saveRes && saveRes.sealPromise) {
+                    await saveRes.sealPromise;
+                }
+                if (typeof ALTA_CLOUD_KEY !== 'undefined' && typeof ALTA_CLOUD_KEY.uploadSaveToKv === 'function') {
+                    try {
+                        await ALTA_CLOUD_KEY.uploadSaveToKv({ manual: true, forceKv: true, immediate: true });
+                    } catch (e) {}
+                }
+                if (typeof ALTA_GDRIVE_SYNC !== 'undefined' && typeof ALTA_GDRIVE_SYNC.notifyMilestone === 'function') {
+                    ALTA_GDRIVE_SYNC.notifyMilestone('ticket_use');
+                }
+            }
+
+            function closePerakModal() {
+                const modal = document.getElementById('modal-ticket-perak');
+                if (modal) modal.classList.add('hidden');
+                const errEl = document.getElementById('tp-error');
+                if (errEl) { errEl.classList.add('hidden'); errEl.textContent = ''; }
+            }
+
+            function openPerakModal() {
+                const char = worldState && worldState.player;
+                if (!char) return;
+                const nameInp = document.getElementById('tp-name-input');
+                const jobSel = document.getElementById('tp-job-select');
+                const errEl = document.getElementById('tp-error');
+                if (errEl) { errEl.classList.add('hidden'); errEl.textContent = ''; }
+                if (nameInp) nameInp.value = String(char.name || 'Atl');
+                if (jobSel && typeof JOBS === 'object') {
+                    jobSel.innerHTML = Object.keys(JOBS).map(jKey => {
+                        const isEx = Array.isArray(EXCLUSIVE_JOBS) && EXCLUSIVE_JOBS.includes(jKey);
+                        const holder = typeof getExclusiveHolder === 'function' ? getExclusiveHolder(jKey) : null;
+                        const takenByOther = Boolean(isEx && holder && char.job !== jKey);
+                        const tag = isEx ? (takenByOther ? ` [TERSEGEL: ${holder}]` : ' [1 DI ALTA]') : '';
+                        return `<option value="${escapeHtml(jKey)}" ${char.job === jKey ? 'selected' : ''} ${takenByOther ? 'disabled' : ''}>${escapeHtml(jKey + tag)}</option>`;
+                    }).join('');
+                }
+                const modal = document.getElementById('modal-ticket-perak');
+                if (modal) modal.classList.remove('hidden');
+            }
+
+            async function confirmPerakTicket() {
+                if (useInFlight) return false;
+                const char = worldState && worldState.player;
+                const myId = getMyId();
+                if (!char || !myId) return false;
+                const owned = getOwnedTickets().find(t => t.rank === 'PERAK');
+                if (!owned) {
+                    closePerakModal();
+                    showToast('Tiket Perak 1:1 sudah tidak tersedia di akun ini.', true);
+                    renderStatusBox();
+                    return false;
+                }
+
+                const nameInp = document.getElementById('tp-name-input');
+                const jobSel = document.getElementById('tp-job-select');
+                const errEl = document.getElementById('tp-error');
+                const btn = document.getElementById('tp-confirm-btn');
+                const showErr = (msg) => {
+                    if (errEl) {
+                        errEl.textContent = msg;
+                        errEl.classList.remove('hidden');
+                    }
+                    showToast(msg, true);
+                };
+
+                const newName = String(nameInp ? nameInp.value : '').trim().slice(0, 24);
+                const newJob = String(jobSel ? jobSel.value : '').trim();
+                if (!newName) {
+                    showErr('Nama karakter baru tidak boleh kosong.');
+                    return false;
+                }
+                if (!JOBS[newJob]) {
+                    showErr('Pilihan Job tidak valid.');
+                    return false;
+                }
+                const holder = typeof getExclusiveHolder === 'function' ? getExclusiveHolder(newJob) : null;
+                if (Array.isArray(EXCLUSIVE_JOBS) && EXCLUSIVE_JOBS.includes(newJob) && holder && char.job !== newJob) {
+                    showErr(`Job ${newJob} sedang dipegang oleh ${holder}!`);
+                    return false;
+                }
+
+                useInFlight = true;
+                if (btn) btn.disabled = true;
+                if (errEl) errEl.classList.add('hidden');
+                try {
+                    await postUseToWorker('PERAK', myId);
+                    const oldName = char.name;
+                    const oldJob = char.job;
+                    char.name = newName;
+                    char.job = newJob;
+                    if (Array.isArray(EXCLUSIVE_JOBS) && EXCLUSIVE_JOBS.includes(newJob) && Array.isArray(worldState.inhabitants)) {
+                        worldState.inhabitants.forEach(npc => {
+                            if (npc && npc.job === newJob) npc.job = 'Adventurer';
+                        });
+                    }
+                    const st = computeStats(char);
+                    char.hp = st.maxHp;
+                    char.mp = st.maxMp;
+                    char.exhausted = false;
+                    char.shopDiscount1x = Math.max(getActiveShopDiscountPct(), 50);
+
+                    closePerakModal();
+                    addLog(`[TIKET PERAK 1:1] ${oldName} (${oldJob}) → ${newName} (${newJob}) & Diskon Toko 50% (1x) aktif! Tiket kembali ke Admin.`, 'system');
+                    await persistTicketChange('Penggunaan Tiket Perak 1:1');
+                    if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('unlock');
+                    showToast(`🥈 Tiket Perak dipakai! Nama: ${newName} • Job: ${newJob} • Diskon Toko 50% (1x)`);
+                    renderStatusBox();
+                    renderStatic();
+                    renderCharsView();
+                    if (activeTab === 'toko') renderTokoView();
+                    return true;
+                } catch (err) {
+                    showErr((err && err.message) || 'Gagal memproses Tiket Perak.');
+                    if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                    return false;
+                } finally {
+                    useInFlight = false;
+                    if (btn) btn.disabled = false;
+                    renderStatusBox();
+                }
+            }
+
+            async function useTicket(rankRaw) {
+                const rank = String(rankRaw || '').toUpperCase();
+                if (!RANK_ORDER.includes(rank) || useInFlight) return false;
+                const char = worldState && worldState.player;
+                const myId = getMyId();
+                if (!char || !myId) {
+                    showToast('Data karakter belum siap.', true);
+                    return false;
+                }
+                const owned = getOwnedTickets().find(t => t.rank === rank);
+                if (!owned) {
+                    showToast('Tiket tidak ditemukan atau bukan milik akun ini.', true);
+                    refresh({ force: true });
+                    return false;
+                }
+
+                if (rank === 'PERAK') {
+                    openPerakModal();
+                    return true;
+                }
+
+                useInFlight = true;
+                renderStatusBox();
+                try {
+                    await postUseToWorker(rank, myId);
+                    if (rank === 'EMAS') {
+                        const oldLv = Math.min(MAX_LEVEL, Math.max(1, parseInt(char.level, 10) || 1));
+                        const newLv = Math.min(MAX_LEVEL, oldLv + 5);
+                        let gainedSp = 0;
+                        const isUniqueJob = Array.isArray(EXCLUSIVE_JOBS) && EXCLUSIVE_JOBS.includes(char.job);
+                        for (let lv = oldLv + 1; lv <= newLv; lv++) {
+                            gainedSp += getSpGainForLevel(lv) + (isUniqueJob ? 1 : 0);
+                        }
+                        char.level = newLv;
+                        char.sp = Math.max(0, (parseInt(char.sp, 10) || 0) + gainedSp);
+                        if (char.level >= MAX_LEVEL) char.exp = 0;
+
+                        const curTop = Math.min(100, Math.max(1, parseInt(char.highestFloor, 10) || 1, parseInt(char.unlockedFloor, 10) || 1));
+                        const nextTop = Math.min(100, curTop + 10);
+                        const clearedSet = new Set(Array.isArray(char.clearedFloors) ? char.clearedFloors : []);
+                        for (let f = 1; f < nextTop; f++) {
+                            clearedSet.add(f);
+                        }
+                        char.clearedFloors = Array.from(clearedSet).filter(n => n >= 1 && n <= 100).sort((a, b) => a - b);
+                        char.unlockedFloor = computeSequentialUnlockedFloor(char.clearedFloors);
+                        char.highestFloor = Math.max(parseInt(char.highestFloor, 10) || 1, nextTop);
+                        selectedFloor = Math.max(selectedFloor || 1, char.unlockedFloor);
+
+                        const st = computeStats(char);
+                        char.hp = st.maxHp;
+                        char.mp = st.maxMp;
+                        char.exhausted = false;
+                        char.debuffs = [];
+                        wasDungeonSealed = false;
+                        char.shopDiscount1x = Math.max(getActiveShopDiscountPct(), 100);
+
+                        addLog(`[TIKET EMAS 1:1] ${char.name}: Lv. ${oldLv} → Lv. ${newLv} (+${gainedSp} SP), Lantai Tertinggi → ${char.highestFloor}, & Diskon Toko 100% (1x) aktif! Tiket kembali ke Admin.`, 'system');
+                        await persistTicketChange('Penggunaan Tiket Emas 1:1');
+                        showToast(`🏆 Tiket Emas dipakai! Lv.${newLv}, Lantai ${char.highestFloor}, & Diskon Toko 100% (1x)!`);
+                    } else if (rank === 'KAYU') {
+                        char.shopDiscount1x = Math.max(getActiveShopDiscountPct(), 20);
+                        addLog(`[TIKET KAYU 1:1] ${char.name} mengaktifkan Diskon Toko 20% (1x)! Tiket kembali ke Admin.`, 'system');
+                        await persistTicketChange('Penggunaan Tiket Kayu 1:1');
+                        showToast('🪵 Tiket Kayu dipakai! Diskon Toko 20% (1x) aktif!');
+                    }
+
+                    if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('unlock');
+                    renderStatusBox();
+                    renderStatic();
+                    if (activeTab === 'dungeon') renderDungeonView();
+                    if (activeTab === 'toko') renderTokoView();
+                    return true;
+                } catch (err) {
+                    if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
+                    showToast((err && err.message) || `Gagal menggunakan Tiket ${rank}.`, true);
+                    return false;
+                } finally {
+                    useInFlight = false;
+                    renderStatusBox();
+                }
+            }
+
+            return {
+                refresh,
+                renderStatusBox,
+                useTicket,
+                openPerakModal,
+                closePerakModal,
+                confirmPerakTicket,
+                getOwnedTickets
+            };
+        })();
 
         function createDefaultBatuanState(nowMs = Date.now()) {
             return {
@@ -15423,12 +15704,13 @@
                     highestFloor: 1,
                     overdriveStreak: 0,
                     gold: 0,
+                    shopDiscount1x: 0,
                     potions: { hp: 0, mp: 0, o2: 0, elixir: 0 },
                     consumables: {},
                     items: [],
                     equip: { weapon: null, artifact: null },
                     sealed: 0, o2Turns: 0, fused: {}, aetherMutations: {}, titles: [], stats: { uniqueKills: 0, goldSpent: 0 }, bounty: null, coat: null,
-                    materials: { elemShards: 0, appraisalLock: 0, couponScraps: 0 },
+                    materials: { elemShards: 0, appraisalLock: 0 },
                     appraisalLockNext: false,
                     appraisalLockTarget: 'combat',
                     skillComboSlots: [],
@@ -15596,6 +15878,7 @@
                 highestFloor,
                 overdriveStreak: Math.max(0, parseInt(pRaw.overdriveStreak, 10) || 0),
                 gold: Math.min(GOLD_CAP, Math.max(0, parseInt(pRaw.gold, 10) || 0)),
+                shopDiscount1x: ([20, 50, 100].includes(Number(pRaw.shopDiscount1x)) ? Number(pRaw.shopDiscount1x) : 0),
                 ...gearSanitized,
                 skillComboSlots: cleanComboSlots,
                 buildPresets: cleanPresets,
@@ -16186,7 +16469,6 @@
             }
 
             if (bestState && (!userTouchedState || isUntouchedDefaultStarter(worldState))) {
-                if (worldState && worldState.event) writePersistentCouponLock(worldState.event);
                 bestState.redeemedHashes = sanitizeRedeemHashList(
                     (Array.isArray(worldState && worldState.redeemedHashes) ? worldState.redeemedHashes : [])
                         .concat(Array.isArray(bestState.redeemedHashes) ? bestState.redeemedHashes : [])
@@ -16369,6 +16651,9 @@
             if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('tab');
             if (key === 'gear' || key === 'skill' || key === 'sparring' || key === 'status') {
                 renderCharsExtra();
+                if (key === 'status' && typeof ALTA_UNIQUE_TICKETS !== 'undefined') {
+                    ALTA_UNIQUE_TICKETS.refresh({ minIntervalMs: 5000 });
+                }
                 if (typeof ALTA_KV_CATALOG !== 'undefined') {
                     ALTA_KV_CATALOG.syncCatalogFromKv({ skipAutoImport: true, minIntervalMs: 4000 });
                 }
@@ -16531,6 +16816,9 @@
 
             if (tabName === 'status') {
                 renderStatic();
+                if (typeof ALTA_UNIQUE_TICKETS !== 'undefined') {
+                    ALTA_UNIQUE_TICKETS.refresh({ minIntervalMs: 5000 });
+                }
                 if (typeof ALTA_KV_CATALOG !== 'undefined') {
                     ALTA_KV_CATALOG.syncCatalogFromKv({ skipAutoImport: true, minIntervalMs: 4000 });
                 }
@@ -16539,6 +16827,9 @@
                 else renderDungeonView();
             } else if (tabName === 'friends') {
                 if (typeof syncHelpRedeemUIs === 'function') syncHelpRedeemUIs();
+                if (typeof ALTA_UNIQUE_TICKETS !== 'undefined') {
+                    ALTA_UNIQUE_TICKETS.refresh({ minIntervalMs: 5000 });
+                }
                 if (typeof ALTA_SOCIAL_CONFIG !== 'undefined') {
                     ALTA_SOCIAL_CONFIG.syncConfig({ minIntervalMs: 5000 });
                 }
@@ -18596,6 +18887,7 @@
             setText('sys-save-version-badge', BUILD_VERSION);
             if (typeof syncHelpRedeemUIs === 'function') syncHelpRedeemUIs();
             if (typeof ALTA_CLOUD_KEY !== 'undefined' && typeof ALTA_CLOUD_KEY.renderUi === 'function') ALTA_CLOUD_KEY.renderUi();
+            if (typeof ALTA_UNIQUE_TICKETS !== 'undefined') ALTA_UNIQUE_TICKETS.renderStatusBox();
 
             ['inp-name', 'inp-age', 'inp-title'].forEach(id => {
                 document.getElementById(id).disabled = isLocked;
@@ -22091,17 +22383,23 @@
             if (!pt) { showToast('Potion tidak tersedia saat ini.', true); return; }
             const curQty = (char.potions && char.potions[id]) || 0;
             if (curQty >= POTION_CAP) { showToast(`${pt.name} sudah maksimal (${POTION_CAP}).`, true); return; }
-            const couponOn = hasActiveGoldenCoupon();
+            const discPct = getActiveShopDiscountPct();
             const finalPrice = getShopPrice(pt.price);
             if (char.gold < finalPrice) { showToast(`Gold kurang! Butuh ${finalPrice}.`, true); return; }
             spendGold(char, finalPrice);
             if (!char.potions || typeof char.potions !== 'object') char.potions = {};
             char.potions[id] = curQty + 1;
-            if (couponOn) consumeGoldenCoupon(pt.name);
-            addLog(`[TOKO] ${char.name} membeli ${pt.name} (-${finalPrice} Gold${couponOn ? ' • 🎟️ Kupon Emas 1x Gratis' : ''}).`, 'system');
-            if (couponOn) showToast(`🎟️ Kupon Emas dipakai! ${pt.name} gratis (0 Gold)`);
-            if (couponOn) flushSave({ userAction: true, forceOverwrite: true });
-            else saveState();
+            if (discPct > 0) consumeShopDiscount1x(pt.name);
+            addLog(`[TOKO] ${char.name} membeli ${pt.name} (-${finalPrice} Gold${discPct > 0 ? ` • 🎟️ Diskon ${discPct}% (1x)` : ''}).`, 'system');
+            if (discPct > 0) {
+                showToast(`🎟️ Diskon ${discPct}% (1x) dipakai! ${pt.name} (${finalPrice} Gold)`);
+                flushSaveStrict({ userAction: true, forceOverwrite: true, pillar: 'gold', reason: `Pembelian ${pt.name} (Diskon ${discPct}%)` });
+                if (typeof ALTA_CLOUD_KEY !== 'undefined' && typeof ALTA_CLOUD_KEY.uploadSaveToKv === 'function') {
+                    ALTA_CLOUD_KEY.uploadSaveToKv({ manual: true, forceKv: true, immediate: true });
+                }
+            } else {
+                saveState();
+            }
             if (typeof ALTA_GDRIVE_SYNC !== 'undefined') ALTA_GDRIVE_SYNC.notifyMilestone('transaction');
             renderTokoView();
             if (typeof ALTA_KV_CATALOG !== 'undefined') ALTA_KV_CATALOG.syncPotionButtonsUI();
@@ -22114,16 +22412,22 @@
             if (!char.consumables || typeof char.consumables !== 'object') char.consumables = {};
             const curQty = Math.max(0, parseInt(char.consumables[id], 10) || 0);
             if (curQty >= POTION_CAP) { showToast(`${cc.name} sudah maksimal (${POTION_CAP}).`, true); return; }
-            const couponOn = hasActiveGoldenCoupon();
+            const discPct = getActiveShopDiscountPct();
             const finalPrice = getShopPrice(cc.price);
             if (char.gold < finalPrice) { showToast(`Gold kurang! Butuh ${finalPrice}.`, true); return; }
             spendGold(char, finalPrice);
             char.consumables[id] = curQty + 1;
-            if (couponOn) consumeGoldenCoupon(cc.name);
-            addLog(`[TOKO] ${char.name} membeli ${cc.name} (-${finalPrice} Gold${couponOn ? ' • 🎟️ Kupon Emas 1x Gratis' : ''}).`, 'system');
-            showToast(couponOn ? `🎟️ Kupon Emas dipakai! ${cc.name} gratis (0 Gold)` : `✓ ${cc.name} dibeli!`);
-            if (couponOn) flushSave({ userAction: true, forceOverwrite: true });
-            else saveState();
+            if (discPct > 0) consumeShopDiscount1x(cc.name);
+            addLog(`[TOKO] ${char.name} membeli ${cc.name} (-${finalPrice} Gold${discPct > 0 ? ` • 🎟️ Diskon ${discPct}% (1x)` : ''}).`, 'system');
+            showToast(discPct > 0 ? `🎟️ Diskon ${discPct}% (1x) dipakai! ${cc.name} (${finalPrice} Gold)` : `✓ ${cc.name} dibeli!`);
+            if (discPct > 0) {
+                flushSaveStrict({ userAction: true, forceOverwrite: true, pillar: 'gold', reason: `Pembelian ${cc.name} (Diskon ${discPct}%)` });
+                if (typeof ALTA_CLOUD_KEY !== 'undefined' && typeof ALTA_CLOUD_KEY.uploadSaveToKv === 'function') {
+                    ALTA_CLOUD_KEY.uploadSaveToKv({ manual: true, forceKv: true, immediate: true });
+                }
+            } else {
+                saveState();
+            }
             if (typeof ALTA_GDRIVE_SYNC !== 'undefined') ALTA_GDRIVE_SYNC.notifyMilestone('transaction');
             renderTokoView();
             renderStatic();
@@ -22194,16 +22498,22 @@
             const k = SKILL_CATALOG.find(x => x.id === id);
             if (!k) return;
             if (hasCatalogSkill(char, k)) { showToast('Skill ini sudah dimiliki.', true); return; }
-            const couponOn = hasActiveGoldenCoupon();
+            const discPct = getActiveShopDiscountPct();
             const finalPrice = getShopPrice(k.price);
             if (char.gold < finalPrice) { showToast(`Gold kurang! Butuh ${finalPrice}.`, true); return; }
             spendGold(char, finalPrice);
             addCatalogSkill(char, k);
-            if (couponOn) consumeGoldenCoupon(k.name);
-            addLog(`[TOKO] ${char.name} membeli skill [${k.tier}] ${k.name} (-${finalPrice} Gold${couponOn ? ' • 🎟️ Kupon Emas 1x Gratis' : ''}).`, 'system');
-            showToast(couponOn ? `🎟️ Kupon Emas dipakai! Skill ${k.name} gratis (0 Gold)` : `✓ Skill ${k.name} dibeli!`);
-            if (couponOn) flushSave({ userAction: true, forceOverwrite: true });
-            else saveState();
+            if (discPct > 0) consumeShopDiscount1x(k.name);
+            addLog(`[TOKO] ${char.name} membeli skill [${k.tier}] ${k.name} (-${finalPrice} Gold${discPct > 0 ? ` • 🎟️ Diskon ${discPct}% (1x)` : ''}).`, 'system');
+            showToast(discPct > 0 ? `🎟️ Diskon ${discPct}% (1x) dipakai! Skill ${k.name} (${finalPrice} Gold)` : `✓ Skill ${k.name} dibeli!`);
+            if (discPct > 0) {
+                flushSaveStrict({ userAction: true, forceOverwrite: true, pillar: 'gold', reason: `Pembelian ${k.name} (Diskon ${discPct}%)` });
+                if (typeof ALTA_CLOUD_KEY !== 'undefined' && typeof ALTA_CLOUD_KEY.uploadSaveToKv === 'function') {
+                    ALTA_CLOUD_KEY.uploadSaveToKv({ manual: true, forceKv: true, immediate: true });
+                }
+            } else {
+                saveState();
+            }
             if (typeof ALTA_GDRIVE_SYNC !== 'undefined') ALTA_GDRIVE_SYNC.notifyMilestone('transaction');
             renderTokoView();
             renderStatic();
@@ -22917,7 +23227,7 @@
                 spendGold(c, bmItem.basePrice);
                 worldState.blackMarket.boughtCounts[itemId] = bought + 1;
                 if (bmItem.rewardKind === 'material') {
-                    if (!c.materials) c.materials = { elemShards: 0, appraisalLock: 0, couponScraps: 0, craftedCoupons: 0 };
+                    if (!c.materials) c.materials = { elemShards: 0, appraisalLock: 0 };
                     c.materials[bmItem.key] = (c.materials[bmItem.key] || 0) + bmItem.qty;
                 } else if (bmItem.rewardKind === 'potion') {
                     if (!c.potions) c.potions = { hp: 0, mp: 0, o2: 0, elixir: 0 };
@@ -22942,38 +23252,6 @@
             }
         }
 
-        function assembleGoldenCoupon() {
-            const c = worldState && worldState.player;
-            if (!c || sellTxInProgress) return false;
-            const scraps = (c.materials && c.materials.couponScraps) || 0;
-            if (scraps < 3) {
-                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
-                showToast(`Butuh 3 Serpihan Kupon Emas (saat ini ${scraps}/3)!`, true);
-                return false;
-            }
-            sellTxInProgress = true;
-            const snapshot = JSON.stringify(worldState);
-            try {
-                c.materials.couponScraps = scraps - 3;
-                c.materials.craftedCoupons = Math.min(9, (c.materials.craftedCoupons || 0) + 1);
-                addLog(`[PASAR GELAP] ${c.name} merakit 3 Serpihan → 1 🎟️ Kupon Emas Aktif!`, 'system');
-                const saveRes = flushSaveStrict({ userAction: true, forceOverwrite: true });
-                if (!saveRes.ok) throw new Error('SAVE_FAILED');
-                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('unlock');
-                showToast('🎟️ Kupon Emas Rakitan AKTIF! Pembelian Toko berikutnya GRATIS!');
-                renderTokoView();
-                renderStatic();
-                return true;
-            } catch (err) {
-                worldState = JSON.parse(snapshot);
-                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error');
-                showToast('Gagal menyimpan perakitan Kupon Emas. Serpihan dikembalikan.', true);
-                return false;
-            } finally {
-                sellTxInProgress = false;
-            }
-        }
-
         function renderBlackMarketPane(char, bmPane) {
             if (!bmPane || !char) return;
             const rotKey = getBlackMarketRotationKey();
@@ -22981,7 +23259,7 @@
                 worldState.blackMarket = { rotationKey: rotKey, boughtCounts: {} };
             }
             const boughtMap = worldState.blackMarket.boughtCounts || {};
-            const mats = char.materials || { elemShards: 0, appraisalLock: 0, couponScraps: 0, craftedCoupons: 0 };
+            const mats = char.materials || { elemShards: 0, appraisalLock: 0 };
             const rowsHtml = BLACK_MARKET_CATALOG.map(item => {
                 const used = boughtMap[item.id] || 0;
                 const rem = Math.max(0, item.maxStock - used);
@@ -22997,24 +23275,11 @@
                 `;
             }).join('');
 
-            const scraps = mats.couponScraps || 0;
-            const canAssemble = scraps >= 3 && !sellTxInProgress;
-            const scrapBox = `
-                <div class="rounded-lg border border-amber-500/45 bg-amber-950/20 p-2.5 flex items-center justify-between gap-2">
-                    <div class="min-w-0">
-                        <div class="font-bold text-amber-300">🎟️ Rakit Kupon Emas (${scraps} / 3 Serpihan)</div>
-                        <div class="text-[10px] text-slate-300">Gabungkan 3 Serpihan Kupon Emas menjadi 1 Kupon Belanja Gratis di Toko Utama.</div>
-                    </div>
-                    <button type="button" onclick="assembleGoldenCoupon()" ${canAssemble ? '' : 'disabled'} class="sys-btn px-2.5 py-1.5 rounded text-[11px] font-bold text-amber-200 border-amber-400/70 shrink-0">Rakit Kupon</button>
-                </div>
-            `;
-
-            const matBar = `<div class="flex flex-wrap gap-1.5 text-[10px]"><span class="v13-chip">💎 Serpihan Elemen: ${mats.elemShards || 0}</span><span class="v13-chip">🔒 Katalis Appraisal: ${mats.appraisalLock || 0}</span><span class="v13-chip">🎟️ Serpihan Kupon: ${scraps}</span>${(mats.craftedCoupons || 0) > 0 ? `<span class="v13-chip text-amber-200">✓ Kupon Aktif: ${mats.craftedCoupons}</span>` : ''}</div>`;
+            const matBar = `<div class="flex flex-wrap gap-1.5 text-[10px]"><span class="v13-chip">💎 Serpihan Elemen: ${mats.elemShards || 0}</span><span class="v13-chip">🔒 Katalis Appraisal: ${mats.appraisalLock || 0}</span></div>`;
 
             setHtmlIfChanged(bmPane,
                 `<div class="flex items-center justify-between gap-2"><span class="text-amber-300 font-bold tracking-widest">🕶️ PASAR GELAP ALTA</span><span class="text-[10px] text-slate-400">Rotasi: ${escapeHtml(rotKey)}</span></div>`
                 + matBar
-                + scrapBox
                 + `<div class="space-y-2">${rowsHtml}</div>`);
         }
 
@@ -23022,22 +23287,28 @@
             const char = worldState.player;
             const now = Date.now();
             processEventLifecycle(now);
-            const couponOn = hasActiveGoldenCoupon();
+            const discPct = getActiveShopDiscountPct();
+            const isDiscOn = discPct > 0;
+            const isFree = discPct >= 100;
             setText('tk-gold', char.gold);
 
-            const couponBanner = document.getElementById('tk-coupon-banner');
-            if (couponBanner) {
-                couponBanner.classList.toggle('hidden', !couponOn);
-                if (couponOn) {
-                    setText('tk-coupon-countdown', '1x GRATIS (0 🪙)');
+            const discBanner = document.getElementById('tk-discount1x-banner');
+            if (discBanner) {
+                discBanner.classList.toggle('hidden', !isDiscOn);
+                if (isDiscOn) {
+                    setText('tk-discount1x-badge', isFree ? 'DISKON 100% (GRATIS 1x)' : `DISKON ${discPct}% (1x)`);
+                    setText('tk-discount1x-desc', isFree
+                        ? 'Tiket Emas aktif: 1x pembelian gratis (0 Gold) untuk item Toko apa saja, lalu diskon otomatis habis.'
+                        : `Tiket 1:1 aktif: potongan ${discPct}% harga Gold untuk 1x pembelian item Toko, lalu diskon otomatis habis.`);
                 }
             }
 
             const btn = (label, fn, ok) => `<button type="button" onclick="${fn}" ${ok ? '' : 'disabled'} class="sys-btn px-2.5 py-1.5 rounded text-[11px] font-bold shrink-0">${label}</button>`;
             const row = (title, sub, right) => `<div class="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/85 p-2.5"><div class="min-w-0"><div class="font-bold text-white break-words">${title}</div><div class="text-[10px] text-slate-400 leading-snug">${sub}</div></div>${right}</div>`;
             const priceTagHtml = (basePrice) => {
-                if (!couponOn) return '';
-                return `<div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px]"><span class="line-through text-slate-400">🪙 ${basePrice}</span><span class="text-amber-300 font-bold">🪙 0</span><span class="px-1 py-0.2 rounded bg-amber-950 text-amber-200 border border-amber-400/60 font-bold">🎁 KUPON EMAS GRATIS</span></div>`;
+                if (!isDiscOn) return '';
+                const finalP = getShopPrice(basePrice);
+                return `<div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px]"><span class="line-through text-slate-400">🪙 ${basePrice}</span><span class="text-amber-300 font-bold">🪙 ${finalP}</span><span class="px-1 py-0.2 rounded bg-amber-950 text-amber-200 border border-amber-400/60 font-bold">🎟️ DISKON ${discPct}% (1x)</span></div>`;
             };
 
             const tierColor = {
@@ -23052,7 +23323,7 @@
                 return row(
                     `${escapeHtml(pt.icon || '🧪')} ${escapeHtml(pt.name)} <span class="text-slate-400 font-normal">(punya ${ownedQty})</span>`,
                     `${escapeHtml(pt.desc)}${priceTagHtml(pt.price)}`,
-                    `<div class="flex flex-col gap-1">${btn('Gunakan', `usePotionField('${String(pt.id).replace(/'/g, "\\'")}')`, ownedQty > 0)}${btn(couponOn ? '🎁 0 🪙' : `🪙 ${finalPrice}`, `buyPotion('${String(pt.id).replace(/'/g, "\\'")}')`, char.gold >= finalPrice && ownedQty < POTION_CAP)}</div>`
+                    `<div class="flex flex-col gap-1">${btn('Gunakan', `usePotionField('${String(pt.id).replace(/'/g, "\\'")}')`, ownedQty > 0)}${btn(isFree ? '🎁 0 🪙' : `🪙 ${finalPrice}`, `buyPotion('${String(pt.id).replace(/'/g, "\\'")}')`, char.gold >= finalPrice && ownedQty < POTION_CAP)}</div>`
                 );
             }).join('');
 
@@ -23063,7 +23334,7 @@
                 return row(
                     `${escapeHtml(cc.icon || '🎁')} ${escapeHtml(cc.name)} <span class="text-slate-400 font-normal">(punya ${ownedQty})</span>`,
                     `${escapeHtml(cc.desc || 'Item khusus KV')}${priceTagHtml(cc.price)}`,
-                    `<div class="flex flex-col gap-1">${btn('Pakai', `useCustomConsumable('${safeId}')`, ownedQty > 0)}${btn(couponOn ? '🎁 0 🪙' : `🪙 ${finalPrice}`, `buyCustomConsumable('${safeId}')`, char.gold >= finalPrice && ownedQty < POTION_CAP)}</div>`
+                    `<div class="flex flex-col gap-1">${btn('Pakai', `useCustomConsumable('${safeId}')`, ownedQty > 0)}${btn(isFree ? '🎁 0 🪙' : `🪙 ${finalPrice}`, `buyCustomConsumable('${safeId}')`, char.gold >= finalPrice && ownedQty < POTION_CAP)}</div>`
                 );
             }).join('');
 
@@ -23077,7 +23348,7 @@
             const skillRows = filteredSkills.map(k => {
                 const owned = hasCatalogSkill(char, k);
                 const finalPrice = getShopPrice(k.price);
-                const actionHtml = owned ? '<span class="text-[10px] text-emerald-300 font-bold shrink-0">DIMILIKI ✓</span>' : btn(couponOn ? '🎁 0 🪙' : `🪙 ${finalPrice}`, `buyShopSkill('${k.id}')`, char.gold >= finalPrice);
+                const actionHtml = owned ? '<span class="text-[10px] text-emerald-300 font-bold shrink-0">DIMILIKI ✓</span>' : btn(isFree ? '🎁 0 🪙' : `🪙 ${finalPrice}`, `buyShopSkill('${k.id}')`, char.gold >= finalPrice);
                 if (k.tierCode) {
                     return `
                         <div class="item-card ${escapeHtml(k.tierCode)}">
@@ -23115,7 +23386,7 @@
                 const itemEl = getItemElement(it);
                 const mutBadge = (char.aetherMutations && char.aetherMutations[it.id] && AETHER_MUTATIONS[char.aetherMutations[it.id]])
                     ? ` <span class="v13-aether-badge">${escapeHtml(AETHER_MUTATIONS[char.aetherMutations[it.id]].name)}</span>` : '';
-                const right = !owned ? btn(couponOn ? '🎁 0 🪙' : `🪙 ${finalPrice}`, `buyItem('${it.id}')`, char.gold >= finalPrice)
+                const right = !owned ? btn(isFree ? '🎁 0 🪙' : `🪙 ${finalPrice}`, `buyItem('${it.id}')`, char.gold >= finalPrice)
                     : worn ? btn('Lepas', `unequipItem('${it.slot}')`, true) : btn('Pakai', `equipItem('${it.id}')`, true);
                 if (it.tierCode) {
                     return `
@@ -23138,7 +23409,7 @@
             }).join('');
 
             const unlock = getFeatureUnlockState(char);
-            const mats = char.materials || { elemShards: 0, appraisalLock: 0, couponScraps: 0, craftedCoupons: 0 };
+            const mats = char.materials || { elemShards: 0, appraisalLock: 0 };
             const elOpts = ELEMENT_ORDER.map(e => `<option>${e}</option>`).join('');
             const shardOpts = ELEMENT_ORDER.map(e => `<option value="${e}" ${e === char.element ? 'disabled' : ''}>${e}${e === char.element ? ' (Aktif)' : ''}</option>`).join('');
             const coatTxt = char.coat ? `Aktif: ${char.coat.el} (${char.coat.turns} giliran)` : 'Ubah elemen serangan 10 giliran. Resep: 1 Potion MP + 150 Gold';
@@ -23321,17 +23592,23 @@
             const char = worldState.player;
             const it = ITEM_CATALOG.find(x => x.id === id);
             if (!it || char.items.includes(id)) return;
-            const couponOn = hasActiveGoldenCoupon();
+            const discPct = getActiveShopDiscountPct();
             const finalPrice = getShopPrice(it.price);
             if (char.gold < finalPrice) { showToast(`Gold kurang! Butuh ${finalPrice}.`, true); return; }
             spendGold(char, finalPrice);
             char.items.push(id);
             if (!char.equip[it.slot]) char.equip[it.slot] = id; // otomatis dipasang bila slot kosong
-            if (couponOn) consumeGoldenCoupon(it.name);
-            addLog(`[TOKO] ${char.name} membeli ${it.name} (-${finalPrice} Gold${couponOn ? ' • 🎟️ Kupon Emas 1x Gratis' : ''}).`, 'system');
-            showToast(couponOn ? `🎟️ Kupon Emas dipakai! ${it.name} gratis (0 Gold)` : `✓ ${it.name} dibeli!`);
-            if (couponOn) flushSave({ userAction: true, forceOverwrite: true });
-            else saveState();
+            if (discPct > 0) consumeShopDiscount1x(it.name);
+            addLog(`[TOKO] ${char.name} membeli ${it.name} (-${finalPrice} Gold${discPct > 0 ? ` • 🎟️ Diskon ${discPct}% (1x)` : ''}).`, 'system');
+            showToast(discPct > 0 ? `🎟️ Diskon ${discPct}% (1x) dipakai! ${it.name} (${finalPrice} Gold)` : `✓ ${it.name} dibeli!`);
+            if (discPct > 0) {
+                flushSaveStrict({ userAction: true, forceOverwrite: true, pillar: 'gold', reason: `Pembelian ${it.name} (Diskon ${discPct}%)` });
+                if (typeof ALTA_CLOUD_KEY !== 'undefined' && typeof ALTA_CLOUD_KEY.uploadSaveToKv === 'function') {
+                    ALTA_CLOUD_KEY.uploadSaveToKv({ manual: true, forceKv: true, immediate: true });
+                }
+            } else {
+                saveState();
+            }
             if (typeof ALTA_GDRIVE_SYNC !== 'undefined') ALTA_GDRIVE_SYNC.notifyMilestone('transaction');
             renderTokoView();
             renderStatic();
@@ -23657,7 +23934,7 @@
                     c.legacyOwned.push(item.id);
                     c.activeCosmetic = item.id;
                 } else if (item.kind === 'material') {
-                    if (!c.materials) c.materials = { elemShards: 0, appraisalLock: 0, couponScraps: 0, craftedCoupons: 0 };
+                    if (!c.materials) c.materials = { elemShards: 0, appraisalLock: 0 };
                     c.materials[item.key] = (c.materials[item.key] || 0) + item.qty;
                 }
                 addLog(`[WARISAN v13] ${c.name} menukar ${item.cost} Poin Warisan → ${item.name}.`, 'system');
@@ -25290,21 +25567,6 @@
                 logShowroomTx('valuta', 'Bursa Valuta: Rp 5.000.000 → +100 Gold ALTA.', -cost, 100);
                 if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playShowroom('cash-register');
                 showToast('💱 Berhasil menukar Rp 5.000.000 → +100 Gold ALTA!');
-            } else if (pkgId === 'coupon1') {
-                const cost = 50000000;
-                if (sr.kasRp < cost) {
-                    showToast(`Kas kurang! Butuh ${formatRp(cost)}.`, true);
-                    return false;
-                }
-                sr.kasRp -= cost;
-                if (!c.materials || typeof c.materials !== 'object') {
-                    c.materials = { elemShards: 0, appraisalLock: 0, couponScraps: 0, craftedCoupons: 0 };
-                }
-                c.materials.couponScraps = Math.min(99, (parseInt(c.materials.couponScraps, 10) || 0) + 1);
-                rec.toAlta += 1;
-                logShowroomTx('valuta', 'Bursa Valuta: Rp 50.000.000 → +1 Serpihan Kupon Emas.', -cost, 0);
-                if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playShowroom('cash-register');
-                showToast('💱 Berhasil menukar Rp 50.000.000 → +1 Serpihan Kupon Emas!');
             } else {
                 return false;
             }
@@ -25651,15 +25913,11 @@
                 if (normItemCode !== 'NONE' && qtyAmt > 0) {
                     const ensureMaterials = () => {
                         if (!c.materials || typeof c.materials !== 'object') {
-                            c.materials = { elemShards: 0, appraisalLock: 0, couponScraps: 0, craftedCoupons: 0 };
+                            c.materials = { elemShards: 0, appraisalLock: 0 };
                         }
                     };
 
-                    if (normItemCode === 'KUPON_EMAS') {
-                        ensureMaterials();
-                        c.materials.couponScraps = Math.min(99, Math.max(0, parseInt(c.materials.couponScraps, 10) || 0) + qtyAmt);
-                        rewardParts.push(`+${qtyAmt.toLocaleString('id-ID')} Serpihan Kupon Emas`);
-                    } else if (normItemCode === 'POIN_WARISAN') {
+                    if (normItemCode === 'POIN_WARISAN') {
                         c.legacyMarks = Math.max(0, (parseInt(c.legacyMarks, 10) || 0) + qtyAmt);
                         rewardParts.push(`+${qtyAmt.toLocaleString('id-ID')} Poin Warisan`);
                     } else if (normItemCode === 'SLOT_MOBIL') {
@@ -25680,9 +25938,7 @@
                             elemshards: ['elemShards', 'Serpihan Elemen Murni', 999],
                             serpihan_elemen: ['elemShards', 'Serpihan Elemen Murni', 999],
                             appraisallock: ['appraisalLock', 'Katalis Kunci Appraisal', 99],
-                            katalis_appraisal: ['appraisalLock', 'Katalis Kunci Appraisal', 99],
-                            craftedcoupons: ['craftedCoupons', 'Kupon Emas Rakitan', 99],
-                            kupon_emas_rakitan: ['craftedCoupons', 'Kupon Emas Rakitan', 99]
+                            katalis_appraisal: ['appraisalLock', 'Katalis Kunci Appraisal', 99]
                         }[lowerItem];
                         const catMatch = ITEM_CATALOG.find(it => it.id.toLowerCase() === lowerItem || it.name.toLowerCase() === lowerItem);
 
@@ -26475,7 +26731,6 @@
                     const rec = getTodayExchangeRecord(now);
                     const c = worldState.player || {};
                     const gold = Number(c.gold || 0);
-                    const scraps = (c.materials && c.materials.couponScraps) || 0;
                     const logsHtml = sr.riwayatTransaksi.slice(0, 20).map(item => `
                         <div class="flex justify-between gap-2 py-1 border-b border-slate-800/80 text-[10px]">
                             <span class="text-slate-300">[H${item.hari} ${item.time}] ${escapeHtml(item.text)}</span>
@@ -26489,14 +26744,11 @@
                             </div>
                             <div class="grid grid-cols-2 gap-2 text-[10px] bg-slate-950/80 p-2 rounded border border-slate-800">
                                 <div>Gold ALTA: <strong class="text-amber-300">🪙 ${gold.toLocaleString('id-ID')}</strong></div>
-                                <div>Serpihan Kupon: <strong class="text-emerald-300">🎟️ ${scraps}</strong></div>
+                                <div>Kas Showroom: <strong class="text-emerald-300">${formatRp(sr.kasRp)}</strong></div>
                             </div>
                             <div class="space-y-1.5 text-[10px]">
                                 <div class="text-slate-400 font-bold">Showroom → ALTA (Limit Hari Ini: ${rec.toAlta}/${SHOWROOM_MAX_TO_ALTA_PER_DAY})</div>
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                                    <button type="button" onclick="exchangeShowroomToAlta('gold100')" class="py-2 px-2 rounded bg-amber-950/60 border border-amber-400/60 text-amber-200 font-bold">Rp 5.000.000 → +100 Gold ALTA</button>
-                                    <button type="button" onclick="exchangeShowroomToAlta('coupon1')" class="py-2 px-2 rounded bg-purple-950/70 border border-purple-400/60 text-purple-200 font-bold">Rp 50.000.000 → +1 Serpihan Kupon</button>
-                                </div>
+                                <button type="button" onclick="exchangeShowroomToAlta('gold100')" class="w-full py-2 px-2 rounded bg-amber-950/60 border border-amber-400/60 text-amber-200 font-bold">Rp 5.000.000 → +100 Gold ALTA</button>
                             </div>
                             <div class="space-y-1.5 text-[10px] pt-1">
                                 <div class="text-slate-400 font-bold">ALTA → Showroom (Limit Hari Ini: ${rec.toShowroom}/${SHOWROOM_MAX_TO_SR_PER_DAY})</div>
@@ -26602,6 +26854,7 @@
                 : hydrateFromIndexedDB()
                     .then(() => ensureAccountIdInitialized());
 
+            clearDeprecatedCouponStorage();
             bootReadyChain
                 .then(async () => {
                     isStateReady = true;
@@ -26616,6 +26869,9 @@
                     }
                     if (typeof ALTA_CUSTOM_MUSIC !== 'undefined') {
                         ALTA_CUSTOM_MUSIC.syncVisibility();
+                    }
+                    if (typeof ALTA_UNIQUE_TICKETS !== 'undefined') {
+                        ALTA_UNIQUE_TICKETS.refresh({ force: true });
                     }
                     return typeof ALTA_KV_CATALOG !== 'undefined' ? ALTA_KV_CATALOG.initAndSync() : null;
                 })
@@ -26648,6 +26904,9 @@
                     if (isStateReady && typeof ALTA_CLOUD_KEY !== 'undefined' && typeof ALTA_CLOUD_KEY.checkCloudRestoreAndStatus === 'function') {
                         ALTA_CLOUD_KEY.checkCloudRestoreAndStatus();
                     }
+                    if (isStateReady && typeof ALTA_UNIQUE_TICKETS !== 'undefined') {
+                        ALTA_UNIQUE_TICKETS.refresh({ minIntervalMs: 5000 });
+                    }
                     if (isStateReady && typeof ALTA_KV_CATALOG !== 'undefined') {
                         ALTA_KV_CATALOG.syncCatalogFromKv({ skipAutoImport: true, minIntervalMs: 8000 });
                     }
@@ -26660,6 +26919,9 @@
                 }
                 if (isStateReady && typeof ALTA_CLOUD_KEY !== 'undefined' && typeof ALTA_CLOUD_KEY.checkCloudRestoreAndStatus === 'function') {
                     ALTA_CLOUD_KEY.checkCloudRestoreAndStatus();
+                }
+                if (isStateReady && typeof ALTA_UNIQUE_TICKETS !== 'undefined') {
+                    ALTA_UNIQUE_TICKETS.refresh({ minIntervalMs: 5000 });
                 }
                 if (isStateReady && typeof ALTA_KV_CATALOG !== 'undefined') {
                     ALTA_KV_CATALOG.syncCatalogFromKv({ skipAutoImport: true, minIntervalMs: 8000 });

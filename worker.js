@@ -57,8 +57,51 @@ const ADMIN_WRITE_PREFIXES = [
     'banlist:',
     'catalog:item:',
     'event:',
-    'shop:item:'
+    'shop:item:',
+    'artifacts:'
 ];
+
+const UNIQUE_TICKETS_KEY = 'artifacts:unique_tickets';
+const UNIQUE_TICKET_RANKS = ['EMAS', 'PERAK', 'KAYU'];
+
+function buildDefaultUniqueTickets() {
+    return {
+        EMAS: { rank: 'EMAS', holderId: null, holderName: 'Admin ALTA', lockedToId: null, lastUsedBy: null, useCount: 0 },
+        PERAK: { rank: 'PERAK', holderId: null, holderName: 'Admin ALTA', lockedToId: null, lastUsedBy: null, useCount: 0 },
+        KAYU: { rank: 'KAYU', holderId: null, holderName: 'Admin ALTA', lockedToId: null, lastUsedBy: null, useCount: 0 }
+    };
+}
+
+function normalizeUniqueTicketsDoc(raw) {
+    const def = buildDefaultUniqueTickets();
+    const src = (raw && typeof raw === 'object') ? raw : {};
+    UNIQUE_TICKET_RANKS.forEach((rank) => {
+        const entry = (src[rank] && typeof src[rank] === 'object') ? src[rank] : {};
+        const hId = entry.holderId ? normalizeAccountId(entry.holderId) : '';
+        const lId = entry.lockedToId ? normalizeAccountId(entry.lockedToId) : '';
+        const validLock = Boolean(hId && lId && hId === lId && isValidAccountId(hId));
+        def[rank] = {
+            rank,
+            holderId: validLock ? hId : null,
+            holderName: validLock ? (String(entry.holderName || hId).trim().slice(0, 48) || hId) : 'Admin ALTA',
+            lockedToId: validLock ? lId : null,
+            lastUsedBy: entry.lastUsedBy ? normalizeAccountId(entry.lastUsedBy) : null,
+            ...(entry.lastUsedByName ? { lastUsedByName: String(entry.lastUsedByName).trim().slice(0, 48) } : {}),
+            ...(Number(entry.assignedAt) > 0 && validLock ? { assignedAt: Number(entry.assignedAt) } : {}),
+            ...(Number(entry.lastUsedAt) > 0 ? { lastUsedAt: Number(entry.lastUsedAt) } : {}),
+            useCount: Math.max(0, parseInt(entry.useCount, 10) || 0)
+        };
+    });
+    return def;
+}
+
+function normalizePlayerKey(raw) {
+    return String(raw || '').trim().toUpperCase();
+}
+
+function isValidPlayerKey(key) {
+    return /^ALTA-KEY-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(normalizePlayerKey(key));
+}
 
 function isAdminOnlyKey(key) {
     return ADMIN_WRITE_PREFIXES.some((prefix) => String(key || '').startsWith(prefix));
@@ -1271,6 +1314,149 @@ export default {
                     else await putP;
                 }
                 return resp;
+            }
+
+            // ---------- 3 ARTEFAK TIKET 1:1 EKSKLUSIF SERVER (0 KEPEMILIKAN / SOULBOUND) ----------
+            if (path === '/artifacts/tickets' && request.method === 'GET') {
+                const rawTickets = await kvGetJson(kv, UNIQUE_TICKETS_KEY).catch(() => null);
+                const tickets = normalizeUniqueTicketsDoc(rawTickets);
+                return jsonResponse({ ok: true, tickets, serverTime: Date.now() }, 200);
+            }
+
+            if (path === '/admin/tickets/assign' && request.method === 'POST') {
+                if (!checkAdminAuthIfConfigured(request, env, UNIQUE_TICKETS_KEY)) {
+                    return jsonResponse({ ok: false, error: 'Unauthorized admin ticket assignment.' }, 401);
+                }
+                const body = await request.json().catch(() => null);
+                const rank = String((body && body.rank) || '').trim().toUpperCase();
+                const targetId = normalizeAccountId(body && body.targetId);
+                if (!UNIQUE_TICKET_RANKS.includes(rank)) {
+                    return jsonResponse({ ok: false, error: 'Rank tiket harus EMAS, PERAK, atau KAYU.' }, 400);
+                }
+                if (!isValidAccountId(targetId)) {
+                    return jsonResponse({ ok: false, error: 'ID Akun pemain tujuan tidak valid.' }, 400);
+                }
+                const now = Date.now();
+                const [rawTickets, playerDoc, presDoc] = await Promise.all([
+                    kvGetJson(kv, UNIQUE_TICKETS_KEY).catch(() => null),
+                    kvGetJson(kv, `player:${targetId}`).catch(() => null),
+                    kvGetJson(kv, `presence:${targetId}`).catch(() => null)
+                ]);
+                const tickets = normalizeUniqueTicketsDoc(rawTickets);
+                const cur = tickets[rank];
+                if (cur.holderId && cur.holderId !== targetId) {
+                    return jsonResponse({
+                        ok: false,
+                        error: `Tiket ${rank} sedang dipegang oleh ${cur.holderName} (${cur.holderId}). Tarik paksa ke Admin terlebih dahulu.`
+                    }, 409);
+                }
+                const resolvedName = String(
+                    (playerDoc && playerDoc.playerName)
+                    || (presDoc && presDoc.playerName)
+                    || (body && body.targetName)
+                    || targetId
+                ).trim().slice(0, 48) || targetId;
+                tickets[rank] = {
+                    ...cur,
+                    rank,
+                    holderId: targetId,
+                    holderName: resolvedName,
+                    lockedToId: targetId,
+                    assignedAt: now
+                };
+                await kv.put(UNIQUE_TICKETS_KEY, JSON.stringify(tickets));
+                return jsonResponse({ ok: true, ticket: tickets[rank], tickets, serverTime: now }, 200);
+            }
+
+            if (path === '/admin/tickets/recall' && request.method === 'POST') {
+                if (!checkAdminAuthIfConfigured(request, env, UNIQUE_TICKETS_KEY)) {
+                    return jsonResponse({ ok: false, error: 'Unauthorized admin ticket recall.' }, 401);
+                }
+                const body = await request.json().catch(() => null);
+                const rank = String((body && body.rank) || '').trim().toUpperCase();
+                if (!UNIQUE_TICKET_RANKS.includes(rank)) {
+                    return jsonResponse({ ok: false, error: 'Rank tiket harus EMAS, PERAK, atau KAYU.' }, 400);
+                }
+                const now = Date.now();
+                const rawTickets = await kvGetJson(kv, UNIQUE_TICKETS_KEY).catch(() => null);
+                const tickets = normalizeUniqueTicketsDoc(rawTickets);
+                const cur = tickets[rank];
+                tickets[rank] = {
+                    rank,
+                    holderId: null,
+                    holderName: 'Admin ALTA',
+                    lockedToId: null,
+                    lastUsedBy: cur.lastUsedBy || null,
+                    ...(cur.lastUsedByName ? { lastUsedByName: cur.lastUsedByName } : {}),
+                    ...(cur.lastUsedAt ? { lastUsedAt: cur.lastUsedAt } : {}),
+                    useCount: Math.max(0, parseInt(cur.useCount, 10) || 0)
+                };
+                await kv.put(UNIQUE_TICKETS_KEY, JSON.stringify(tickets));
+                return jsonResponse({ ok: true, ticket: tickets[rank], tickets, serverTime: now }, 200);
+            }
+
+            if (path === '/artifacts/tickets/use' && request.method === 'POST') {
+                const body = await request.json().catch(() => null);
+                const rank = String((body && body.rank) || '').trim().toUpperCase();
+                const accountId = normalizeAccountId(body && body.accountId);
+                const playerKey = normalizePlayerKey(body && body.playerKey);
+                if (!UNIQUE_TICKET_RANKS.includes(rank)) {
+                    return jsonResponse({ ok: false, error: 'Rank tiket tidak valid.' }, 400);
+                }
+                if (!isValidAccountId(accountId)) {
+                    return jsonResponse({ ok: false, error: 'accountId tidak valid.' }, 400);
+                }
+                if (!isValidPlayerKey(playerKey)) {
+                    return jsonResponse({ ok: false, error: 'Kunci Player (ALTA-KEY) wajib valid untuk memakai Tiket 1:1.' }, 403);
+                }
+                const now = Date.now();
+                const [rawTickets, playerDoc, pkeyDoc] = await Promise.all([
+                    kvGetJson(kv, UNIQUE_TICKETS_KEY).catch(() => null),
+                    kvGetJson(kv, `player:${accountId}`).catch(() => null),
+                    kvGetJson(kv, `pkey:${playerKey}`).catch(() => null)
+                ]);
+                const tickets = normalizeUniqueTicketsDoc(rawTickets);
+                const cur = tickets[rank];
+                if (!cur || cur.holderId !== accountId || cur.lockedToId !== accountId) {
+                    return jsonResponse({
+                        ok: false,
+                        error: `Tiket ${rank} tidak terkunci pada akun ${accountId} atau sudah kembali ke Admin.`
+                    }, 403);
+                }
+                if (playerDoc && playerDoc.activeKey && normalizePlayerKey(playerDoc.activeKey) !== playerKey) {
+                    return jsonResponse({ ok: false, error: 'Kunci Player 1:1 tidak cocok dengan kunci aktif server.' }, 403);
+                }
+                if (pkeyDoc && (pkeyDoc.active === false || normalizeAccountId(pkeyDoc.accountId) !== accountId)) {
+                    return jsonResponse({ ok: false, error: 'Kunci Player 1:1 sudah dicabut atau tidak sesuai dengan akun.' }, 403);
+                }
+                const matchesPlayerDoc = Boolean(playerDoc && playerDoc.activeKey && normalizePlayerKey(playerDoc.activeKey) === playerKey);
+                const matchesPkeyDoc = Boolean(pkeyDoc && pkeyDoc.active !== false && normalizeAccountId(pkeyDoc.accountId) === accountId);
+                if (!matchesPlayerDoc && !matchesPkeyDoc) {
+                    return jsonResponse({ ok: false, error: 'Kunci Player 1:1 belum tersinkron di server KV untuk akun ini.' }, 403);
+                }
+
+                const usedByName = String((playerDoc && playerDoc.playerName) || cur.holderName || accountId).trim().slice(0, 48) || accountId;
+                const usedTicket = {
+                    rank,
+                    holderId: null,
+                    holderName: 'Admin ALTA',
+                    lockedToId: null,
+                    lastUsedBy: accountId,
+                    lastUsedByName: usedByName,
+                    lastUsedAt: now,
+                    useCount: Math.max(0, parseInt(cur.useCount, 10) || 0) + 1
+                };
+                tickets[rank] = usedTicket;
+                await Promise.all([
+                    kv.put(UNIQUE_TICKETS_KEY, JSON.stringify(tickets)),
+                    touchPresencePiggyback(kv, {
+                        accountId,
+                        playerName: usedByName,
+                        level: (playerDoc && playerDoc.level) || 1,
+                        job: (body && body.playerJob) || 'Adventurer'
+                    }, now)
+                ]);
+                return jsonResponse({ ok: true, usedTicket, tickets, serverTime: now }, 200);
             }
 
             return jsonResponse({ ok: false, error: 'Endpoint tidak ditemukan.' }, 404);

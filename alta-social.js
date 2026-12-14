@@ -694,9 +694,9 @@
             return { ok: true, label: `${itemName} x${qty}` };
         }
 
-        if (kind === 'material' && ['elemShards', 'appraisalLock', 'couponScraps', 'craftedCoupons'].includes(itemData.nativeKey)) {
+        if (kind === 'material' && ['elemShards', 'appraisalLock'].includes(itemData.nativeKey)) {
             if (!c.materials || typeof c.materials !== 'object') {
-                c.materials = { elemShards: 0, appraisalLock: 0, couponScraps: 0, craftedCoupons: 0 };
+                c.materials = { elemShards: 0, appraisalLock: 0 };
             }
             const mKey = itemData.nativeKey;
             const mCap = mKey === 'elemShards' ? 999 : 99;
@@ -861,9 +861,7 @@
         const mats = c.materials || {};
         const matMeta = [
             { key: 'elemShards', name: 'Serpihan Elemen Murni', icon: '💎', desc: 'Ubah elemen bawaan secara instan' },
-            { key: 'appraisalLock', name: 'Katalis Kunci Appraisal', icon: '🔑', desc: 'Mengunci kategori stat Appraisal' },
-            { key: 'couponScraps', name: 'Serpihan Kupon Emas', icon: '🎫', desc: 'Bahan perakitan Kupon Emas' },
-            { key: 'craftedCoupons', name: 'Kupon Emas Rakitan', icon: '🎟️', desc: '1x pembelian gratis di Toko' }
+            { key: 'appraisalLock', name: 'Katalis Kunci Appraisal', icon: '🔑', desc: 'Mengunci kategori stat Appraisal' }
         ];
         matMeta.forEach(mm => {
             const q = Math.max(0, parseInt(mats[mm.key], 10) || 0);
@@ -1121,7 +1119,7 @@
 
         const ensureMats = () => {
             if (!c.materials || typeof c.materials !== 'object') {
-                c.materials = { elemShards: 0, appraisalLock: 0, couponScraps: 0, craftedCoupons: 0 };
+                c.materials = { elemShards: 0, appraisalLock: 0 };
             }
         };
         const ensureSr = () => {
@@ -1195,10 +1193,6 @@
             } else if (upId === 'O2_TURNS') {
                 c.o2Turns = Math.min(999, Math.max(0, (parseInt(c.o2Turns, 10) || 0) + itemQty));
                 parts.push(`🫧 +${formatNumber(itemQty)} Turn Oksigen Menara`);
-            } else if (upId === 'KUPON_EMAS') {
-                ensureMats();
-                c.materials.couponScraps = Math.min(99, Math.max(0, parseInt(c.materials.couponScraps, 10) || 0) + itemQty);
-                parts.push(`🎫 +${itemQty} Serpihan Kupon Emas`);
             } else if (upId === 'SCROLL_PETIR' || upId === 'SCROLL_BADAI_PETIR') {
                 if (!c.consumables || typeof c.consumables !== 'object') c.consumables = {};
                 c.consumables.scroll_badai_petir = Math.min(99, Math.max(0, parseInt(c.consumables.scroll_badai_petir, 10) || 0) + itemQty);
@@ -1213,13 +1207,11 @@
             } else if (upId === 'SEALED') {
                 c.sealed = Math.max(0, (parseInt(c.sealed, 10) || 0) + itemQty);
                 parts.push(`📦 Artefak Tersegel ×${itemQty}`);
-            } else if (['ELEMSHARDS', 'APPRAISALLOCK', 'COUPONSCRAPS', 'CRAFTEDCOUPONS'].includes(upId)) {
+            } else if (['ELEMSHARDS', 'APPRAISALLOCK'].includes(upId)) {
                 ensureMats();
                 const matKeyMap = {
                     ELEMSHARDS: ['elemShards', '💎 Serpihan Elemen Murni', 999],
-                    APPRAISALLOCK: ['appraisalLock', '🔑 Katalis Kunci Appraisal', 99],
-                    COUPONSCRAPS: ['couponScraps', '🎫 Serpihan Kupon Emas', 99],
-                    CRAFTEDCOUPONS: ['craftedCoupons', '🎟️ Kupon Emas Rakitan', 99]
+                    APPRAISALLOCK: ['appraisalLock', '🔑 Katalis Kunci Appraisal', 99]
                 };
                 const [mKey, mLabel, mCap] = matKeyMap[upId];
                 c.materials[mKey] = Math.min(mCap, Math.max(0, parseInt(c.materials[mKey], 10) || 0) + itemQty);
