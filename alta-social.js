@@ -25,7 +25,7 @@
         room: { id: 'room', label: 'Room Live & Mabar', icon: '🚪', subtitle: 'Undangan mabar & sinkronisasi 1 detik' },
         market: { id: 'market', label: 'Marketplace 1:1', icon: '🏛️', subtitle: 'Jual beli item antar pemain 1:1' },
         shop: { id: 'shop', label: 'Toko Terbatas', icon: '🛒', subtitle: 'Stok global terbatas real-time' },
-        events: { id: 'events', label: 'Event Live', icon: '📣', subtitle: 'Daftar event dunia ALTA' }
+        events: { id: 'events', label: 'Pesan & Event', icon: '✉️', subtitle: 'Pesan Live Server, Balance 24 Jam WITA & Event' }
     };
 
     const state = {
@@ -5018,37 +5018,117 @@
         });
     }
 
+    function formatWitaShort(ts) {
+        const ms = Number(ts) || Date.now();
+        try {
+            return new Intl.DateTimeFormat('id-ID', {
+                timeZone: 'Asia/Makassar',
+                day: '2-digit',
+                month: 'short',
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false
+            }).format(new Date(ms)) + ' WITA';
+        } catch (e) {
+            return formatTimeAgo(ms);
+        }
+    }
+
     function renderEventsScreen(body) {
+        const now = Date.now();
+        const eco = (globalScope.ALTA_ECOSYSTEM && typeof globalScope.ALTA_ECOSYSTEM.getEcosystem === 'function')
+            ? globalScope.ALTA_ECOSYSTEM.getEcosystem()
+            : null;
+        const liveMsgs = (eco && Array.isArray(eco.liveMessages))
+            ? eco.liveMessages.filter(m => m && m.active !== false && m.status !== 'draft' && (!m.expiresAt || Number(m.expiresAt) > now))
+            : [];
+        const liveFeed = (eco && Array.isArray(eco.liveBalanceFeed))
+            ? eco.liveBalanceFeed.filter(f => f && Number(f.expiresAt) > now).slice(0, 20)
+            : [];
         const list = state.showEndedEvents
             ? state.events
             : state.events.filter(ev => ev.active !== false);
 
-        if (list.length === 0) {
+        const sections = [];
+
+        if (liveMsgs.length > 0) {
+            sections.push(`
+                <div class="akv-card" style="border-color:rgba(34,211,238,0.45);">
+                    <div class="akv-row-between" style="margin-bottom:6px;">
+                        <div style="font-size:12px;font-weight:900;color:#67e8f9;letter-spacing:0.06em;">✉️ PESAN LIVE SERVER</div>
+                        <button type="button" onclick="if(typeof openEventModal==='function')openEventModal();" class="akv-btn" style="padding:3px 8px;font-size:10px;">Buka Modal</button>
+                    </div>
+                    ${liveMsgs.map(m => `
+                        <div style="border:1px solid ${escapeHtml(m.accentColor || '#22d3ee')}66;background:rgba(2,6,23,0.75);border-radius:8px;padding:8px;margin-top:6px;">
+                            <div class="akv-row-between">
+                                <div style="font-size:12px;font-weight:800;color:#fef3c7;">${escapeHtml(m.title)}</div>
+                                <span style="font-size:10px;color:#34d399;font-weight:800;">AKTIF</span>
+                            </div>
+                            <div style="font-size:11px;color:#e2e8f0;margin-top:4px;line-height:1.4;">${escapeHtml(m.message)}</div>
+                            <div style="font-size:10px;color:#94a3b8;margin-top:4px;">${escapeHtml(m.witaCreatedAt || formatWitaShort(m.createdAt))}</div>
+                        </div>
+                    `).join('')}
+                </div>
+            `);
+        }
+
+        if (liveFeed.length > 0) {
+            sections.push(`
+                <div class="akv-card" style="border-color:rgba(245,158,11,0.45);">
+                    <div style="font-size:12px;font-weight:900;color:#fcd34d;letter-spacing:0.06em;margin-bottom:6px;">⚡ LIVE BALANCE FEED (24 JAM WITA)</div>
+                    ${liveFeed.map(f => {
+                        const isNerf = f.trend === 'NERF';
+                        const badgeColor = isNerf ? '#fda4af' : '#6ee7b7';
+                        return `
+                            <div style="border-top:1px solid rgba(148,163,184,0.16);padding:6px 0;">
+                                <div class="akv-row-between">
+                                    <span style="font-size:11px;font-weight:800;color:#f8fafc;">${escapeHtml(f.targetName || f.targetId)}</span>
+                                    <span style="font-size:10px;font-weight:900;color:${badgeColor};">${escapeHtml(f.badge || (isNerf ? '(NERFF↓)' : '(BUFF↑)'))}</span>
+                                </div>
+                                ${f.summary ? `<div style="font-size:11px;color:#cbd5e1;margin-top:2px;">${escapeHtml(f.summary)}</div>` : ''}
+                                <div style="font-size:10px;color:#94a3b8;margin-top:2px;">${escapeHtml(f.witaTime || formatWitaShort(f.createdAt))}</div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `);
+        }
+
+        if (list.length > 0) {
+            sections.push(list.map(ev => {
+                const isActive = ev.active !== false;
+                return `
+                    <div class="akv-card" style="border-color:${isActive ? 'rgba(52,211,153,0.45)' : 'rgba(148,163,184,0.22)'};">
+                        <div class="akv-row-between">
+                            <div style="font-size:13px;font-weight:800;color:${isActive ? '#fef3c7' : '#cbd5e1'};">${escapeHtml(ev.title || ev.id)}</div>
+                            <span style="font-size:11px;font-weight:800;color:${isActive ? '#34d399' : '#94a3b8'};">${isActive ? 'AKTIF' : 'SELESAI'}</span>
+                        </div>
+                        ${ev.description ? `<div style="font-size:12px;color:#e2e8f0;line-height:1.45;">${escapeHtml(ev.description)}</div>` : ''}
+                        ${ev.rewardText ? `<div style="font-size:11px;color:#fcd34d;">Hadiah: ${escapeHtml(ev.rewardText)}</div>` : ''}
+                        <div style="font-size:10px;color:#94a3b8;">Diperbarui: ${formatWitaShort(ev.updatedAt || ev.createdAt)}</div>
+                    </div>
+                `;
+            }).join(''));
+        }
+
+        if (sections.length === 0) {
             body.innerHTML = `
                 <div class="akv-card akv-empty">
-                    <div>${state.showEndedEvents ? 'Belum ada Event dari server.' : 'Tidak ada Event aktif saat ini.'}</div>
+                    <div>${state.showEndedEvents ? 'Belum ada Pesan & Event dari server.' : 'Tidak ada Pesan atau Event aktif saat ini.'}</div>
                     <button type="button" id="akv-ev-refresh" class="akv-btn" style="margin-top:8px;">🔄 Muat Ulang</button>
                 </div>
             `;
             const r = document.getElementById('akv-ev-refresh');
-            if (r) r.addEventListener('click', () => loadScreenData('events'));
+            if (r) r.addEventListener('click', async () => {
+                if (globalScope.ALTA_ECOSYSTEM && typeof globalScope.ALTA_ECOSYSTEM.fetchEcosystem === 'function') {
+                    await globalScope.ALTA_ECOSYSTEM.fetchEcosystem({ force: true }).catch(() => {});
+                }
+                loadScreenData('events');
+            });
             return;
         }
 
-        body.innerHTML = list.map(ev => {
-            const isActive = ev.active !== false;
-            return `
-                <div class="akv-card" style="border-color:${isActive ? 'rgba(52,211,153,0.45)' : 'rgba(148,163,184,0.22)'};">
-                    <div class="akv-row-between">
-                        <div style="font-size:13px;font-weight:800;color:${isActive ? '#fef3c7' : '#cbd5e1'};">${escapeHtml(ev.title || ev.id)}</div>
-                        <span style="font-size:11px;font-weight:800;color:${isActive ? '#34d399' : '#94a3b8'};">${isActive ? 'AKTIF' : 'SELESAI'}</span>
-                    </div>
-                    ${ev.description ? `<div style="font-size:12px;color:#e2e8f0;line-height:1.45;">${escapeHtml(ev.description)}</div>` : ''}
-                    ${ev.rewardText ? `<div style="font-size:11px;color:#fcd34d;">Hadiah: ${escapeHtml(ev.rewardText)}</div>` : ''}
-                    <div style="font-size:10px;color:#94a3b8;">Diperbarui: ${formatTimeAgo(ev.updatedAt || ev.createdAt)}</div>
-                </div>
-            `;
-        }).join('');
+        body.innerHTML = sections.join('');
     }
 
     function renderScreenInto(body) {
