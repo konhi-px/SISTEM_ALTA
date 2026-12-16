@@ -1,12 +1,15 @@
-name: Build Android APK
+name: Build Android & iOS
 
 on:
   push:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
-  build-apk:
+  build-android:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repo
@@ -26,9 +29,9 @@ jobs:
       - name: Siapkan folder web
         run: |
           mkdir -p www
-          rsync -av --exclude='.git' --exclude='.github' --exclude='www' --exclude='node_modules' --exclude='android' ./ www/
+          rsync -av --exclude='.git' --exclude='.github' --exclude='www' --exclude='node_modules' --exclude='android' --exclude='ios' ./ www/
 
-      - name: Install & Init Capacitor
+      - name: Install & Init Capacitor Android
         run: |
           npm init -y
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
@@ -36,14 +39,79 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Compile APK Debug
+      - name: Compile & Sign Release APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleRelease
+          BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -n 1)
+          "$BUILD_TOOLS/zipalign" -v -p 4 app/build/outputs/apk/release/app-release-unsigned.apk app-aligned.apk
+          keytool -genkeypair -v -keystore release.keystore -alias sistemalta -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=KonhiPX, OU=Dev, O=SistemAlta, L=Bali, S=Bali, C=ID"
+          "$BUILD_TOOLS/apksigner" sign --ks release.keystore --ks-pass pass:123456 --key-pass pass:123456 --out ../SISTEM_ALTA.apk app-aligned.apk
 
-      - name: Upload APK
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SISTEM_ALTA-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: android-apk
+          path: SISTEM_ALTA.apk
+
+  build-ios:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Siapkan folder web
+        run: |
+          mkdir -p www
+          rsync -av --exclude='.git' --exclude='.github' --exclude='www' --exclude='node_modules' --exclude='android' --exclude='ios' ./ www/
+
+      - name: Install & Init Capacitor iOS
+        run: |
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/ios@6
+          npx cap init "SISTEM ALTA" "com.konhipx.sistemalta" --web-dir=www
+          npx cap add ios
+          npx cap sync ios
+
+      - name: Build Unsigned IPA
+        run: |
+          cd ios/App
+          if [ -f "Podfile" ]; then
+            pod install
+          fi
+          if [ -d "App.xcworkspace" ]; then
+            xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos -archivePath build/App.xcarchive archive CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+          else
+            xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos -archivePath build/App.xcarchive archive CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+          fi
+          mkdir -p Payload
+          cp -r build/App.xcarchive/Products/Applications/App.app Payload/
+          zip -r ../../SISTEM_ALTA-iOS.ipa Payload
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-ipa
+          path: SISTEM_ALTA-iOS.ipa
+
+  release:
+    needs: [build-android, build-ios]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download semua build
+        uses: actions/download-artifact@v4
+
+      - name: Publish ke GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: SISTEM ALTA v1.0.${{ github.run_number }}
+          files: |
+            android-apk/SISTEM_ALTA.apk
+            ios-ipa/SISTEM_ALTA-iOS.ipa
