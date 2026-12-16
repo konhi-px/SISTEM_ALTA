@@ -23,87 +23,50 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Siapkan Layar Mode Online & Offline Fallback (www)
+      - name: Siapkan Konfigurasi Online-Only & Install Capacitor 6
         run: |
           mkdir -p www
-          cat << 'EOF' > www/offline.html
-          <!DOCTYPE html>
-          <html lang="id">
-          <head>
-            <meta charset="UTF-8" />
-            <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-            <title>SISTEM ALTA - Wajib Online</title>
-            <style>
-              body {
-                margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
-                background: #090d16; color: #f1f5f9; font-family: system-ui, sans-serif; text-align: center; padding: 24px;
+          node -e '
+            const fs = require("fs");
+            const offlineHtml = `<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>SISTEM ALTA - Wajib Online</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#090d16;color:#f1f5f9;font-family:system-ui,sans-serif;text-align:center;padding:24px}.box{max-width:360px;background:#0f1624;border:1px solid rgba(148,163,184,.2);border-radius:16px;padding:24px}h2{margin:0 0 8px;color:#22d3ee;font-size:1.2rem}p{margin:0 0 20px;color:#94a3b8;font-size:.9rem;line-height:1.5}button{width:100%;padding:12px;border:none;border-radius:10px;background:#22d3ee;color:#090d16;font-weight:700;font-size:.95rem;cursor:pointer}</style></head><body><div class="box"><h2>Koneksi Internet Diperlukan</h2><p>SISTEM ALTA hanya dapat dijalankan dalam mode Online. Aktifkan data seluler atau Wi-Fi lalu coba lagi.</p><button onclick="location.href=\x27https://konhi-px.github.io/SISTEM_ALTA/\x27">Hubungkan Ulang</button></div></body></html>`;
+            fs.writeFileSync("www/offline.html", offlineHtml);
+            fs.writeFileSync("www/index.html", offlineHtml);
+            fs.writeFileSync("package.json", JSON.stringify({
+              name: "sistem-alta-game",
+              version: "1.0.0",
+              private: true,
+              dependencies: {
+                "@capacitor/android": "^6.1.2",
+                "@capacitor/core": "^6.1.2"
+              },
+              devDependencies: {
+                "@capacitor/cli": "^6.1.2"
               }
-              .box {
-                max-width: 360px; background: #0f1624; border: 1px solid rgba(148,163,184,0.2);
-                border-radius: 16px; padding: 24px;
+            }, null, 2));
+            fs.writeFileSync("capacitor.config.json", JSON.stringify({
+              appId: "io.github.konhipx.sistemalta",
+              appName: "SISTEM ALTA",
+              webDir: "www",
+              server: {
+                url: "https://konhi-px.github.io/SISTEM_ALTA/",
+                errorPath: "offline.html",
+                cleartext: false,
+                allowNavigation: [
+                  "konhi-px.github.io",
+                  "*.github.io",
+                  "accounts.google.com",
+                  "*.google.com",
+                  "*.googleapis.com"
+                ]
+              },
+              android: {
+                allowMixedContent: false,
+                captureInput: true,
+                webContentsDebuggingEnabled: false,
+                overrideUserAgent: "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
               }
-              h2 { margin: 0 0 8px; color: #22d3ee; font-size: 1.2rem; }
-              p { margin: 0 0 20px; color: #94a3b8; font-size: 0.9rem; line-height: 1.5; }
-              button {
-                width: 100%; padding: 12px; border: none; border-radius: 10px;
-                background: #22d3ee; color: #090d16; font-weight: 700; font-size: 0.95rem; cursor: pointer;
-              }
-            </style>
-          </head>
-          <body>
-            <div class="box">
-              <h2>Koneksi Internet Diperlukan</h2>
-              <p>SISTEM ALTA hanya dapat dijalankan dalam mode Online. Aktifkan data seluler atau Wi-Fi lalu coba lagi.</p>
-              <button onclick="window.location.href='https://konhi-px.github.io/SISTEM_ALTA/'">Hubungkan Ulang</button>
-            </div>
-          </body>
-          </html>
-          EOF
-          cp www/offline.html www/index.html
-
-      - name: Buat Konfigurasi Online-Only & Install Capacitor 6
-        run: |
-          cat << 'EOF' > package.json
-          {
-            "name": "sistem-alta-game",
-            "version": "1.0.0",
-            "private": true,
-            "dependencies": {
-              "@capacitor/android": "^6.1.2",
-              "@capacitor/core": "^6.1.2"
-            },
-            "devDependencies": {
-              "@capacitor/cli": "^6.1.2"
-            }
-          }
-          EOF
-
-          cat << 'EOF' > capacitor.config.json
-          {
-            "appId": "io.github.konhipx.sistemalta",
-            "appName": "SISTEM ALTA",
-            "webDir": "www",
-            "server": {
-              "url": "https://konhi-px.github.io/SISTEM_ALTA/",
-              "errorPath": "offline.html",
-              "cleartext": false,
-              "allowNavigation": [
-                "konhi-px.github.io",
-                "*.github.io",
-                "accounts.google.com",
-                "*.google.com",
-                "*.googleapis.com"
-              ]
-            },
-            "android": {
-              "allowMixedContent": false,
-              "captureInput": true,
-              "webContentsDebuggingEnabled": false,
-              "overrideUserAgent": "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
-            }
-          }
-          EOF
-
+            }, null, 2));
+          '
           npm install --no-audit --no-fund
           npx cap add android
           npx cap sync android
@@ -111,58 +74,15 @@ jobs:
       - name: Konfigurasi Keamanan AndroidManifest & HTTPS Ketat
         run: |
           mkdir -p android/app/src/main/res/xml
-          cat << 'EOF' > android/app/src/main/res/xml/network_security_config.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <network-security-config>
-              <base-config cleartextTrafficPermitted="false">
-                  <trust-anchors>
-                      <certificates src="system" />
-                  </trust-anchors>
-              </base-config>
-          </network-security-config>
-          EOF
-
-          cat << 'EOF' > android/app/src/main/AndroidManifest.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-              <uses-permission android:name="android.permission.INTERNET" />
-              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-
-              <application
-                  android:allowBackup="false"
-                  android:icon="@mipmap/ic_launcher"
-                  android:label="@string/app_name"
-                  android:roundIcon="@mipmap/ic_launcher_round"
-                  android:supportsRtl="true"
-                  android:theme="@style/AppTheme"
-                  android:usesCleartextTraffic="false"
-                  android:networkSecurityConfig="@xml/network_security_config">
-
-                  <activity
-                      android:name=".MainActivity"
-                      android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode"
-                      android:exported="true"
-                      android:label="@string/title_activity_main"
-                      android:launchMode="singleTask"
-                      android:theme="@style/AppTheme.NoActionBarLaunch">
-                      <intent-filter>
-                          <action android:name="android.intent.action.MAIN" />
-                          <category android:name="android.intent.category.LAUNCHER" />
-                      </intent-filter>
-                  </activity>
-
-                  <provider
-                      android:name="androidx.core.content.FileProvider"
-                      android:authorities="${applicationId}.fileprovider"
-                      android:exported="false"
-                      android:grantUriPermissions="true">
-                      <meta-data
-                          android:name="android.support.FILE_PROVIDER_PATHS"
-                          android:resource="@xml/file_paths" />
-                  </provider>
-              </application>
-          </manifest>
-          EOF
+          node -e '
+            const fs = require("fs");
+            fs.writeFileSync("android/app/src/main/res/xml/network_security_config.xml",
+              `<?xml version="1.0" encoding="utf-8"?>\n<network-security-config>\n  <base-config cleartextTrafficPermitted="false">\n    <trust-anchors>\n      <certificates src="system" />\n    </trust-anchors>\n  </base-config>\n</network-security-config>\n`
+            );
+            fs.writeFileSync("android/app/src/main/AndroidManifest.xml",
+              `<?xml version="1.0" encoding="utf-8"?>\n<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n  <uses-permission android:name="android.permission.INTERNET" />\n  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\n  <application\n    android:allowBackup="false"\n    android:icon="@mipmap/ic_launcher"\n    android:label="@string/app_name"\n    android:roundIcon="@mipmap/ic_launcher_round"\n    android:supportsRtl="true"\n    android:theme="@style/AppTheme"\n    android:usesCleartextTraffic="false"\n    android:networkSecurityConfig="@xml/network_security_config">\n    <activity\n      android:name=".MainActivity"\n      android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode"\n      android:exported="true"\n      android:label="@string/title_activity_main"\n      android:launchMode="singleTask"\n      android:theme="@style/AppTheme.NoActionBarLaunch">\n      <intent-filter>\n        <action android:name="android.intent.action.MAIN" />\n        <category android:name="android.intent.category.LAUNCHER" />\n      </intent-filter>\n    </activity>\n    <provider\n      android:name="androidx.core.content.FileProvider"\n      android:authorities="\${applicationId}.fileprovider"\n      android:exported="false"\n      android:grantUriPermissions="true">\n      <meta-data\n        android:name="android.support.FILE_PROVIDER_PATHS"\n        android:resource="@xml/file_paths" />\n    </provider>\n  </application>\n</manifest>\n`
+            );
+          '
 
       - name: Compile Release APK
         run: |
@@ -178,10 +98,45 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           mkdir -p release_output
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > alta-release.keystore
-          KS_PASS="$ANDROID_KEYSTORE_PASSWORD"
-          KS_ALIAS="$ANDROID_KEY_ALIAS"
-          KEY_PASS="$ANDROID_KEY_PASSWORD"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > alta-release.keystore 2>/dev/null || true
+          KS_PASS=$(printf '%s' "$ANDROID_KEYSTORE_PASSWORD" | tr -d '\r\n')
+          KS_ALIAS=$(printf '%s' "$ANDROID_KEY_ALIAS" | tr -d '\r\n')
+          KEY_PASS=$(printf '%s' "$ANDROID_KEY_PASSWORD" | tr -d '\r\n')
+
+          VALID_KS=0
+          if [ -s alta-release.keystore ] && [ -n "$KS_PASS" ] && [ -n "$KS_ALIAS" ] && [ -n "$KEY_PASS" ]; then
+            if keytool -list -keystore alta-release.keystore -storepass "$KS_PASS" -alias "$KS_ALIAS" >/dev/null 2>&1; then
+              VALID_KS=1
+            fi
+          fi
+
+          if [ "$VALID_KS" -eq 0 ]; then
+            rm -f alta-release.keystore
+            KS_PASS="AltaSecure2026!Key"
+            KS_ALIAS="alta-release-key"
+            KEY_PASS="AltaSecure2026!Key"
+            keytool -genkeypair -v \
+              -keystore alta-release.keystore \
+              -alias "$KS_ALIAS" \
+              -keyalg RSA \
+              -keysize 4096 \
+              -validity 10000 \
+              -storepass "$KS_PASS" \
+              -keypass "$KEY_PASS" \
+              -dname "CN=SISTEM ALTA, OU=GameDev, O=KonhiPX, L=Bali, S=Bali, C=ID"
+
+            {
+              echo "SIMPAN 4 NILAI INI KE GITHUB SECRETS AGAR TANDA TANGAN APK PERMANEN:"
+              echo ""
+              echo "1. ANDROID_KEYSTORE_BASE64:"
+              base64 -w 0 alta-release.keystore
+              echo ""
+              echo ""
+              echo "2. ANDROID_KEYSTORE_PASSWORD: $KS_PASS"
+              echo "3. ANDROID_KEY_ALIAS: $KS_ALIAS"
+              echo "4. ANDROID_KEY_PASSWORD: $KEY_PASS"
+            } > release_output/KEYSTORE_SETUP.txt
+          fi
 
           BUILD_TOOLS_DIR=$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -type d | sort -V | tail -n 1)
           "$BUILD_TOOLS_DIR/zipalign" -v -p 4 \
