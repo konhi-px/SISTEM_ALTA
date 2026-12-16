@@ -1,0 +1,14 @@
+{
+  "appId": "io.github.konhipx.sistemalta",
+  "appName": "SISTEM ALTA",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": false
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  }
+}
