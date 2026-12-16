@@ -1,3 +1,4 @@
+
 name: Build Signed Release APK - SISTEM ALTA
 
 on:
@@ -43,10 +44,43 @@ jobs:
             --exclude admin.html \
             --exclude admin-gen.html
 
-      - name: Install Capacitor & Generate Android Project
+      - name: Buat Konfigurasi & Install Capacitor 6 Mandiri
         run: |
-          npm install
+          cat << 'EOF' > package.json
+          {
+            "name": "sistem-alta-game",
+            "version": "1.0.0",
+            "private": true,
+            "dependencies": {
+              "@capacitor/android": "^6.1.2",
+              "@capacitor/core": "^6.1.2"
+            },
+            "devDependencies": {
+              "@capacitor/cli": "^6.1.2"
+            }
+          }
+          EOF
+
+          cat << 'EOF' > capacitor.config.json
+          {
+            "appId": "io.github.konhipx.sistemalta",
+            "appName": "SISTEM ALTA",
+            "webDir": "www",
+            "server": {
+              "androidScheme": "https",
+              "cleartext": false
+            },
+            "android": {
+              "allowMixedContent": false,
+              "captureInput": true,
+              "webContentsDebuggingEnabled": false
+            }
+          }
+          EOF
+
+          npm install --no-audit --no-fund
           npx cap add android
+          npx cap sync android
 
       - name: Konfigurasi Keamanan AndroidManifest & HTTPS Ketat
         run: |
