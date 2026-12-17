@@ -1,6 +1,10 @@
 {
+  "format": "ALTA_MASTER_CATALOG_V1",
   "version": 6,
+  "catalogVersion": 6,
+  "antiRespawnAll": false,
   "updatedAt": 1796977569959,
+  "limitedShop": [],
   "items": [
     {
       "id": "POTION_NAGA_MERAH",

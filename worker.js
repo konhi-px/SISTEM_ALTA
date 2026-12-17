@@ -1,101 +1,147 @@
 /**
- * ALTA Hybrid Backend — 0-KV Architecture (79% GitHub JSON + 20% Google Drive + 1% Stateless Server & Edge Cache)
- * Zero Cloudflare KV runtime calls (0 kv.get / kv.put / kv.delete / kv.list).
+ * ALTA Hybrid Backend — 0-KV Architecture
+ * 79% GitHub Pages/Repo JSON + 20% Google Drive + 1% Stateless Worker & Edge Cache
+ * Protokol Keamanan: Blok Chain v16 (AES-256-GCM + SHA-256), Kunci Master v16, Kunci Brangkas v18
+ * Optional Secrets (Dashboard Workers): ADMIN_SECRET, ALTA_MASTER_SECRET, ALTA_VAULT_SECRET
  */
-
-const PERMANENT_GDRIVE_CLIENT_ID = '429974197115-is5k4938r57f62jkut29h38suis35lvv.apps.googleusercontent.com';
-const GITHUB_RAW_BASE = 'https://raw.githubusercontent.com/konhi-px/SISTEM_ALTA/main';
-const GITHUB_API_CONTENTS_BASE = 'https://api.github.com/repos/konhi-px/SISTEM_ALTA/contents';
-const HYBRID_CACHE_PREFIX = 'https://internal.alta/hybrid-state/';
-const HYBRID_MEM_STORE = new Map();
-const HYBRID_CACHE_TTL_SEC = 86400;
-
-const GITHUB_FILE_KEY_MAP = {
-    'config:ecosystem': 'ecosystem.json',
-    'economy:gold_vault': 'economy_ledger.json',
-    'chain:ledger': 'chain_ledger.json',
-    'config:release': 'release.json',
-    'banlist:global': 'banlist.json',
-    'gifts:global': 'gifts.json',
-    'catalog:repo': 'catalog.json'
-};
 
 const CORS_HEADERS = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, POST, HEAD, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Master-Token, X-Vault-Key, X-Alta-Account-Id, X-GitHub-Token, X-Drive-Ledger-Id',
-    'Access-Control-Expose-Headers': 'X-Alta-Catalog-Version, X-Alta-Ecosystem-Version, X-Alta-Cache, X-Alta-Zero-KV',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Alta-Master-Token, X-Master-Token',
+    'Access-Control-Expose-Headers': 'X-Alta-Catalog-Version, X-Alta-Cache, X-Alta-Ecosystem-Hash',
     'Access-Control-Max-Age': '86400',
     'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
     'Pragma': 'no-cache',
-    'Expires': '0',
-    'X-Alta-Zero-KV': 'true'
+    'Expires': '0'
 };
 
+const GITHUB_PAGES_ORIGIN = 'https://konhi-px.github.io/SISTEM_ALTA';
+const GITHUB_RAW_ORIGIN = 'https://raw.githubusercontent.com/konhi-px/SISTEM_ALTA/main';
 const PRESENCE_ONLINE_WINDOW_MS = 180000;
 const PRESENCE_CACHE_MAX_AGE_SEC = 30;
+const ONLINE_COUNTER_WINDOW_MS = 300000;
+const ONLINE_COUNTER_CACHE_URL = 'https://internal.alta/online-users';
+const EDGE_INDEX_URL = 'https://internal.alta/edge-index';
 const CATALOG_DRIVE_CONFIG_KEY = 'config:catalog_drive';
-const GOOGLE_DRIVE_CONFIG_KEY = 'config:google_drive';
 const CATALOG_EDGE_CACHE_MAX_AGE_SEC = 86400;
 const CATALOG_POINTER_CACHE_MAX_AGE_SEC = 60;
-
-// Konstanta Sistem Ekonomi Tertutup & Ekosistem Dinamis
-const UNIVERSE_TOTAL_GOLD = 10000000;
-const ECONOMY_VAULT_KEY = 'economy:gold_vault';
-const CHAIN_LEDGER_KEY = 'chain:ledger';
-const GOLD_MINT_DURATION_MS = 86400000; // 1 Gold = 24 jam real-time (86.400.000 ms)
-
-const ECOSYSTEM_CONFIG_KEY = 'config:ecosystem';
-const ECOSYSTEM_EDGE_CACHE_MAX_AGE_SEC = 300;
-
-const ONLINE_USERS_CACHE_URL = 'https://internal.alta/online-users';
-const ONLINE_USERS_TTL_MS = 300000; // 5 menit (0-KV)
-const ONLINE_USERS_TTL_SEC = 300;
-
-const MASTER_KEY_CONFIG_KEY = 'master:key_config';
-const MASTER_SESSION_PREFIX = 'master:session:';
-const MASTER_SESSION_TTL_SEC = 43200; // 12 jam
-const MASTER_MAX_FAIL_ATTEMPTS = 5;
-const MASTER_LOCKOUT_MS = 900000; // 15 menit anti brute-force
-
-const TICKETS_VAULT_KEY = 'artifacts:unique_tickets';
-const TICKET_EXPIRY_MS = 86400000; // 24 jam otomatis kembali ke Admin
-const VALID_TICKET_TIERS = ['EMAS', 'PERAK', 'KAYU'];
-
+const ECOSYSTEM_KEY = 'config:ecosystem';
+const ECOSYSTEM_CACHE_URL = 'https://internal.alta/api/ecosystem';
+const ECOSYSTEM_CACHE_MAX_AGE_SEC = 60;
+const VAULT_KEY = 'economy:gold_vault';
+const CHAIN_KEY = 'security:alta_chain_v16';
+const POINTERS_KEY = 'config:alta_pointers';
+const TOTAL_UNIVERSE_GOLD = 10000000;
 const BUG_REPORTS_KEY = 'logs:bug_reports';
-const PUNISHMENT_AUDIT_KEY = 'punishment:audit';
-const CHEAT_INCIDENTS_KEY = 'cheat:incidents';
-const DEFAULT_GLB_ALLOWED_HOSTS = ['raw.githubusercontent.com', 'cdn.jsdelivr.net'];
-const MAX_GLB_FILE_SIZE_MB = 5;
+const MASTER_SECURITY_KEY = 'config:master_security';
+const MASTER_LOCKOUT_MAX_FAILS = 5;
+const MASTER_LOCKOUT_MS = 900000;
+const MASTER_SESSION_TTL_MS = 43200000;
+const UNIQUE_TICKETS_KEY = 'artifacts:unique_tickets';
+const UNIQUE_TICKET_RANKS = ['EMAS', 'PERAK', 'KAYU'];
+const UNIQUE_TICKET_TTL_MS = 86400000;
+const LIVE_BALANCE_FEED_TTL_MS = 86400000;
+const LIVE_BALANCE_FEED_MAX = 50;
+const LIVE_MESSAGES_MAX = 20;
+const ECOSYSTEM_AUDIT_LOGS_MAX = 30;
+const WITA_TIMEZONE = 'Asia/Makassar';
+const EXCLUSIVE_WORLD_JOBS = ['Hero', 'Raja Iblis', 'Saint'];
+const BASE_WORLD_JOBS = ['Adventurer', 'Warrior', 'Mage', 'Archer', 'Assassin', 'Healer', ...EXCLUSIVE_WORLD_JOBS];
+const STAT_CARDS_KEYS = ['atk', 'def', 'agi', 'int', 'vit', 'luk'];
+const ALLOWED_THEME_FONTS = new Set([
+    'Rajdhani', 'Orbitron', 'JetBrains Mono', 'Plus Jakarta Sans', 'Inter', 'System UI'
+]);
+const THEME_PRESETS_MAP = {
+    emas_klasik: {
+        presetId: 'emas_klasik',
+        label: 'Emas Klasik ALTA',
+        bgMain: '#090704',
+        cardBg: '#161008',
+        accent: '#f5c542',
+        accent2: '#22d3ee',
+        textMain: '#f3ecd8',
+        glowColor: '#f5c542',
+        borderRadiusPx: 12,
+        glowIntensityPct: 100,
+        fontFamily: 'Rajdhani'
+    },
+    cyber_neon: {
+        presetId: 'cyber_neon',
+        label: 'Cyber Neon Cyan',
+        bgMain: '#030914',
+        cardBg: '#0b1628',
+        accent: '#22d3ee',
+        accent2: '#38bdf8',
+        textMain: '#e2f1ff',
+        glowColor: '#22d3ee',
+        borderRadiusPx: 12,
+        glowIntensityPct: 120,
+        fontFamily: 'Orbitron'
+    },
+    crimson_monarch: {
+        presetId: 'crimson_monarch',
+        label: 'Crimson Monarch',
+        bgMain: '#120408',
+        cardBg: '#1f0a10',
+        accent: '#f43f5e',
+        accent2: '#fbbf24',
+        textMain: '#ffe4e6',
+        glowColor: '#f43f5e',
+        borderRadiusPx: 10,
+        glowIntensityPct: 115,
+        fontFamily: 'Rajdhani'
+    },
+    emerald_forest: {
+        presetId: 'emerald_forest',
+        label: 'Emerald Forest',
+        bgMain: '#03120c',
+        cardBg: '#0a1f16',
+        accent: '#34d399',
+        accent2: '#a3e635',
+        textMain: '#ecfdf5',
+        glowColor: '#34d399',
+        borderRadiusPx: 14,
+        glowIntensityPct: 100,
+        fontFamily: 'Plus Jakarta Sans'
+    },
+    royal_violet: {
+        presetId: 'royal_violet',
+        label: 'Royal Violet',
+        bgMain: '#0b0518',
+        cardBg: '#170d2e',
+        accent: '#a78bfa',
+        accent2: '#f472b6',
+        textMain: '#f3e8ff',
+        glowColor: '#a78bfa',
+        borderRadiusPx: 16,
+        glowIntensityPct: 110,
+        fontFamily: 'Inter'
+    }
+};
 
 const CACHEABLE_PRESENCE_HEADERS = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, POST, HEAD, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Master-Token, X-Vault-Key, X-Alta-Account-Id, X-GitHub-Token, X-Drive-Ledger-Id',
-    'Access-Control-Expose-Headers': 'X-Alta-Catalog-Version, X-Alta-Ecosystem-Version, X-Alta-Cache, X-Alta-Zero-KV',
-    'Access-Control-Max-Age': '86400',
-    'Cache-Control': `public, max-age=${PRESENCE_CACHE_MAX_AGE_SEC}`,
-    'X-Alta-Zero-KV': 'true'
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Alta-Master-Token, X-Master-Token',
+    'Access-Control-Expose-Headers': 'X-Alta-Catalog-Version, X-Alta-Cache, X-Alta-Ecosystem-Hash',
+    'Cache-Control': `public, max-age=${PRESENCE_CACHE_MAX_AGE_SEC}`
 };
 
 const CACHEABLE_CATALOG_HEADERS = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, POST, HEAD, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Master-Token, X-Vault-Key, X-Alta-Account-Id, X-GitHub-Token, X-Drive-Ledger-Id',
-    'Access-Control-Expose-Headers': 'X-Alta-Catalog-Version, X-Alta-Ecosystem-Version, X-Alta-Cache, X-Alta-Zero-KV',
-    'Access-Control-Max-Age': '86400',
-    'Cache-Control': `public, max-age=${CATALOG_EDGE_CACHE_MAX_AGE_SEC}`,
-    'X-Alta-Zero-KV': 'true'
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Alta-Master-Token, X-Master-Token',
+    'Access-Control-Expose-Headers': 'X-Alta-Catalog-Version, X-Alta-Cache, X-Alta-Ecosystem-Hash',
+    'Cache-Control': `public, max-age=${CATALOG_EDGE_CACHE_MAX_AGE_SEC}`
 };
 
 const CACHEABLE_ECOSYSTEM_HEADERS = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, POST, HEAD, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Master-Token, X-Vault-Key, X-Alta-Account-Id, X-GitHub-Token, X-Drive-Ledger-Id',
-    'Access-Control-Expose-Headers': 'X-Alta-Catalog-Version, X-Alta-Ecosystem-Version, X-Alta-Cache, X-Alta-Zero-KV',
-    'Access-Control-Max-Age': '86400',
-    'Cache-Control': `public, max-age=${ECOSYSTEM_EDGE_CACHE_MAX_AGE_SEC}`,
-    'X-Alta-Zero-KV': 'true'
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Alta-Master-Token, X-Master-Token',
+    'Access-Control-Expose-Headers': 'X-Alta-Catalog-Version, X-Alta-Cache, X-Alta-Ecosystem-Hash',
+    'Cache-Control': `public, max-age=${ECOSYSTEM_CACHE_MAX_AGE_SEC}`
 };
 
 function jsonResponse(payload, status = 200, extraHeaders = null) {
@@ -109,206 +155,143 @@ function jsonResponse(payload, status = 200, extraHeaders = null) {
     });
 }
 
-async function fetchGithubRawJson(fileName) {
-    const clean = String(fileName || '').replace(/^\/+/, '');
-    if (!clean) return null;
-    try {
-        const resp = await fetch(`${GITHUB_RAW_BASE}/${clean}?t=${Math.floor(Date.now() / 60000)}`, {
-            method: 'GET',
-            headers: { 'Accept': 'application/json', 'User-Agent': 'ALTA-Hybrid-Worker/2.0' }
-        });
-        if (!resp.ok) return null;
-        const txt = await resp.text();
-        if (!txt || txt.trim().startsWith('<')) return null;
-        return JSON.parse(txt);
-    } catch (_) {
-        return null;
-    }
+// ZERO-KV: Cloudflare Edge Cache + Stateless Crypto Store (0 KV operations)
+const MEMORY_EDGE_FALLBACK = new Map();
+const MEMORY_INDEX_SET = new Set();
+
+function edgeStoreKeyUrl(key) {
+    return `https://internal.alta/edge-kv-zero/${encodeURIComponent(String(key || ''))}`;
 }
 
-async function pushGithubFileIfAuthorized(fileName, contentObj, env, request) {
-    const token = String((request && request.headers.get('X-GitHub-Token')) || (env && env.GITHUB_TOKEN) || '').trim();
-    if (!token || !fileName) return { ok: false, skipped: true };
-    const apiUrl = `${GITHUB_API_CONTENTS_BASE}/${String(fileName).replace(/^\/+/, '')}`;
-    const headers = {
-        'Authorization': `Bearer ${token}`,
-        'Accept': 'application/vnd.github+json',
-        'Content-Type': 'application/json',
-        'User-Agent': 'ALTA-Hybrid-Worker/2.0'
-    };
-    try {
-        let sha = undefined;
-        const headResp = await fetch(apiUrl, { method: 'GET', headers });
-        if (headResp.ok) {
-            const meta = await headResp.json().catch(() => null);
-            if (meta && meta.sha) sha = meta.sha;
-        }
-        const jsonStr = typeof contentObj === 'string' ? contentObj : JSON.stringify(contentObj, null, 2);
-        const bytes = new TextEncoder().encode(jsonStr);
-        let bin = '';
-        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-        const b64 = btoa(bin);
-        const putResp = await fetch(apiUrl, {
-            method: 'PUT',
-            headers,
-            body: JSON.stringify({
-                message: `[ALTA Hybrid Sync] Update ${fileName} (${formatWitaDateTime(Date.now())})`,
-                content: b64,
-                ...(sha ? { sha } : {}),
-                branch: 'main'
-            })
-        });
-        return { ok: putResp.ok, status: putResp.status, fileName };
-    } catch (err) {
-        return { ok: false, error: err && err.message ? err.message : String(err) };
-    }
-}
-
-function getHybridCacheReq(key) {
-    return new Request(`${HYBRID_CACHE_PREFIX}${encodeURIComponent(String(key || ''))}`, { method: 'GET' });
-}
-
-function createHybridEdgeStore(request, env, ctx) {
+async function edgeGetRaw(key) {
+    const k = String(key || '').trim();
+    if (!k) return null;
     const cache = (typeof caches !== 'undefined' && caches && caches.default) ? caches.default : null;
-    const now = Date.now();
-
-    return {
-        isZeroKv: true,
-        async getItem(key, type = 'text') {
-            const k = String(key || '').trim();
-            if (!k) return null;
-            if (k === GOOGLE_DRIVE_CONFIG_KEY) {
-                const existingMem = HYBRID_MEM_STORE.get(k);
-                if (existingMem && existingMem.value) {
-                    return type === 'text' ? existingMem.value : JSON.parse(existingMem.value);
-                }
-                const defDrive = JSON.stringify({
-                    clientId: PERMANENT_GDRIVE_CLIENT_ID,
-                    permanent: true,
-                    updatedAt: now
-                });
-                return type === 'text' ? defDrive : JSON.parse(defDrive);
+    if (cache) {
+        try {
+            const hit = await cache.match(new Request(edgeStoreKeyUrl(k), { method: 'GET' }));
+            if (hit) {
+                const txt = await hit.text();
+                MEMORY_EDGE_FALLBACK.set(k, txt);
+                MEMORY_INDEX_SET.add(k);
+                return txt;
             }
-
-            const memEntry = HYBRID_MEM_STORE.get(k);
-            if (memEntry) {
-                if (memEntry.expiresAt > 0 && Date.now() > memEntry.expiresAt) {
-                    HYBRID_MEM_STORE.delete(k);
-                } else {
-                    if (type === 'text') return memEntry.value;
-                    try { return JSON.parse(memEntry.value); } catch (_) { return memEntry.value; }
-                }
-            }
-
-            if (cache) {
-                const cached = await cache.match(getHybridCacheReq(k)).catch(() => null);
-                if (cached) {
-                    const txt = await cached.text().catch(() => null);
-                    if (txt !== null) {
-                        HYBRID_MEM_STORE.set(k, { value: txt, expiresAt: 0 });
-                        if (type === 'text') return txt;
-                        try { return JSON.parse(txt); } catch (_) { return txt; }
-                    }
-                }
-            }
-
-            const ghFile = GITHUB_FILE_KEY_MAP[k];
-            if (ghFile) {
-                const ghData = await fetchGithubRawJson(ghFile);
-                if (ghData !== null) {
-                    let enriched = ghData;
-                    if (k === ECOSYSTEM_CONFIG_KEY && enriched && typeof enriched === 'object') {
-                        const [quizRepo, towerRepo, eventsRepo] = await Promise.all([
-                            fetchGithubRawJson('quiz.json'),
-                            fetchGithubRawJson('tower_config.json'),
-                            fetchGithubRawJson('events.json')
-                        ]);
-                        if (quizRepo && Array.isArray(quizRepo.levels) && (!enriched.quiz || !Array.isArray(enriched.quiz.levels) || enriched.quiz.levels.length === 0)) {
-                            enriched.quiz = { ...(enriched.quiz || {}), ...quizRepo };
-                        }
-                        if (towerRepo && typeof towerRepo === 'object' && (!enriched.tower || !Array.isArray(enriched.tower.floors) || enriched.tower.floors.length === 0)) {
-                            enriched.tower = { ...(enriched.tower || {}), ...towerRepo };
-                        }
-                        if (eventsRepo && Array.isArray(eventsRepo.events) && (!Array.isArray(enriched.events) || enriched.events.length === 0)) {
-                            enriched.events = eventsRepo.events;
-                        }
-                    }
-                    const serialized = JSON.stringify(enriched);
-                    HYBRID_MEM_STORE.set(k, { value: serialized, expiresAt: 0 });
-                    if (cache) {
-                        const putP = cache.put(getHybridCacheReq(k), new Response(serialized, {
-                            status: 200,
-                            headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': `public, max-age=${HYBRID_CACHE_TTL_SEC}` }
-                        })).catch(() => {});
-                        if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(putP);
-                    }
-                    return type === 'text' ? serialized : enriched;
-                }
-            }
-
-            return null;
-        },
-
-        async setItem(key, value, opts = {}) {
-            const k = String(key || '').trim();
-            if (!k) return false;
-            const serialized = typeof value === 'string' ? value : JSON.stringify(value === undefined ? null : value);
-            const ttlSec = (opts && Number.isFinite(Number(opts.expirationTtl)) && Number(opts.expirationTtl) >= 1)
-                ? Math.floor(Number(opts.expirationTtl))
-                : HYBRID_CACHE_TTL_SEC;
-            const expiresAt = (opts && opts.expirationTtl) ? (Date.now() + ttlSec * 1000) : 0;
-            HYBRID_MEM_STORE.set(k, { value: serialized, expiresAt });
-
-            if (cache) {
-                const putP = cache.put(getHybridCacheReq(k), new Response(serialized, {
-                    status: 200,
-                    headers: {
-                        'Content-Type': 'application/json; charset=utf-8',
-                        'Cache-Control': `public, max-age=${ttlSec}`
-                    }
-                })).catch(() => {});
-                if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(putP);
-                else await putP;
-            }
-
-            const ghFile = GITHUB_FILE_KEY_MAP[k];
-            if (ghFile && !(opts && opts.skipGithubPush)) {
-                let parsedObj = serialized;
-                try { parsedObj = JSON.parse(serialized); } catch (_) {}
-                const pushP = pushGithubFileIfAuthorized(ghFile, parsedObj, env, request).catch(() => {});
-                if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(pushP);
-            }
-            return true;
-        },
-
-        async removeItem(key) {
-            const k = String(key || '').trim();
-            if (!k) return false;
-            HYBRID_MEM_STORE.delete(k);
-            if (cache) {
-                await cache.delete(getHybridCacheReq(k)).catch(() => false);
-            }
-            return true;
-        },
-
-        async listKeys(prefix = '') {
-            const p = String(prefix || '');
-            const matched = [];
-            const nowTs = Date.now();
-            for (const [k, entry] of HYBRID_MEM_STORE.entries()) {
-                if (entry && entry.expiresAt > 0 && nowTs > entry.expiresAt) {
-                    HYBRID_MEM_STORE.delete(k);
-                    continue;
-                }
-                if (!p || k.startsWith(p)) matched.push(k);
-            }
-            return matched.sort();
-        }
-    };
+        } catch (_) {}
+    }
+    return MEMORY_EDGE_FALLBACK.has(k) ? MEMORY_EDGE_FALLBACK.get(k) : null;
 }
 
-function getKvBinding(env, request, ctx) {
-    return createHybridEdgeStore(request, env, ctx);
+async function edgeGetJson(key) {
+    const raw = await edgeGetRaw(key);
+    if (raw === null || raw === undefined) return null;
+    try {
+        return JSON.parse(raw);
+    } catch (_) {
+        return raw;
+    }
+}
+
+async function edgeUpdateIndex(key, add = true, ctx = null) {
+    const k = String(key || '').trim();
+    if (!k) return;
+    if (add) MEMORY_INDEX_SET.add(k);
+    else MEMORY_INDEX_SET.delete(k);
+    const cache = (typeof caches !== 'undefined' && caches && caches.default) ? caches.default : null;
+    if (!cache) return;
+    const req = new Request(EDGE_INDEX_URL, { method: 'GET' });
+    let list = Array.from(MEMORY_INDEX_SET);
+    try {
+        const cur = await cache.match(req);
+        if (cur) {
+            const parsed = await cur.json().catch(() => null);
+            if (Array.isArray(parsed)) {
+                const set = new Set([...parsed, ...list]);
+                if (add) set.add(k);
+                else set.delete(k);
+                list = Array.from(set);
+            }
+        }
+    } catch (_) {}
+    const resp = new Response(JSON.stringify(list.slice(-1500)), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=86400' }
+    });
+    const p = cache.put(req, resp).catch(() => {});
+    if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(p);
+    else await p;
+}
+
+async function edgePutJson(key, value, opts = null, ctx = null) {
+    const k = String(key || '').trim();
+    if (!k) return false;
+    const serialized = typeof value === 'string' ? value : JSON.stringify(value === undefined ? null : value);
+    MEMORY_EDGE_FALLBACK.set(k, serialized);
+    MEMORY_INDEX_SET.add(k);
+    const ttl = Math.max(60, Math.min(2592000, parseInt(opts && opts.expirationTtl, 10) || 86400));
+    const cache = (typeof caches !== 'undefined' && caches && caches.default) ? caches.default : null;
+    if (cache) {
+        const resp = new Response(serialized, {
+            status: 200,
+            headers: {
+                'Content-Type': 'application/json; charset=utf-8',
+                'Cache-Control': `public, max-age=${ttl}`
+            }
+        });
+        const p = cache.put(new Request(edgeStoreKeyUrl(k), { method: 'GET' }), resp).catch(() => {});
+        if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(p);
+        else await p;
+        await edgeUpdateIndex(k, true, ctx);
+    }
+    return true;
+}
+
+async function edgeDeleteKey(key, ctx = null) {
+    const k = String(key || '').trim();
+    if (!k) return false;
+    MEMORY_EDGE_FALLBACK.delete(k);
+    MEMORY_INDEX_SET.delete(k);
+    const cache = (typeof caches !== 'undefined' && caches && caches.default) ? caches.default : null;
+    if (cache) {
+        await cache.delete(new Request(edgeStoreKeyUrl(k), { method: 'GET' })).catch(() => false);
+        await edgeUpdateIndex(k, false, ctx);
+    }
+    return true;
+}
+
+async function edgeListKeys(prefix = '') {
+    const pfx = String(prefix || '');
+    const set = new Set(MEMORY_INDEX_SET);
+    const cache = (typeof caches !== 'undefined' && caches && caches.default) ? caches.default : null;
+    if (cache) {
+        try {
+            const cur = await cache.match(new Request(EDGE_INDEX_URL, { method: 'GET' }));
+            if (cur) {
+                const parsed = await cur.json().catch(() => null);
+                if (Array.isArray(parsed)) parsed.forEach((k) => { if (k) set.add(String(k)); });
+            }
+        } catch (_) {}
+    }
+    return Array.from(set).filter((k) => !pfx || k.startsWith(pfx));
+}
+
+async function fetchGitHubOriginJson(relPath) {
+    const clean = String(relPath || '').replace(/^\/+/, '');
+    if (!clean) return null;
+    const cacheBust = Math.floor(Date.now() / 30000);
+    const urls = [
+        `${GITHUB_PAGES_ORIGIN}/${clean}?t=${cacheBust}`,
+        `${GITHUB_RAW_ORIGIN}/${clean}?t=${cacheBust}`
+    ];
+    for (const u of urls) {
+        try {
+            const res = await fetch(u, { method: 'GET', redirect: 'follow', headers: { Accept: 'application/json' } });
+            if (!res.ok) continue;
+            const text = await res.text();
+            if (!text || text.trim().startsWith('<')) continue;
+            return JSON.parse(text);
+        } catch (_) {}
+    }
+    return null;
 }
 
 const ADMIN_WRITE_PREFIXES = [
@@ -317,18 +300,30 @@ const ADMIN_WRITE_PREFIXES = [
     'catalog:item:',
     'event:',
     'shop:item:',
-    'economy:',
     'artifacts:',
-    'logs:',
-    'master:',
-    'punishment:',
-    'cheat:',
-    'backup:',
-    'chain:'
+    'economy:',
+    'security:',
+    'logs:'
 ];
 
 function isAdminOnlyKey(key) {
     return ADMIN_WRITE_PREFIXES.some((prefix) => String(key || '').startsWith(prefix));
+}
+
+function checkAdminAuthIfConfigured(request, env, key) {
+    const secret = (env && (env.ADMIN_SECRET || env.ADMIN_TOKEN)) ? String(env.ADMIN_SECRET || env.ADMIN_TOKEN).trim() : '';
+    if (!secret || !isAdminOnlyKey(key)) return true;
+    const auth = request.headers.get('Authorization') || '';
+    const token = auth.replace(/^Bearer\s+/i, '').trim();
+    return token === secret;
+}
+
+function normalizePlayerKey(raw) {
+    return String(raw || '').trim().toUpperCase();
+}
+
+function isValidPlayerKey(key) {
+    return /^ALTA-KEY-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(normalizePlayerKey(key));
 }
 
 function normalizeAccountId(raw) {
@@ -343,110 +338,428 @@ function isValidDriveFileId(id) {
     return typeof id === 'string' && /^[a-zA-Z0-9_-]{10,120}$/.test(id.trim());
 }
 
-async function kvGetJson(store, key) {
-    if (!store) return null;
-    const raw = await store.getItem(key, 'text');
-    if (raw === null) return null;
-    if (typeof raw !== 'string') return raw;
-    try {
-        return JSON.parse(raw);
-    } catch (_) {
-        return raw;
-    }
+async function sha256Hex(text) {
+    const bytes = new TextEncoder().encode(String(text || ''));
+    const buf = await crypto.subtle.digest('SHA-256', bytes);
+    return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-async function kvListAllKeys(store, prefix) {
-    if (!store) return [];
-    return await store.listKeys(prefix);
+function randomHex(byteLen = 16) {
+    const arr = new Uint8Array(byteLen);
+    crypto.getRandomValues(arr);
+    return Array.from(arr).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-async function runPool(items, concurrency, workerFn) {
-    const queue = Array.isArray(items) ? items.slice() : [];
-    const results = [];
-    const limit = Math.max(1, Math.min(concurrency || 6, queue.length || 1));
-    const runners = [];
-    for (let i = 0; i < limit; i++) {
-        runners.push((async () => {
-            while (queue.length > 0) {
-                const next = queue.shift();
-                results.push(await workerFn(next));
-            }
-        })());
-    }
-    await Promise.all(runners);
-    return results;
-}
-
-function canonicalStringify(value) {
-    if (value === null) return 'null';
-    const t = typeof value;
-    if (t === 'boolean' || t === 'string') return JSON.stringify(value);
-    if (t === 'number') {
-        if (!Number.isFinite(value)) return 'null';
-        return Object.is(value, -0) ? '0' : JSON.stringify(value);
-    }
-    if (t === 'undefined' || t === 'function' || t === 'symbol') return 'null';
-    if (Array.isArray(value)) {
-        const out = new Array(value.length);
-        for (let i = 0; i < value.length; i++) {
-            const v = value[i];
-            out[i] = (v === undefined || typeof v === 'function' || typeof v === 'symbol') ? 'null' : canonicalStringify(v);
-        }
-        return '[' + out.join(',') + ']';
-    }
-    const keys = Object.keys(value).sort();
-    const parts = [];
-    for (let i = 0; i < keys.length; i++) {
-        const k = keys[i];
-        const v = value[k];
-        if (v === undefined || typeof v === 'function' || typeof v === 'symbol') continue;
-        parts.push(JSON.stringify(k) + ':' + canonicalStringify(v));
-    }
-    return '{' + parts.join(',') + '}';
-}
-
-async function sha256Hex(input) {
-    const data = new TextEncoder().encode(String(input || ''));
-    const digest = await crypto.subtle.digest('SHA-256', data);
-    const bytes = new Uint8Array(digest);
-    let hex = '';
-    for (let i = 0; i < bytes.length; i++) {
-        hex += bytes[i].toString(16).padStart(2, '0');
-    }
-    return hex;
-}
-
-function timingSafeEqualStr(a, b) {
-    const s1 = String(a || '');
-    const s2 = String(b || '');
-    if (s1.length !== s2.length || s1.length === 0) return false;
+function safeTimingEqualHex(a, b) {
+    const sa = String(a || '');
+    const sb = String(b || '');
+    if (!sa || sa.length !== sb.length) return false;
     let diff = 0;
-    for (let i = 0; i < s1.length; i++) {
-        diff |= s1.charCodeAt(i) ^ s2.charCodeAt(i);
+    for (let i = 0; i < sa.length; i++) {
+        diff |= sa.charCodeAt(i) ^ sb.charCodeAt(i);
     }
     return diff === 0;
 }
 
-function generateRandomTokenHex(byteLen = 32) {
-    const arr = new Uint8Array(byteLen);
-    crypto.getRandomValues(arr);
-    let hex = '';
-    for (let i = 0; i < arr.length; i++) {
-        hex += arr[i].toString(16).padStart(2, '0');
+function getMasterSecretMaterial(env) {
+    return String((env && (env.ALTA_MASTER_SECRET || env.ADMIN_SECRET || env.ADMIN_TOKEN)) || 'ALTA-MASTER-V16-STATELESS-ROOT').trim();
+}
+
+function getVaultSecretMaterial(env) {
+    return String((env && (env.ALTA_VAULT_SECRET || env.ALTA_MASTER_SECRET || env.ADMIN_SECRET || env.ADMIN_TOKEN)) || 'ALTA-VAULT-V18-STATELESS-ROOT').trim();
+}
+
+function bytesToB64Url(bytes) {
+    let bin = '';
+    const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    for (let i = 0; i < u8.length; i++) bin += String.fromCharCode(u8[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+function b64UrlToBytes(str) {
+    const s = String(str || '').replace(/-/g, '+').replace(/_/g, '/');
+    const pad = s.length % 4 === 0 ? '' : '='.repeat(4 - (s.length % 4));
+    const bin = atob(s + pad);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+}
+
+async function hmacSha256B64Url(secretStr, messageStr) {
+    const key = await crypto.subtle.importKey(
+        'raw',
+        new TextEncoder().encode(String(secretStr)),
+        { name: 'HMAC', hash: 'SHA-256' },
+        false,
+        ['sign']
+    );
+    const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(String(messageStr)));
+    return bytesToB64Url(new Uint8Array(sig));
+}
+
+async function deriveAes256GcmKey(secretMaterial, usages = ['encrypt', 'decrypt']) {
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`ALTA-CHAIN-V16:${secretMaterial}`));
+    return crypto.subtle.importKey('raw', digest, { name: 'AES-GCM' }, false, usages);
+}
+
+async function encryptChainPayload(env, plainObj, summaryPublic = '') {
+    const secret = getMasterSecretMaterial(env);
+    const key = await deriveAes256GcmKey(secret, ['encrypt']);
+    const iv = new Uint8Array(12);
+    crypto.getRandomValues(iv);
+    const ptBytes = new TextEncoder().encode(JSON.stringify(plainObj || {}));
+    const ctBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, ptBytes);
+    const ivStr = bytesToB64Url(iv);
+    const ctStr = bytesToB64Url(new Uint8Array(ctBuf));
+    const mac = await hmacSha256B64Url(getVaultSecretMaterial(env), `${ivStr}.${ctStr}`);
+    return {
+        alg: 'AES-256-GCM',
+        keyVer: 16,
+        sealed: true,
+        iv: ivStr,
+        ct: ctStr,
+        mac,
+        summaryPublic: sanitizePlainText(summaryPublic || 'Blok terenkripsi', 140)
+    };
+}
+
+async function decryptChainPayload(env, envelope) {
+    if (!envelope || typeof envelope !== 'object' || !envelope.iv || !envelope.ct) {
+        return { ok: false, hmacValid: false, error: 'Envelope blok tidak terenkripsi atau kosong.' };
     }
-    return hex;
+    let hmacValid = true;
+    if (envelope.mac) {
+        const expectedMac = await hmacSha256B64Url(getVaultSecretMaterial(env), `${envelope.iv}.${envelope.ct}`);
+        if (!safeTimingEqualHex(envelope.mac, expectedMac)) {
+            hmacValid = false;
+            return { ok: false, hmacValid: false, error: 'Verifikasi HMAC Kunci Brangkas v18 gagal!' };
+        }
+    }
+    const key = await deriveAes256GcmKey(getMasterSecretMaterial(env), ['decrypt']);
+    const iv = b64UrlToBytes(envelope.iv);
+    const ct = b64UrlToBytes(envelope.ct);
+    const ptBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct);
+    const parsed = JSON.parse(new TextDecoder().decode(ptBuf));
+    return { ok: true, hmacValid, payload: parsed };
 }
 
-function getClientIp(request) {
-    const cfIp = request.headers.get('CF-Connecting-IP');
-    if (cfIp) return cfIp.trim();
-    const fwd = request.headers.get('X-Forwarded-For');
-    if (fwd) return fwd.split(',')[0].trim();
-    return 'unknown';
+async function signVaultStateV18(env, vault) {
+    const core = `${vault.adminVaultGold}|${vault.towerPoolGold}|${vault.quizPoolGold || 0}|${vault.updatedAt}`;
+    return hmacSha256B64Url(getVaultSecretMaterial(env), core);
 }
 
-const WITA_TIMEZONE = 'Asia/Makassar';
-const FEED_TTL_MS = 86400000; // 24 jam WITA
+async function issueStatelessMasterToken(env, now = Date.now()) {
+    const claims = { typ: 'ALTA_MASTER_V16', iat: now, exp: now + MASTER_SESSION_TTL_MS, jti: randomHex(8) };
+    const body = bytesToB64Url(new TextEncoder().encode(JSON.stringify(claims)));
+    const mac = await hmacSha256B64Url(getMasterSecretMaterial(env), body);
+    return `AMST_${body}.${mac}`;
+}
+
+async function verifyStatelessMasterToken(env, tokenRaw, now = Date.now()) {
+    const token = String(tokenRaw || '').trim();
+    if (!token.startsWith('AMST_') || !token.includes('.')) return null;
+    const raw = token.slice(5);
+    const parts = raw.split('.');
+    if (parts.length !== 2) return null;
+    const [body, mac] = parts;
+    const expected = await hmacSha256B64Url(getMasterSecretMaterial(env), body);
+    if (!safeTimingEqualHex(mac, expected)) return null;
+    try {
+        const parsed = JSON.parse(new TextDecoder().decode(b64UrlToBytes(body)));
+        if (!parsed || parsed.typ !== 'ALTA_MASTER_V16' || Number(parsed.exp) <= now) return null;
+        return parsed;
+    } catch (_) {
+        return null;
+    }
+}
+
+function normalizeChainBlockEntry(b, fallbackIdx = 0) {
+    const src = (b && typeof b === 'object') ? b : {};
+    const index = Number.isInteger(Number(src.index)) ? Number(src.index) : fallbackIdx;
+    const ts = Number(src.ts || src.timestamp || src.createdAt) || Date.now();
+    const wita = String(src.wita || src.witaTime || src.witaTimestamp || formatWitaTimestamp(ts));
+    const action = sanitizePlainText(src.action || src.actionType || src.type || 'SEAL', 48).toUpperCase() || 'SEAL';
+    const actor = sanitizePlainText(src.actor || 'SYSTEM_ALTA', 36) || 'SYSTEM_ALTA';
+    const envObj = (src.encryptedEnvelope && typeof src.encryptedEnvelope === 'object')
+        ? src.encryptedEnvelope
+        : ((src.encryptedPayload && typeof src.encryptedPayload === 'object') ? src.encryptedPayload : null);
+    const summaryPublic = sanitizePlainText(
+        src.summaryPublic || src.publicSummary || (envObj && envObj.summaryPublic) || 'Blok terenkripsi ALTA Chain v16',
+        160
+    );
+    const sealed = Boolean((envObj && (envObj.sealed || (envObj.iv && envObj.ct))) || src.sealed || src.hmacSignature);
+    return {
+        index,
+        ts,
+        timestamp: ts,
+        createdAt: ts,
+        wita,
+        witaTime: wita,
+        witaTimestamp: wita,
+        action,
+        actionType: action,
+        type: action,
+        protocol: String(src.protocol || 'v16'),
+        actor,
+        prevHash: String(src.prevHash || '0'.repeat(64)),
+        stateRoot: String(src.stateRoot || ''),
+        hash: String(src.hash || ''),
+        sealed,
+        summaryPublic,
+        publicSummary: summaryPublic,
+        ...(envObj ? { encryptedEnvelope: envObj } : {})
+    };
+}
+
+function buildPublicChainLedgerView(chain) {
+    const c = (chain && typeof chain === 'object') ? chain : {};
+    const blocks = (Array.isArray(c.blocks) ? c.blocks : []).map((raw, idx) => {
+        const b = normalizeChainBlockEntry(raw, idx);
+        return {
+            index: b.index,
+            ts: b.ts,
+            timestamp: b.timestamp,
+            createdAt: b.createdAt,
+            wita: b.wita,
+            witaTime: b.witaTime,
+            witaTimestamp: b.witaTimestamp,
+            action: b.action,
+            actionType: b.actionType,
+            type: b.type,
+            protocol: b.protocol,
+            actor: b.actor,
+            prevHash: b.prevHash,
+            stateRoot: b.stateRoot,
+            hash: b.hash,
+            sealed: b.sealed,
+            summaryPublic: b.summaryPublic,
+            publicSummary: b.publicSummary
+        };
+    });
+    const last = blocks.length ? blocks[blocks.length - 1] : null;
+    const updatedAt = Number(c.updatedAt) || (last && last.ts) || Date.now();
+    const updatedWita = String(c.updatedWita || c.updatedAtWita || (last && last.wita) || formatWitaTimestamp(updatedAt));
+    return {
+        format: String(c.format || 'ALTA_CHAIN_V16'),
+        version: Number(c.version) || 16,
+        keyVersion: Number(c.keyVersion) || 16,
+        vaultKeyVersion: Number(c.vaultKeyVersion) || 18,
+        timezone: WITA_TIMEZONE,
+        encryption: 'AES-256-GCM',
+        macAlgorithm: 'HMAC-SHA256',
+        algorithm: String(c.algorithm || 'SHA-256 + AES-256-GCM + HMAC-SHA256'),
+        zeroLeakPublic: true,
+        headIndex: Number.isInteger(Number(c.headIndex)) ? Number(c.headIndex) : (last ? last.index : 0),
+        headHash: String(c.headHash || (last && last.hash) || ''),
+        stateRoot: String(c.stateRoot || (last && last.stateRoot) || ''),
+        updatedAt,
+        updatedWita,
+        updatedAtWita: updatedWita,
+        blocks
+    };
+}
+
+async function loadChainDoc(env) {
+    let doc = await edgeGetJson(CHAIN_KEY).catch(() => null);
+    if (!doc || !Array.isArray(doc.blocks)) {
+        const ghLedger = await fetchGitHubOriginJson('chain_ledger.json').catch(() => null);
+        const ghLegacy = (!ghLedger || !Array.isArray(ghLedger.blocks))
+            ? await fetchGitHubOriginJson('data/alta-chain.json').catch(() => null)
+            : null;
+        const gh = (ghLedger && Array.isArray(ghLedger.blocks)) ? ghLedger : ghLegacy;
+        if (gh && Array.isArray(gh.blocks)) {
+            doc = gh;
+            await edgePutJson(CHAIN_KEY, doc).catch(() => {});
+        }
+    }
+    if (!doc || !Array.isArray(doc.blocks)) {
+        const now = Date.now();
+        const wita = formatWitaTimestamp(now);
+        doc = {
+            format: 'ALTA_CHAIN_V16',
+            version: 16,
+            keyVersion: 16,
+            vaultKeyVersion: 18,
+            timezone: WITA_TIMEZONE,
+            encryption: 'AES-256-GCM',
+            macAlgorithm: 'HMAC-SHA256',
+            algorithm: 'SHA-256 + AES-256-GCM + HMAC-SHA256',
+            zeroLeakPublic: true,
+            headIndex: 0,
+            headHash: 'ALTA-CHAIN-V16-GENESIS-7F9A3C2E8B4D1056',
+            stateRoot: 'ALTA-ROOT-V16-94E2C1B8A70F5531',
+            updatedAt: now,
+            updatedWita: wita,
+            updatedAtWita: wita,
+            blocks: [{
+                index: 0,
+                ts: now,
+                timestamp: now,
+                createdAt: now,
+                wita,
+                witaTime: wita,
+                witaTimestamp: wita,
+                action: 'GENESIS_V16_HYBRID',
+                actionType: 'GENESIS_V16_HYBRID',
+                protocol: 'v16',
+                actor: 'SYSTEM_ALTA',
+                prevHash: '0'.repeat(64),
+                stateRoot: 'ALTA-ROOT-V16-94E2C1B8A70F5531',
+                hash: 'ALTA-CHAIN-V16-GENESIS-7F9A3C2E8B4D1056',
+                sealed: true,
+                summaryPublic: 'Genesis Blok Chain v16 (Zero-Leak Public Payload)',
+                encryptedEnvelope: { alg: 'AES-256-GCM', keyVer: 16, sealed: true, summaryPublic: 'Genesis Blok Chain v16' }
+            }]
+        };
+    }
+    const blocks = doc.blocks.map((b, idx) => normalizeChainBlockEntry(b, idx));
+    const last = blocks.length ? blocks[blocks.length - 1] : null;
+    const updatedAt = Number(doc.updatedAt) || (last && last.ts) || Date.now();
+    const updatedWita = String(doc.updatedWita || doc.updatedAtWita || (last && last.wita) || formatWitaTimestamp(updatedAt));
+    return {
+        format: String(doc.format || 'ALTA_CHAIN_V16'),
+        version: Number(doc.version) || 16,
+        keyVersion: Number(doc.keyVersion) || 16,
+        vaultKeyVersion: Number(doc.vaultKeyVersion) || 18,
+        timezone: WITA_TIMEZONE,
+        encryption: 'AES-256-GCM',
+        macAlgorithm: 'HMAC-SHA256',
+        algorithm: String(doc.algorithm || 'SHA-256 + AES-256-GCM + HMAC-SHA256'),
+        zeroLeakPublic: true,
+        headIndex: Number.isInteger(Number(doc.headIndex)) ? Number(doc.headIndex) : (last ? last.index : 0),
+        headHash: String(doc.headHash || (last && last.hash) || ''),
+        stateRoot: String(doc.stateRoot || (last && last.stateRoot) || ''),
+        updatedAt,
+        updatedWita,
+        updatedAtWita: updatedWita,
+        blocks
+    };
+}
+
+async function appendChainBlock(env, { action = 'STATE_UPDATE', actionType = '', actor = 'Admin', summaryPublic = '', secretPayload = {}, stateRootSource = null } = {}, ctx = null) {
+    const now = Date.now();
+    const wita = formatWitaTimestamp(now);
+    const chain = await loadChainDoc(env);
+    const blocks = Array.isArray(chain.blocks) ? chain.blocks.slice(-49) : [];
+    const prevBlock = blocks.length ? blocks[blocks.length - 1] : null;
+    const prevHash = prevBlock ? String(prevBlock.hash || '0'.repeat(64)) : '0'.repeat(64);
+    const index = prevBlock ? ((Number.isInteger(Number(prevBlock.index)) ? Number(prevBlock.index) : blocks.length) + 1) : 0;
+    const cleanAction = sanitizePlainText(actionType || action || 'ADMIN_ACTION', 48).toUpperCase() || 'ADMIN_ACTION';
+    const stateRoot = (await sha256Hex(JSON.stringify(stateRootSource || secretPayload || { now }))).toUpperCase().slice(0, 32);
+    const cleanSummary = sanitizePlainText(summaryPublic || `Segel Blok #${index} (${cleanAction})`, 160);
+    const encryptedEnvelope = await encryptChainPayload(env, secretPayload, cleanSummary);
+    const hash = (await sha256Hex(`ALTA_V16|${index}|${now}|${cleanAction}|${prevHash}|${stateRoot}|${encryptedEnvelope.mac || ''}`)).toUpperCase();
+    const block = {
+        index,
+        ts: now,
+        timestamp: now,
+        createdAt: now,
+        wita,
+        witaTime: wita,
+        witaTimestamp: wita,
+        action: cleanAction,
+        actionType: cleanAction,
+        type: cleanAction,
+        protocol: 'v16',
+        actor: sanitizePlainText(actor, 36) || 'Admin',
+        prevHash,
+        stateRoot: `ALTA-ROOT-${stateRoot}`,
+        hash,
+        sealed: true,
+        summaryPublic: cleanSummary,
+        publicSummary: cleanSummary,
+        encryptedEnvelope
+    };
+    const nextChain = {
+        format: 'ALTA_CHAIN_V16',
+        version: 16,
+        keyVersion: 16,
+        vaultKeyVersion: 18,
+        timezone: WITA_TIMEZONE,
+        encryption: 'AES-256-GCM',
+        macAlgorithm: 'HMAC-SHA256',
+        algorithm: 'SHA-256 + AES-256-GCM + HMAC-SHA256',
+        zeroLeakPublic: true,
+        headIndex: block.index,
+        headHash: block.hash,
+        stateRoot: block.stateRoot,
+        updatedAt: now,
+        updatedWita: block.wita,
+        updatedAtWita: block.wita,
+        blocks: blocks.concat([block]).slice(-50)
+    };
+    await edgePutJson(CHAIN_KEY, nextChain, { expirationTtl: 2592000 }, ctx);
+    return { chain: nextChain, block };
+}
+
+/* ==========================================================================
+   BALI WITA (ASIA/MAKASSAR, UTC+8), VALIDASI SERVER & ENGINE DIFF BALANCE
+   ========================================================================== */
+function getWitaDateStr(ms = Date.now()) {
+    const t = Number(ms) || Date.now();
+    try {
+        const parts = new Intl.DateTimeFormat('en-CA', {
+            timeZone: WITA_TIMEZONE,
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit'
+        }).formatToParts(new Date(t));
+        const map = Object.create(null);
+        parts.forEach((p) => { map[p.type] = p.value; });
+        if (map.year && map.month && map.day) {
+            return `${map.year}-${map.month}-${map.day}`;
+        }
+    } catch (_) {}
+    const d = new Date(t + (8 * 3600000));
+    const y = d.getUTCFullYear();
+    const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+    const day = String(d.getUTCDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+}
+
+function formatWitaTimestamp(ms = Date.now()) {
+    const t = Number(ms) || Date.now();
+    try {
+        const parts = new Intl.DateTimeFormat('id-ID', {
+            timeZone: WITA_TIMEZONE,
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false
+        }).formatToParts(new Date(t));
+        const map = Object.create(null);
+        parts.forEach((p) => { map[p.type] = p.value; });
+        if (map.day && map.month && map.year && map.hour && map.minute) {
+            return `${map.day}/${map.month}/${map.year} ${map.hour}:${map.minute} WITA`;
+        }
+    } catch (_) {}
+    const d = new Date(t + (8 * 3600000));
+    const dd = String(d.getUTCDate()).padStart(2, '0');
+    const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+    const yy = d.getUTCFullYear();
+    const hh = String(d.getUTCHours()).padStart(2, '0');
+    const mi = String(d.getUTCMinutes()).padStart(2, '0');
+    return `${dd}/${mm}/${yy} ${hh}:${mi} WITA`;
+}
+
+function escapeHtmlServer(raw) {
+    return String(raw == null ? '' : raw)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function sanitizePlainText(raw, maxLen = 200) {
+    return String(raw == null ? '' : raw)
+        .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+        .replace(/[<>]/g, '')
+        .trim()
+        .slice(0, Math.max(1, maxLen));
+}
 
 function clampNumber(val, min, max, fallback = 0) {
     const n = Number(val);
@@ -454,2097 +767,1228 @@ function clampNumber(val, min, max, fallback = 0) {
     return Math.max(min, Math.min(max, n));
 }
 
-function sanitizePlainText(raw, maxLen = 200, fallback = '') {
-    const s = String(raw === undefined || raw === null ? '' : raw)
-        .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
-        .replace(/[<>]/g, (c) => (c === '<' ? '‹' : '›'))
-        .trim()
-        .slice(0, maxLen);
-    return s || fallback;
+function normalizeHexColor(raw, fallback = '#22d3ee') {
+    const s = String(raw || '').trim();
+    return /^#[0-9a-fA-F]{6}$/.test(s) ? s.toLowerCase() : fallback;
 }
 
-function isValidHexColor(raw) {
-    return /^#[0-9A-Fa-f]{6}$/.test(String(raw || '').trim());
+const BALANCE_LOWER_IS_BUFF_FIELDS = new Set([
+    'cooldownsec', 'cdsec', 'cooldowndeltasec', 'mpcost', 'mpcostpct', 'mp', 'price'
+]);
+
+const BALANCE_FIELD_LABELS = {
+    atk: 'ATK',
+    def: 'DEF',
+    agi: 'AGI',
+    int: 'INT',
+    vit: 'VIT',
+    luk: 'LUK',
+    hp: 'HP',
+    mp: 'Biaya MP',
+    mpCost: 'Biaya MP',
+    mpCostPct: 'Biaya MP (%)',
+    maxHp: 'Max HP',
+    maxMp: 'Max MP',
+    maxHpPct: 'Max HP (%)',
+    maxMpPct: 'Max MP (%)',
+    atkPct: 'ATK (%)',
+    defPct: 'DEF (%)',
+    agiPct: 'AGI (%)',
+    intPct: 'INT (%)',
+    vitPct: 'VIT (%)',
+    lukPct: 'LUK (%)',
+    skillDmgPct: 'Damage Skill (%)',
+    effectValue: 'Nilai Efek',
+    activeDurationSec: 'Durasi Aktif (dtk)',
+    durationSec: 'Durasi (dtk)',
+    cooldownSec: 'Cooldown (dtk)',
+    cdSec: 'Cooldown (dtk)',
+    cooldownDeltaSec: 'Cooldown (dtk)',
+    price: 'Harga Gold',
+    expMult: 'EXP Mult',
+    goldMult: 'Gold Mult',
+    dropMult: 'Drop Mult',
+    bonusStatPct: 'Bonus Stat (%)',
+    critRateBonus: 'Crit Rate (%)',
+    critDmgBonus: 'Crit DMG (%)'
+};
+
+function classifyBalanceFieldDelta(fieldKey, oldVal, newVal) {
+    const k = String(fieldKey || '').trim();
+    const lowerIsBuff = BALANCE_LOWER_IS_BUFF_FIELDS.has(k.toLowerCase());
+    const diff = Number(newVal) - Number(oldVal);
+    if (!Number.isFinite(diff) || diff === 0) return null;
+    const isBuff = lowerIsBuff ? (diff < 0) : (diff > 0);
+    return {
+        field: k,
+        label: BALANCE_FIELD_LABELS[k] || k,
+        oldVal: Math.round(Number(oldVal) * 100) / 100,
+        newVal: Math.round(Number(newVal) * 100) / 100,
+        delta: Math.round(diff * 100) / 100,
+        trend: isBuff ? 'BUFF' : 'NERF',
+        badge: isBuff ? '(BUFF↑)' : '(NERFF↓)'
+    };
 }
 
-function sanitizeHexColor(raw, fallback = '#facc15') {
-    const c = String(raw || '').trim();
-    return isValidHexColor(c) ? c.toLowerCase() : fallback;
-}
-
-function sanitizeGlbAllowedHosts(rawHosts) {
-    const list = Array.isArray(rawHosts)
-        ? rawHosts
-        : (typeof rawHosts === 'string' ? rawHosts.split(/[\s,;]+/) : []);
-    const cleaned = [];
-    const seen = new Set();
-    list.forEach(item => {
-        const h = String(item || '').trim().toLowerCase().replace(/^https?:\/\//, '').split('/')[0].replace(/[^a-z0-9.-]/g, '');
-        if (!h || h.length < 4 || !h.includes('.') || seen.has(h)) return;
-        seen.add(h);
-        cleaned.push(h);
-    });
-    return cleaned.length > 0 ? cleaned.slice(0, 20) : DEFAULT_GLB_ALLOWED_HOSTS.slice();
-}
-
-function validateGlbModelUrl(rawUrl, allowedHosts = DEFAULT_GLB_ALLOWED_HOSTS, declaredSizeMb = 0, maxSizeMb = MAX_GLB_FILE_SIZE_MB) {
-    const str = String(rawUrl || '').trim();
-    if (!str) return { ok: true, url: '', sizeMb: 0 };
-    let parsed;
-    try {
-        parsed = new URL(str);
-    } catch (_) {
-        return { ok: false, error: 'URL model .glb tidak valid.', url: '' };
-    }
-    if (parsed.protocol !== 'https:') {
-        return { ok: false, error: 'URL model .glb wajib menggunakan HTTPS.', url: '' };
-    }
-    if (parsed.username || parsed.password) {
-        return { ok: false, error: 'URL model .glb tidak boleh berisi kredensial.', url: '' };
-    }
-    const host = String(parsed.hostname || '').toLowerCase();
-    const allow = Array.isArray(allowedHosts) && allowedHosts.length ? allowedHosts : DEFAULT_GLB_ALLOWED_HOSTS;
-    const hostOk = allow.some(a => {
-        const cleanA = String(a || '').toLowerCase().trim();
-        return cleanA && (host === cleanA || host.endsWith('.' + cleanA));
-    });
-    if (!hostOk) {
-        return { ok: false, error: `Host "${host}" tidak masuk allowlist Admin (${allow.join(', ')}).`, url: '' };
-    }
-    if (!parsed.pathname.toLowerCase().endsWith('.glb')) {
-        return { ok: false, error: 'File 3D custom wajib berekstensi .glb.', url: '' };
-    }
-    const sizeLimit = clampNumber(maxSizeMb, 1, MAX_GLB_FILE_SIZE_MB, MAX_GLB_FILE_SIZE_MB);
-    const sizeMb = Math.max(0, Number(declaredSizeMb) || 0);
-    if (sizeMb > sizeLimit) {
-        return { ok: false, error: `Ukuran file .glb melebihi batas maksimal ${sizeLimit} MB.`, url: '' };
-    }
-    return { ok: true, url: parsed.toString().slice(0, 400), host, sizeMb: Number(sizeMb.toFixed(2)) };
-}
-
-function formatWitaDateTime(ts = Date.now()) {
-    const t = Number(ts) || Date.now();
-    try {
-        return new Intl.DateTimeFormat('id-ID', {
-            timeZone: WITA_TIMEZONE,
-            day: '2-digit',
-            month: 'short',
-            year: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-            hour12: false
-        }).format(new Date(t)) + ' WITA';
-    } catch (_) {
-        const d = new Date(t + 8 * 3600000);
-        const pad = (n) => String(n).padStart(2, '0');
-        return `${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)}/${d.getUTCFullYear()} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())} WITA`;
-    }
-}
-
-function formatWitaDate(ts = Date.now()) {
-    const t = Number(ts) || Date.now();
-    try {
-        return new Intl.DateTimeFormat('id-ID', {
-            timeZone: WITA_TIMEZONE,
-            day: '2-digit',
-            month: 'short',
-            year: 'numeric'
-        }).format(new Date(t)) + ' WITA';
-    } catch (_) {
-        const d = new Date(t + 8 * 3600000);
-        const pad = (n) => String(n).padStart(2, '0');
-        return `${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)}/${d.getUTCFullYear()} WITA`;
-    }
-}
-
-function getWitaHour(ts = Date.now()) {
-    const t = Number(ts) || Date.now();
-    try {
-        const parts = new Intl.DateTimeFormat('en-US', {
-            timeZone: WITA_TIMEZONE,
-            hour: '2-digit',
-            hour12: false
-        }).formatToParts(new Date(t));
-        const h = parts.find(p => p.type === 'hour');
-        const val = h ? parseInt(h.value, 10) : 0;
-        return Number.isFinite(val) ? (val % 24) : 0;
-    } catch (_) {
-        return new Date(t + 8 * 3600000).getUTCHours();
-    }
-}
-
-function pruneAndNormalizeFeedList(rawList, now = Date.now()) {
-    if (!Array.isArray(rawList)) return [];
-    const out = [];
-    const seen = new Set();
-    for (const item of rawList) {
-        if (!item || typeof item !== 'object') continue;
-        const createdAt = Math.max(0, Math.floor(Number(item.createdAt) || now));
-        const expiresAt = Math.max(createdAt + 60000, Math.floor(Number(item.expiresAt) || (createdAt + FEED_TTL_MS)));
-        if (expiresAt <= now || (now - createdAt) >= FEED_TTL_MS) continue;
-        const id = sanitizePlainText(item.id || `FEED_${createdAt.toString(36)}`, 64);
-        if (seen.has(id)) continue;
-        seen.add(id);
-        const deltas = Array.isArray(item.deltas) ? item.deltas.slice(0, 12).map(d => {
-            if (!d || typeof d !== 'object') return null;
-            const oldNum = Number(d.oldVal);
-            const newNum = Number(d.newVal);
-            let trend = String(d.trend || '').toUpperCase();
-            if (!['BUFF', 'NERFF', 'INFO'].includes(trend)) {
-                if (Number.isFinite(oldNum) && Number.isFinite(newNum) && oldNum !== newNum) {
-                    const inv = Boolean(d.inverseBetter);
-                    trend = inv ? (newNum < oldNum ? 'BUFF' : 'NERFF') : (newNum > oldNum ? 'BUFF' : 'NERFF');
-                } else {
-                    trend = 'INFO';
+function computeBalanceDiff({ category = 'ITEM', targetId = '', targetName = '', before = null, after = null, modifiers = null } = {}) {
+    const changes = [];
+    if (Array.isArray(modifiers) && modifiers.length > 0) {
+        modifiers.forEach((m) => {
+            if (!m || typeof m !== 'object') return;
+            const statKey = sanitizePlainText(m.statKey || 'atkPct', 32);
+            const val = clampNumber(m.value, -500, 1000, 0);
+            const cdDelta = clampNumber(m.cooldownDeltaSec, -120, 300, 0);
+            if (val !== 0) {
+                const c = classifyBalanceFieldDelta(statKey, 0, val);
+                if (c) changes.push(c);
+            }
+            if (cdDelta !== 0) {
+                const cCd = classifyBalanceFieldDelta('cooldownDeltaSec', 0, cdDelta);
+                if (cCd) changes.push(cCd);
+            }
+        });
+    } else if (before && after && typeof before === 'object' && typeof after === 'object') {
+        const inspectKeys = ['effectValue', 'activeDurationSec', 'cooldownSec', 'cdSec', 'mp', 'price', 'expMult', 'goldMult', 'dropMult'];
+        inspectKeys.forEach((k) => {
+            if (before[k] !== undefined || after[k] !== undefined) {
+                const ov = Number(before[k]);
+                const nv = Number(after[k]);
+                if (Number.isFinite(ov) && Number.isFinite(nv) && ov !== nv) {
+                    const c = classifyBalanceFieldDelta(k, ov, nv);
+                    if (c) changes.push(c);
                 }
             }
-            return {
-                label: sanitizePlainText(d.label || 'Perubahan', 60),
-                oldVal: d.oldVal !== undefined ? sanitizePlainText(String(d.oldVal), 32) : '',
-                newVal: d.newVal !== undefined ? sanitizePlainText(String(d.newVal), 32) : '',
-                deltaText: sanitizePlainText(d.deltaText || '', 48),
-                trend
-            };
-        }).filter(Boolean) : [];
-        out.push({
-            id,
-            category: sanitizePlainText(item.category || 'BALANCE', 24).toUpperCase(),
-            title: sanitizePlainText(item.title || 'Pembaruan Sistem', 100),
-            message: sanitizePlainText(item.message || '', 360),
-            deltas,
-            createdAt,
-            expiresAt,
-            witaTime: sanitizePlainText(item.witaTime || formatWitaDateTime(createdAt), 40)
         });
-        if (out.length >= 50) break;
+        const bStats = (before.stats && typeof before.stats === 'object') ? before.stats : {};
+        const aStats = (after.stats && typeof after.stats === 'object') ? after.stats : {};
+        const statKeys = new Set([...Object.keys(bStats), ...Object.keys(aStats)]);
+        statKeys.forEach((sk) => {
+            const ov = Number(bStats[sk] || 0);
+            const nv = Number(aStats[sk] || 0);
+            if (Number.isFinite(ov) && Number.isFinite(nv) && ov !== nv) {
+                const c = classifyBalanceFieldDelta(sk, ov, nv);
+                if (c) changes.push(c);
+            }
+        });
     }
-    return out;
+
+    const buffCount = changes.filter((c) => c.trend === 'BUFF').length;
+    const nerfCount = changes.filter((c) => c.trend === 'NERF').length;
+    const trend = nerfCount > buffCount ? 'NERF' : 'BUFF';
+    const badge = trend === 'NERF' ? '(NERFF↓)' : '(BUFF↑)';
+    const cleanName = sanitizePlainText(targetName || targetId || 'Sistem ALTA', 64);
+    const summaryParts = changes.slice(0, 4).map((c) => `${c.label}: ${c.oldVal} → ${c.newVal} ${c.badge}`);
+    return {
+        category: sanitizePlainText(category || 'ITEM', 24).toUpperCase(),
+        targetId: sanitizePlainText(targetId || '', 64),
+        targetName: cleanName,
+        trend,
+        badge,
+        changes,
+        summary: summaryParts.length ? `${cleanName} (${summaryParts.join(' · ')})` : `${cleanName} ${badge}`
+    };
+}
+
+function normalizeLiveModifiers(rawList) {
+    if (!Array.isArray(rawList)) return [];
+    const allowedTargets = new Set(['skill', 'item', 'job', 'all']);
+    const allowedStats = new Set([
+        'atkPct', 'defPct', 'agiPct', 'intPct', 'vitPct', 'lukPct',
+        'maxHpPct', 'maxMpPct', 'skillDmgPct', 'mpCostPct',
+        'expMult', 'goldMult', 'dropMult', 'cooldownDeltaSec'
+    ]);
+    return rawList.slice(0, 12).filter((m) => m && typeof m === 'object').map((m, idx) => {
+        const targetType = allowedTargets.has(String(m.targetType || '').toLowerCase())
+            ? String(m.targetType).toLowerCase()
+            : 'skill';
+        const statKey = allowedStats.has(String(m.statKey || '')) ? String(m.statKey) : 'atkPct';
+        const mode = m.mode === 'flat' ? 'flat' : 'pct';
+        const value = clampNumber(m.value, -200, 500, 0);
+        const cooldownDeltaSec = clampNumber(m.cooldownDeltaSec, -60, 120, 0);
+        const diff = computeBalanceDiff({ modifiers: [{ statKey, value, cooldownDeltaSec }] });
+        return {
+            id: sanitizePlainText(m.id || `MOD_${idx + 1}`, 40),
+            targetType,
+            targetId: sanitizePlainText(m.targetId || 'ALL', 64) || 'ALL',
+            targetName: sanitizePlainText(m.targetName || m.targetId || 'Semua Target', 64) || 'Semua Target',
+            statKey,
+            mode,
+            value,
+            cooldownDeltaSec,
+            trend: diff.trend,
+            badge: diff.badge
+        };
+    }).filter((m) => m.value !== 0 || m.cooldownDeltaSec !== 0);
 }
 
 /* ==========================================================================
-   STATELESS HMAC MASTER KEY AUTH, ANTI BRUTE-FORCE (15 MENIT) & SESI 12 JAM
-   0-KV: Tidak menyimpan token sesi ke KV! Diverifikasi kriptografis.
+   0-KV ONLINE PLAYER COUNTER (caches.default, TTL 5 Menit)
    ========================================================================== */
-
-function b64UrlEncodeBytes(bytes) {
-    let bin = '';
-    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
-}
-
-function b64UrlDecodeBytes(str) {
-    const clean = String(str || '').replace(/-/g, '+').replace(/_/g, '/');
-    const pad = clean.length % 4 === 0 ? '' : '='.repeat(4 - (clean.length % 4));
-    const bin = atob(clean + pad);
-    const out = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-    return out;
-}
-
-function getStatelessSigningSeed(env) {
-    return String(
-        (env && (env.ADMIN_SECRET || env.ADMIN_TOKEN || env.MASTER_KEY_SEED))
-        || 'ALTA_STATELESS_MASTER_V16_VAULT_V18'
-    ).trim();
-}
-
-async function hmacSha256Hex(secret, message) {
-    const enc = new TextEncoder();
-    const key = await crypto.subtle.importKey(
-        'raw',
-        enc.encode(String(secret || '')),
-        { name: 'HMAC', hash: 'SHA-256' },
-        false,
-        ['sign']
-    );
-    const sig = await crypto.subtle.sign('HMAC', key, enc.encode(String(message || '')));
-    const bytes = new Uint8Array(sig);
-    let hex = '';
-    for (let i = 0; i < bytes.length; i++) hex += bytes[i].toString(16).padStart(2, '0');
-    return hex;
-}
-
-async function deriveChainAesKey(secretSeed) {
-    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`ALTA_CHAIN_V16|${String(secretSeed || 'ALTA_DEFAULT_V18')}`));
-    return await crypto.subtle.importKey('raw', digest, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
-}
-
-async function encryptChainPayload(plainObj, secretSeed) {
-    const key = await deriveChainAesKey(secretSeed);
-    const iv = new Uint8Array(12);
-    crypto.getRandomValues(iv);
-    const pt = new TextEncoder().encode(JSON.stringify(plainObj || {}));
-    const ctBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, pt);
-    return {
-        alg: 'AES-256-GCM',
-        ivB64u: b64UrlEncodeBytes(iv),
-        ctB64u: b64UrlEncodeBytes(new Uint8Array(ctBuf))
-    };
-}
-
-async function decryptChainPayload(encryptedObj, secretSeed) {
-    if (!encryptedObj || !encryptedObj.ivB64u || !encryptedObj.ctB64u) {
-        throw new Error('Payload terenkripsi blok tidak lengkap.');
-    }
-    const key = await deriveChainAesKey(secretSeed);
-    const iv = b64UrlDecodeBytes(encryptedObj.ivB64u);
-    const ct = b64UrlDecodeBytes(encryptedObj.ctB64u);
-    const ptBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct);
-    return JSON.parse(new TextDecoder().decode(ptBuf));
-}
-
-function extractMasterTokenFromRequest(request) {
-    const hdr = request.headers.get('X-Master-Token') || '';
-    if (hdr.trim()) return hdr.trim();
-    const auth = request.headers.get('Authorization') || '';
-    if (/^Master\s+/i.test(auth)) return auth.replace(/^Master\s+/i, '').trim();
-    if (/^Bearer\s+ALTA_MS_/i.test(auth)) return auth.replace(/^Bearer\s+/i, '').trim();
-    return '';
-}
-
-async function verifyMasterSessionToken(request, envOrStore, maybeEnv) {
-    const token = extractMasterTokenFromRequest(request);
-    if (!token || !token.startsWith('ALTA_MS_')) return null;
-    const rawPart = token.slice('ALTA_MS_'.length);
-    const dotIdx = rawPart.indexOf('.');
-    if (dotIdx <= 0) return null;
-    const payloadB64u = rawPart.slice(0, dotIdx);
-    const sigHex = rawPart.slice(dotIdx + 1);
-    const envObj = maybeEnv || (envOrStore && typeof envOrStore.getItem !== 'function' ? envOrStore : null);
-    const seed = getStatelessSigningSeed(envObj);
-    const expectedSig = await hmacSha256Hex(seed, payloadB64u);
-    if (!timingSafeEqualStr(sigHex, expectedSig)) return null;
+async function touchOnlineCache(ctx, accountId, now = Date.now()) {
+    const cleanId = normalizeAccountId(accountId);
+    if (!isValidAccountId(cleanId)) return 0;
+    const cache = (typeof caches !== 'undefined' && caches && caches.default) ? caches.default : null;
+    if (!cache) return 1;
+    const req = new Request(ONLINE_COUNTER_CACHE_URL, { method: 'GET' });
+    let users = {};
     try {
-        const doc = JSON.parse(new TextDecoder().decode(b64UrlDecodeBytes(payloadB64u)));
-        if (!doc || !doc.exp || Date.now() > Number(doc.exp)) return null;
-        return {
-            tokenHash: await sha256Hex(token),
-            createdAt: doc.iat,
-            expiresAt: doc.exp,
-            version: doc.v || 1,
-            ttlSeconds: MASTER_SESSION_TTL_SEC
-        };
-    } catch (_) {
-        return null;
-    }
-}
-
-function checkStaticAdminSecret(request, env) {
-    const secret = (env && (env.ADMIN_SECRET || env.ADMIN_TOKEN)) ? String(env.ADMIN_SECRET || env.ADMIN_TOKEN).trim() : '';
-    if (!secret) return { configured: false, matched: false };
-    const auth = request.headers.get('Authorization') || '';
-    const token = auth.replace(/^Bearer\s+/i, '').trim();
-    return { configured: true, matched: timingSafeEqualStr(token, secret) };
-}
-
-function checkAdminAuthIfConfigured(request, env, key) {
-    const staticAuth = checkStaticAdminSecret(request, env);
-    if (!staticAuth.configured || !isAdminOnlyKey(key)) return true;
-    return staticAuth.matched;
-}
-
-async function checkAdminOrMasterAuth(request, env, kv, requireStrictWhenUnconfigured = true) {
-    const staticAuth = checkStaticAdminSecret(request, env);
-    if (staticAuth.configured && staticAuth.matched) {
-        return { ok: true, mode: 'admin_secret' };
-    }
-    const masterSession = await verifyMasterSessionToken(request, kv, env);
-    if (masterSession) {
-        return { ok: true, mode: 'master_session', session: masterSession };
-    }
-    if (!staticAuth.configured && !requireStrictWhenUnconfigured) {
-        return { ok: true, mode: 'open_fallback' };
-    }
-    if (!staticAuth.configured) {
-        const masterCfg = await kvGetJson(kv, MASTER_KEY_CONFIG_KEY).catch(() => null);
-        if (!masterCfg || !masterCfg.keyHash) {
-            return requireStrictWhenUnconfigured
-                ? { ok: false, error: 'Kunci Master atau ADMIN_SECRET belum disiapkan.' }
-                : { ok: true, mode: 'bootstrap_grace' };
+        const cached = await cache.match(req);
+        if (cached) {
+            const parsed = await cached.json().catch(() => null);
+            if (parsed && typeof parsed.users === 'object' && parsed.users) {
+                users = { ...parsed.users };
+            }
         }
-    }
-    return { ok: false, error: 'Otorisasi Admin atau Sesi Kunci Master (12 jam) diperlukan.' };
+    } catch (_) {}
+    const cutoff = now - ONLINE_COUNTER_WINDOW_MS;
+    const pruned = {};
+    Object.keys(users).forEach((uid) => {
+        const ts = Number(users[uid]) || 0;
+        if (ts >= cutoff) pruned[uid] = ts;
+    });
+    pruned[cleanId] = now;
+    const count = Object.keys(pruned).length;
+    const resp = new Response(JSON.stringify({ users: pruned, updatedAt: now }), {
+        status: 200,
+        headers: {
+            'Content-Type': 'application/json; charset=utf-8',
+            'Cache-Control': 'public, max-age=300'
+        }
+    });
+    const putP = cache.put(req, resp).catch(() => {});
+    if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(putP);
+    else await putP;
+    return count;
 }
 
-async function getMasterLockoutState(request) {
+async function getOnlinePlayerCount(now = Date.now()) {
     const cache = (typeof caches !== 'undefined' && caches && caches.default) ? caches.default : null;
-    if (!cache) return { locked: false, attempts: 0, lockedUntil: 0, cacheKey: null };
-    const ipHash = await sha256Hex(getClientIp(request));
-    const cacheKey = new Request(`https://internal.alta/master-lockout/${ipHash}`, { method: 'GET' });
-    const cached = await cache.match(cacheKey).catch(() => null);
-    if (!cached) return { locked: false, attempts: 0, lockedUntil: 0, cacheKey };
-    const doc = await cached.json().catch(() => null);
-    if (!doc || typeof doc !== 'object') return { locked: false, attempts: 0, lockedUntil: 0, cacheKey };
-    const now = Date.now();
-    const lockedUntil = Number(doc.lockedUntil) || 0;
-    return {
-        locked: lockedUntil > now,
-        attempts: Math.max(0, parseInt(doc.attempts, 10) || 0),
-        lockedUntil,
-        remainingMs: Math.max(0, lockedUntil - now),
-        cacheKey
-    };
+    if (!cache) return 0;
+    try {
+        const cached = await cache.match(new Request(ONLINE_COUNTER_CACHE_URL, { method: 'GET' }));
+        if (!cached) return 0;
+        const parsed = await cached.json().catch(() => null);
+        const users = (parsed && typeof parsed.users === 'object' && parsed.users) ? parsed.users : {};
+        const cutoff = now - ONLINE_COUNTER_WINDOW_MS;
+        let count = 0;
+        Object.keys(users).forEach((uid) => {
+            if ((Number(users[uid]) || 0) >= cutoff) count++;
+        });
+        return count;
+    } catch (_) {
+        return 0;
+    }
 }
 
-async function setMasterLockoutState(cacheKey, attempts, lockedUntil) {
+/* ==========================================================================
+   MASTER KEY SECURITY (SHA-256 HASH ONLY + 15M LOCKOUT VIA CACHE API)
+   ========================================================================== */
+async function getMasterClientIpHash(request) {
+    const ip = request.headers.get('CF-Connecting-IP')
+        || request.headers.get('X-Forwarded-For')
+        || 'unknown-ip';
+    return sha256Hex(`ALTA-IP:${String(ip).split(',')[0].trim()}`);
+}
+
+async function getMasterLockoutState(request, now = Date.now()) {
     const cache = (typeof caches !== 'undefined' && caches && caches.default) ? caches.default : null;
-    if (!cache || !cacheKey) return;
-    if (attempts <= 0 && lockedUntil <= 0) {
-        await cache.delete(cacheKey).catch(() => {});
-        return;
-    }
-    const resp = new Response(JSON.stringify({ attempts, lockedUntil, updatedAt: Date.now() }), {
+    if (!cache) return { fails: 0, lockedUntil: 0 };
+    const ipHash = await getMasterClientIpHash(request);
+    const req = new Request(`https://internal.alta/master-lockout/${ipHash}`, { method: 'GET' });
+    const cached = await cache.match(req).catch(() => null);
+    if (!cached) return { fails: 0, lockedUntil: 0, req };
+    const data = await cached.json().catch(() => ({}));
+    const lockedUntil = Number(data.lockedUntil) || 0;
+    const fails = (lockedUntil > 0 && now >= lockedUntil) ? 0 : Math.max(0, parseInt(data.fails, 10) || 0);
+    return { fails, lockedUntil: lockedUntil > now ? lockedUntil : 0, req };
+}
+
+async function setMasterLockoutState(request, state) {
+    const cache = (typeof caches !== 'undefined' && caches && caches.default) ? caches.default : null;
+    if (!cache) return;
+    const ipHash = await getMasterClientIpHash(request);
+    const req = new Request(`https://internal.alta/master-lockout/${ipHash}`, { method: 'GET' });
+    const resp = new Response(JSON.stringify(state), {
         status: 200,
         headers: {
             'Content-Type': 'application/json; charset=utf-8',
             'Cache-Control': 'public, max-age=900'
         }
     });
-    await cache.put(cacheKey, resp).catch(() => {});
+    await cache.put(req, resp).catch(() => {});
 }
 
-function isValidMasterKeyFormat(rawKey) {
-    const k = String(rawKey || '').trim();
-    return /^ALTA-MASTER-[A-Za-z0-9_-]{6,64}$/.test(k);
-}
-
-async function createMasterSession(kv, now = Date.now(), env = null, version = 1) {
-    const expiresAt = now + (MASTER_SESSION_TTL_SEC * 1000);
-    const payloadObj = { v: version, iat: now, exp: expiresAt, jti: generateRandomTokenHex(8) };
-    const payloadB64u = b64UrlEncodeBytes(new TextEncoder().encode(JSON.stringify(payloadObj)));
-    const seed = getStatelessSigningSeed(env);
-    const sigHex = await hmacSha256Hex(seed, payloadB64u);
-    const rawToken = `ALTA_MS_${payloadB64u}.${sigHex}`;
-    return { sessionToken: rawToken, expiresAt, ttlSeconds: MASTER_SESSION_TTL_SEC };
+async function validateMasterSessionToken(request, env, now = Date.now()) {
+    const token = String(
+        request.headers.get('X-Alta-Master-Token')
+        || request.headers.get('X-Master-Token')
+        || new URL(request.url).searchParams.get('masterToken')
+        || ''
+    ).trim();
+    if (!token || token.length < 24) return { valid: false, reason: 'missing' };
+    const stateless = await verifyStatelessMasterToken(env, token, now).catch(() => null);
+    if (stateless) {
+        return { valid: true, stateless: true, session: stateless, expiresAt: Number(stateless.exp) || (now + MASTER_SESSION_TTL_MS) };
+    }
+    const sec = await edgeGetJson(MASTER_SECURITY_KEY).catch(() => null);
+    if (!sec || typeof sec !== 'object' || !Array.isArray(sec.sessions)) {
+        return { valid: false, reason: 'expired_or_invalid' };
+    }
+    const tokenHash = await sha256Hex(token);
+    const match = sec.sessions.find((s) => s && safeTimingEqualHex(s.tokenHash, tokenHash) && Number(s.expiresAt) > now);
+    if (!match) return { valid: false, reason: 'expired_or_invalid' };
+    return { valid: true, session: match, sec, tokenHash, expiresAt: Number(match.expiresAt) || 0 };
 }
 
 /* ==========================================================================
-   INDIKATOR PLAYER ONLINE 0-KV (caches.default 5 MENIT)
+   UNIQUE TICKETS EKSKLUSIF + AUTO-RECALL 24 JAM (0 KV)
    ========================================================================== */
-
-async function readOnlineUsersCache(now = Date.now()) {
-    const cache = (typeof caches !== 'undefined' && caches && caches.default) ? caches.default : null;
-    if (!cache) return { users: {}, onlineCount: 0, onlineList: [], source: 'memory-fallback' };
-    const req = new Request(ONLINE_USERS_CACHE_URL, { method: 'GET' });
-    const cached = await cache.match(req).catch(() => null);
-    if (!cached) return { users: {}, onlineCount: 0, onlineList: [], source: 'cache-miss' };
-    const doc = await cached.json().catch(() => null);
-    const rawUsers = (doc && doc.users && typeof doc.users === 'object') ? doc.users : {};
-    const activeUsers = {};
-    const onlineList = [];
-    for (const [accId, entry] of Object.entries(rawUsers)) {
-        if (!entry || typeof entry !== 'object') continue;
-        const lastSeen = Number(entry.lastSeen) || 0;
-        if (entry.online !== false && lastSeen > 0 && (now - lastSeen) <= ONLINE_USERS_TTL_MS) {
-            activeUsers[accId] = entry;
-            onlineList.push(entry);
-        }
-    }
-    onlineList.sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0));
-    return { users: activeUsers, onlineCount: onlineList.length, onlineList, source: 'edge-cache-0kv' };
-}
-
-async function writeOnlineUserPing(ctx, meta, now = Date.now()) {
-    const accountId = normalizeAccountId(meta && meta.accountId);
-    if (!isValidAccountId(accountId)) return null;
-    const cache = (typeof caches !== 'undefined' && caches && caches.default) ? caches.default : null;
-    const isOnline = !(meta && meta.online === false);
-    const entry = {
-        accountId,
-        playerName: String((meta && meta.playerName) || 'Petualang').trim().slice(0, 32) || 'Petualang',
-        level: Math.max(1, Math.min(999, parseInt(meta && meta.level, 10) || 1)),
-        job: String((meta && meta.job) || 'Adventurer').trim().slice(0, 32) || 'Adventurer',
-        rankTier: String((meta && meta.rankTier) || 'F').trim().toUpperCase().slice(0, 8) || 'F',
-        online: isOnline,
-        lastSeen: isOnline ? now : 0
-    };
-    if (!cache) {
-        return { onlineCount: isOnline ? 1 : 0, entry };
-    }
-    const state = await readOnlineUsersCache(now);
-    if (isOnline) {
-        state.users[accountId] = entry;
-    } else {
-        delete state.users[accountId];
-    }
-    const onlineList = Object.values(state.users);
-    const payload = { users: state.users, updatedAt: now };
-    const req = new Request(ONLINE_USERS_CACHE_URL, { method: 'GET' });
-    const resp = new Response(JSON.stringify(payload), {
-        status: 200,
-        headers: {
-            'Content-Type': 'application/json; charset=utf-8',
-            'Cache-Control': `public, max-age=${ONLINE_USERS_TTL_SEC}`
-        }
-    });
-    const putP = cache.put(req, resp).catch(() => {});
-    if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(putP);
-    else await putP;
-    return { onlineCount: onlineList.length, entry };
-}
-
-/* ==========================================================================
-   PUSAT KONFIGURASI EKOSISTEM & RANK DINAMIS ('config:ecosystem' + EDGE CACHE)
-   ========================================================================== */
-
-function createDefaultEcosystemConfig(now = Date.now()) {
+function buildDefaultUniqueTickets() {
     return {
-        timezone: WITA_TIMEZONE,
-        gameVersion: '15.0.0',
-        updateLogs: [],
-        liveBalanceFeed: [],
-        season: {
-            number: 1,
-            name: 'Season 1: Genesis',
-            startedAt: now
-        },
+        EMAS: { rank: 'EMAS', holderId: null, holderName: 'Admin ALTA', lockedToId: null, assignedAt: null, expiresAt: null, lastUsedBy: null, useCount: 0 },
+        PERAK: { rank: 'PERAK', holderId: null, holderName: 'Admin ALTA', lockedToId: null, assignedAt: null, expiresAt: null, lastUsedBy: null, useCount: 0 },
+        KAYU: { rank: 'KAYU', holderId: null, holderName: 'Admin ALTA', lockedToId: null, assignedAt: null, expiresAt: null, lastUsedBy: null, useCount: 0 }
+    };
+}
+
+function normalizeUniqueTicketsDoc(raw, now = Date.now()) {
+    const def = buildDefaultUniqueTickets();
+    const src = (raw && typeof raw === 'object') ? raw : {};
+    let changed = false;
+    const autoExpiredList = [];
+
+    UNIQUE_TICKET_RANKS.forEach((rank) => {
+        const entry = (src[rank] && typeof src[rank] === 'object') ? src[rank] : {};
+        const hId = entry.holderId ? normalizeAccountId(entry.holderId) : '';
+        const lId = entry.lockedToId ? normalizeAccountId(entry.lockedToId) : '';
+        const validLock = Boolean(hId && lId && hId === lId && isValidAccountId(hId));
+        const assignedAt = (Number(entry.assignedAt) > 0 && validLock) ? Number(entry.assignedAt) : null;
+        let expiresAt = null;
+        if (validLock) {
+            if (Number(entry.expiresAt) > 0) {
+                expiresAt = Number(entry.expiresAt);
+            } else if (assignedAt) {
+                expiresAt = assignedAt + UNIQUE_TICKET_TTL_MS;
+                changed = true;
+            } else {
+                expiresAt = now + UNIQUE_TICKET_TTL_MS;
+                changed = true;
+            }
+        }
+
+        if (validLock && expiresAt && now >= expiresAt) {
+            changed = true;
+            autoExpiredList.push({ rank, fromId: hId, fromName: entry.holderName || hId });
+            def[rank] = {
+                rank,
+                holderId: null,
+                holderName: 'Admin ALTA',
+                lockedToId: null,
+                assignedAt: null,
+                expiresAt: null,
+                autoExpiredAt: now,
+                autoExpiredFrom: hId,
+                lastUsedBy: entry.lastUsedBy ? normalizeAccountId(entry.lastUsedBy) : null,
+                ...(entry.lastUsedByName ? { lastUsedByName: String(entry.lastUsedByName).trim().slice(0, 48) } : {}),
+                ...(Number(entry.lastUsedAt) > 0 ? { lastUsedAt: Number(entry.lastUsedAt) } : {}),
+                useCount: Math.max(0, parseInt(entry.useCount, 10) || 0)
+            };
+            return;
+        }
+
+        def[rank] = {
+            rank,
+            holderId: validLock ? hId : null,
+            holderName: validLock ? (String(entry.holderName || hId).trim().slice(0, 48) || hId) : 'Admin ALTA',
+            lockedToId: validLock ? lId : null,
+            assignedAt: validLock ? (assignedAt || now) : null,
+            expiresAt: validLock ? expiresAt : null,
+            lastUsedBy: entry.lastUsedBy ? normalizeAccountId(entry.lastUsedBy) : null,
+            ...(entry.lastUsedByName ? { lastUsedByName: String(entry.lastUsedByName).trim().slice(0, 48) } : {}),
+            ...(Number(entry.lastUsedAt) > 0 ? { lastUsedAt: Number(entry.lastUsedAt) } : {}),
+            ...(Number(entry.autoExpiredAt) > 0 ? { autoExpiredAt: Number(entry.autoExpiredAt) } : {}),
+            ...(entry.autoExpiredFrom ? { autoExpiredFrom: normalizeAccountId(entry.autoExpiredFrom) } : {}),
+            useCount: Math.max(0, parseInt(entry.useCount, 10) || 0)
+        };
+    });
+
+    return { tickets: def, changed, autoExpiredList };
+}
+
+async function getUniqueTicketsWithSweep(now = Date.now(), ctx = null) {
+    let raw = await edgeGetJson(UNIQUE_TICKETS_KEY).catch(() => null);
+    if (!raw || typeof raw !== 'object') {
+        const ghEco = await fetchGitHubOriginJson('data/alta-ecosystem.json').catch(() => null);
+        if (ghEco && ghEco.uniqueTickets && typeof ghEco.uniqueTickets === 'object') {
+            raw = ghEco.uniqueTickets;
+        }
+    }
+    const { tickets, changed, autoExpiredList } = normalizeUniqueTicketsDoc(raw, now);
+    if (changed || !raw) {
+        await edgePutJson(UNIQUE_TICKETS_KEY, tickets, { expirationTtl: 86400 }, ctx).catch(() => {});
+    }
+    return { tickets, expiredChanged: changed, autoExpiredList };
+}
+
+/* ==========================================================================
+   SISTEM RANK DINAMIS & EKOSISTEM UNIFIED (0 KV: GitHub + Drive + Edge)
+   ========================================================================== */
+function getDefaultRankTiers() {
+    return [
+        { id: 'F', code: 'F', name: 'Perintis Pemula', icon: '🪨', color: '#94a3b8', order: 1, starsRequired: 4, bonusStatPct: 0, seasonResetTo: 'F', status: 'active' },
+        { id: 'E', code: 'E', name: 'Penjelajah Besi', icon: '🛡️', color: '#cbd5e1', order: 2, starsRequired: 5, bonusStatPct: 5, seasonResetTo: 'F', status: 'active' },
+        { id: 'D', code: 'D', name: 'Kesatria Perunggu', icon: '⚔️', color: '#34d399', order: 3, starsRequired: 6, bonusStatPct: 12, seasonResetTo: 'E', status: 'active' },
+        { id: 'C', code: 'C', name: 'Ahli Perak', icon: '💠', color: '#38bdf8', order: 4, starsRequired: 7, bonusStatPct: 20, seasonResetTo: 'D', status: 'active' },
+        { id: 'B', code: 'B', name: 'Komandan Emas', icon: '🔶', color: '#f59e0b', order: 5, starsRequired: 8, bonusStatPct: 30, seasonResetTo: 'D', status: 'active' },
+        { id: 'A', code: 'A', name: 'Legenda Kristal', icon: '💎', color: '#c084fc', order: 6, starsRequired: 10, bonusStatPct: 42, seasonResetTo: 'C', status: 'active' },
+        { id: 'S', code: 'S', name: 'Kaisar Agung', icon: '👑', color: '#fbbf24', order: 7, starsRequired: 0, bonusStatPct: 60, seasonResetTo: 'C', status: 'active' }
+    ];
+}
+
+function getDefaultEcosystem(now = Date.now()) {
+    return {
+        gameVersion: 'v15.0.0',
+        updateLogs: [
+            {
+                id: 'LOG_INIT',
+                version: 'v15.0.0',
+                tag: 'fitur',
+                date: getWitaDateStr(now),
+                title: 'Rank Dinamis, Pasar Terpadu & Game Kuis ALTA',
+                items: [
+                    'Sistem Rank Dinamis (F → E → D → C → B → A → S + Bintang Menara) & Reset Season berbasis Rank.',
+                    'Sinkronisasi Toko Resmi, Kas Menara & Stok Item terpantau langsung.',
+                    'Mode Game Kuis Berjenjang Mandiri (KUIS ALTA) dengan hadiah Gold dari Kas Menara.',
+                    'Brankas Tiket Eksklusif dengan auto-recall 24 jam, Blok Chain v16 & Kunci Bug otomatis.'
+                ],
+                updatedAt: now
+            }
+        ],
+        season: 1,
+        seasonName: 'Season 1: Kebangkitan Menara',
         seasonEpoch: 1,
-        seasonResetConfig: {
-            enabled: true,
-            tierDropSteps: 1,
-            minResetTier: 'F',
-            statResetPercent: 0,
-            resetStarsToZero: true,
-            levelDropSteps: 0,
-            minResetLevel: 1,
-            resetExpToZero: false,
-            titleResetMode: 'keep',
-            jobResetMode: 'keep',
-            hpMpResetPercent: 100,
-            statEqualizePct: 0,
-            goldTaxPercent: 0
-        },
-        seasonAuditLogs: [],
-        gameCustomization: {
-            allowNameChange: true,
-            allowAgeChange: true,
-            allowTitleChange: true,
-            allowAvatarChange: true,
-            allowJobChange: true,
-            canonSingleJobLock: true,
-            nameFeeGold: 0,
-            ageFeeGold: 0,
-            titleFeeGold: 0,
-            avatarFeeGold: 0,
-            jobFeeGold: 0
-        },
-        skinsCatalog: [],
-        themeConfig: {
-            presetId: 'alta_classic',
-            bgMain: '#090704',
-            cardBg: '#0c121e',
-            accent1: '#f5c542',
-            accent2: '#38bdf8',
-            textMain: '#f3ecd8',
-            glowColor: '#f5c542',
-            borderRadius: 12,
-            glowIntensity: 1,
-            fontFamily: 'Rajdhani',
-            headerTitle: 'SISTEM - ALTA',
-            headerSubtitle: 'Jendela Jiwa & Statistik Karakter'
-        },
+        quizEpoch: 1,
+        seasonResetConfig: normalizeSeasonResetConfig(null, now),
+        gameCustomization: getDefaultGameCustomization(now),
         rankConfig: {
-            tiers: [
-                { id: 'F', name: 'Rank F', order: 0, starsRequired: 4, icon: '🪨', color: '#94a3b8' },
-                { id: 'E', name: 'Rank E', order: 1, starsRequired: 5, icon: '🥉', color: '#cd7f32' },
-                { id: 'D', name: 'Rank D', order: 2, starsRequired: 6, icon: '🛡️', color: '#38bdf8' },
-                { id: 'C', name: 'Rank C', order: 3, starsRequired: 7, icon: '⚔️', color: '#34d399' },
-                { id: 'B', name: 'Rank B', order: 4, starsRequired: 8, icon: '💎', color: '#a78bfa' },
-                { id: 'A', name: 'Rank A', order: 5, starsRequired: 10, icon: '🔥', color: '#f97316' },
-                { id: 'S', name: 'Rank S', order: 6, starsRequired: 0, icon: '👑', color: '#facc15' }
-            ],
-            allowDynamicTiersAboveS: true,
-            shopRankGateEnabled: true,
-            towerRankGateEnabled: true
+            tiers: getDefaultRankTiers()
         },
         events: [],
+        liveMessages: [],
+        liveBalanceFeed: [],
+        auditLogs: [],
         shopAppearance: {
-            title: 'PASAR // TOKO RESMI',
-            accentColor: '#facc15',
-            bannerText: ''
+            title: 'PASAR & PERDAGANGAN ALTA',
+            subtitle: 'Pasar Resmi Dunia ALTA Terkendali Admin',
+            promoBanner: '',
+            accentTheme: 'cyan',
+            layout: '2-col',
+            isOpen: true
         },
         towerAppearance: {
             title: 'MENARA UJIAN ALTA',
-            accentColor: '#38bdf8',
-            theme: 'obsidian-gold'
+            subtitle: 'Taklukkan Lantai, Kumpulkan Bintang Rank & Hadiah Menara',
+            loreBanner: '',
+            accentTheme: 'cyan',
+            cardStyle: 'tactical',
+            isOpen: true
         },
         tower: {
-            activeTowerId: 'main',
-            towers: [
-                {
-                    id: 'main',
-                    name: 'Menara Ujian ALTA',
-                    subtitle: 'Taklukkan 100 Lantai dengan strategi elemen.',
-                    maxFloors: 100,
-                    theme: 'obsidian-gold',
-                    accentColor: '#38bdf8',
-                    autoAttackMinHpPct: 35,
-                    open: true
-                }
-            ],
-            floors: [],
-            towerAuditLogs: []
-        },
-        pvpConfig: {
-            enabled: true,
-            modeTitle: 'Arena Duel ALTA',
-            openHourWita: 0,
-            closeHourWita: 24,
-            allowPotions: true,
-            allowBuffs: true,
-            allowSkins: true,
-            equalizeStats: false,
-            minDurationSec: 900,
-            maxWagerGold: 50000,
-            taxPercent: 5
+            floors: []
         },
         quiz: {
-            oneWayMode: true,
-            levels: []
+            questions: [
+                {
+                    id: 'QZ_1',
+                    quizLevel: 1,
+                    requiredRank: 'F',
+                    question: 'Apa warna Tier Rank awal bagi petualang baru di Sistem ALTA?',
+                    options: ['Rank F', 'Rank C', 'Rank A', 'Rank S'],
+                    correctIndex: 0,
+                    goldReward: 150,
+                    status: 'active'
+                },
+                {
+                    id: 'QZ_2',
+                    quizLevel: 2,
+                    requiredRank: 'F',
+                    question: 'Elemen apa yang berlawanan langsung dengan Api di Dunia ALTA?',
+                    options: ['Tanah', 'Air', 'Petir', 'Cahaya'],
+                    correctIndex: 1,
+                    goldReward: 250,
+                    status: 'active'
+                },
+                {
+                    id: 'QZ_3',
+                    quizLevel: 3,
+                    requiredRank: 'F',
+                    question: 'Berapa jumlah tier Rank standar Menara ALTA dari terendah hingga tertinggi (F sampai S)?',
+                    options: ['5 Rank', '6 Rank', '7 Rank', '8 Rank'],
+                    correctIndex: 2,
+                    goldReward: 350,
+                    status: 'active'
+                }
+            ]
         },
         itemsOverride: {},
-        buffs: {},
+        buffs: [],
         jobs: [],
         titles: [],
-        worldRates: {
-            expMultiplier: 1,
-            dropMultiplier: 1,
-            goldEventBonus: 0
-        },
-        glbAllowedHosts: DEFAULT_GLB_ALLOWED_HOSTS.slice(),
-        glbMaxSizeMb: MAX_GLB_FILE_SIZE_MB,
-        ecosystemVersion: 1,
-        updatedAt: now,
-        updatedAtWita: formatWitaDateTime(now)
+        worldRates: { expMult: 1, goldMult: 1, dropMult: 1 },
+        integrityHash: '',
+        lastKnownGood: null,
+        updatedAt: now
     };
 }
 
-function stripEcosystemMeta(doc) {
-    if (!doc || typeof doc !== 'object') return {};
-    const copy = JSON.parse(JSON.stringify(doc));
-    delete copy.integrityHash;
-    delete copy.lastKnownGood;
-    return copy;
-}
-
-async function computeEcosystemIntegrityHash(doc) {
-    const clean = stripEcosystemMeta(doc);
-    return sha256Hex(`ALTA_ECOSYSTEM_V1|${canonicalStringify(clean)}`);
-}
-
-function validateEcosystemStructure(doc) {
-    if (!doc || typeof doc !== 'object' || Array.isArray(doc)) {
-        return { ok: false, error: 'Payload config:ecosystem harus berupa objek JSON.' };
-    }
-    if (!doc.gameVersion || typeof doc.gameVersion !== 'string') {
-        return { ok: false, error: 'gameVersion wajib diisi.' };
-    }
-    const epoch = Number(doc.seasonEpoch);
-    if (!Number.isFinite(epoch) || epoch < 1) {
-        return { ok: false, error: 'seasonEpoch minimal 1.' };
-    }
-    if (!doc.rankConfig || typeof doc.rankConfig !== 'object' || !Array.isArray(doc.rankConfig.tiers) || doc.rankConfig.tiers.length === 0) {
-        return { ok: false, error: 'rankConfig.tiers wajib berupa array tier yang tidak kosong.' };
-    }
-    const seenIds = new Set();
-    for (let i = 0; i < doc.rankConfig.tiers.length; i++) {
-        const t = doc.rankConfig.tiers[i];
-        if (!t || typeof t !== 'object' || !t.id || typeof t.id !== 'string') {
-            return { ok: false, error: `Tier rank ke-${i + 1} tidak memiliki id valid.` };
-        }
-        const tid = String(t.id).trim().toUpperCase();
-        if (seenIds.has(tid)) {
-            return { ok: false, error: `Duplikasi id rank tier: ${tid}` };
-        }
-        seenIds.add(tid);
-        if (t.starsRequired !== undefined && (!Number.isFinite(Number(t.starsRequired)) || Number(t.starsRequired) < 0)) {
-            return { ok: false, error: `starsRequired tidak valid pada tier ${tid}` };
-        }
-    }
-    if (doc.quiz !== undefined && (typeof doc.quiz !== 'object' || doc.quiz === null)) {
-        return { ok: false, error: 'quiz harus berupa objek konfigurasi kuis.' };
-    }
-    if (doc.tower !== undefined && (typeof doc.tower !== 'object' || doc.tower === null)) {
-        return { ok: false, error: 'tower harus berupa objek konfigurasi menara.' };
-    }
-    if (doc.events !== undefined && !Array.isArray(doc.events)) {
-        return { ok: false, error: 'events harus berupa array.' };
-    }
-    if (doc.updateLogs !== undefined && !Array.isArray(doc.updateLogs)) {
-        return { ok: false, error: 'updateLogs harus berupa array.' };
-    }
-    if (doc.liveBalanceFeed !== undefined && !Array.isArray(doc.liveBalanceFeed)) {
-        return { ok: false, error: 'liveBalanceFeed harus berupa array.' };
-    }
-    return { ok: true };
-}
-
-function sanitizeEcosystemUpdateLogs(rawLogs, now = Date.now()) {
-    if (!Array.isArray(rawLogs)) return [];
-    const allowedTags = ['MAJOR', 'BALANCE', 'FIX', 'EVENT', 'SEASON', 'INFO'];
-    return rawLogs.slice(0, 40).map((entry, idx) => {
-        if (!entry || typeof entry !== 'object') return null;
-        const ver = sanitizePlainText(String(entry.version || '15.0.0').replace(/^v/i, ''), 32, '15.0.0');
-        const rawTag = String(entry.tag || 'MAJOR').trim().toUpperCase();
-        const tag = allowedTags.includes(rawTag) ? rawTag : 'INFO';
-        const releasedAt = Math.max(0, Math.floor(Number(entry.releasedAt) || now));
-        const bullets = Array.isArray(entry.bullets)
-            ? entry.bullets.slice(0, 20).map(b => sanitizePlainText(b, 240)).filter(Boolean)
-            : [];
-        const note = sanitizePlainText(entry.note || bullets[0] || '', 300);
-        const title = sanitizePlainText(entry.title || note || `Pembaruan v${ver}`, 120);
-        return {
-            id: sanitizePlainText(entry.id || `LOG_${releasedAt.toString(36)}_${idx}`, 64),
-            version: ver,
-            tag,
-            title,
-            bullets,
-            note,
-            witaDate: sanitizePlainText(entry.witaDate || formatWitaDate(releasedAt), 40),
-            releasedAt
-        };
-    }).filter(Boolean);
-}
-
-function sanitizeEcosystemLiveEvents(rawEvents, now = Date.now()) {
-    if (!Array.isArray(rawEvents)) return [];
-    const validTargets = ['all_stats', 'atk', 'def', 'agi', 'int', 'vit', 'luk', 'exp_rate', 'drop_rate', 'skill_mp_cost', 'crit_rate'];
-    return rawEvents.slice(0, 30).map((ev, idx) => {
-        if (!ev || typeof ev !== 'object') return null;
-        const id = sanitizePlainText(ev.id || `EVT_${now.toString(36)}_${idx}`, 64).toUpperCase().replace(/[^A-Z0-9_-]/g, '_');
-        const modRaw = (ev.modifier && typeof ev.modifier === 'object') ? ev.modifier : null;
-        let modifier = null;
-        if (modRaw && validTargets.includes(String(modRaw.targetType || '').trim())) {
-            const targetType = String(modRaw.targetType).trim();
-            const deltaPct = clampNumber(modRaw.deltaPct, -75, 200, 0);
-            const oldVal = sanitizePlainText(modRaw.oldVal !== undefined ? String(modRaw.oldVal) : '100%', 32);
-            const newVal = sanitizePlainText(modRaw.newVal !== undefined ? String(modRaw.newVal) : `${100 + deltaPct}%`, 32);
-            const isInverse = targetType === 'skill_mp_cost';
-            const trend = deltaPct === 0 ? 'INFO' : (isInverse ? (deltaPct < 0 ? 'BUFF' : 'NERFF') : (deltaPct > 0 ? 'BUFF' : 'NERFF'));
-            modifier = {
-                targetType,
-                targetName: sanitizePlainText(modRaw.targetName || targetType.toUpperCase(), 64),
-                deltaPct,
-                oldVal,
-                newVal,
-                trend
-            };
-        }
-        return {
-            id,
-            title: sanitizePlainText(ev.title || 'Event Live ALTA', 100),
-            message: sanitizePlainText(ev.message || ev.description || '', 500),
-            description: sanitizePlainText(ev.description || ev.message || '', 500),
-            rewardText: sanitizePlainText(ev.rewardText || '', 160),
-            rewardGold: Math.max(0, Math.min(100000, Math.floor(Number(ev.rewardGold) || 0))),
-            rewardItemId: sanitizePlainText(ev.rewardItemId || '', 64),
-            rewardBuffId: sanitizePlainText(ev.rewardBuffId || '', 64),
-            startAt: Math.max(0, Math.floor(Number(ev.startAt) || 0)),
-            endAt: Math.max(0, Math.floor(Number(ev.endAt) || 0)),
-            active: ev.active !== false,
-            modifier,
-            updatedAt: Math.max(0, Math.floor(Number(ev.updatedAt) || now)),
-            witaUpdated: sanitizePlainText(ev.witaUpdated || formatWitaDateTime(now), 40)
-        };
-    }).filter(Boolean);
-}
-
-const CANON_EXCLUSIVE_JOBS = ['Hero', 'Raja Iblis', 'Saint'];
-const BUILTIN_STANDARD_JOBS = ['Adventurer', 'Warrior', 'Knight', 'Mage', 'Archer', 'Assassin', 'Healer', 'Blacksmith'];
-const STAT_FIELD_KEYS = ['atk', 'def', 'agi', 'int', 'vit', 'luk'];
-
-function sanitizeGameCustomization(raw) {
-    const src = (raw && typeof raw === 'object') ? raw : {};
-    return {
-        allowNameChange: src.allowNameChange !== false,
-        allowAgeChange: src.allowAgeChange !== false,
-        allowTitleChange: src.allowTitleChange !== false,
-        allowAvatarChange: src.allowAvatarChange !== false,
-        allowJobChange: src.allowJobChange !== false,
-        canonSingleJobLock: src.canonSingleJobLock !== false,
-        nameFeeGold: Math.floor(clampNumber(src.nameFeeGold, 0, 1000000, 0)),
-        ageFeeGold: Math.floor(clampNumber(src.ageFeeGold, 0, 1000000, 0)),
-        titleFeeGold: Math.floor(clampNumber(src.titleFeeGold, 0, 1000000, 0)),
-        avatarFeeGold: Math.floor(clampNumber(src.avatarFeeGold, 0, 1000000, 0)),
-        jobFeeGold: Math.floor(clampNumber(src.jobFeeGold, 0, 1000000, 0))
-    };
-}
-
-function sanitizeSkinsCatalog(rawSkins, now = Date.now(), allowedHosts = DEFAULT_GLB_ALLOWED_HOSTS, maxGlbMb = MAX_GLB_FILE_SIZE_MB) {
-    if (!Array.isArray(rawSkins)) return [];
-    const allowedTiers = ['Normal', 'Langka', 'Epik', 'Legendaris', 'Mitos'];
-    const buffKeys = ['atkPct', 'defPct', 'agiPct', 'intPct', 'vitPct', 'lukPct', 'hpPct', 'mpPct', 'critPct'];
-    return rawSkins.slice(0, 60).map((sk, idx) => {
-        if (!sk || typeof sk !== 'object') return null;
-        const id = sanitizePlainText(sk.id || `SKIN_${now.toString(36)}_${idx}`, 48).toUpperCase().replace(/[^A-Z0-9_-]/g, '_');
-        if (!id) return null;
-        const rawBuffs = (sk.buffs && typeof sk.buffs === 'object') ? sk.buffs : {};
-        const buffs = {};
-        buffKeys.forEach(bk => {
-            buffs[bk] = Math.round(clampNumber(rawBuffs[bk], -50, 100, 0));
+function normalizeRankTiers(rawTiers) {
+    const base = Array.isArray(rawTiers) && rawTiers.length > 0 ? rawTiers : getDefaultRankTiers();
+    const cleaned = [];
+    const seenCodes = new Set();
+    base.forEach((t, idx) => {
+        if (!t || typeof t !== 'object') return;
+        const code = String(t.code || t.id || '').trim().toUpperCase().replace(/[^A-Z0-9+_-]/g, '').slice(0, 12);
+        if (!code || seenCodes.has(code)) return;
+        seenCodes.add(code);
+        cleaned.push({
+            id: code,
+            code,
+            name: String(t.name || `Rank ${code}`).trim().slice(0, 40) || `Rank ${code}`,
+            icon: String(t.icon || '🎖️').trim().slice(0, 12) || '🎖️',
+            color: /^#[0-9a-fA-F]{3,8}$/.test(String(t.color || '').trim()) ? String(t.color).trim() : '#38bdf8',
+            order: Math.max(1, parseInt(t.order, 10) || (idx + 1)),
+            starsRequired: Math.max(0, Math.min(99, parseInt(t.starsRequired, 10) || 0)),
+            bonusStatPct: Math.max(0, Math.min(500, Number(t.bonusStatPct) || 0)),
+            seasonResetTo: String(t.seasonResetTo || code).trim().toUpperCase().slice(0, 12) || code,
+            status: t.status === 'draft' ? 'draft' : (t.status === 'disabled' ? 'disabled' : 'active')
         });
-        const releaseAt = Math.max(0, Math.floor(Number(sk.releaseAt) || 0));
-        const rawTier = sanitizePlainText(sk.tier || 'Epik', 20);
-        const glbCheck = validateGlbModelUrl(sk.modelGlbUrl || sk.glbUrl || '', allowedHosts, sk.glbSizeMb || 0, maxGlbMb);
-        return {
-            id,
-            name: sanitizePlainText(sk.name || `Skin ${id}`, 48),
-            icon: sanitizePlainText(sk.icon || '✨', 12) || '✨',
-            tier: allowedTiers.includes(rawTier) ? rawTier : 'Epik',
-            desc: sanitizePlainText(sk.desc || '', 180),
-            priceGold: Math.floor(clampNumber(sk.priceGold, 0, 5000000, 0)),
-            active: sk.active !== false,
-            releaseAt,
-            witaRelease: releaseAt > 0 ? formatWitaDateTime(releaseAt) : 'Langsung',
-            accentColor: sanitizeHexColor(sk.accentColor, '#f5c542'),
-            modelGlbUrl: glbCheck.ok ? glbCheck.url : '',
-            glbSizeMb: glbCheck.ok ? glbCheck.sizeMb : 0,
-            buffs
-        };
-    }).filter(Boolean);
+    });
+    if (cleaned.length === 0) return getDefaultRankTiers();
+    cleaned.sort((a, b) => a.order - b.order);
+    cleaned.forEach((t, idx) => { t.order = idx + 1; });
+    return cleaned;
 }
 
-function sanitizeThemeConfig(raw) {
-    const src = (raw && typeof raw === 'object') ? raw : {};
-    const allowedFonts = ['Rajdhani', 'Orbitron', 'JetBrains Mono', 'Plus Jakarta Sans'];
-    const rawFont = sanitizePlainText(src.fontFamily || 'Rajdhani', 40);
+function getDefaultGameCustomization(now = Date.now()) {
+    const defTheme = THEME_PRESETS_MAP.emas_klasik;
     return {
-        presetId: sanitizePlainText(src.presetId || 'alta_classic', 32),
-        bgMain: sanitizeHexColor(src.bgMain, '#090704'),
-        cardBg: sanitizeHexColor(src.cardBg, '#0c121e'),
-        accent1: sanitizeHexColor(src.accent1, '#f5c542'),
-        accent2: sanitizeHexColor(src.accent2, '#38bdf8'),
-        textMain: sanitizeHexColor(src.textMain, '#f3ecd8'),
-        glowColor: sanitizeHexColor(src.glowColor, '#f5c542'),
-        borderRadius: Math.floor(clampNumber(src.borderRadius, 4, 24, 12)),
-        glowIntensity: Number(clampNumber(src.glowIntensity, 0, 2, 1).toFixed(2)),
-        fontFamily: allowedFonts.includes(rawFont) ? rawFont : 'Rajdhani',
-        headerTitle: sanitizePlainText(src.headerTitle || 'SISTEM - ALTA', 48, 'SISTEM - ALTA'),
-        headerSubtitle: sanitizePlainText(src.headerSubtitle || 'Jendela Jiwa & Statistik Karakter', 96, 'Jendela Jiwa & Statistik Karakter')
+        toggles: {
+            name: false,
+            age: false,
+            title: false,
+            avatar: true,
+            job: false
+        },
+        costs: {
+            name: 0,
+            age: 0,
+            title: 0,
+            avatar: 0,
+            job: 0
+        },
+        skins: [],
+        theme: {
+            presetId: defTheme.presetId,
+            bgMain: defTheme.bgMain,
+            cardBg: defTheme.cardBg,
+            accent: defTheme.accent,
+            accent2: defTheme.accent2,
+            textMain: defTheme.textMain,
+            glowColor: defTheme.glowColor,
+            borderRadiusPx: defTheme.borderRadiusPx,
+            glowIntensityPct: defTheme.glowIntensityPct,
+            fontFamily: defTheme.fontFamily,
+            headerTitle: 'SISTEM - ALTA',
+            headerSubtitle: 'Jendela Jiwa & Statistik Karakter'
+        },
+        updatedAt: now
     };
 }
 
-function sanitizeWorldJobsList(rawJobs) {
+function normalizeSkinBuffs(rawBuffs) {
+    const b = (rawBuffs && typeof rawBuffs === 'object') ? rawBuffs : {};
+    return {
+        atkPct: Math.round(clampNumber(b.atkPct, -50, 100, 0) * 10) / 10,
+        defPct: Math.round(clampNumber(b.defPct, -50, 100, 0) * 10) / 10,
+        agiPct: Math.round(clampNumber(b.agiPct, -50, 100, 0) * 10) / 10,
+        intPct: Math.round(clampNumber(b.intPct, -50, 100, 0) * 10) / 10,
+        vitPct: Math.round(clampNumber(b.vitPct, -50, 100, 0) * 10) / 10,
+        lukPct: Math.round(clampNumber(b.lukPct, -50, 100, 0) * 10) / 10,
+        maxHpPct: Math.round(clampNumber(b.maxHpPct, -50, 100, 0) * 10) / 10,
+        maxMpPct: Math.round(clampNumber(b.maxMpPct, -50, 100, 0) * 10) / 10,
+        critRateBonus: Math.round(clampNumber(b.critRateBonus, -20, 30, 0) * 10) / 10,
+        expMultBonus: Math.round(clampNumber(b.expMultBonus, -50, 200, 0) * 10) / 10,
+        goldMultBonus: Math.round(clampNumber(b.goldMultBonus, -50, 200, 0) * 10) / 10
+    };
+}
+
+function normalizeGameCustomization(raw, now = Date.now()) {
+    const def = getDefaultGameCustomization(now);
+    const src = (raw && typeof raw === 'object') ? raw : {};
+    const tg = (src.toggles && typeof src.toggles === 'object') ? src.toggles : {};
+    const cs = (src.costs && typeof src.costs === 'object') ? src.costs : {};
+    const th = (src.theme && typeof src.theme === 'object') ? src.theme : {};
+    const rawSkins = Array.isArray(src.skins) ? src.skins : [];
+
+    const seenSkinIds = new Set();
+    const skins = [];
+    rawSkins.slice(0, 50).forEach((s, idx) => {
+        if (!s || typeof s !== 'object') return;
+        const cleanId = sanitizePlainText(s.id || `SKIN_${idx + 1}`, 40).toUpperCase().replace(/[^A-Z0-9_-]/g, '_');
+        if (!cleanId || seenSkinIds.has(cleanId)) return;
+        seenSkinIds.add(cleanId);
+        const name = sanitizePlainText(s.name || `Skin ${idx + 1}`, 48) || `Skin ${idx + 1}`;
+        const relAt = Number(s.releasedAt) || now;
+        skins.push({
+            id: cleanId,
+            name,
+            icon: sanitizePlainText(s.icon || '🎭', 12) || '🎭',
+            badge: sanitizePlainText(s.badge || '', 24),
+            accentColor: normalizeHexColor(s.accentColor, '#f5c542'),
+            priceGold: Math.floor(clampNumber(s.priceGold, 0, TOTAL_UNIVERSE_GOLD, 0)),
+            requiredRank: String(s.requiredRank || '').trim().toUpperCase().replace(/[^A-Z0-9+_-]/g, '').slice(0, 12),
+            description: sanitizePlainText(s.description || '', 180),
+            buffs: normalizeSkinBuffs(s.buffs),
+            status: s.status === 'draft' ? 'draft' : (s.status === 'disabled' ? 'disabled' : 'active'),
+            releasedAt: relAt,
+            witaReleasedAt: sanitizePlainText(s.witaReleasedAt || formatWitaTimestamp(relAt), 40)
+        });
+    });
+
+    const presetKey = THEME_PRESETS_MAP[String(th.presetId || '')] ? String(th.presetId) : 'custom';
+    const rawFont = String(th.fontFamily || def.theme.fontFamily).trim();
+
+    return {
+        toggles: {
+            name: tg.name === true,
+            age: tg.age === true,
+            title: tg.title === true,
+            avatar: tg.avatar !== false,
+            job: tg.job === true
+        },
+        costs: {
+            name: Math.floor(clampNumber(cs.name, 0, TOTAL_UNIVERSE_GOLD, 0)),
+            age: Math.floor(clampNumber(cs.age, 0, TOTAL_UNIVERSE_GOLD, 0)),
+            title: Math.floor(clampNumber(cs.title, 0, TOTAL_UNIVERSE_GOLD, 0)),
+            avatar: Math.floor(clampNumber(cs.avatar, 0, TOTAL_UNIVERSE_GOLD, 0)),
+            job: Math.floor(clampNumber(cs.job, 0, TOTAL_UNIVERSE_GOLD, 0))
+        },
+        skins,
+        theme: {
+            presetId: presetKey,
+            bgMain: normalizeHexColor(th.bgMain, def.theme.bgMain),
+            cardBg: normalizeHexColor(th.cardBg, def.theme.cardBg),
+            accent: normalizeHexColor(th.accent, def.theme.accent),
+            accent2: normalizeHexColor(th.accent2, def.theme.accent2),
+            textMain: normalizeHexColor(th.textMain, def.theme.textMain),
+            glowColor: normalizeHexColor(th.glowColor, def.theme.glowColor),
+            borderRadiusPx: Math.round(clampNumber(th.borderRadiusPx, 0, 28, def.theme.borderRadiusPx)),
+            glowIntensityPct: Math.round(clampNumber(th.glowIntensityPct, 0, 200, def.theme.glowIntensityPct)),
+            fontFamily: ALLOWED_THEME_FONTS.has(rawFont) ? rawFont : def.theme.fontFamily,
+            headerTitle: sanitizePlainText(th.headerTitle || def.theme.headerTitle, 42) || def.theme.headerTitle,
+            headerSubtitle: sanitizePlainText(th.headerSubtitle || def.theme.headerSubtitle, 80) || def.theme.headerSubtitle
+        },
+        updatedAt: Number(src.updatedAt) || now
+    };
+}
+
+function normalizeCustomJobs(rawJobs) {
     if (!Array.isArray(rawJobs)) return [];
-    return rawJobs.slice(0, 30).map((j, idx) => {
-        if (!j || typeof j !== 'object') return null;
-        const name = sanitizePlainText(j.name || j.id || `JobKustom${idx + 1}`, 36);
-        if (!name || CANON_EXCLUSIVE_JOBS.includes(name)) return null;
-        const rawBase = (j.base && typeof j.base === 'object') ? j.base : {};
-        const rawGrowth = (j.growth && typeof j.growth === 'object') ? j.growth : {};
+    const seen = new Set();
+    const out = [];
+    rawJobs.slice(0, 40).forEach((j, idx) => {
+        if (!j || typeof j !== 'object') return;
+        const name = sanitizePlainText(j.name || j.id || `Job_${idx + 1}`, 32);
+        if (!name || EXCLUSIVE_WORLD_JOBS.some((ex) => ex.toLowerCase() === name.toLowerCase())) return;
+        const id = sanitizePlainText(j.id || name.toUpperCase().replace(/[^A-Z0-9_-]/g, '_'), 40);
+        if (!id || seen.has(name.toLowerCase())) return;
+        seen.add(name.toLowerCase());
+        const bSrc = (j.base && typeof j.base === 'object') ? j.base : {};
+        const gSrc = (j.growth && typeof j.growth === 'object') ? j.growth : {};
         const base = {};
         const growth = {};
-        STAT_FIELD_KEYS.forEach(k => {
-            base[k] = Math.floor(clampNumber(rawBase[k], 1, 60, 10));
-            growth[k] = Math.floor(clampNumber(rawGrowth[k], 0, 12, 2));
+        STAT_CARDS_KEYS.forEach((k) => {
+            base[k] = Math.round(clampNumber(bSrc[k], 1, 50, 5));
+            growth[k] = Math.round(clampNumber(gSrc[k], 0, 20, 2) * 10) / 10;
         });
-        return {
-            id: sanitizePlainText(j.id || name, 36),
-            name,
-            role: sanitizePlainText(j.role || 'Job Dunia ALTA', 80),
-            passiveDesc: sanitizePlainText(j.passiveDesc || '', 160),
-            base,
-            growth
-        };
-    }).filter(Boolean);
-}
-
-function sanitizeWorldTitlesList(rawTitles) {
-    if (!Array.isArray(rawTitles)) return [];
-    return rawTitles.slice(0, 40).map((t, idx) => {
-        if (!t || typeof t !== 'object') return null;
-        const id = sanitizePlainText(t.id || `custom_t_${idx + 1}`, 40).replace(/[^A-Za-z0-9_-]/g, '_');
-        if (!id) return null;
-        const rawStats = (t.stats && typeof t.stats === 'object') ? t.stats : {};
-        const stats = {};
-        STAT_FIELD_KEYS.forEach(k => {
-            const v = Math.floor(clampNumber(rawStats[k], 0, 500, 0));
-            if (v > 0) stats[k] = v;
-        });
-        return {
+        out.push({
             id,
-            name: sanitizePlainText(t.name || id, 48),
-            desc: sanitizePlainText(t.desc || 'Gelar Dunia ALTA', 140),
-            stats
-        };
-    }).filter(Boolean);
-}
-
-function sanitizeWorldBuffsMap(rawBuffs) {
-    if (!rawBuffs || typeof rawBuffs !== 'object' || Array.isArray(rawBuffs)) return {};
-    const out = {};
-    const validStats = ['all_stats', 'atk', 'def', 'agi', 'int', 'vit', 'luk', 'hp', 'mp', 'crit', 'exp', 'drop'];
-    Object.keys(rawBuffs).slice(0, 40).forEach(rawKey => {
-        const k = sanitizePlainText(rawKey, 48).replace(/[^A-Za-z0-9_:-]/g, '_');
-        const b = rawBuffs[rawKey];
-        if (!k || !b || typeof b !== 'object') return;
-        const st = sanitizePlainText(b.stat || 'all_stats', 20).toLowerCase();
-        out[k] = {
-            name: sanitizePlainText(b.name || k, 48),
-            desc: sanitizePlainText(b.desc || '', 160),
-            stat: validStats.includes(st) ? st : 'all_stats',
-            value: Math.round(clampNumber(b.value, -50, 100, 0)),
-            durationSec: Math.floor(clampNumber(b.durationSec, 10, 86400, 300)),
-            active: b.active !== false
-        };
+            name,
+            icon: sanitizePlainText(j.icon || '⚔️', 10) || '⚔️',
+            role: sanitizePlainText(j.role || 'Petualang Kustom', 64) || 'Petualang Kustom',
+            desc: sanitizePlainText(j.desc || '', 160),
+            base,
+            growth,
+            buffs: normalizeSkinBuffs(j.buffs),
+            status: j.status === 'draft' ? 'draft' : (j.status === 'disabled' ? 'disabled' : 'active')
+        });
     });
     return out;
 }
 
-function sanitizeSeasonResetConfig(raw) {
-    const src = (raw && typeof raw === 'object') ? raw : {};
-    const titleMode = ['keep', 'reset_default'].includes(src.titleResetMode) ? src.titleResetMode : 'keep';
-    const jobMode = ['keep', 'reset_warrior', 'reset_all_except_canon'].includes(src.jobResetMode) ? src.jobResetMode : 'keep';
-    return {
-        enabled: src.enabled !== false,
-        tierDropSteps: Math.floor(clampNumber(src.tierDropSteps, 0, 10, 1)),
-        minResetTier: sanitizePlainText(String(src.minResetTier || 'F').toUpperCase(), 8, 'F'),
-        statResetPercent: Math.round(clampNumber(src.statResetPercent, 0, 90, 0)),
-        resetStarsToZero: src.resetStarsToZero !== false,
-        levelDropSteps: Math.floor(clampNumber(src.levelDropSteps, 0, 120, 0)),
-        minResetLevel: Math.floor(clampNumber(src.minResetLevel, 1, 120, 1)),
-        resetExpToZero: Boolean(src.resetExpToZero),
-        titleResetMode: titleMode,
-        jobResetMode: jobMode,
-        hpMpResetPercent: Math.floor(clampNumber(src.hpMpResetPercent, 10, 100, 100)),
-        statEqualizePct: Math.round(clampNumber(src.statEqualizePct, 0, 100, 0)),
-        goldTaxPercent: Math.round(clampNumber(src.goldTaxPercent, 0, 90, 0))
-    };
-}
-
-function sanitizeTowerFloorConfig(raw, now = Date.now(), allowedHosts = DEFAULT_GLB_ALLOWED_HOSTS, maxGlbMb = MAX_GLB_FILE_SIZE_MB) {
-    if (!raw || typeof raw !== 'object') return null;
-    const floor = Math.floor(clampNumber(raw.floor, 1, 300, 1));
-    const validTempers = ['auto', 'predator', 'berserker', 'tactician', 'guardian'];
-    const validTerrains = ['auto', 'normal', 'hampa', 'distorsi', 'abyss'];
-    const rawPool = Array.isArray(raw.monsterPool)
-        ? raw.monsterPool
-        : (typeof raw.monsterPool === 'string' ? raw.monsterPool.split(',').map(s => s.trim()).filter(Boolean) : []);
-    const monsterPool = rawPool.slice(0, 8).map(item => {
-        if (typeof item === 'string') return sanitizePlainText(item, 48);
-        if (item && typeof item === 'object') return sanitizePlainText(item.name || item.id || '', 48);
-        return '';
-    }).filter(Boolean);
-    const tRaw = sanitizePlainText(raw.aiTemperament || 'auto', 24).toLowerCase();
-    const terRaw = sanitizePlainText(raw.terrainOverride || 'auto', 24).toLowerCase();
-    const glbCheck = validateGlbModelUrl(raw.monsterGlbUrl || raw.glbUrl || '', allowedHosts, raw.glbSizeMb || 0, maxGlbMb);
-    return {
-        towerId: sanitizePlainText(raw.towerId || 'main', 32).replace(/[^A-Za-z0-9_-]/g, '_') || 'main',
-        floor,
-        level: Math.floor(clampNumber(raw.level, 1, 500, floor)),
-        requiredRank: sanitizePlainText(String(raw.requiredRank || '').toUpperCase(), 8),
-        customName: sanitizePlainText(raw.customName || '', 64),
-        monsterName: sanitizePlainText(raw.monsterName || `Penjaga Lantai ${floor}`, 64),
-        wavesCount: Math.floor(clampNumber(raw.wavesCount, 1, 50, 35)),
-        monsterPool,
-        aiTemperament: validTempers.includes(tRaw) ? tRaw : 'auto',
-        terrainOverride: validTerrains.includes(terRaw) ? terRaw : 'auto',
-        hpRegenModPct: Math.round(clampNumber(raw.hpRegenModPct, -100, 200, 0)),
-        mpRegenModPct: Math.round(clampNumber(raw.mpRegenModPct, -100, 200, 0)),
-        autoAttackMinHpPct: Math.floor(clampNumber(raw.autoAttackMinHpPct, 10, 90, 35)),
-        hp: Math.floor(clampNumber(raw.hp, 10, 50000000, 300)),
-        atk: Math.floor(clampNumber(raw.atk, 1, 1000000, 25)),
-        def: Math.floor(clampNumber(raw.def, 0, 1000000, 10)),
-        rewardGold: Math.floor(clampNumber(raw.rewardGold, 0, 100000, 10)),
-        rewardExp: Math.floor(clampNumber(raw.rewardExp, 0, 1000000, 120)),
-        starReward: Math.floor(clampNumber(raw.starReward, 0, 25, 1)),
-        bonusDropItemId: sanitizePlainText(raw.bonusDropItemId || '', 64),
-        bonusTicketAmount: Math.floor(clampNumber(raw.bonusTicketAmount, 0, 10, 0)),
-        monsterGlbUrl: glbCheck.ok ? glbCheck.url : '',
-        glbSizeMb: glbCheck.ok ? glbCheck.sizeMb : 0,
-        isBoss: Boolean(raw.isBoss),
-        updatedAt: Math.max(0, Math.floor(Number(raw.updatedAt) || now))
-    };
-}
-
-function sanitizeTowerConfig(raw, now = Date.now(), allowedHosts = DEFAULT_GLB_ALLOWED_HOSTS, maxGlbMb = MAX_GLB_FILE_SIZE_MB) {
-    const src = (raw && typeof raw === 'object') ? raw : {};
-    const rawTowers = Array.isArray(src.towers) && src.towers.length > 0
-        ? src.towers
-        : createDefaultEcosystemConfig(now).tower.towers;
-    const towers = [];
-    const seenTowerIds = new Set();
-    rawTowers.slice(0, 10).forEach((t, idx) => {
+function normalizeCustomTitles(rawTitles) {
+    if (!Array.isArray(rawTitles)) return [];
+    const seen = new Set();
+    const out = [];
+    rawTitles.slice(0, 40).forEach((t, idx) => {
         if (!t || typeof t !== 'object') return;
-        const id = sanitizePlainText(t.id || (idx === 0 ? 'main' : `tower_${idx + 1}`), 32).replace(/[^A-Za-z0-9_-]/g, '_') || 'main';
-        if (seenTowerIds.has(id)) return;
-        seenTowerIds.add(id);
-        towers.push({
+        const id = sanitizePlainText(t.id || `TTL_${idx + 1}`, 40).toUpperCase().replace(/[^A-Z0-9_-]/g, '_');
+        const name = sanitizePlainText(t.name || `Gelar ${idx + 1}`, 48);
+        if (!id || !name || seen.has(id)) return;
+        seen.add(id);
+        const sSrc = (t.stats && typeof t.stats === 'object') ? t.stats : {};
+        const stats = {};
+        STAT_CARDS_KEYS.forEach((k) => {
+            stats[k] = Math.round(clampNumber(sSrc[k], -50, 200, 0));
+        });
+        out.push({
             id,
-            name: sanitizePlainText(t.name || 'Menara Ujian ALTA', 64),
-            subtitle: sanitizePlainText(t.subtitle || '', 140),
-            maxFloors: Math.floor(clampNumber(t.maxFloors, 1, 300, 100)),
-            theme: sanitizePlainText(t.theme || 'obsidian-gold', 32),
-            accentColor: sanitizeHexColor(t.accentColor, '#38bdf8'),
-            autoAttackMinHpPct: Math.floor(clampNumber(t.autoAttackMinHpPct, 10, 90, 35)),
-            open: t.open !== false
+            name,
+            desc: sanitizePlainText(t.desc || '', 160),
+            stats,
+            buffs: normalizeSkinBuffs(t.buffs),
+            status: t.status === 'draft' ? 'draft' : (t.status === 'disabled' ? 'disabled' : 'active')
         });
     });
-    if (!towers.length) {
-        towers.push(...createDefaultEcosystemConfig(now).tower.towers);
-    }
-    const activeTowerId = seenTowerIds.has(String(src.activeTowerId || 'main')) ? String(src.activeTowerId) : towers[0].id;
-    const rawFloors = Array.isArray(src.floors) ? src.floors : [];
-    const floorsMap = new Map();
-    rawFloors.slice(0, 400).forEach(rf => {
-        const sf = sanitizeTowerFloorConfig(rf, now, allowedHosts, maxGlbMb);
-        if (!sf) return;
-        floorsMap.set(`${sf.towerId}:${sf.floor}`, sf);
-    });
-    const floors = Array.from(floorsMap.values()).sort((a, b) => (a.towerId.localeCompare(b.towerId)) || (a.floor - b.floor));
-    const towerAuditLogs = Array.isArray(src.towerAuditLogs) ? src.towerAuditLogs.slice(0, 30) : [];
-    return { activeTowerId, towers, floors, towerAuditLogs };
+    return out;
 }
 
-function sanitizePvpConfig(raw) {
+function normalizeWorldBuffs(rawBuffs) {
+    if (!Array.isArray(rawBuffs)) return [];
+    const seen = new Set();
+    const out = [];
+    rawBuffs.slice(0, 80).forEach((b, idx) => {
+        if (!b || typeof b !== 'object') return;
+        const id = sanitizePlainText(b.id || `WBUFF_${idx + 1}`, 40).toUpperCase().replace(/[^A-Z0-9_-]/g, '_');
+        const name = sanitizePlainText(b.name || b.title || `Buff Dunia ${idx + 1}`, 48);
+        if (!id || !name || seen.has(id)) return;
+        seen.add(id);
+        const bf = normalizeSkinBuffs(b.buffs || b);
+        const dropMultBonus = Math.round(clampNumber((b.buffs && b.buffs.dropMultBonus !== undefined) ? b.buffs.dropMultBonus : b.dropMultBonus, -50, 200, 0) * 10) / 10;
+        out.push({
+            id,
+            name,
+            icon: sanitizePlainText(b.icon || '⚡', 10) || '⚡',
+            desc: sanitizePlainText(b.desc || '', 180),
+            buffs: { ...bf, dropMultBonus },
+            active: b.active !== false,
+            status: b.status === 'draft' ? 'draft' : (b.status === 'disabled' ? 'disabled' : 'active')
+        });
+    });
+    return out;
+}
+
+function normalizeSeasonResetConfig(raw, now = Date.now()) {
+    const sr = (raw && typeof raw === 'object') ? raw : {};
+    const legacyDrop = Math.round(clampNumber(sr.statDropPct, 0, 95, 40));
+    const rawMap = (sr.statDropPctMap && typeof sr.statDropPctMap === 'object') ? sr.statDropPctMap : {};
+    const statDropPctMap = {};
+    STAT_CARDS_KEYS.forEach((k) => {
+        statDropPctMap[k] = Math.round(clampNumber(rawMap[k] !== undefined ? rawMap[k] : legacyDrop, 0, 95, legacyDrop));
+    });
+    const avgStatDrop = Math.round(STAT_CARDS_KEYS.reduce((s, k) => s + statDropPctMap[k], 0) / STAT_CARDS_KEYS.length);
+    const starsMode = ['zero', 'keep', 'pct'].includes(sr.starsMode) ? sr.starsMode : 'zero';
+    const levelMode = ['full_lv1', 'gradual', 'keep'].includes(sr.levelMode)
+        ? sr.levelMode
+        : (sr.statResetMode === 'full_lv1' ? 'full_lv1' : 'gradual');
+    const expMode = ['zero', 'keep', 'pct'].includes(sr.expMode) ? sr.expMode : 'zero';
+    const executedEpochs = Array.isArray(sr.executedEpochs)
+        ? Array.from(new Set(sr.executedEpochs.map((n) => Math.max(1, parseInt(n, 10) || 0)).filter((n) => n > 0))).slice(-100)
+        : [];
+    return {
+        rankEnabled: sr.rankEnabled !== false,
+        rankDropSteps: Math.round(clampNumber(sr.rankDropSteps, 0, 10, sr.rankResetMode === 'hard' ? 10 : 1)),
+        minRankFloor: String(sr.minRankFloor || 'F').trim().toUpperCase().replace(/[^A-Z0-9+_-]/g, '').slice(0, 12) || 'F',
+        rankResetMode: sr.rankResetMode === 'hard' ? 'hard' : 'soft',
+        starsEnabled: sr.starsEnabled !== false,
+        starsMode,
+        starsDropPct: Math.round(clampNumber(sr.starsDropPct, 0, 100, starsMode === 'zero' ? 100 : 50)),
+        levelEnabled: sr.levelEnabled !== false,
+        levelMode,
+        levelDropPct: Math.round(clampNumber(sr.levelDropPct !== undefined ? sr.levelDropPct : legacyDrop, 0, 95, legacyDrop)),
+        expEnabled: sr.expEnabled !== false,
+        expMode,
+        expDropPct: Math.round(clampNumber(sr.expDropPct, 0, 100, expMode === 'zero' ? 100 : 50)),
+        titleJobEnabled: sr.titleJobEnabled === true,
+        resetTitle: sr.resetTitle === true,
+        resetCustomTitles: sr.resetCustomTitles === true,
+        resetNonExclusiveJob: sr.resetNonExclusiveJob === true,
+        hpMpEnabled: sr.hpMpEnabled === true,
+        maxHpNerfPct: Math.round(clampNumber(sr.maxHpNerfPct, 0, 80, 0)),
+        maxMpNerfPct: Math.round(clampNumber(sr.maxMpNerfPct, 0, 80, 0)),
+        statsEnabled: sr.statsEnabled !== false,
+        statResetMode: levelMode === 'full_lv1' ? 'full_lv1' : (sr.statResetMode === 'keep' ? 'keep' : 'gradual'),
+        statDropPct: avgStatDrop,
+        statDropPctMap,
+        goldTaxEnabled: sr.goldTaxEnabled === true,
+        goldTaxPct: Math.round(clampNumber(sr.goldTaxPct, 0, 90, 0)),
+        executedEpochs,
+        lastResetAt: Number(sr.lastResetAt) || 0,
+        lastNote: sanitizePlainText(sr.lastNote || 'Awal Season 1', 160) || 'Awal Season 1'
+    };
+}
+
+function computeNormalizedTierResetCode(tiers, curCode, cfg) {
+    const activeTiers = (Array.isArray(tiers) ? tiers : []).filter((t) => t && t.status !== 'disabled');
+    if (!activeTiers.length) return 'F';
+    const curIdx = activeTiers.findIndex((t) => t.code === String(curCode || '').toUpperCase());
+    const idx = curIdx >= 0 ? curIdx : 0;
+    const floorIdxRaw = activeTiers.findIndex((t) => t.code === String((cfg && cfg.minRankFloor) || '').toUpperCase());
+    const floorIdx = floorIdxRaw >= 0 ? floorIdxRaw : 0;
+    if (!cfg || cfg.rankEnabled === false) return activeTiers[idx].code;
+    if (cfg.rankResetMode === 'hard' && (cfg.rankDropSteps || 0) >= 10) {
+        return activeTiers[floorIdx].code;
+    }
+    const steps = Math.max(0, parseInt(cfg.rankDropSteps, 10) || 0);
+    if (steps === 0 && activeTiers[idx].seasonResetTo) {
+        const mappedIdx = activeTiers.findIndex((t) => t.code === activeTiers[idx].seasonResetTo);
+        if (mappedIdx >= 0) return activeTiers[Math.max(floorIdx, mappedIdx)].code;
+    }
+    const targetIdx = Math.max(floorIdx, idx - steps);
+    return (activeTiers[targetIdx] || activeTiers[floorIdx] || activeTiers[0]).code;
+}
+
+function normalizeEcosystemDoc(raw, now = Date.now()) {
+    const def = getDefaultEcosystem(now);
     const src = (raw && typeof raw === 'object') ? raw : {};
-    const openHourWita = Math.floor(clampNumber(src.openHourWita, 0, 23, 0));
-    const closeHourWita = Math.floor(clampNumber(src.closeHourWita, 1, 24, 24));
+    const rankTiers = normalizeRankTiers(src.rankConfig && src.rankConfig.tiers);
+    const sa = (src.shopAppearance && typeof src.shopAppearance === 'object') ? src.shopAppearance : {};
+    const ta = (src.towerAppearance && typeof src.towerAppearance === 'object') ? src.towerAppearance : {};
+    const sr = (src.seasonResetConfig && typeof src.seasonResetConfig === 'object') ? src.seasonResetConfig : {};
+    const wr = (src.worldRates && typeof src.worldRates === 'object') ? src.worldRates : {};
+    const rawFloors = (src.tower && Array.isArray(src.tower.floors)) ? src.tower.floors : [];
+    const rawQuestions = (src.quiz && Array.isArray(src.quiz.questions)) ? src.quiz.questions : def.quiz.questions;
+
+    const floors = rawFloors
+        .filter((f) => f && typeof f === 'object')
+        .map((f) => ({
+            floor: Math.max(1, Math.min(200, parseInt(f.floor, 10) || 1)),
+            requiredRank: String(f.requiredRank || '').trim().toUpperCase().slice(0, 12),
+            monsterName: String(f.monsterName || '').trim().slice(0, 48),
+            monsterIcon: String(f.monsterIcon || '👾').trim().slice(0, 12) || '👾',
+            element: String(f.element || '').trim().slice(0, 24),
+            monsterLevel: Math.max(0, Math.min(999, parseInt(f.monsterLevel, 10) || 0)),
+            hp: Math.max(0, parseInt(f.hp, 10) || 0),
+            atk: Math.max(0, parseInt(f.atk, 10) || 0),
+            def: Math.max(0, parseInt(f.def, 10) || 0),
+            hpMult: Math.max(0.1, Math.min(50, Number(f.hpMult) || 1)),
+            atkMult: Math.max(0.1, Math.min(50, Number(f.atkMult) || 1)),
+            defMult: Math.max(0.1, Math.min(50, Number(f.defMult) || 1)),
+            expReward: Math.max(0, parseInt(f.expReward, 10) || 0),
+            goldReward: Math.max(0, parseInt(f.goldReward, 10) || 0),
+            desc: String(f.desc || '').trim().slice(0, 200),
+            isBoss: Boolean(f.isBoss),
+            status: f.status === 'draft' ? 'draft' : (f.status === 'disabled' ? 'disabled' : 'active')
+        }))
+        .sort((a, b) => a.floor - b.floor);
+
+    const questions = rawQuestions
+        .filter((q) => q && typeof q === 'object' && String(q.question || '').trim())
+        .map((q, idx) => {
+            const opts = Array.isArray(q.options) ? q.options.slice(0, 4).map((o) => String(o || '').trim().slice(0, 120)) : [];
+            while (opts.length < 4) opts.push('-');
+            return {
+                id: String(q.id || `QZ_${idx + 1}`).trim().slice(0, 40),
+                quizLevel: Math.max(1, parseInt(q.quizLevel, 10) || (idx + 1)),
+                requiredRank: String(q.requiredRank || 'F').trim().toUpperCase().slice(0, 12) || 'F',
+                question: String(q.question || '').trim().slice(0, 320),
+                options: opts,
+                correctIndex: Math.max(0, Math.min(3, parseInt(q.correctIndex, 10) || 0)),
+                goldReward: Math.max(0, parseInt(q.goldReward, 10) || 0),
+                status: q.status === 'draft' ? 'draft' : (q.status === 'disabled' ? 'disabled' : 'active')
+            };
+        })
+        .sort((a, b) => a.quizLevel - b.quizLevel);
+
+    const events = Array.isArray(src.events)
+        ? src.events.filter((e) => e && typeof e === 'object').map((e, i) => ({
+            id: String(e.id || `EV_${i + 1}`).trim().slice(0, 48),
+            title: String(e.title || 'Event Server').trim().slice(0, 80),
+            desc: String(e.desc || '').trim().slice(0, 400),
+            expMult: Math.max(1, Math.min(20, Number(e.expMult) || 1)),
+            goldMult: Math.max(1, Math.min(20, Number(e.goldMult) || 1)),
+            shopDiscountPct: Math.max(0, Math.min(90, Number(e.shopDiscountPct) || 0)),
+            active: e.active !== false,
+            status: e.status === 'draft' ? 'draft' : 'active',
+            startAt: Number(e.startAt) || 0,
+            endAt: Number(e.endAt) || 0
+        }))
+        : [];
+
+    const allowedTags = new Set(['fitur', 'balance', 'perbaikan', 'event', 'sistem']);
+    const updateLogs = Array.isArray(src.updateLogs) && src.updateLogs.length > 0
+        ? src.updateLogs.slice(0, 25).map((u, idx) => {
+            const rawTag = String((u && u.tag) || 'fitur').trim().toLowerCase();
+            return {
+                id: sanitizePlainText((u && u.id) || `LOG_${idx + 1}`, 40),
+                version: sanitizePlainText((u && u.version) || src.gameVersion || 'v15.0.0', 24),
+                tag: allowedTags.has(rawTag) ? rawTag : 'fitur',
+                date: sanitizePlainText((u && u.date) || getWitaDateStr(now), 24) || getWitaDateStr(now),
+                title: sanitizePlainText((u && u.title) || 'Pembaruan Sistem', 90) || 'Pembaruan Sistem',
+                items: Array.isArray(u && u.items)
+                    ? u.items.slice(0, 20).map((s) => sanitizePlainText(s, 220)).filter(Boolean)
+                    : [],
+                updatedAt: Number(u && u.updatedAt) || now
+            };
+        })
+        : def.updateLogs;
+
+    const liveMessages = Array.isArray(src.liveMessages)
+        ? src.liveMessages.slice(0, LIVE_MESSAGES_MAX).filter((m) => m && typeof m === 'object').map((m, i) => {
+            const createdAt = Number(m.createdAt) || now;
+            const expiresAt = Number(m.expiresAt) || 0;
+            const isExpired = expiresAt > 0 && now >= expiresAt;
+            const rw = (m.reward && typeof m.reward === 'object') ? m.reward : {};
+            const goldAmount = Math.floor(clampNumber(rw.goldAmount, 0, 1000000, 0));
+            const maxClaims = Math.floor(clampNumber(rw.maxClaims, 1, 5000, 100));
+            const claimed = Array.isArray(rw.claimedAccountIds)
+                ? Array.from(new Set(rw.claimedAccountIds.map((x) => normalizeAccountId(x)).filter(isValidAccountId))).slice(0, maxClaims)
+                : [];
+            return {
+                id: sanitizePlainText(m.id || `MSG_${i + 1}`, 48) || `MSG_${i + 1}`,
+                title: sanitizePlainText(m.title || 'Pesan Server ALTA', 80) || 'Pesan Server ALTA',
+                message: sanitizePlainText(m.message || '', 600),
+                level: ['info', 'buff', 'event', 'warning'].includes(m.level) ? m.level : 'info',
+                accentColor: normalizeHexColor(m.accentColor, '#22d3ee'),
+                active: isExpired ? false : (m.active !== false),
+                status: m.status === 'draft' ? 'draft' : 'active',
+                createdAt,
+                updatedAt: Number(m.updatedAt) || createdAt,
+                expiresAt,
+                witaCreatedAt: sanitizePlainText(m.witaCreatedAt || formatWitaTimestamp(createdAt), 40),
+                witaExpiresAt: expiresAt > 0 ? formatWitaTimestamp(expiresAt) : '',
+                modifiers: normalizeLiveModifiers(m.modifiers),
+                reward: {
+                    enabled: Boolean(rw.enabled && goldAmount > 0),
+                    sourcePool: rw.sourcePool === 'adminVaultGold' ? 'adminVaultGold' : 'towerPoolGold',
+                    goldAmount,
+                    maxClaims,
+                    claimedAccountIds: claimed
+                },
+                rewardText: sanitizePlainText(m.rewardText || '', 120)
+            };
+        }).sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0))
+        : [];
+
+    const liveBalanceFeed = Array.isArray(src.liveBalanceFeed)
+        ? src.liveBalanceFeed
+            .filter((f) => f && typeof f === 'object' && Number(f.expiresAt) > now)
+            .map((f, idx) => {
+                const createdAt = Number(f.createdAt) || now;
+                const expiresAt = Number(f.expiresAt) || (createdAt + LIVE_BALANCE_FEED_TTL_MS);
+                const trend = f.trend === 'NERF' ? 'NERF' : 'BUFF';
+                const badge = trend === 'NERF' ? '(NERFF↓)' : '(BUFF↑)';
+                const changes = Array.isArray(f.changes)
+                    ? f.changes.slice(0, 8).map((c) => ({
+                        field: sanitizePlainText(c && c.field, 32),
+                        label: sanitizePlainText(c && c.label, 48),
+                        oldVal: Number(c && c.oldVal) || 0,
+                        newVal: Number(c && c.newVal) || 0,
+                        delta: Number(c && c.delta) || 0,
+                        trend: (c && c.trend === 'NERF') ? 'NERF' : 'BUFF',
+                        badge: (c && c.trend === 'NERF') ? '(NERFF↓)' : '(BUFF↑)'
+                    }))
+                    : [];
+                return {
+                    id: sanitizePlainText(f.id || `BAL_${idx + 1}`, 48),
+                    createdAt,
+                    expiresAt,
+                    witaTime: sanitizePlainText(f.witaTime || formatWitaTimestamp(createdAt), 40),
+                    category: sanitizePlainText(f.category || 'ITEM', 24).toUpperCase(),
+                    targetId: sanitizePlainText(f.targetId || '', 64),
+                    targetName: sanitizePlainText(f.targetName || f.targetId || 'Item', 64),
+                    trend,
+                    badge,
+                    summary: sanitizePlainText(f.summary || '', 240),
+                    changes,
+                    source: sanitizePlainText(f.source || 'admin', 32)
+                };
+            })
+            .sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0))
+            .slice(0, LIVE_BALANCE_FEED_MAX)
+        : [];
+
+    const auditLogs = Array.isArray(src.auditLogs)
+        ? src.auditLogs.slice(0, ECOSYSTEM_AUDIT_LOGS_MAX).filter((a) => a && typeof a === 'object').map((a) => ({
+            id: sanitizePlainText(a.id || makeMsgId('AUD'), 48),
+            at: Number(a.at) || now,
+            witaTime: sanitizePlainText(a.witaTime || formatWitaTimestamp(a.at || now), 40),
+            action: sanitizePlainText(a.action || 'UPDATE', 40),
+            actor: sanitizePlainText(a.actor || 'Admin', 40),
+            summary: sanitizePlainText(a.summary || '', 200),
+            snapshotAvailable: Boolean(a.snapshotAvailable)
+        }))
+        : [];
+
     return {
-        enabled: src.enabled !== false,
-        modeTitle: sanitizePlainText(src.modeTitle || 'Arena Duel ALTA', 64, 'Arena Duel ALTA'),
-        openHourWita,
-        closeHourWita,
-        allowPotions: src.allowPotions !== false,
-        allowBuffs: src.allowBuffs !== false,
-        allowSkins: src.allowSkins !== false,
-        equalizeStats: Boolean(src.equalizeStats),
-        minDurationSec: Math.floor(clampNumber(src.minDurationSec, 900, 3600, 900)), // Mutlak min 900s (15 menit)
-        maxWagerGold: Math.floor(clampNumber(src.maxWagerGold, 0, 1000000, 50000)),
-        taxPercent: Math.round(clampNumber(src.taxPercent, 0, 30, 5))
+        gameVersion: sanitizePlainText(src.gameVersion || def.gameVersion, 24) || def.gameVersion,
+        updateLogs,
+        season: Math.max(1, parseInt(src.season, 10) || 1),
+        seasonName: sanitizePlainText(src.seasonName || `Season ${Math.max(1, parseInt(src.season, 10) || 1)}`, 64),
+        seasonEpoch: Math.max(1, parseInt(src.seasonEpoch, 10) || 1),
+        quizEpoch: Math.max(1, parseInt(src.quizEpoch, 10) || 1),
+        seasonResetConfig: normalizeSeasonResetConfig(sr, now),
+        gameCustomization: normalizeGameCustomization(src.gameCustomization, now),
+        rankConfig: { tiers: rankTiers },
+        events,
+        liveMessages,
+        liveBalanceFeed,
+        auditLogs,
+        shopAppearance: {
+            title: sanitizePlainText(sa.title || def.shopAppearance.title, 64) || def.shopAppearance.title,
+            subtitle: sanitizePlainText(sa.subtitle || def.shopAppearance.subtitle, 100),
+            promoBanner: sanitizePlainText(sa.promoBanner || '', 160),
+            accentTheme: ['cyan', 'amber', 'emerald', 'crimson', 'violet'].includes(sa.accentTheme) ? sa.accentTheme : 'cyan',
+            layout: sa.layout === 'wide' ? 'wide' : '2-col',
+            isOpen: sa.isOpen !== false
+        },
+        towerAppearance: {
+            title: sanitizePlainText(ta.title || def.towerAppearance.title, 64) || def.towerAppearance.title,
+            subtitle: sanitizePlainText(ta.subtitle || def.towerAppearance.subtitle, 100),
+            loreBanner: sanitizePlainText(ta.loreBanner || '', 160),
+            accentTheme: ['cyan', 'amber', 'emerald', 'crimson', 'violet'].includes(ta.accentTheme) ? ta.accentTheme : 'cyan',
+            cardStyle: ['tactical', 'compact', 'mythic'].includes(ta.cardStyle) ? ta.cardStyle : 'tactical',
+            isOpen: ta.isOpen !== false
+        },
+        tower: { floors },
+        quiz: { questions },
+        itemsOverride: (src.itemsOverride && typeof src.itemsOverride === 'object' && !Array.isArray(src.itemsOverride)) ? src.itemsOverride : {},
+        buffs: normalizeWorldBuffs(src.buffs),
+        jobs: normalizeCustomJobs(src.jobs),
+        titles: normalizeCustomTitles(src.titles),
+        worldRates: {
+            expMult: Math.round(clampNumber(wr.expMult, 0.1, 5, 1) * 100) / 100,
+            goldMult: Math.round(clampNumber(wr.goldMult, 0.1, 5, 1) * 100) / 100,
+            dropMult: Math.round(clampNumber(wr.dropMult, 0.1, 5, 1) * 100) / 100
+        },
+        integrityHash: String(src.integrityHash || ''),
+        lastKnownGood: (src.lastKnownGood && typeof src.lastKnownGood === 'object') ? src.lastKnownGood : null,
+        updatedAt: Number(src.updatedAt) || now
     };
 }
 
-function isPvpWindowOpenWita(pvpCfg, now = Date.now()) {
-    const cfg = sanitizePvpConfig(pvpCfg);
-    if (!cfg.enabled) return { open: false, reason: 'Mode PvP sedang dinonaktifkan Admin.' };
-    const h = getWitaHour(now);
-    const o = cfg.openHourWita;
-    const c = cfg.closeHourWita;
-    if (o === 0 && c === 24) return { open: true, hourWita: h };
-    const inRange = o < c ? (h >= o && h < c) : (h >= o || h < c);
-    if (!inRange) {
-        return { open: false, hourWita: h, reason: `Arena PvP buka pukul ${String(o).padStart(2, '0')}:00–${String(c).padStart(2, '0')}:00 WITA.` };
+function validateEcosystemInvariants(eco) {
+    const errors = [];
+    const tiers = eco && eco.rankConfig && Array.isArray(eco.rankConfig.tiers) ? eco.rankConfig.tiers : [];
+    if (tiers.length === 0) errors.push('Daftar Rank tidak boleh kosong.');
+    const codes = new Set();
+    tiers.forEach((t) => {
+        if (!t.code) errors.push('Terdapat tier Rank tanpa kode.');
+        if (codes.has(t.code)) errors.push(`Kode Rank duplikat: ${t.code}`);
+        codes.add(t.code);
+    });
+    tiers.forEach((t) => {
+        if (t.seasonResetTo && !codes.has(t.seasonResetTo)) {
+            errors.push(`seasonResetTo pada Rank ${t.code} merujuk ke kode tidak dikenal: ${t.seasonResetTo}`);
+        }
+    });
+    const floors = eco && eco.tower && Array.isArray(eco.tower.floors) ? eco.tower.floors : [];
+    const seenFloors = new Set();
+    floors.forEach((f) => {
+        if (seenFloors.has(f.floor)) errors.push(`Lantai Menara duplikat: ${f.floor}`);
+        seenFloors.add(f.floor);
+        if (f.requiredRank && !codes.has(f.requiredRank)) {
+            errors.push(`Lantai ${f.floor} merujuk requiredRank tidak dikenal: ${f.requiredRank}`);
+        }
+    });
+    const questions = eco && eco.quiz && Array.isArray(eco.quiz.questions) ? eco.quiz.questions : [];
+    const seenLevels = new Set();
+    questions.forEach((q) => {
+        if (!q.question) errors.push(`Soal Kuis Lv.${q.quizLevel} kosong.`);
+        if (q.requiredRank && !codes.has(q.requiredRank)) {
+            errors.push(`Soal Kuis Lv.${q.quizLevel} merujuk requiredRank tidak dikenal: ${q.requiredRank}`);
+        }
+        if (q.status === 'active') {
+            if (seenLevels.has(q.quizLevel)) errors.push(`Level Kuis aktif duplikat: Lv.${q.quizLevel}`);
+            seenLevels.add(q.quizLevel);
+        }
+    });
+    Object.keys(eco.itemsOverride || {}).forEach((id) => {
+        const ov = eco.itemsOverride[id];
+        if (ov && ov.requiredRank && !codes.has(String(ov.requiredRank).toUpperCase())) {
+            errors.push(`Item ${id} merujuk requiredRank tidak dikenal: ${ov.requiredRank}`);
+        }
+    });
+    const skins = (eco && eco.gameCustomization && Array.isArray(eco.gameCustomization.skins)) ? eco.gameCustomization.skins : [];
+    skins.forEach((sk) => {
+        if (sk.requiredRank && !codes.has(String(sk.requiredRank).toUpperCase())) {
+            errors.push(`Skin ${sk.name} merujuk requiredRank tidak dikenal: ${sk.requiredRank}`);
+        }
+    });
+    const srFloor = eco && eco.seasonResetConfig && eco.seasonResetConfig.minRankFloor;
+    if (srFloor && !codes.has(String(srFloor).toUpperCase())) {
+        errors.push(`Batas bawah Rank Season (${srFloor}) tidak ditemukan pada daftar Rank.`);
     }
-    return { open: true, hourWita: h };
+    const jobs = (eco && Array.isArray(eco.jobs)) ? eco.jobs : [];
+    jobs.forEach((jb) => {
+        if (EXCLUSIVE_WORLD_JOBS.some((ex) => ex.toLowerCase() === String(jb.name || '').toLowerCase())) {
+            errors.push(`Job ${jb.name} adalah Job Tunggal Dunia dan tidak dapat ditimpa oleh Job Kustom.`);
+        }
+    });
+    return errors;
 }
 
-function buildTowerBulkChanges(ecosystem, body = {}, now = Date.now()) {
-    const tower = sanitizeTowerConfig(ecosystem.tower, now);
-    const towerId = sanitizePlainText(body.towerId || tower.activeTowerId || 'main', 32).replace(/[^A-Za-z0-9_-]/g, '_') || 'main';
-    const fromFloor = Math.floor(clampNumber(body.fromFloor, 1, 300, 1));
-    const toFloor = Math.floor(clampNumber(body.toFloor, fromFloor, Math.min(300, fromFloor + 99), fromFloor));
-    const p = (body.patch && typeof body.patch === 'object') ? body.patch : {};
-
-    const hpMult = clampNumber(p.hpMult, 0.1, 10, 1);
-    const atkMult = clampNumber(p.atkMult, 0.1, 10, 1);
-    const defMult = clampNumber(p.defMult, 0.1, 10, 1);
-    const rewardExpMult = clampNumber(p.rewardExpMult, 0.1, 10, 1);
-    const rewardGoldSet = (p.rewardGoldSet !== undefined && p.rewardGoldSet !== '' && p.rewardGoldSet !== null)
-        ? Math.floor(clampNumber(p.rewardGoldSet, 0, 100000, 0))
-        : null;
-    const rewardGoldDelta = Math.floor(clampNumber(p.rewardGoldDelta, -50000, 50000, 0));
-    const starRewardSet = (p.starReward !== undefined && p.starReward !== '' && p.starReward !== null)
-        ? Math.floor(clampNumber(p.starReward, 0, 25, 1))
-        : null;
-    const requiredRankSet = (p.requiredRank !== undefined && String(p.requiredRank).trim() !== '__KEEP__')
-        ? sanitizePlainText(String(p.requiredRank).toUpperCase(), 8)
-        : null;
-    const aiTemperamentSet = (p.aiTemperament && String(p.aiTemperament) !== '__KEEP__')
-        ? String(p.aiTemperament).toLowerCase()
-        : null;
-    const terrainSet = (p.terrainOverride && String(p.terrainOverride) !== '__KEEP__')
-        ? String(p.terrainOverride).toLowerCase()
-        : null;
-    const hpRegenModPct = (p.hpRegenModPct !== undefined && p.hpRegenModPct !== '' && p.hpRegenModPct !== null)
-        ? Math.round(clampNumber(p.hpRegenModPct, -100, 200, 0))
-        : null;
-    const mpRegenModPct = (p.mpRegenModPct !== undefined && p.mpRegenModPct !== '' && p.mpRegenModPct !== null)
-        ? Math.round(clampNumber(p.mpRegenModPct, -100, 200, 0))
-        : null;
-    const autoAttackMinHpPct = (p.autoAttackMinHpPct !== undefined && p.autoAttackMinHpPct !== '' && p.autoAttackMinHpPct !== null)
-        ? Math.floor(clampNumber(p.autoAttackMinHpPct, 10, 90, 35))
-        : null;
-    const wavesCountSet = (p.wavesCount !== undefined && p.wavesCount !== '' && p.wavesCount !== null)
-        ? Math.floor(clampNumber(p.wavesCount, 1, 50, 35))
-        : null;
-
-    const existingMap = new Map();
-    tower.floors.forEach(fl => existingMap.set(`${fl.towerId}:${fl.floor}`, fl));
-
-    const samples = [];
-    let buffSignals = 0;
-    let nerffSignals = 0;
-    let totalGoldBefore = 0;
-    let totalGoldAfter = 0;
-
-    for (let f = fromFloor; f <= toFloor; f++) {
-        const key = `${towerId}:${f}`;
-        const prev = existingMap.get(key) || sanitizeTowerFloorConfig({
-            towerId,
-            floor: f,
-            level: f,
-            monsterName: `Penjaga Lantai ${f}`,
-            hp: Math.round(34 + f * 22 + Math.pow(f, 1.28) * 3.5),
-            atk: Math.round(16 + f * 3.2),
-            def: Math.round(4 + f * 2.1),
-            rewardGold: Math.round(50 + f * 25),
-            rewardExp: Math.round(f * 35),
-            starReward: f % 10 === 0 ? 2 : 1,
-            wavesCount: 35,
-            isBoss: f % 10 === 0
-        }, now);
-
-        const nextRaw = { ...prev, updatedAt: now };
-        nextRaw.hp = Math.max(10, Math.round(prev.hp * hpMult));
-        nextRaw.atk = Math.max(1, Math.round(prev.atk * atkMult));
-        nextRaw.def = Math.max(0, Math.round(prev.def * defMult));
-        nextRaw.rewardExp = Math.max(0, Math.round(prev.rewardExp * rewardExpMult));
-        if (rewardGoldSet !== null) nextRaw.rewardGold = rewardGoldSet;
-        else if (rewardGoldDelta !== 0) nextRaw.rewardGold = Math.max(0, prev.rewardGold + rewardGoldDelta);
-        if (starRewardSet !== null) nextRaw.starReward = starRewardSet;
-        if (requiredRankSet !== null) nextRaw.requiredRank = requiredRankSet;
-        if (aiTemperamentSet) nextRaw.aiTemperament = aiTemperamentSet;
-        if (terrainSet) nextRaw.terrainOverride = terrainSet;
-        if (hpRegenModPct !== null) nextRaw.hpRegenModPct = hpRegenModPct;
-        if (mpRegenModPct !== null) nextRaw.mpRegenModPct = mpRegenModPct;
-        if (autoAttackMinHpPct !== null) nextRaw.autoAttackMinHpPct = autoAttackMinHpPct;
-        if (wavesCountSet !== null) nextRaw.wavesCount = wavesCountSet;
-
-        const next = sanitizeTowerFloorConfig(nextRaw, now);
-        existingMap.set(key, next);
-        totalGoldBefore += prev.rewardGold;
-        totalGoldAfter += next.rewardGold;
-
-        if (next.rewardGold > prev.rewardGold || next.rewardExp > prev.rewardExp || next.hp < prev.hp || next.atk < prev.atk) buffSignals++;
-        if (next.rewardGold < prev.rewardGold || next.rewardExp < prev.rewardExp || next.hp > prev.hp || next.atk > prev.atk) nerffSignals++;
-
-        if (samples.length < 6) {
-            samples.push({
-                floor: f,
-                before: { hp: prev.hp, atk: prev.atk, def: prev.def, rewardGold: prev.rewardGold, rewardExp: prev.rewardExp, wavesCount: prev.wavesCount },
-                after: { hp: next.hp, atk: next.atk, def: next.def, rewardGold: next.rewardGold, rewardExp: next.rewardExp, wavesCount: next.wavesCount }
-            });
-        }
+function filterEcosystemPublicView(eco, now = Date.now()) {
+    const clone = JSON.parse(JSON.stringify(eco));
+    delete clone.lastKnownGood;
+    delete clone.auditLogs;
+    clone.rankConfig.tiers = (clone.rankConfig.tiers || []).filter((t) => t.status === 'active');
+    clone.events = (clone.events || []).filter((e) => e.status !== 'draft');
+    clone.liveMessages = (clone.liveMessages || []).filter((m) => m && m.status !== 'draft' && (!m.expiresAt || Number(m.expiresAt) > now));
+    clone.liveBalanceFeed = (clone.liveBalanceFeed || []).filter((f) => f && Number(f.expiresAt) > now).slice(0, LIVE_BALANCE_FEED_MAX);
+    clone.tower.floors = (clone.tower.floors || []).filter((f) => f.status === 'active');
+    clone.quiz.questions = (clone.quiz.questions || []).filter((q) => q.status === 'active');
+    clone.buffs = (clone.buffs || []).filter((b) => b && b.status === 'active' && b.active !== false);
+    clone.jobs = (clone.jobs || []).filter((j) => j && j.status === 'active');
+    clone.titles = (clone.titles || []).filter((t) => t && t.status === 'active');
+    if (clone.gameCustomization && Array.isArray(clone.gameCustomization.skins)) {
+        clone.gameCustomization.skins = clone.gameCustomization.skins.filter((s) => s && s.status === 'active');
     }
-
-    const nextFloors = Array.from(existingMap.values()).sort((a, b) => (a.towerId.localeCompare(b.towerId)) || (a.floor - b.floor));
-    const affectedCount = (toFloor - fromFloor) + 1;
-    const deltas = [];
-    if (hpMult !== 1) deltas.push({ label: `HP Monster Lt.${fromFloor}-${toFloor}`, trend: hpMult < 1 ? 'BUFF' : 'NERFF', deltaText: `x${hpMult}`, oldVal: '1.0x', newVal: `${hpMult}x` });
-    if (atkMult !== 1) deltas.push({ label: `ATK Monster Lt.${fromFloor}-${toFloor}`, trend: atkMult < 1 ? 'BUFF' : 'NERFF', deltaText: `x${atkMult}`, oldVal: '1.0x', newVal: `${atkMult}x` });
-    if (rewardGoldSet !== null || rewardGoldDelta !== 0) {
-        const diff = totalGoldAfter - totalGoldBefore;
-        deltas.push({ label: `Hadiah Gold Lt.${fromFloor}-${toFloor}`, trend: diff >= 0 ? 'BUFF' : 'NERFF', deltaText: `${diff >= 0 ? '+' : ''}${diff}`, oldVal: totalGoldBefore, newVal: totalGoldAfter });
-    }
-    if (rewardExpMult !== 1) deltas.push({ label: `Hadiah EXP Lt.${fromFloor}-${toFloor}`, trend: rewardExpMult >= 1 ? 'BUFF' : 'NERFF', deltaText: `x${rewardExpMult}`, oldVal: '1.0x', newVal: `${rewardExpMult}x` });
-    if (!deltas.length) deltas.push({ label: `Konfigurasi Menara Lt.${fromFloor}-${toFloor}`, trend: buffSignals >= nerffSignals ? 'BUFF' : 'INFO', deltaText: `${affectedCount} Lantai`, oldVal: '-', newVal: 'Diperbarui' });
-
-    return {
-        towerId,
-        fromFloor,
-        toFloor,
-        affectedCount,
-        totalGoldBefore,
-        totalGoldAfter,
-        samples,
-        deltas,
-        nextTower: {
-            ...tower,
-            floors: nextFloors
-        }
-    };
+    const cleanOverrides = {};
+    Object.keys(clone.itemsOverride || {}).forEach((k) => {
+        const ov = clone.itemsOverride[k];
+        if (ov && ov.status !== 'draft') cleanOverrides[k] = ov;
+    });
+    clone.itemsOverride = cleanOverrides;
+    return clone;
 }
 
-async function settlePvpRoomEscrow(kv, room, winnerAccountId, reason, ecosystem, now = Date.now()) {
-    if (!room || typeof room !== 'object' || room.settled) {
-        return { ok: false, error: 'Room PvP sudah diselesaikan sebelumnya.' };
-    }
-    const { vault } = await loadGoldVaultWithMintTick(kv, now);
-    const pot = Math.max(0, Math.floor(Number(room.escrowGold) || 0));
-    const pvpCfg = sanitizePvpConfig(ecosystem && ecosystem.pvpConfig);
-    const hostId = normalizeAccountId(room.hostId);
-    const guestId = normalizeAccountId(room.guestId);
-    const winId = winnerAccountId ? normalizeAccountId(winnerAccountId) : '';
-
-    const writes = [];
-    let taxCollected = 0;
-    let payoutGold = 0;
-
-    if (pot > 0) {
-        if (winId && (winId === hostId || winId === guestId)) {
-            taxCollected = Math.floor((pot * pvpCfg.taxPercent) / 100);
-            payoutGold = Math.max(0, pot - taxCollected);
-            if (taxCollected > 0) {
-                vault.adminVaultGold += taxCollected;
-                vault.ledgerVersion += 1;
-                vault.updatedAt = now;
-                writes.push(kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault)));
-            }
-            const winnerDoc = await kvGetJson(kv, `player:${winId}`).catch(() => null);
-            if (winnerDoc && typeof winnerDoc === 'object') {
-                syncGoldIntoPlayerDoc(winnerDoc, getAuthoritativePlayerGold(winnerDoc) + payoutGold);
-                winnerDoc.updatedAt = now;
-                writes.push(kv.setItem(`player:${winId}`, JSON.stringify(winnerDoc)));
-            } else {
-                // Fallback agar 1:1 10M invariant tidak pernah bocor jika doc tidak ada
-                vault.adminVaultGold += payoutGold;
-                vault.ledgerVersion += 1;
-                writes.push(kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault)));
-                payoutGold = 0;
-            }
-        } else {
-            // Refund 1:1 (draw / cancel / admin force-refund)
-            const hostShare = guestId ? Math.floor(pot / 2) : pot;
-            const guestShare = pot - hostShare;
-            const [hostDoc, guestDoc] = await Promise.all([
-                isValidAccountId(hostId) ? kvGetJson(kv, `player:${hostId}`).catch(() => null) : null,
-                (guestId && isValidAccountId(guestId) && guestShare > 0) ? kvGetJson(kv, `player:${guestId}`).catch(() => null) : null
-            ]);
-            let unreturned = 0;
-            if (hostDoc && hostShare > 0) {
-                syncGoldIntoPlayerDoc(hostDoc, getAuthoritativePlayerGold(hostDoc) + hostShare);
-                hostDoc.updatedAt = now;
-                writes.push(kv.setItem(`player:${hostId}`, JSON.stringify(hostDoc)));
-            } else {
-                unreturned += hostShare;
-            }
-            if (guestDoc && guestShare > 0) {
-                syncGoldIntoPlayerDoc(guestDoc, getAuthoritativePlayerGold(guestDoc) + guestShare);
-                guestDoc.updatedAt = now;
-                writes.push(kv.setItem(`player:${guestId}`, JSON.stringify(guestDoc)));
-            } else {
-                unreturned += guestShare;
-            }
-            if (unreturned > 0) {
-                vault.adminVaultGold += unreturned;
-                vault.ledgerVersion += 1;
-                writes.push(kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault)));
-            }
-        }
-    }
-
-    room.escrowGold = 0;
-    room.settled = true;
-    room.status = 'FINISHED';
-    room.winnerId = winId || '';
-    room.settleReason = sanitizePlainText(reason || 'Pertandingan selesai', 120);
-    room.taxCollected = taxCollected;
-    room.payoutGold = payoutGold;
-    room.finishedAt = now;
-    room.updatedAt = now;
-    writes.push(kv.setItem(`pvp:room:${room.roomId}`, JSON.stringify(room), { expirationTtl: 86400 }));
-    await Promise.all(writes);
-    return { ok: true, room, vault, taxCollected, payoutGold };
+async function computeEcosystemHash(eco) {
+    const clean = { ...eco };
+    delete clean.lastKnownGood;
+    delete clean.integrityHash;
+    return sha256Hex(JSON.stringify(clean));
 }
 
-function getRankTierOrder(ecosystem, tierId) {
-    const tiers = (ecosystem && ecosystem.rankConfig && Array.isArray(ecosystem.rankConfig.tiers))
-        ? ecosystem.rankConfig.tiers
-        : createDefaultEcosystemConfig().rankConfig.tiers;
-    const norm = String(tierId || 'F').trim().toUpperCase();
-    const idx = tiers.findIndex(t => String(t.id || '').trim().toUpperCase() === norm);
-    return idx >= 0 ? idx : 0;
-}
-
-function applySeasonEpochSyncToPlayer(playerDoc, ecosystem, options = {}) {
-    if (!playerDoc || typeof playerDoc !== 'object' || !ecosystem) return { changed: false, taxCollected: 0 };
-    const targetEpoch = Math.max(1, parseInt(ecosystem.seasonEpoch, 10) || 1);
-    const curEpoch = Math.max(1, parseInt(playerDoc.seasonEpoch, 10) || 1);
-    if (curEpoch >= targetEpoch) return { changed: false, taxCollected: 0 };
-
-    const resetCfg = sanitizeSeasonResetConfig(ecosystem.seasonResetConfig);
-    const tiers = (ecosystem.rankConfig && Array.isArray(ecosystem.rankConfig.tiers) && ecosystem.rankConfig.tiers.length > 0)
-        ? ecosystem.rankConfig.tiers
-        : createDefaultEcosystemConfig().rankConfig.tiers;
-
-    let taxCollected = 0;
-    const pSave = (playerDoc.saveData && playerDoc.saveData.player && typeof playerDoc.saveData.player === 'object')
-        ? playerDoc.saveData.player
-        : null;
-
-    if (resetCfg.enabled !== false) {
-        const dropSteps = resetCfg.tierDropSteps;
-        const minTierIdx = getRankTierOrder(ecosystem, resetCfg.minResetTier || 'F');
-        const curTierIdx = getRankTierOrder(ecosystem, playerDoc.rankTier || 'F');
-        const nextTierIdx = Math.max(minTierIdx, curTierIdx - dropSteps);
-        const nextTierObj = tiers[nextTierIdx] || tiers[0];
-        playerDoc.rankTier = String(nextTierObj.id || 'F').trim().toUpperCase();
-        if (resetCfg.resetStarsToZero !== false) {
-            playerDoc.rankStars = 0;
-        }
-
-        // Level drop & EXP reset
-        const curLv = Math.max(1, parseInt(playerDoc.level || (pSave && pSave.level) || 1, 10) || 1);
-        if (resetCfg.levelDropSteps > 0) {
-            const nextLv = Math.max(resetCfg.minResetLevel, curLv - resetCfg.levelDropSteps);
-            playerDoc.level = nextLv;
-            if (pSave) pSave.level = nextLv;
-        }
-        if (resetCfg.resetExpToZero && pSave) {
-            pSave.exp = 0;
-        }
-
-        // Stat Alloc reduction + Equalize %
-        const alloc = pSave && pSave.alloc && typeof pSave.alloc === 'object' ? pSave.alloc : null;
-        if (alloc) {
-            if (resetCfg.statResetPercent > 0) {
-                for (const k of Object.keys(alloc)) {
-                    alloc[k] = Math.max(0, Math.floor((Number(alloc[k]) || 0) * ((100 - resetCfg.statResetPercent) / 100)));
-                }
-            }
-            if (resetCfg.statEqualizePct > 0) {
-                const meanAlloc = Math.max(0, Number(options.meanAlloc) || 0);
-                const eqFrac = resetCfg.statEqualizePct / 100;
-                for (const k of Object.keys(alloc)) {
-                    const curV = Math.max(0, Number(alloc[k]) || 0);
-                    if (meanAlloc > 0) {
-                        alloc[k] = Math.max(0, Math.round(curV + (meanAlloc - curV) * eqFrac));
-                    } else {
-                        const avgPlayer = STAT_FIELD_KEYS.reduce((s, sk) => s + (Number(alloc[sk]) || 0), 0) / STAT_FIELD_KEYS.length;
-                        alloc[k] = Math.max(0, Math.round(curV + (avgPlayer - curV) * eqFrac));
-                    }
-                }
-            }
-        }
-
-        // Title & Job reset modes
-        if (resetCfg.titleResetMode === 'reset_default' && pSave) {
-            pSave.title = 'Petualang ALTA';
-            pSave.titles = [];
-        }
-        const curJob = String(playerDoc.job || (pSave && pSave.job) || 'Warrior');
-        if (resetCfg.jobResetMode === 'reset_warrior') {
-            playerDoc.job = 'Warrior';
-            if (pSave) pSave.job = 'Warrior';
-        } else if (resetCfg.jobResetMode === 'reset_all_except_canon' && !CANON_EXCLUSIVE_JOBS.includes(curJob)) {
-            playerDoc.job = 'Warrior';
-            if (pSave) pSave.job = 'Warrior';
-        }
-
-        // Gold Tax 1:1 -> hanya dipotong saat bulk server execution (allowGoldTax === true)
-        if (options.allowGoldTax === true && resetCfg.goldTaxPercent > 0 && Number(playerDoc.seasonTaxedEpoch || 0) < targetEpoch) {
-            const curGold = getAuthoritativePlayerGold(playerDoc);
-            taxCollected = Math.max(0, Math.floor(curGold * (resetCfg.goldTaxPercent / 100)));
-            if (taxCollected > 0) {
-                syncGoldIntoPlayerDoc(playerDoc, curGold - taxCollected);
-            }
-            playerDoc.seasonTaxedEpoch = targetEpoch;
-        }
-
-        if (pSave) {
-            pSave.rankTier = playerDoc.rankTier;
-            pSave.rankStars = playerDoc.rankStars || 0;
-            pSave.seasonHpMpResetPercent = resetCfg.hpMpResetPercent;
-        }
-    }
-    playerDoc.seasonEpoch = targetEpoch;
-    return { changed: true, taxCollected };
-}
-
-async function purgeEcosystemEdgeCache(request) {
+async function purgeEcosystemEdgeCache() {
     const cache = (typeof caches !== 'undefined' && caches && caches.default) ? caches.default : null;
-    if (!cache) return;
-    const reqUrl = new URL(request.url);
-    await Promise.all([
-        cache.delete(new Request(`${reqUrl.origin}/api/ecosystem`, { method: 'GET' })).catch(() => false),
-        cache.delete(new Request('https://internal.alta/config-ecosystem', { method: 'GET' })).catch(() => false)
-    ]);
+    if (!cache) return false;
+    await cache.delete(new Request(ECOSYSTEM_CACHE_URL, { method: 'GET' })).catch(() => false);
+    return true;
 }
 
-async function appendBugLogEntry(kv, entry) {
-    try {
-        const existing = (await kvGetJson(kv, BUG_REPORTS_KEY).catch(() => null)) || {};
-        const logs = Array.isArray(existing.logs) ? existing.logs.slice() : [];
-        logs.unshift({
-            id: `BUG_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
-            createdAt: Date.now(),
-            witaTime: formatWitaDateTime(Date.now()),
-            status: 'open',
-            ...entry
-        });
-        const nextDoc = {
-            ...existing,
-            logs: logs.slice(0, 200),
-            updatedAt: Date.now()
-        };
-        await kv.setItem(BUG_REPORTS_KEY, JSON.stringify(nextDoc));
-        return nextDoc;
-    } catch (_) {
-        return null;
-    }
-}
-
-async function getValidatedEcosystem(request, ctx, kv, bypassEdgeCache = false) {
-    const cache = (typeof caches !== 'undefined' && caches && caches.default) ? caches.default : null;
-    const internalReq = new Request('https://internal.alta/config-ecosystem', { method: 'GET' });
-    if (cache && !bypassEdgeCache) {
-        const cached = await cache.match(internalReq).catch(() => null);
-        if (cached) {
-            const doc = await cached.json().catch(() => null);
-            if (doc && typeof doc === 'object' && doc.gameVersion) {
-                if (Array.isArray(doc.liveBalanceFeed)) {
-                    doc.liveBalanceFeed = pruneAndNormalizeFeedList(doc.liveBalanceFeed, Date.now());
-                }
-                return { ecosystem: doc, cacheHit: true, rolledBack: false };
-            }
+async function loadNormalizedEcosystem(ctx = null) {
+    let raw = await edgeGetJson(ECOSYSTEM_KEY).catch(() => null);
+    if (!raw || typeof raw !== 'object') {
+        const gh = await fetchGitHubOriginJson('data/alta-ecosystem.json').catch(() => null);
+        if (gh && typeof gh === 'object') {
+            raw = gh;
+            await edgePutJson(ECOSYSTEM_KEY, gh, { expirationTtl: 86400 }, ctx).catch(() => {});
         }
     }
-
-    const now = Date.now();
-    let doc = await kvGetJson(kv, ECOSYSTEM_CONFIG_KEY).catch(() => null);
-    let rolledBack = false;
-    let needsSave = false;
-
-    if (!doc || typeof doc !== 'object') {
-        doc = createDefaultEcosystemConfig(now);
-        doc.integrityHash = await computeEcosystemIntegrityHash(doc);
-        doc.lastKnownGood = stripEcosystemMeta(doc);
-        needsSave = true;
-    } else {
-        const structCheck = validateEcosystemStructure(doc);
-        let hashValid = false;
-        if (structCheck.ok && doc.integrityHash) {
-            const expectedHash = await computeEcosystemIntegrityHash(doc);
-            hashValid = timingSafeEqualStr(doc.integrityHash, expectedHash);
-        }
-        if (!structCheck.ok || !hashValid) {
-            // Auto-rollback ke lastKnownGood jika tersedia dan valid
-            const candidateGood = (doc.lastKnownGood && typeof doc.lastKnownGood === 'object') ? doc.lastKnownGood : null;
-            const goodCheck = candidateGood ? validateEcosystemStructure(candidateGood) : { ok: false };
-            const restored = goodCheck.ok ? JSON.parse(JSON.stringify(candidateGood)) : createDefaultEcosystemConfig(now);
-            restored.ecosystemVersion = Math.max(1, (Number(doc.ecosystemVersion) || 1) + 1);
-            restored.updatedAt = now;
-            restored.updatedAtWita = formatWitaDateTime(now);
-            restored.integrityHash = await computeEcosystemIntegrityHash(restored);
-            restored.lastKnownGood = stripEcosystemMeta(restored);
-            doc = restored;
-            rolledBack = true;
-            needsSave = true;
-            await appendBugLogEntry(kv, {
-                category: 'ecosystem_corruption_rollback',
-                severity: 'high',
-                message: `config:ecosystem terdeteksi korup (${structCheck.ok ? 'integrityHash mismatch' : structCheck.error}) dan otomatis di-rollback ke lastKnownGood.`,
-                status: 'auto_healed'
-            });
-        }
-    }
-
-    if (needsSave) {
-        await kv.setItem(ECOSYSTEM_CONFIG_KEY, JSON.stringify(doc));
-    }
-
-    if (Array.isArray(doc.liveBalanceFeed)) {
-        doc.liveBalanceFeed = pruneAndNormalizeFeedList(doc.liveBalanceFeed, now);
-    }
-
-    if (cache) {
-        const cacheResp = new Response(JSON.stringify(doc), {
-            status: 200,
-            headers: {
-                'Content-Type': 'application/json; charset=utf-8',
-                'Cache-Control': `public, max-age=${ECOSYSTEM_EDGE_CACHE_MAX_AGE_SEC}`
-            }
-        });
-        const putP = cache.put(internalReq, cacheResp).catch(() => {});
-        if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(putP);
-        else await putP;
-    }
-
-    return { ecosystem: doc, cacheHit: false, rolledBack };
-}
-
-async function saveValidatedEcosystem(request, kv, incomingPayload, now = Date.now()) {
-    const existing = await kvGetJson(kv, ECOSYSTEM_CONFIG_KEY).catch(() => null);
-    const cleanIncoming = (incomingPayload && typeof incomingPayload === 'object') ? stripEcosystemMeta(incomingPayload) : {};
-    const appendFeed = Array.isArray(cleanIncoming.appendFeedEntries) ? cleanIncoming.appendFeedEntries : [];
-    delete cleanIncoming.appendFeedEntries;
-
-    const merged = {
-        ...createDefaultEcosystemConfig(now),
-        ...(existing && typeof existing === 'object' ? stripEcosystemMeta(existing) : {}),
-        ...cleanIncoming
-    };
-
-    merged.timezone = WITA_TIMEZONE;
-    merged.gameVersion = sanitizePlainText(String(merged.gameVersion || '15.0.0').replace(/^v/i, ''), 32, '15.0.0');
-    merged.glbAllowedHosts = sanitizeGlbAllowedHosts(merged.glbAllowedHosts);
-    merged.glbMaxSizeMb = Math.floor(clampNumber(merged.glbMaxSizeMb, 1, MAX_GLB_FILE_SIZE_MB, MAX_GLB_FILE_SIZE_MB));
-    merged.updateLogs = sanitizeEcosystemUpdateLogs(merged.updateLogs, now);
-    merged.events = sanitizeEcosystemLiveEvents(merged.events, now);
-    merged.seasonResetConfig = sanitizeSeasonResetConfig(merged.seasonResetConfig);
-    merged.gameCustomization = sanitizeGameCustomization(merged.gameCustomization);
-    merged.skinsCatalog = sanitizeSkinsCatalog(merged.skinsCatalog, now, merged.glbAllowedHosts, merged.glbMaxSizeMb);
-    merged.themeConfig = sanitizeThemeConfig(merged.themeConfig);
-    merged.jobs = sanitizeWorldJobsList(merged.jobs);
-    merged.titles = sanitizeWorldTitlesList(merged.titles);
-    merged.buffs = sanitizeWorldBuffsMap(merged.buffs);
-    merged.tower = sanitizeTowerConfig(merged.tower, now, merged.glbAllowedHosts, merged.glbMaxSizeMb);
-    merged.pvpConfig = sanitizePvpConfig(merged.pvpConfig);
-    if (!Array.isArray(merged.seasonAuditLogs)) merged.seasonAuditLogs = [];
-    merged.seasonAuditLogs = merged.seasonAuditLogs.slice(0, 30);
-
-    if (merged.shopAppearance && typeof merged.shopAppearance === 'object') {
-        merged.shopAppearance = {
-            ...merged.shopAppearance,
-            title: sanitizePlainText(merged.shopAppearance.title || 'PASAR // TOKO RESMI', 64),
-            subtitle: sanitizePlainText(merged.shopAppearance.subtitle || '', 120),
-            bannerText: sanitizePlainText(merged.shopAppearance.bannerText || '', 180),
-            accentColor: sanitizeHexColor(merged.shopAppearance.accentColor, '#facc15')
-        };
-    }
-    if (merged.towerAppearance && typeof merged.towerAppearance === 'object') {
-        merged.towerAppearance = {
-            ...merged.towerAppearance,
-            title: sanitizePlainText(merged.towerAppearance.title || 'MENARA UJIAN ALTA', 64),
-            subtitle: sanitizePlainText(merged.towerAppearance.subtitle || '', 140),
-            accentColor: sanitizeHexColor(merged.towerAppearance.accentColor, '#38bdf8')
-        };
-    }
-    if (merged.worldRates && typeof merged.worldRates === 'object') {
-        merged.worldRates = {
-            expMultiplier: Number(clampNumber(merged.worldRates.expMultiplier, 0.1, 5.0, 1).toFixed(2)),
-            dropMultiplier: Number(clampNumber(merged.worldRates.dropMultiplier, 0.1, 5.0, 1).toFixed(2)),
-            goldEventBonus: Math.floor(clampNumber(merged.worldRates.goldEventBonus, 0, 200, 0))
-        };
-    }
-
-    const combinedFeed = appendFeed.concat(Array.isArray(merged.liveBalanceFeed) ? merged.liveBalanceFeed : []);
-    merged.liveBalanceFeed = pruneAndNormalizeFeedList(combinedFeed, now);
-
-    const structCheck = validateEcosystemStructure(merged);
-    if (!structCheck.ok) {
-        return { ok: false, error: structCheck.error };
-    }
-
-    let prevGood = null;
-    if (existing && typeof existing === 'object') {
-        const prevCheck = validateEcosystemStructure(existing);
-        if (prevCheck.ok) {
-            prevGood = stripEcosystemMeta(existing);
-        } else if (existing.lastKnownGood && validateEcosystemStructure(existing.lastKnownGood).ok) {
-            prevGood = existing.lastKnownGood;
-        }
-    }
-
-    merged.ecosystemVersion = Math.max(1, (Number(existing && existing.ecosystemVersion) || 0) + 1);
-    merged.updatedAt = now;
-    merged.updatedAtWita = formatWitaDateTime(now);
-    merged.integrityHash = await computeEcosystemIntegrityHash(merged);
-    merged.lastKnownGood = prevGood || stripEcosystemMeta(merged);
-
-    await kv.setItem(ECOSYSTEM_CONFIG_KEY, JSON.stringify(merged));
-    await purgeEcosystemEdgeCache(request);
-    return { ok: true, ecosystem: merged };
+    return normalizeEcosystemDoc(raw);
 }
 
 /* ==========================================================================
-   SISTEM EKONOMI TERTUTUP 1:1 ('economy:gold_vault') & MESIN MINT 24 JAM
+   CLOSED VAULT STATE (`economy:gold_vault` — 0 KV, INTERNAL ACCOUNTING)
    ========================================================================== */
-
-function createDefaultGoldVault(now = Date.now()) {
+function buildDefaultVault(now = Date.now()) {
     return {
-        universeTotalGold: UNIVERSE_TOTAL_GOLD,
-        adminVaultGold: UNIVERSE_TOTAL_GOLD,
+        totalUniverseGold: TOTAL_UNIVERSE_GOLD,
+        adminVaultGold: TOTAL_UNIVERSE_GOLD,
         towerPoolGold: 0,
-        destroyedGold: 0,
+        quizPoolGold: 0,
         shopStock: {},
-        shopPrices: {},
-        mintJob: {
-            active: false,
-            targetAmount: 0,
-            mintedCount: 0,
-            startedAt: 0,
-            nextCompleteAt: 0,
-            lastTickAt: 0,
-            durationPerGoldMs: GOLD_MINT_DURATION_MS
-        },
-        ledgerVersion: 1,
+        logs: [],
+        reconciledAt: now,
+        lastDelta: 0,
+        vaultSigV18: '',
         updatedAt: now
     };
 }
 
-function normalizeGoldVault(raw, now = Date.now()) {
-    if (!raw || typeof raw !== 'object') return createDefaultGoldVault(now);
-    const def = createDefaultGoldVault(now);
-    const mj = (raw.mintJob && typeof raw.mintJob === 'object') ? raw.mintJob : {};
+async function loadNormalizedVault(ctx = null, now = Date.now()) {
+    let raw = await edgeGetJson(VAULT_KEY).catch(() => null);
+    if (!raw || typeof raw !== 'object') {
+        const gh = await fetchGitHubOriginJson('data/alta-vault.json').catch(() => null);
+        if (gh && typeof gh === 'object') {
+            raw = gh;
+            await edgePutJson(VAULT_KEY, gh, { expirationTtl: 86400 }, ctx).catch(() => {});
+        }
+    }
+    return normalizeVaultDoc(raw, now);
+}
+
+function normalizeVaultDoc(raw, now = Date.now()) {
+    const def = buildDefaultVault(now);
+    const src = (raw && typeof raw === 'object') ? raw : {};
+    const stock = {};
+    if (src.shopStock && typeof src.shopStock === 'object' && !Array.isArray(src.shopStock)) {
+        Object.keys(src.shopStock).forEach((k) => {
+            const cleanId = String(k || '').trim().slice(0, 80);
+            if (!cleanId) return;
+            const qty = Math.max(0, Math.floor(Number(src.shopStock[k]) || 0));
+            stock[cleanId] = qty;
+        });
+    }
+    const adminVaultGold = Math.max(0, Math.min(TOTAL_UNIVERSE_GOLD, Math.floor(
+        src.adminVaultGold !== undefined ? Number(src.adminVaultGold) : def.adminVaultGold
+    ) || 0));
+    const towerPoolGold = Math.max(0, Math.min(TOTAL_UNIVERSE_GOLD, Math.floor(
+        src.towerPoolGold !== undefined ? Number(src.towerPoolGold) : def.towerPoolGold
+    ) || 0));
+    const quizPoolGold = Math.max(0, Math.min(TOTAL_UNIVERSE_GOLD, Math.floor(
+        src.quizPoolGold !== undefined ? Number(src.quizPoolGold) : 0
+    ) || 0));
     return {
-        universeTotalGold: UNIVERSE_TOTAL_GOLD,
-        adminVaultGold: Math.max(0, Math.floor(Number(raw.adminVaultGold) || 0)),
-        towerPoolGold: Math.max(0, Math.floor(Number(raw.towerPoolGold) || 0)),
-        destroyedGold: Math.max(0, Math.floor(Number(raw.destroyedGold) || 0)),
-        shopStock: (raw.shopStock && typeof raw.shopStock === 'object' && !Array.isArray(raw.shopStock)) ? { ...raw.shopStock } : {},
-        shopPrices: (raw.shopPrices && typeof raw.shopPrices === 'object' && !Array.isArray(raw.shopPrices)) ? { ...raw.shopPrices } : {},
-        mintJob: {
-            active: Boolean(mj.active),
-            targetAmount: Math.max(0, Math.floor(Number(mj.targetAmount) || 0)),
-            mintedCount: Math.max(0, Math.floor(Number(mj.mintedCount) || 0)),
-            startedAt: Number(mj.startedAt) || 0,
-            nextCompleteAt: Number(mj.nextCompleteAt) || 0,
-            lastTickAt: Number(mj.lastTickAt) || 0,
-            durationPerGoldMs: GOLD_MINT_DURATION_MS,
-            completedAt: Number(mj.completedAt) || 0
-        },
-        ledgerVersion: Math.max(1, parseInt(raw.ledgerVersion, 10) || 1),
-        updatedAt: Number(raw.updatedAt) || now
+        totalUniverseGold: TOTAL_UNIVERSE_GOLD,
+        adminVaultGold,
+        towerPoolGold,
+        quizPoolGold,
+        shopStock: stock,
+        logs: Array.isArray(src.logs) ? src.logs.slice(0, 60) : [],
+        reconciledAt: Number(src.reconciledAt) || 0,
+        lastDelta: Number(src.lastDelta) || 0,
+        vaultSigV18: String(src.vaultSigV18 || ''),
+        updatedAt: Number(src.updatedAt) || now
     };
 }
 
-function processMintJobTick(vault, now = Date.now()) {
-    if (!vault || !vault.mintJob || !vault.mintJob.active) {
-        return { changed: false, newlyMinted: 0 };
-    }
-    const job = vault.mintJob;
-    const duration = GOLD_MINT_DURATION_MS;
-    job.durationPerGoldMs = duration;
-    let newlyMinted = 0;
-
-    if (vault.destroyedGold <= 0 || job.mintedCount >= job.targetAmount) {
-        job.active = false;
-        job.completedAt = now;
-        job.lastTickAt = now;
-        vault.updatedAt = now;
-        return { changed: true, newlyMinted: 0 };
-    }
-
-    if (job.nextCompleteAt > 0 && now >= job.nextCompleteAt) {
-        const elapsedSteps = Math.floor((now - job.nextCompleteAt) / duration) + 1;
-        const remainingTarget = Math.max(0, job.targetAmount - job.mintedCount);
-        const canMint = Math.max(0, Math.min(elapsedSteps, remainingTarget, vault.destroyedGold));
-        if (canMint > 0) {
-            job.mintedCount += canMint;
-            vault.adminVaultGold += canMint;
-            vault.destroyedGold -= canMint;
-            job.nextCompleteAt += canMint * duration;
-            newlyMinted = canMint;
-            vault.ledgerVersion += 1;
-            vault.updatedAt = now;
-        }
-    }
-
-    job.lastTickAt = now;
-    if (job.mintedCount >= job.targetAmount || vault.destroyedGold <= 0) {
-        job.active = false;
-        job.completedAt = now;
-        vault.updatedAt = now;
-        return { changed: true, newlyMinted };
-    }
-
-    return { changed: newlyMinted > 0, newlyMinted };
+function pushVaultLog(vault, entry) {
+    if (!Array.isArray(vault.logs)) vault.logs = [];
+    vault.logs.unshift({
+        id: makeMsgId('TX'),
+        at: Date.now(),
+        witaTime: formatWitaTimestamp(Date.now()),
+        ...entry
+    });
+    vault.logs = vault.logs.slice(0, 60);
 }
 
-async function loadGoldVaultWithMintTick(kv, now = Date.now()) {
-    const raw = await kvGetJson(kv, ECONOMY_VAULT_KEY).catch(() => null);
-    const isNew = !raw || typeof raw !== 'object';
-    const vault = normalizeGoldVault(raw, now);
-    const tickRes = processMintJobTick(vault, now);
-    if (isNew || tickRes.changed) {
-        await kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault));
-    }
-    return { vault, tickRes };
-}
-
-function getAuthoritativePlayerGold(playerDoc) {
-    if (!playerDoc || typeof playerDoc !== 'object') return 0;
-    return Math.max(0, Math.floor(Number(playerDoc.gold) || 0));
-}
-
-function syncGoldIntoPlayerDoc(playerDoc, nextGold) {
-    const cleanGold = Math.max(0, Math.floor(Number(nextGold) || 0));
-    playerDoc.gold = cleanGold;
-    if (playerDoc.saveData && typeof playerDoc.saveData === 'object') {
-        if (playerDoc.saveData.player && typeof playerDoc.saveData.player === 'object') {
-            playerDoc.saveData.player.gold = cleanGold;
-        }
-    }
-    return cleanGold;
-}
-
-async function computeEconomyAudit(kv, vault) {
-    const [playerKeys, pvpKeys] = await Promise.all([
-        kvListAllKeys(kv, 'player:'),
-        kvListAllKeys(kv, 'pvp:room:')
-    ]);
+async function computeTotalPlayerGold() {
+    const playerKeys = await edgeListKeys('player:');
     let totalPlayerGold = 0;
-    let totalPvpEscrowGold = 0;
-    let activePvpRooms = 0;
     const players = [];
-    await runPool(playerKeys, 12, async (k) => {
-        const doc = await kvGetJson(kv, k).catch(() => null);
+    await Promise.all(playerKeys.map(async (k) => {
+        const doc = await edgeGetJson(k).catch(() => null);
         if (!doc || typeof doc !== 'object') return;
         const accId = normalizeAccountId(doc.accountId || k.slice('player:'.length));
         if (!isValidAccountId(accId)) return;
-        const gold = getAuthoritativePlayerGold(doc);
+        const sd = (doc.saveData && typeof doc.saveData === 'object') ? doc.saveData : {};
+        const pl = (sd.player && typeof sd.player === 'object') ? sd.player : {};
+        const gold = Math.max(0, Math.floor(Number(doc.gold !== undefined ? doc.gold : pl.gold) || 0));
         totalPlayerGold += gold;
-        const sdPl = (doc.saveData && doc.saveData.player) ? doc.saveData.player : {};
         players.push({
             accountId: accId,
-            playerName: String(doc.playerName || sdPl.name || accId),
-            level: Math.max(1, parseInt(doc.level || sdPl.level, 10) || 1),
-            job: String(doc.job || sdPl.job || 'Adventurer'),
-            unlockedFloor: Math.max(1, parseInt(doc.unlockedFloor || sdPl.unlockedFloor, 10) || 1),
+            playerName: String(doc.playerName || pl.name || accId).trim().slice(0, 36) || accId,
+            level: Math.max(1, parseInt(doc.level !== undefined ? doc.level : pl.level, 10) || 1),
             gold,
-            rankTier: String(doc.rankTier || sdPl.rankTier || 'F').toUpperCase(),
-            rankStars: Math.max(0, parseInt(doc.rankStars ?? sdPl.rankStars, 10) || 0),
-            seasonEpoch: Math.max(1, parseInt(doc.seasonEpoch, 10) || 1),
-            quizCurrentLevel: Math.max(1, parseInt(doc.quizCurrentLevel, 10) || 1),
-            cheatFlagged: Boolean(doc.cheatFlagged),
-            cheatReason: doc.cheatReason || '',
-            cheatDestroyedGold: Math.max(0, parseInt(doc.cheatDestroyedGold, 10) || 0),
-            suspendedUntil: Math.max(0, Number(doc.suspendedUntil) || 0),
-            punishmentRevision: Math.max(0, parseInt(doc.punishmentRevision, 10) || 0),
-            permissions: {
-                customMusicUnlocked: Boolean(doc.permissions && doc.permissions.customMusicUnlocked)
-            },
-            hasActiveKey: Boolean(doc.activeKey),
-            activeKey: doc.activeKey || '',
-            updatedAt: Number(doc.updatedAt) || 0
+            unlockedFloor: Math.max(1, parseInt(doc.unlockedFloor !== undefined ? doc.unlockedFloor : pl.unlockedFloor, 10) || 1),
+            job: String(doc.job || pl.job || 'Adventurer').trim().slice(0, 32) || 'Adventurer',
+            rankCode: String(doc.rankCode || pl.rankCode || 'F').trim().toUpperCase(),
+            rankStars: Math.max(0, parseInt(doc.rankStars !== undefined ? doc.rankStars : pl.rankStars, 10) || 0),
+            activeKey: String(doc.activeKey || '').trim().toUpperCase(),
+            updatedAt: Number(doc.updatedAt || sd.savedAt || 0)
         });
-    });
-
-    await runPool(pvpKeys, 10, async (pk) => {
-        const rDoc = await kvGetJson(kv, pk).catch(() => null);
-        if (!rDoc || typeof rDoc !== 'object' || rDoc.settled) return;
-        const esc = Math.max(0, Math.floor(Number(rDoc.escrowGold) || 0));
-        if (esc > 0) totalPvpEscrowGold += esc;
-        if (rDoc.status === 'WAITING' || rDoc.status === 'ACTIVE') activePvpRooms++;
-    });
-
-    const calculatedTotal = vault.adminVaultGold + vault.towerPoolGold + totalPlayerGold + totalPvpEscrowGold + vault.destroyedGold;
-    const auditOk = calculatedTotal === UNIVERSE_TOTAL_GOLD;
+    }));
     players.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-    return {
-        universeTotalGold: UNIVERSE_TOTAL_GOLD,
-        adminVaultGold: vault.adminVaultGold,
-        towerPoolGold: vault.towerPoolGold,
-        totalPlayerGold,
-        totalPvpEscrowGold,
-        activePvpRooms,
-        destroyedGold: vault.destroyedGold,
-        calculatedTotal,
-        discrepancy: calculatedTotal - UNIVERSE_TOTAL_GOLD,
-        auditOk,
-        playerCount: players.length,
-        players
-    };
-}
-
-async function executeCheatDestruction(kv, accountId, reason, fakeReportedGold = 0, now = Date.now()) {
-    const cleanId = normalizeAccountId(accountId);
-    const [{ vault }, existingPlayer] = await Promise.all([
-        loadGoldVaultWithMintTick(kv, now),
-        kvGetJson(kv, `player:${cleanId}`).catch(() => null)
-    ]);
-
-    const playerDoc = (existingPlayer && typeof existingPlayer === 'object')
-        ? existingPlayer
-        : {
-            accountId: cleanId,
-            playerName: cleanId,
-            level: 1,
-            gold: 0,
-            saveData: { player: { name: cleanId, level: 1, gold: 0 } },
-            createdAt: now
-        };
-
-    const realGoldDestroyed = getAuthoritativePlayerGold(playerDoc);
-    const fakeGoldPurged = Math.max(0, Math.floor(Number(fakeReportedGold) || 0) - realGoldDestroyed);
-
-    // 100% Gold asli pelaku dihancurkan permanen ke destroyedGold (TIDAK kembali ke adminVaultGold)
-    vault.destroyedGold += realGoldDestroyed;
-    vault.ledgerVersion += 1;
-    vault.updatedAt = now;
-
-    syncGoldIntoPlayerDoc(playerDoc, 0);
-    playerDoc.cheatFlagged = true;
-    playerDoc.cheatReason = String(reason || 'ANTI_CHEAT_MASTER_EXECUTION').slice(0, 120);
-    playerDoc.cheatDetectedAt = now;
-    playerDoc.cheatDestroyedGold = Math.max(0, parseInt(playerDoc.cheatDestroyedGold, 10) || 0) + realGoldDestroyed;
-    playerDoc.forceCloudRestore = true;
-    playerDoc.updatedAt = now;
-
-    await Promise.all([
-        kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault)),
-        kv.setItem(`player:${cleanId}`, JSON.stringify(playerDoc)),
-        appendBugLogEntry(kv, {
-            category: 'anti_cheat_gold_destruction',
-            severity: 'critical',
-            accountId: cleanId,
-            message: `Pelaku ${cleanId} terdeteksi (${playerDoc.cheatReason}). Gold asli ${realGoldDestroyed} dihancurkan permanen ke destroyedGold; Gold palsu ${fakeGoldPurged} dimusnahkan.`,
-            status: 'enforced'
-        })
-    ]);
-
-    return {
-        accountId: cleanId,
-        cheatFlagged: true,
-        cheatReason: playerDoc.cheatReason,
-        realGoldDestroyed,
-        fakeGoldPurged,
-        gold: 0,
-        vault
-    };
-}
-
-// Tahap 1 Anti-Cheat: CATAT insiden untuk tinjauan Admin di ⚖️ HUKUMAN (TIDAK auto-ban/auto-reset/musnah 100% Gold)
-async function recordCheatIncident(kv, accountId, reason, reportedGold = 0, authGold = 0, now = Date.now()) {
-    const cleanId = normalizeAccountId(accountId);
-    const cleanReason = sanitizePlainText(reason || 'GOLD_SYNC_DISCREPANCY', 140);
-    const rGold = Math.max(0, Math.floor(Number(reportedGold) || 0));
-    const aGold = Math.max(0, Math.floor(Number(authGold) || 0));
-    const incDoc = (await kvGetJson(kv, CHEAT_INCIDENTS_KEY).catch(() => null)) || { incidents: [], updatedAt: now };
-    const list = Array.isArray(incDoc.incidents) ? incDoc.incidents : [];
-    const entry = {
-        incidentId: `INC_${now.toString(36).toUpperCase()}_${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
-        accountId: cleanId,
-        reason: cleanReason,
-        reportedGold: rGold,
-        authGold: aGold,
-        deltaGold: rGold - aGold,
-        status: 'OPEN',
-        createdAt: now,
-        witaTime: formatWitaDateTime(now)
-    };
-    const nextDoc = {
-        incidents: [entry].concat(list).slice(0, 120),
-        updatedAt: now
-    };
-    await Promise.all([
-        kv.setItem(CHEAT_INCIDENTS_KEY, JSON.stringify(nextDoc)),
-        appendBugLogEntry(kv, {
-            category: 'anti_cheat_incident_review',
-            severity: 'medium',
-            accountId: cleanId,
-            message: `[Tahap 1 Anti-Cheat] Anomali terdeteksi pada ${cleanId}: ${cleanReason} (klaim=${rGold}, server=${aGold}). Menunggu putusan Admin di menu Hukuman.`,
-            status: 'open'
-        })
-    ]);
-    return entry;
-}
-
-function sanitizePunishmentPayload(raw = {}) {
-    const src = (raw && typeof raw === 'object') ? raw : {};
-    const seizeGoldAmount = Math.max(0, Math.floor(clampNumber(src.seizeGoldAmount, 0, UNIVERSE_TOTAL_GOLD, 0)));
-    const seizeGoldTarget = src.seizeGoldTarget === 'destroyed' ? 'destroyed' : 'vault';
-    const rawItems = Array.isArray(src.seizeItemIds)
-        ? src.seizeItemIds
-        : (typeof src.seizeItemIds === 'string' ? src.seizeItemIds.split(',').map(s => s.trim()).filter(Boolean) : []);
-    const seizeItemIds = rawItems.slice(0, 20).map(s => sanitizePlainText(s, 64)).filter(Boolean);
-    const seizeItemTarget = src.seizeItemTarget === 'shop_stock' ? 'shop_stock' : 'destroy';
-    const rawDebuff = (src.timedDebuff && typeof src.timedDebuff === 'object') ? src.timedDebuff : {};
-    const validStats = ['all_stats', 'atk', 'def', 'agi', 'int', 'vit', 'luk'];
-    const debuffStat = sanitizePlainText(rawDebuff.stat || 'all_stats', 20).toLowerCase();
-    const debuffPct = Math.round(clampNumber(rawDebuff.valuePct, -90, 100, 0));
-    const debuffMins = Math.floor(clampNumber(rawDebuff.durationMinutes, 0, 43200, 0));
-    const timedDebuff = (debuffPct !== 0 && debuffMins > 0) ? {
-        label: sanitizePlainText(rawDebuff.label || (debuffPct < 0 ? 'Segel Penalti Admin' : 'Berkah Koreksi Admin'), 48),
-        stat: validStats.includes(debuffStat) ? debuffStat : 'all_stats',
-        valuePct: debuffPct,
-        durationMinutes: debuffMins
-    } : null;
-
-    return {
-        reason: sanitizePlainText(src.reason || 'Putusan Disiplin Admin ALTA', 180, 'Putusan Disiplin Admin ALTA'),
-        seizeGoldAmount,
-        seizeGoldTarget,
-        seizeItemIds,
-        seizeItemTarget,
-        timedDebuff,
-        revokeTickets: Boolean(src.revokeTickets),
-        demoteRankTier: sanitizePlainText(String(src.demoteRankTier || '').toUpperCase(), 8),
-        deductStars: Math.floor(clampNumber(src.deductStars, 0, 100, 0)),
-        revokeTitles: Boolean(src.revokeTitles),
-        resetJobToAdventurer: Boolean(src.resetJobToAdventurer),
-        trimSpPercent: Math.round(clampNumber(src.trimSpPercent, 0, 100, 0)),
-        revokeMusicVip: Boolean(src.revokeMusicVip),
-        suspendMinutes: Math.floor(clampNumber(src.suspendMinutes, 0, 43200, 0)),
-        clearCheatFlag: Boolean(src.clearCheatFlag),
-        announceFeed: Boolean(src.announceFeed)
-    };
-}
-
-function buildPunishmentDryRunPlan(playerDoc, vault, ecosystem, ticketsDoc, rawInput, now = Date.now()) {
-    const params = sanitizePunishmentPayload(rawInput);
-    const pGold = getAuthoritativePlayerGold(playerDoc);
-    const seizedGold = Math.min(pGold, params.seizeGoldAmount);
-    const goldAfter = Math.max(0, pGold - seizedGold);
-    const sdPl = (playerDoc.saveData && playerDoc.saveData.player) ? playerDoc.saveData.player : {};
-
-    const curTier = String(playerDoc.rankTier || sdPl.rankTier || 'F').toUpperCase();
-    const curStars = Math.max(0, parseInt(playerDoc.rankStars ?? sdPl.rankStars, 10) || 0);
-    const tiers = (ecosystem && ecosystem.rankConfig && Array.isArray(ecosystem.rankConfig.tiers))
-        ? ecosystem.rankConfig.tiers
-        : createDefaultEcosystemConfig().rankConfig.tiers;
-    const validTierIds = new Set(tiers.map(t => String(t.id || '').trim().toUpperCase()));
-    const targetRank = (params.demoteRankTier && validTierIds.has(params.demoteRankTier)) ? params.demoteRankTier : curTier;
-    const starsAfter = Math.max(0, curStars - params.deductStars);
-
-    const curJob = String(playerDoc.job || sdPl.job || 'Adventurer');
-    const jobAfter = params.resetJobToAdventurer ? 'Adventurer' : curJob;
-
-    const curTitle = String(sdPl.title || 'Petualang ALTA');
-    const curTitles = Array.isArray(sdPl.titles) ? sdPl.titles.slice() : [];
-    const titleAfter = params.revokeTitles ? 'Petualang ALTA' : curTitle;
-    const titlesAfter = params.revokeTitles ? [] : curTitles;
-
-    const curSp = Math.max(0, parseInt(sdPl.sp ?? sdPl.statPoints ?? playerDoc.sp, 10) || 0);
-    const spRemoved = params.trimSpPercent > 0 ? Math.floor(curSp * (params.trimSpPercent / 100)) : 0;
-    const spAfter = Math.max(0, curSp - spRemoved);
-
-    const invArr = Array.isArray(sdPl.customInventory)
-        ? sdPl.customInventory.concat(Array.isArray(sdPl.items) ? sdPl.items : [])
-        : (Array.isArray(sdPl.items) ? sdPl.items : (Array.isArray(sdPl.inventory) ? sdPl.inventory : []));
-    const matchedItems = [];
-    if (params.seizeItemIds.length > 0 && Array.isArray(invArr)) {
-        const wantSet = new Set(params.seizeItemIds.map(s => s.toLowerCase()));
-        invArr.forEach(it => {
-            if (!it) return;
-            const idStr = typeof it === 'string' ? it : String(it.id || it.itemId || it.name || '');
-            if (idStr && (wantSet.has(idStr.toLowerCase()) || wantSet.has(String(it.name || '').toLowerCase()))) {
-                matchedItems.push(idStr);
-            }
-        });
-    }
-
-    const accId = normalizeAccountId(playerDoc.accountId);
-    const activeTickets = (ticketsDoc && Array.isArray(ticketsDoc.tickets))
-        ? ticketsDoc.tickets.filter(t => t && t.status === 'ASSIGNED' && normalizeAccountId(t.assignedAccountId) === accId)
-        : [];
-    const revokedTicketIds = params.revokeTickets ? activeTickets.map(t => t.ticketId) : [];
-
-    const musicBefore = Boolean(playerDoc.permissions && playerDoc.permissions.customMusicUnlocked);
-    const musicAfter = params.revokeMusicVip ? false : musicBefore;
-    const suspendedUntilAfter = params.suspendMinutes > 0
-        ? (now + params.suspendMinutes * 60000)
-        : Math.max(0, Number(playerDoc.suspendedUntil) || 0);
-
-    const sanctionsList = [];
-    if (seizedGold > 0) {
-        sanctionsList.push(`Sita ${seizedGold.toLocaleString('id-ID')} Gold → ${params.seizeGoldTarget === 'destroyed' ? 'Gold Musnah' : 'Brankas Admin'}`);
-    }
-    if (matchedItems.length > 0) {
-        sanctionsList.push(`Sita ${matchedItems.length} item (${matchedItems.slice(0, 3).join(', ')}) → ${params.seizeItemTarget === 'shop_stock' ? 'Stok Toko' : 'Dimusnahkan'}`);
-    }
-    if (params.timedDebuff) {
-        sanctionsList.push(`${params.timedDebuff.label}: ${params.timedDebuff.valuePct > 0 ? '+' : ''}${params.timedDebuff.valuePct}% ${params.timedDebuff.stat} (${params.timedDebuff.durationMinutes} mnt)`);
-    }
-    if (revokedTicketIds.length > 0) sanctionsList.push(`Tarik ${revokedTicketIds.length} Tiket Unik kembali ke Admin`);
-    if (targetRank !== curTier || starsAfter !== curStars) sanctionsList.push(`Rank ${curTier} (${curStars}⭐) → ${targetRank} (${starsAfter}⭐)`);
-    if (params.revokeTitles) sanctionsList.push(`Cabut Title Kustom`);
-    if (params.resetJobToAdventurer && curJob !== 'Adventurer') sanctionsList.push(`Reset Job ${curJob} → Adventurer`);
-    if (spRemoved > 0) sanctionsList.push(`Pangkas SP ${params.trimSpPercent}% (-${spRemoved} SP)`);
-    if (params.revokeMusicVip && musicBefore) sanctionsList.push(`Cabut Izin VIP Musik MP3`);
-    if (params.suspendMinutes > 0) sanctionsList.push(`Skorsing ${params.suspendMinutes} menit (s.d. ${formatWitaDateTime(suspendedUntilAfter)})`);
-    if (params.clearCheatFlag && playerDoc.cheatFlagged) sanctionsList.push(`Bersihkan Flag Anti-Cheat`);
-
-    return {
-        params,
-        accountId: accId,
-        playerName: String(playerDoc.playerName || sdPl.name || accId),
-        before: {
-            gold: pGold,
-            rankTier: curTier,
-            rankStars: curStars,
-            job: curJob,
-            title: curTitle,
-            titlesCount: curTitles.length,
-            sp: curSp,
-            inventoryCount: Array.isArray(invArr) ? invArr.length : 0,
-            assignedTicketsCount: activeTickets.length,
-            customMusicUnlocked: musicBefore,
-            suspendedUntil: Number(playerDoc.suspendedUntil) || 0,
-            adminVaultGold: vault.adminVaultGold,
-            destroyedGold: vault.destroyedGold
-        },
-        after: {
-            gold: goldAfter,
-            seizedGold,
-            rankTier: targetRank,
-            rankStars: starsAfter,
-            job: jobAfter,
-            title: titleAfter,
-            titlesCount: titlesAfter.length,
-            sp: spAfter,
-            spRemoved,
-            seizedItems: matchedItems,
-            revokedTicketIds,
-            customMusicUnlocked: musicAfter,
-            suspendedUntil: suspendedUntilAfter,
-            suspendedUntilWita: suspendedUntilAfter > now ? formatWitaDateTime(suspendedUntilAfter) : '',
-            adminVaultGold: params.seizeGoldTarget === 'vault' ? (vault.adminVaultGold + seizedGold) : vault.adminVaultGold,
-            destroyedGold: params.seizeGoldTarget === 'destroyed' ? (vault.destroyedGold + seizedGold) : vault.destroyedGold
-        },
-        sanctionsList,
-        witaTime: formatWitaDateTime(now)
-    };
+    return { totalPlayerGold, players };
 }
 
 /* ==========================================================================
-   BRANKAS TIKET 1:1 ('artifacts:unique_tickets') & AUTO-EXPIRY 24 JAM
+   GOOGLE DRIVE & GITHUB HYBRID CATALOG HELPERS (0 KV)
    ========================================================================== */
-
-function normalizeTicketsDoc(raw, now = Date.now()) {
-    const doc = (raw && typeof raw === 'object' && Array.isArray(raw.tickets)) ? raw : { tickets: [], updatedAt: now };
-    return {
-        tickets: doc.tickets.filter(t => t && typeof t === 'object'),
-        updatedAt: Number(doc.updatedAt) || now
-    };
-}
-
-function processTicketExpirations(ticketsDoc, now = Date.now()) {
-    let changed = false;
-    let returnedCount = 0;
-    for (const t of ticketsDoc.tickets) {
-        if (t.status === 'ASSIGNED' && Number(t.expiresAt) > 0 && now >= Number(t.expiresAt)) {
-            t.lastExpiredFrom = t.assignedAccountId || '';
-            t.status = 'AVAILABLE';
-            t.assignedAccountId = '';
-            t.assignedAt = 0;
-            t.expiresAt = 0;
-            t.returnedToAdminAt = now;
-            t.returnCount = (Number(t.returnCount) || 0) + 1;
-            changed = true;
-            returnedCount++;
-        }
-    }
-    if (changed) {
-        ticketsDoc.updatedAt = now;
-    }
-    return { changed, returnedCount };
-}
-
-async function loadTicketsWithExpirySweep(kv, now = Date.now()) {
-    const raw = await kvGetJson(kv, TICKETS_VAULT_KEY).catch(() => null);
-    const doc = normalizeTicketsDoc(raw, now);
-    const sweep = processTicketExpirations(doc, now);
-    if (sweep.changed || !raw) {
-        await kv.setItem(TICKETS_VAULT_KEY, JSON.stringify(doc));
-    }
-    return { doc, sweep };
-}
-
-/* ==========================================================================
-   KUNCI BUG & AUTO-HEAL SCAN ('logs:bug_reports')
-   ========================================================================== */
-
-function computePlayerHealPatch(doc, ecosystem, now = Date.now()) {
-    if (!doc || typeof doc !== 'object') return null;
-    const tiers = (ecosystem && ecosystem.rankConfig && Array.isArray(ecosystem.rankConfig.tiers) && ecosystem.rankConfig.tiers.length > 0)
-        ? ecosystem.rankConfig.tiers
-        : createDefaultEcosystemConfig().rankConfig.tiers;
-    const validTierIds = new Set(tiers.map(t => String(t.id || '').trim().toUpperCase()));
-    const minTierId = String(tiers[0].id || 'F').trim().toUpperCase();
-
-    const before = {
-        gold: doc.gold,
-        rankTier: doc.rankTier,
-        rankStars: doc.rankStars,
-        level: doc.level,
-        quizCurrentLevel: doc.quizCurrentLevel
-    };
-    const fixedFields = [];
-
-    // Normalisasi Gold korup (negatif / NaN / non-finite / tidak sinkron dengan saveData)
-    let cleanGold = Number(doc.gold);
-    if (!Number.isFinite(cleanGold) || cleanGold < 0 || Math.floor(cleanGold) !== cleanGold) {
-        cleanGold = Math.max(0, Math.floor(Number.isFinite(cleanGold) ? cleanGold : 0));
-        doc.gold = cleanGold;
-        fixedFields.push('gold');
-    }
-    if (doc.saveData && doc.saveData.player && Number(doc.saveData.player.gold) !== cleanGold) {
-        doc.saveData.player.gold = cleanGold;
-        fixedFields.push('saveData.player.gold');
-    }
-
-    // Normalisasi Level korup
-    const rawLv = Number(doc.level ?? (doc.saveData && doc.saveData.player && doc.saveData.player.level) ?? 1);
-    const cleanLv = (!Number.isFinite(rawLv) || rawLv < 1) ? 1 : Math.min(9999, Math.floor(rawLv));
-    if (doc.level !== cleanLv) {
-        doc.level = cleanLv;
-        fixedFields.push('level');
-    }
-    if (doc.saveData && doc.saveData.player && doc.saveData.player.level !== cleanLv) {
-        doc.saveData.player.level = cleanLv;
-    }
-
-    // Normalisasi Rank & Bintang
-    const rawTier = String(doc.rankTier || (doc.saveData && doc.saveData.player && doc.saveData.player.rankTier) || minTierId).trim().toUpperCase();
-    const cleanTier = validTierIds.has(rawTier) ? rawTier : minTierId;
-    if (doc.rankTier !== cleanTier) {
-        doc.rankTier = cleanTier;
-        fixedFields.push('rankTier');
-    }
-    const rawStars = Number(doc.rankStars ?? (doc.saveData && doc.saveData.player && doc.saveData.player.rankStars) ?? 0);
-    let cleanStars = (!Number.isFinite(rawStars) || rawStars < 0) ? 0 : Math.floor(rawStars);
-    const tierObj = tiers.find(t => String(t.id || '').trim().toUpperCase() === cleanTier);
-    if (tierObj && Number(tierObj.starsRequired) > 0 && cleanStars >= Number(tierObj.starsRequired)) {
-        // Promosi otomatis jika bintang menumpuk atau clamp jika di puncak
-        let idx = tiers.findIndex(t => String(t.id || '').trim().toUpperCase() === cleanTier);
-        let curTier = cleanTier;
-        while (idx >= 0 && idx < tiers.length - 1) {
-            const reqStars = Number(tiers[idx].starsRequired) || 0;
-            if (reqStars > 0 && cleanStars >= reqStars) {
-                cleanStars -= reqStars;
-                idx++;
-                curTier = String(tiers[idx].id || curTier).trim().toUpperCase();
-            } else {
-                break;
-            }
-        }
-        doc.rankTier = curTier;
-        fixedFields.push('rankTier_promotion');
-    }
-    if (doc.rankStars !== cleanStars) {
-        doc.rankStars = cleanStars;
-        fixedFields.push('rankStars');
-    }
-    if (doc.saveData && doc.saveData.player) {
-        doc.saveData.player.rankTier = doc.rankTier;
-        doc.saveData.player.rankStars = doc.rankStars;
-    }
-
-    // Normalisasi quizCurrentLevel & permissions
-    const rawQuizLv = Number(doc.quizCurrentLevel || 1);
-    const cleanQuizLv = (!Number.isFinite(rawQuizLv) || rawQuizLv < 1) ? 1 : Math.floor(rawQuizLv);
-    if (doc.quizCurrentLevel !== cleanQuizLv) {
-        doc.quizCurrentLevel = cleanQuizLv;
-        fixedFields.push('quizCurrentLevel');
-    }
-    if (!Array.isArray(doc.solvedQuizIds)) {
-        doc.solvedQuizIds = [];
-        fixedFields.push('solvedQuizIds');
-    }
-    if (!doc.permissions || typeof doc.permissions !== 'object') {
-        doc.permissions = { customMusicUnlocked: false };
-        fixedFields.push('permissions');
-    } else if (typeof doc.permissions.customMusicUnlocked !== 'boolean') {
-        doc.permissions.customMusicUnlocked = Boolean(doc.permissions.customMusicUnlocked);
-        fixedFields.push('permissions.customMusicUnlocked');
-    }
-
-    if (fixedFields.length === 0) return null;
-    doc.updatedAt = now;
-    return {
-        accountId: normalizeAccountId(doc.accountId),
-        fixedFields,
-        before,
-        after: {
-            gold: doc.gold,
-            rankTier: doc.rankTier,
-            rankStars: doc.rankStars,
-            level: doc.level,
-            quizCurrentLevel: doc.quizCurrentLevel
-        },
-        appliedAt: now
-    };
-}
-
-/* ==========================================================================
-   GOOGLE DRIVE KATALOG BRIDGE + PRESENCE + CHAT HELPERS (EXISTING PRESERVED)
-   ========================================================================== */
-
-async function getCatalogDrivePointerCached(request, ctx, kv, bypassCache = false) {
-    if (!kv) return null;
+async function getCatalogDrivePointerCached(request, ctx, bypassCache = false) {
     const reqUrl = new URL(request.url);
     const cache = (typeof caches !== 'undefined' && caches && caches.default) ? caches.default : null;
     const ptrCacheReq = new Request(`${reqUrl.origin}/__internal/catalog_drive_ptr`, { method: 'GET' });
@@ -2559,7 +2003,18 @@ async function getCatalogDrivePointerCached(request, ctx, kv, bypassCache = fals
         }
     }
 
-    const doc = await kvGetJson(kv, CATALOG_DRIVE_CONFIG_KEY).catch(() => null);
+    let doc = await edgeGetJson(CATALOG_DRIVE_CONFIG_KEY).catch(() => null);
+    if (!doc || !doc.driveFileId) {
+        const ptrGh = await fetchGitHubOriginJson('data/alta-pointers.json').catch(() => null);
+        if (ptrGh && ptrGh.drive && isValidDriveFileId(String(ptrGh.drive.catalogFileId || ''))) {
+            doc = {
+                driveFileId: String(ptrGh.drive.catalogFileId).trim(),
+                catalogVersion: Number(ptrGh.version) || Number(ptrGh.updatedAt) || 1,
+                updatedAt: Number(ptrGh.updatedAt) || Date.now(),
+                fileName: String(ptrGh.drive.catalogFileName || 'ALTA_MASTER_CATALOG.json')
+            };
+        }
+    }
     const pointer = (doc && typeof doc === 'object' && isValidDriveFileId(String(doc.driveFileId || '')))
         ? {
             driveFileId: String(doc.driveFileId).trim(),
@@ -2645,174 +2100,10 @@ async function fetchCatalogJsonFromDrive(fileId) {
     throw new Error(lastErr);
 }
 
-/* ==========================================================================
-   BLOCKCHAIN "RATA KANAN" V16 (AES-256-GCM + HMAC-SHA256 + ZERO-LEAK PUBLIC)
-   ========================================================================== */
-
-async function computeChainStateRoot(vault, ecosystem) {
-    const summary = {
-        v: vault ? vault.ledgerVersion : 1,
-        a: vault ? vault.adminVaultGold : UNIVERSE_TOTAL_GOLD,
-        t: vault ? vault.towerPoolGold : 0,
-        d: vault ? vault.destroyedGold : 0,
-        e: ecosystem ? ecosystem.ecosystemVersion : 1,
-        s: ecosystem ? ecosystem.seasonEpoch : 1
-    };
-    return await sha256Hex(`ALTA_STATE_ROOT_V16|${canonicalStringify(summary)}`);
-}
-
-async function loadChainLedger(store, now = Date.now()) {
-    const raw = await kvGetJson(store, CHAIN_LEDGER_KEY).catch(() => null);
-    if (raw && typeof raw === 'object' && Array.isArray(raw.blocks) && raw.blocks.length > 0) {
-        return raw;
-    }
-    return {
-        format: 'ALTA_CHAIN_V16',
-        zeroLeakPublic: true,
-        timezone: WITA_TIMEZONE,
-        chainLength: 1,
-        updatedAt: now,
-        updatedAtWita: formatWitaDateTime(now),
-        blocks: [{
-            index: 0,
-            timestampMs: now,
-            witaTimestamp: formatWitaDateTime(now),
-            actionType: 'GENESIS',
-            prevHash: '0'.repeat(64),
-            stateRoot: '0'.repeat(64),
-            hash: await sha256Hex(`ALTA_CHAIN_GENESIS_V16|0`),
-            hmacSignature: '',
-            encryptedPayload: null,
-            publicSummary: {
-                index: 0,
-                witaTimestamp: formatWitaDateTime(now),
-                actionType: 'GENESIS',
-                prevHash: '0'.repeat(64),
-                stateRoot: '0'.repeat(64),
-                hash: await sha256Hex(`ALTA_CHAIN_GENESIS_V16|0`),
-                status: 'TERSEGEL'
-            }
-        }]
-    };
-}
-
-async function appendChainBlock(store, env, actionType, sensitiveDetails, vault, ecosystem, now = Date.now()) {
-    const ledger = await loadChainLedger(store, now);
-    const blocks = Array.isArray(ledger.blocks) ? ledger.blocks.slice() : [];
-    const lastBlock = blocks[blocks.length - 1] || { index: -1, hash: '0'.repeat(64) };
-    const nextIndex = (Number(lastBlock.index) || 0) + 1;
-    const prevHash = String(lastBlock.hash || '0'.repeat(64));
-    const witaTimestamp = formatWitaDateTime(now);
-    const stateRoot = await computeChainStateRoot(vault, ecosystem);
-    const seed = getStatelessSigningSeed(env);
-    const encryptedPayload = await encryptChainPayload({
-        actionType: sanitizePlainText(actionType || 'AUDIT', 48),
-        witaTimestamp,
-        timestampMs: now,
-        details: sensitiveDetails || {}
-    }, seed);
-    const blockCore = `${nextIndex}|${now}|${actionType}|${prevHash}|${stateRoot}|${encryptedPayload.ivB64u}.${encryptedPayload.ctB64u}`;
-    const hash = await sha256Hex(blockCore);
-    const hmacSignature = await hmacSha256Hex(seed, hash);
-    const block = {
-        index: nextIndex,
-        timestampMs: now,
-        witaTimestamp,
-        actionType: sanitizePlainText(actionType || 'AUDIT', 48),
-        prevHash,
-        stateRoot,
-        hash,
-        hmacSignature,
-        encryptedPayload,
-        publicSummary: {
-            index: nextIndex,
-            witaTimestamp,
-            actionType: sanitizePlainText(actionType || 'AUDIT', 48),
-            prevHash,
-            stateRoot,
-            hash,
-            status: 'TERSEGEL'
-        }
-    };
-    const nextBlocks = blocks.concat([block]).slice(-250);
-    const nextLedger = {
-        format: 'ALTA_CHAIN_V16',
-        zeroLeakPublic: true,
-        timezone: WITA_TIMEZONE,
-        chainLength: nextBlocks.length,
-        updatedAt: now,
-        updatedAtWita: witaTimestamp,
-        blocks: nextBlocks
-    };
-    await store.setItem(CHAIN_LEDGER_KEY, JSON.stringify(nextLedger));
-    return { block, ledger: nextLedger };
-}
-
-function toZeroLeakPublicLedger(ledger) {
-    const blocks = Array.isArray(ledger && ledger.blocks) ? ledger.blocks : [];
-    return {
-        format: 'ALTA_CHAIN_V16',
-        zeroLeakPublic: true,
-        timezone: WITA_TIMEZONE,
-        chainLength: blocks.length,
-        updatedAt: Number(ledger && ledger.updatedAt) || Date.now(),
-        updatedAtWita: (ledger && ledger.updatedAtWita) || formatWitaDateTime(Date.now()),
-        blocks: blocks.map(b => b && b.publicSummary ? { ...b.publicSummary } : {
-            index: Number(b && b.index) || 0,
-            witaTimestamp: (b && b.witaTimestamp) || '-',
-            actionType: (b && b.actionType) || 'AUDIT',
-            prevHash: (b && b.prevHash) || '',
-            stateRoot: (b && b.stateRoot) || '',
-            hash: (b && b.hash) || '',
-            status: 'TERSEGEL'
-        })
-    };
-}
-
-async function handleGetDriveCatalog(request, ctx, kv) {
+async function handleGetDriveCatalog(request, ctx) {
     const reqUrl = new URL(request.url);
     const forceRefresh = reqUrl.searchParams.get('refresh') === '1';
-    const { ecosystem } = await getValidatedEcosystem(request, ctx, kv, forceRefresh).catch(() => ({ ecosystem: null }));
-    if (ecosystem && ecosystem.catalogMeta && ecosystem.catalogMeta.antiRespawnAll === true) {
-        const emptyVer = Number(ecosystem.catalogMeta.catalogVersion) || Date.now();
-        return jsonResponse({
-            ok: true,
-            configured: true,
-            source: 'anti-respawn-empty',
-            antiRespawnAll: true,
-            catalogVersion: emptyVer,
-            updatedAt: Number(ecosystem.catalogMeta.emptiedAt) || emptyVer,
-            items: [],
-            limitedShop: []
-        }, 200, { 'X-Alta-Catalog-Version': String(emptyVer) });
-    }
-
-    const ptr = await getCatalogDrivePointerCached(request, ctx, kv, forceRefresh);
-    if (!ptr || !isValidDriveFileId(ptr.driveFileId)) {
-        const repoCat = await kvGetJson(kv, 'catalog:repo').catch(() => null);
-        if (repoCat && typeof repoCat === 'object') {
-            const items = Array.isArray(repoCat) ? repoCat : (Array.isArray(repoCat.items) ? repoCat.items : []);
-            const limitedShop = (!Array.isArray(repoCat) && Array.isArray(repoCat.limitedShop)) ? repoCat.limitedShop : [];
-            const ver = Number(repoCat.catalogVersion || repoCat.updatedAt) || 1;
-            return jsonResponse({
-                ok: true,
-                configured: true,
-                source: 'github-repo-fallback',
-                catalogVersion: ver,
-                updatedAt: Number(repoCat.updatedAt) || ver,
-                items,
-                limitedShop
-            }, 200, { 'X-Alta-Catalog-Version': String(ver) });
-        }
-        return jsonResponse({
-            ok: true,
-            configured: false,
-            source: 'empty-fallback',
-            catalogVersion: 0,
-            items: [],
-            limitedShop: []
-        }, 200);
-    }
+    const ptr = await getCatalogDrivePointerCached(request, ctx, forceRefresh);
 
     const cache = (typeof caches !== 'undefined' && caches && caches.default) ? caches.default : null;
     const cacheReq = new Request(`${reqUrl.origin}/api/catalog`, { method: 'GET' });
@@ -2820,30 +2111,52 @@ async function handleGetDriveCatalog(request, ctx, kv) {
         const cachedResp = await cache.match(cacheReq).catch(() => null);
         if (cachedResp) {
             const cachedVer = Number(cachedResp.headers.get('X-Alta-Catalog-Version') || 0);
-            if (!ptr.catalogVersion || cachedVer === ptr.catalogVersion) {
+            if (!ptr || !ptr.catalogVersion || cachedVer === ptr.catalogVersion) {
                 const headers = new Headers(cachedResp.headers);
                 Object.entries(CACHEABLE_CATALOG_HEADERS).forEach(([k, v]) => headers.set(k, v));
                 headers.set('Content-Type', 'application/json; charset=utf-8');
                 headers.set('X-Alta-Cache', 'HIT');
-                headers.set('X-Alta-Catalog-Version', String(ptr.catalogVersion));
+                if (ptr && ptr.catalogVersion) headers.set('X-Alta-Catalog-Version', String(ptr.catalogVersion));
                 return new Response(cachedResp.body, { status: cachedResp.status, headers });
             }
         }
     }
 
-    const driveCatalog = await fetchCatalogJsonFromDrive(ptr.driveFileId);
-    const effectiveVer = Number(ptr.catalogVersion) || Number(driveCatalog.catalogVersion) || Date.now();
-    const isDriveEmpty = Boolean(driveCatalog.antiRespawnAll === true);
+    let rawCatalog = null;
+    let source = 'edge-store';
+    const edgeCatalog = await edgeGetJson('config:master_catalog').catch(() => null);
+    if (edgeCatalog && typeof edgeCatalog === 'object' && Array.isArray(edgeCatalog.items)) {
+        rawCatalog = edgeCatalog;
+    }
+    if ((!rawCatalog || forceRefresh) && ptr && isValidDriveFileId(ptr.driveFileId)) {
+        try {
+            rawCatalog = await fetchCatalogJsonFromDrive(ptr.driveFileId);
+            source = 'google-drive-edge';
+        } catch (_) {}
+    }
+    if (!rawCatalog) {
+        const ghCat = await fetchGitHubOriginJson('catalog.json').catch(() => null);
+        if (ghCat && typeof ghCat === 'object' && Array.isArray(ghCat.items)) {
+            rawCatalog = ghCat;
+            source = 'github-origin';
+        }
+    }
+    if (!rawCatalog) {
+        rawCatalog = { format: 'ALTA_MASTER_CATALOG_V1', antiRespawnAll: false, items: [], limitedShop: [] };
+        source = 'empty-default';
+    }
+
+    const effectiveVer = Number(ptr && ptr.catalogVersion) || Number(rawCatalog.catalogVersion) || Number(rawCatalog.version) || Date.now();
     const payload = {
         ok: true,
         configured: true,
-        source: 'google-drive-edge',
-        driveFileId: ptr.driveFileId,
-        antiRespawnAll: isDriveEmpty,
+        source,
+        driveFileId: (ptr && ptr.driveFileId) || '',
         catalogVersion: effectiveVer,
-        updatedAt: Number(driveCatalog.updatedAt) || Number(ptr.updatedAt) || effectiveVer,
-        items: isDriveEmpty ? [] : (Array.isArray(driveCatalog.items) ? driveCatalog.items : []),
-        limitedShop: isDriveEmpty ? [] : (Array.isArray(driveCatalog.limitedShop) ? driveCatalog.limitedShop : [])
+        antiRespawnAll: Boolean(rawCatalog.antiRespawnAll),
+        updatedAt: Number(rawCatalog.updatedAt) || Number(ptr && ptr.updatedAt) || effectiveVer,
+        items: Array.isArray(rawCatalog.items) ? rawCatalog.items : [],
+        limitedShop: Array.isArray(rawCatalog.limitedShop) ? rawCatalog.limitedShop : []
     };
 
     const resp = new Response(JSON.stringify(payload), {
@@ -2900,12 +2213,12 @@ function buildFriendThreadKey(a, b) {
     return { key: `chat:friend:${pair[0]}:${pair[1]}`, threadId: `${pair[0]}:${pair[1]}`, participants: pair };
 }
 
-async function touchPresencePiggyback(kv, meta, now) {
+async function touchPresencePiggyback(meta, now, ctx = null) {
     if (!meta || typeof meta !== 'object') return false;
     const accountId = normalizeAccountId(meta.accountId);
     if (!isValidAccountId(accountId)) return false;
     const hasFullMeta = Boolean(meta.playerName && meta.level !== undefined && meta.job);
-    const existing = hasFullMeta ? null : await kvGetJson(kv, `presence:${accountId}`).catch(() => null);
+    const existing = hasFullMeta ? null : await edgeGetJson(`presence:${accountId}`).catch(() => null);
     const prev = (existing && typeof existing === 'object') ? existing : {};
     const payload = {
         accountId,
@@ -2913,12 +2226,14 @@ async function touchPresencePiggyback(kv, meta, now) {
         level: Math.max(1, Math.min(999, parseInt(meta.level !== undefined ? meta.level : prev.level, 10) || 1)),
         job: String(meta.job || prev.job || 'Adventurer').trim().slice(0, 32) || 'Adventurer',
         unlockedFloor: Math.max(1, Math.min(999, parseInt(meta.unlockedFloor !== undefined ? meta.unlockedFloor : prev.unlockedFloor, 10) || 1)),
+        rankCode: String(meta.rankCode || prev.rankCode || 'F').trim().toUpperCase().slice(0, 12),
+        rankStars: Math.max(0, parseInt(meta.rankStars !== undefined ? meta.rankStars : prev.rankStars, 10) || 0),
         inRoom: meta.inRoom !== undefined ? Boolean(meta.inRoom) : Boolean(prev.inRoom),
         roomId: meta.roomId !== undefined ? String(meta.roomId || '').trim().slice(0, 24) : String(prev.roomId || ''),
         online: true,
         lastSeen: now
     };
-    await kv.setItem(`presence:${accountId}`, JSON.stringify(payload), { expirationTtl: 86400 });
+    await edgePutJson(`presence:${accountId}`, payload, { expirationTtl: 86400 }, ctx);
     return true;
 }
 
@@ -2937,7 +2252,9 @@ function extractPiggybackFromSet(key, body, val) {
                 playerName: val.playerName || sd.name || '',
                 level: val.level || sd.level,
                 job: val.job || sd.job || '',
-                unlockedFloor: val.unlockedFloor || sd.unlockedFloor
+                unlockedFloor: val.unlockedFloor || sd.unlockedFloor,
+                rankCode: val.rankCode || sd.rankCode || 'F',
+                rankStars: val.rankStars !== undefined ? val.rankStars : (sd.rankStars || 0)
             };
         }
     }
@@ -2948,7 +2265,7 @@ function extractPiggybackFromSet(key, body, val) {
     return null;
 }
 
-async function handleBatchPresenceRead(request, ctx, kv, rawIdsInput) {
+async function handleBatchPresenceRead(request, ctx, rawIdsInput) {
     const ids = Array.from(new Set(
         (Array.isArray(rawIdsInput) ? rawIdsInput : String(rawIdsInput || '').split(','))
             .map(normalizeAccountId)
@@ -2975,16 +2292,18 @@ async function handleBatchPresenceRead(request, ctx, kv, rawIdsInput) {
     const now = Date.now();
     const presence = {};
     await Promise.all(ids.map(async (id) => {
-        const pres = await kvGetJson(kv, `presence:${id}`).catch(() => null);
+        const pres = await edgeGetJson(`presence:${id}`).catch(() => null);
         let pDoc = null;
         if (!pres || typeof pres !== 'object' || !pres.playerName) {
-            pDoc = await kvGetJson(kv, `player:${id}`).catch(() => null);
+            pDoc = await edgeGetJson(`player:${id}`).catch(() => null);
         }
         const sd = (pDoc && pDoc.saveData && pDoc.saveData.player) ? pDoc.saveData.player : {};
         const pName = (pres && pres.playerName) || (pDoc && pDoc.playerName) || sd.name || '';
         const pLevel = (pres && pres.level) || (pDoc && pDoc.level) || sd.level || 1;
         const pJob = (pres && pres.job) || (pDoc && pDoc.job) || sd.job || '';
         const pFloor = (pres && pres.unlockedFloor) || (pDoc && pDoc.unlockedFloor) || sd.unlockedFloor || 1;
+        const pRank = (pres && pres.rankCode) || (pDoc && pDoc.rankCode) || sd.rankCode || 'F';
+        const pStars = (pres && pres.rankStars !== undefined) ? pres.rankStars : ((pDoc && pDoc.rankStars !== undefined) ? pDoc.rankStars : (sd.rankStars || 0));
         if (pres && typeof pres === 'object') {
             presence[id] = {
                 ...pres,
@@ -2993,6 +2312,8 @@ async function handleBatchPresenceRead(request, ctx, kv, rawIdsInput) {
                 level: Math.max(1, parseInt(pLevel, 10) || 1),
                 job: pJob || 'Adventurer',
                 unlockedFloor: Math.max(1, parseInt(pFloor, 10) || 1),
+                rankCode: String(pRank || 'F').toUpperCase(),
+                rankStars: Math.max(0, parseInt(pStars, 10) || 0),
                 isOnlineNow: computePresenceOnline(pres, now)
             };
         } else if (pDoc && typeof pDoc === 'object') {
@@ -3002,6 +2323,8 @@ async function handleBatchPresenceRead(request, ctx, kv, rawIdsInput) {
                 level: Math.max(1, parseInt(pLevel, 10) || 1),
                 job: pJob || 'Adventurer',
                 unlockedFloor: Math.max(1, parseInt(pFloor, 10) || 1),
+                rankCode: String(pRank || 'F').toUpperCase(),
+                rankStars: Math.max(0, parseInt(pStars, 10) || 0),
                 inRoom: false,
                 roomId: '',
                 online: false,
@@ -3011,9 +2334,11 @@ async function handleBatchPresenceRead(request, ctx, kv, rawIdsInput) {
         }
     }));
 
+    const onlineCount = await getOnlinePlayerCount(now);
     const responseBody = JSON.stringify({
         ok: true,
         presence,
+        onlineCount,
         cached: false,
         cacheTtlSeconds: PRESENCE_CACHE_MAX_AGE_SEC,
         serverTime: now
@@ -3029,18 +2354,11 @@ async function handleBatchPresenceRead(request, ctx, kv, rawIdsInput) {
 
     if (cache && ids.length > 0) {
         const putPromise = cache.put(cacheKey, resp.clone()).catch(() => {});
-        if (ctx && typeof ctx.waitUntil === 'function') {
-            ctx.waitUntil(putPromise);
-        } else {
-            await putPromise;
-        }
+        if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(putPromise);
+        else await putPromise;
     }
     return resp;
 }
-
-/* ==========================================================================
-   MAIN WORKER FETCH HANDLER
-   ========================================================================== */
 
 export default {
     async fetch(request, env, ctx) {
@@ -3050,7 +2368,6 @@ export default {
 
         const url = new URL(request.url);
         const path = url.pathname.replace(/\/+$/, '') || '/';
-        const kv = getKvBinding(env, request, ctx);
 
         if (request.method === 'HEAD') {
             return new Response(null, {
@@ -3060,2833 +2377,2081 @@ export default {
         }
 
         if (path === '/status' || path === '/') {
-            const [ptr, onlineState] = await Promise.all([
-                getCatalogDrivePointerCached(request, ctx, kv).catch(() => null),
-                readOnlineUsersCache(Date.now()).catch(() => ({ onlineCount: 0 }))
+            const now = Date.now();
+            const [ptr, onlineCount, eco, vault, masterSec, chain] = await Promise.all([
+                getCatalogDrivePointerCached(request, ctx).catch(() => null),
+                getOnlinePlayerCount(now),
+                loadNormalizedEcosystem(ctx).catch(() => normalizeEcosystemDoc(null, now)),
+                loadNormalizedVault(ctx, now).catch(() => buildDefaultVault(now)),
+                edgeGetJson(MASTER_SECURITY_KEY).catch(() => null),
+                loadChainDoc(env).catch(() => null)
             ]);
             const catVer = ptr ? (Number(ptr.catalogVersion) || 0) : 0;
             return jsonResponse({
                 ok: true,
                 service: 'alta-hybrid-backend',
-                storageMode: 'hybrid-github-drive-edge-0kv',
                 online: true,
-                zeroKv: true,
-                kvReads: 0,
-                kvWrites: 0,
-                kvBound: false,
-                defaultDriveClientId: PERMANENT_GDRIVE_CLIENT_ID,
-                onlineCount: onlineState.onlineCount || 0,
+                kvOps: 0,
+                architecture: 'HYBRID_ZERO_KV',
+                onlineCount,
                 catalogVersion: catVer,
-                timestamp: Date.now()
+                gameVersion: eco.gameVersion,
+                season: eco.season,
+                seasonEpoch: eco.seasonEpoch,
+                quizEpoch: eco.quizEpoch,
+                vaultSummary: {
+                    adminVaultGold: vault.adminVaultGold,
+                    towerPoolGold: vault.towerPoolGold
+                },
+                chainHead: chain ? { headIndex: chain.headIndex, headHash: chain.headHash, version: chain.version } : null,
+                masterKeyConfigured: Boolean(masterSec && masterSec.hash),
+                timestamp: now
             }, 200, catVer ? { 'X-Alta-Catalog-Version': String(catVer) } : null);
         }
 
+        if (path === '/online-count' && request.method === 'GET') {
+            const now = Date.now();
+            const onlineCount = await getOnlinePlayerCount(now);
+            return jsonResponse({
+                ok: true,
+                onlineCount,
+                windowMs: ONLINE_COUNTER_WINDOW_MS,
+                serverTime: now
+            }, 200);
+        }
+
         try {
-            // ---------- INDIKATOR PLAYER ONLINE 0-KV (caches.default 5 MENIT) ----------
-            if (path === '/api/online/ping' && request.method === 'POST') {
-                const body = await request.json().catch(() => null);
-                const accId = normalizeAccountId(body && body.accountId);
-                if (!isValidAccountId(accId)) {
-                    return jsonResponse({ ok: false, error: 'Format accountId tidak valid.' }, 400);
-                }
-                const now = Date.now();
-                const res = await writeOnlineUserPing(ctx, { ...body, accountId: accId }, now);
-                return jsonResponse({
-                    ok: true,
-                    zeroKv: true,
-                    onlineCount: res ? res.onlineCount : 0,
-                    entry: res ? res.entry : null,
-                    serverTime: now
-                }, 200);
-            }
-
-            if (path === '/api/online/count' && request.method === 'GET') {
-                const now = Date.now();
-                const state = await readOnlineUsersCache(now);
-                return jsonResponse({
-                    ok: true,
-                    zeroKv: true,
-                    onlineCount: state.onlineCount,
-                    users: state.onlineList,
-                    serverTime: now
-                }, 200);
-            }
-
-            // ---------- KEAMANAN KUNCI MASTER (SHA-256 + 15 MENIT LOCKOUT + STATELESS SESI 12 JAM) ----------
-            if (path === '/api/master/status' && request.method === 'GET') {
-                const now = Date.now();
-                const [cfg, session, lockout] = await Promise.all([
-                    kvGetJson(kv, MASTER_KEY_CONFIG_KEY).catch(() => null),
-                    verifyMasterSessionToken(request, kv, env),
-                    getMasterLockoutState(request)
+            if (path === '/api/pointers' && request.method === 'GET') {
+                const [edgePtr, ghPtr] = await Promise.all([
+                    edgeGetJson(POINTERS_KEY).catch(() => null),
+                    fetchGitHubOriginJson('data/alta-pointers.json').catch(() => null)
                 ]);
                 return jsonResponse({
                     ok: true,
-                    zeroKv: true,
-                    configured: Boolean(cfg && cfg.keyHash),
-                    version: Number(cfg && cfg.version) || 0,
-                    updatedAt: Number(cfg && cfg.updatedAt) || 0,
-                    sessionValid: Boolean(session),
-                    sessionExpiresAt: session ? Number(session.expiresAt) : 0,
-                    locked: lockout.locked,
-                    remainingLockoutMs: lockout.remainingMs || 0,
-                    serverTime: now
-                }, 200);
-            }
-
-            if (path === '/api/master/setup' && request.method === 'POST') {
-                const body = await request.json().catch(() => null);
-                const newKey = String((body && (body.masterKey || body.key)) || '').trim();
-                if (!isValidMasterKeyFormat(newKey)) {
-                    return jsonResponse({ ok: false, error: 'Format Kunci Master wajib ALTA-MASTER-XXXXXX (minimal 18 karakter).' }, 400);
-                }
-                const existing = await kvGetJson(kv, MASTER_KEY_CONFIG_KEY).catch(() => null);
-                if (existing && existing.keyHash) {
-                    return jsonResponse({ ok: false, error: 'Kunci Master sudah terdaftar. Gunakan /api/master/unlock atau /api/master/rotate.' }, 409);
-                }
-                const now = Date.now();
-                const keyHash = await sha256Hex(newKey);
-                const doc = { keyHash, algorithm: 'SHA-256', version: 1, createdAt: now, updatedAt: now };
-                await kv.setItem(MASTER_KEY_CONFIG_KEY, JSON.stringify(doc));
-                const session = await createMasterSession(kv, now, env, 1);
-                return jsonResponse({
-                    ok: true,
-                    zeroKv: true,
-                    configured: true,
-                    version: 1,
-                    ...session,
-                    serverTime: now
-                }, 200);
-            }
-
-            if (path === '/api/master/unlock' && request.method === 'POST') {
-                const lockout = await getMasterLockoutState(request);
-                if (lockout.locked) {
-                    return jsonResponse({
-                        ok: false,
-                        locked: true,
-                        remainingLockoutMs: lockout.remainingMs,
-                        retryAfterSeconds: Math.ceil(lockout.remainingMs / 1000),
-                        error: 'Terlalu banyak percobaan gagal (5x). Kunci Master dikunci sementara selama 15 menit.'
-                    }, 429);
-                }
-                const body = await request.json().catch(() => null);
-                const candidate = String((body && (body.masterKey || body.key)) || '').trim();
-                let cfg = await kvGetJson(kv, MASTER_KEY_CONFIG_KEY).catch(() => null);
-                const now = Date.now();
-                if (!cfg || !cfg.keyHash) {
-                    if (isValidMasterKeyFormat(candidate)) {
-                        cfg = { keyHash: await sha256Hex(candidate), algorithm: 'SHA-256', version: 1, createdAt: now, updatedAt: now };
-                        await kv.setItem(MASTER_KEY_CONFIG_KEY, JSON.stringify(cfg));
-                    } else {
-                        return jsonResponse({ ok: false, configured: false, error: 'Kunci Master belum dikonfigurasi. Lakukan setup awal terlebih dahulu.' }, 404);
-                    }
-                }
-                const candidateHash = await sha256Hex(candidate);
-                if (!candidate || !timingSafeEqualStr(candidateHash, cfg.keyHash)) {
-                    const nextAttempts = lockout.attempts + 1;
-                    const lockedUntil = nextAttempts >= MASTER_MAX_FAIL_ATTEMPTS ? (now + MASTER_LOCKOUT_MS) : 0;
-                    await setMasterLockoutState(lockout.cacheKey, nextAttempts, lockedUntil);
-                    return jsonResponse({
-                        ok: false,
-                        attemptsRemaining: Math.max(0, MASTER_MAX_FAIL_ATTEMPTS - nextAttempts),
-                        locked: lockedUntil > 0,
-                        remainingLockoutMs: lockedUntil > 0 ? MASTER_LOCKOUT_MS : 0,
-                        error: lockedUntil > 0
-                            ? '5x percobaan salah. Kunci Master diblokir 15 menit.'
-                            : `Kunci Master salah. Sisa percobaan: ${Math.max(0, MASTER_MAX_FAIL_ATTEMPTS - nextAttempts)}.`
-                    }, lockedUntil > 0 ? 429 : 401);
-                }
-                await setMasterLockoutState(lockout.cacheKey, 0, 0);
-                const session = await createMasterSession(kv, now, env, Number(cfg.version) || 1);
-                return jsonResponse({
-                    ok: true,
-                    zeroKv: true,
-                    unlocked: true,
-                    version: Number(cfg.version) || 1,
-                    ...session,
-                    serverTime: now
-                }, 200);
-            }
-
-            if (path === '/api/master/rotate' && request.method === 'POST') {
-                const body = await request.json().catch(() => null);
-                const curKey = String((body && body.currentMasterKey) || '').trim();
-                const newKey = String((body && (body.newMasterKey || body.masterKey)) || '').trim();
-                if (!isValidMasterKeyFormat(newKey)) {
-                    return jsonResponse({ ok: false, error: 'Format Kunci Master baru wajib ALTA-MASTER-XXXXXX.' }, 400);
-                }
-                const cfg = await kvGetJson(kv, MASTER_KEY_CONFIG_KEY).catch(() => null);
-                const session = await verifyMasterSessionToken(request, kv, env);
-                const staticAuth = checkStaticAdminSecret(request, env);
-                let authorized = Boolean(session || (staticAuth.configured && staticAuth.matched));
-                if (!authorized && cfg && cfg.keyHash && curKey) {
-                    const curHash = await sha256Hex(curKey);
-                    authorized = timingSafeEqualStr(curHash, cfg.keyHash);
-                }
-                if (!authorized) {
-                    return jsonResponse({ ok: false, error: 'Sesi Kunci Master atau Kunci Master lama wajib valid untuk rotasi.' }, 401);
-                }
-                const now = Date.now();
-                const nextHash = await sha256Hex(newKey);
-                const nextVersion = Math.max(1, (Number(cfg && cfg.version) || 0) + 1);
-                await kv.setItem(MASTER_KEY_CONFIG_KEY, JSON.stringify({
-                    keyHash: nextHash,
-                    algorithm: 'SHA-256',
-                    version: nextVersion,
-                    createdAt: (cfg && cfg.createdAt) || now,
-                    updatedAt: now
-                }));
-                const freshSession = await createMasterSession(kv, now, env, nextVersion);
-                return jsonResponse({
-                    ok: true,
-                    zeroKv: true,
-                    rotated: true,
-                    version: nextVersion,
-                    ...freshSession,
-                    serverTime: now
-                }, 200);
-            }
-
-            // ---------- PUSAT KONFIGURASI EKOSISTEM & RANK DINAMIS ('config:ecosystem') ----------
-            if (path === '/api/ecosystem' && request.method === 'GET') {
-                const bypass = url.searchParams.get('refresh') === '1';
-                const { ecosystem, cacheHit, rolledBack } = await getValidatedEcosystem(request, ctx, kv, bypass);
-                const ecoVer = Number(ecosystem.ecosystemVersion) || 1;
-                return new Response(JSON.stringify({
-                    ok: true,
-                    ecosystem,
-                    rolledBack,
+                    kvOps: 0,
+                    pointers: edgePtr || ghPtr || {},
                     serverTime: Date.now()
-                }), {
-                    status: 200,
-                    headers: {
-                        'Content-Type': 'application/json; charset=utf-8',
-                        ...CACHEABLE_ECOSYSTEM_HEADERS,
-                        'X-Alta-Cache': cacheHit ? 'HIT' : 'MISS',
-                        'X-Alta-Ecosystem-Version': String(ecoVer)
-                    }
-                });
+                }, 200);
             }
 
-            if (path === '/api/ecosystem/save' && request.method === 'POST') {
-                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
-                const body = await request.json().catch(() => null);
-                const payload = (body && body.ecosystem && typeof body.ecosystem === 'object') ? body.ecosystem : body;
-                const saved = await saveValidatedEcosystem(request, kv, payload, Date.now());
-                if (!saved.ok) {
-                    return jsonResponse({ ok: false, error: saved.error }, 400);
-                }
-                return jsonResponse({
-                    ok: true,
-                    saved: true,
-                    ecosystem: saved.ecosystem,
-                    serverTime: Date.now()
-                }, 200, { 'X-Alta-Ecosystem-Version': String(saved.ecosystem.ecosystemVersion) });
-            }
-
-            // ---------- EVENT & PESAN LIVE SERVER (WITA + MODIFIER + HADIAH 1:1) ----------
-            if (path === '/api/events/publish' && request.method === 'POST') {
-                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
-                const body = await request.json().catch(() => null);
-                if (!body || typeof body !== 'object') {
-                    return jsonResponse({ ok: false, error: 'Payload event wajib valid.' }, 400);
-                }
+            if ((path === '/api/chain/status' || path === '/api/chain/ledger') && request.method === 'GET') {
                 const now = Date.now();
-                const action = String(body.action || 'save').toLowerCase();
-                const rawId = String(body.id || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '_');
-                const evId = rawId || `EVT_${now.toString(36).toUpperCase()}`;
-
-                const { ecosystem } = await getValidatedEcosystem(request, ctx, kv, true);
-                const prevEvents = Array.isArray(ecosystem.events) ? ecosystem.events.slice() : [];
-
-                if (action === 'delete') {
-                    const nextEvents = prevEvents.filter(e => e && e.id !== evId);
-                    await kv.removeItem(`event:${evId}`).catch(() => {});
-                    const saved = await saveValidatedEcosystem(request, kv, { events: nextEvents }, now);
-                    return jsonResponse({ ok: true, deleted: true, id: evId, ecosystem: saved.ecosystem, serverTime: now }, 200);
-                }
-
-                if (action === 'toggle') {
-                    const existingIdx = prevEvents.findIndex(e => e && e.id === evId);
-                    const legacyEv = await kvGetJson(kv, `event:${evId}`).catch(() => null);
-                    const curEv = existingIdx >= 0 ? prevEvents[existingIdx] : legacyEv;
-                    if (!curEv) return jsonResponse({ ok: false, error: 'Event tidak ditemukan.' }, 404);
-                    const nextActive = body.active !== undefined ? Boolean(body.active) : !(curEv.active !== false);
-                    const updatedEv = { ...curEv, id: evId, active: nextActive, updatedAt: now, witaUpdated: formatWitaDateTime(now) };
-                    const nextEvents = existingIdx >= 0
-                        ? prevEvents.map((e, i) => (i === existingIdx ? updatedEv : e))
-                        : [updatedEv].concat(prevEvents);
-                    const feedEntries = [{
-                        id: `FEED_EVT_${evId}_${now.toString(36)}`,
-                        category: 'EVENT',
-                        title: `${nextActive ? 'Event Live Aktif' : 'Event Dinonaktifkan'}: ${updatedEv.title}`,
-                        message: updatedEv.message || updatedEv.description || '-',
-                        deltas: updatedEv.modifier ? [{
-                            label: updatedEv.modifier.targetName || updatedEv.modifier.targetType,
-                            oldVal: updatedEv.modifier.oldVal,
-                            newVal: updatedEv.modifier.newVal,
-                            trend: nextActive ? updatedEv.modifier.trend : 'INFO'
-                        }] : [],
-                        createdAt: now,
-                        expiresAt: now + FEED_TTL_MS,
-                        witaTime: formatWitaDateTime(now)
-                    }];
-                    const [, saved] = await Promise.all([
-                        kv.setItem(`event:${evId}`, JSON.stringify(updatedEv)),
-                        saveValidatedEcosystem(request, kv, { events: nextEvents, appendFeedEntries: feedEntries }, now)
-                    ]);
-                    return jsonResponse({ ok: true, event: updatedEv, ecosystem: saved.ecosystem, serverTime: now }, 200);
-                }
-
-                const title = sanitizePlainText(body.title || '', 100);
-                if (!title) return jsonResponse({ ok: false, error: 'Judul event wajib diisi.' }, 400);
-                const message = sanitizePlainText(body.message || body.description || '', 500);
-                const rewardText = sanitizePlainText(body.rewardText || '', 160);
-                const rewardGold = Math.max(0, Math.min(100000, Math.floor(Number(body.rewardGold) || 0)));
-                const reserveSlots = Math.max(0, Math.min(500, Math.floor(Number(body.reserveSlots) || 0)));
-                const rewardItemId = sanitizePlainText(body.rewardItemId || '', 64);
-                const rewardBuffId = sanitizePlainText(body.rewardBuffId || '', 64);
-                const startAt = Math.max(0, Math.floor(Number(body.startAt) || 0));
-                const endAt = Math.max(0, Math.floor(Number(body.endAt) || 0));
-                const active = body.active !== false;
-
-                // Opsional: reservasi anggaran Gold hadiah 1:1 dari Brankas Admin -> Kas Menara & Kuis
-                let fundedPoolGold = 0;
-                if (rewardGold > 0 && reserveSlots > 0) {
-                    const reserveNeed = rewardGold * reserveSlots;
-                    const { vault } = await loadGoldVaultWithMintTick(kv, now);
-                    if (vault.adminVaultGold < reserveNeed) {
-                        return jsonResponse({
-                            ok: false,
-                            error: `Brankas Admin hanya memiliki ${vault.adminVaultGold} Gold (butuh ${reserveNeed} Gold untuk cadangan hadiah).`
-                        }, 400);
+                const wantFull = url.searchParams.get('full') === '1';
+                if (wantFull) {
+                    const mVal = await validateMasterSessionToken(request, env, now);
+                    if (!checkAdminAuthIfConfigured(request, env, 'security:chain') && !mVal.valid) {
+                        return jsonResponse({ ok: false, error: 'Unauthorized: buka Kunci Master / Admin terlebih dahulu untuk akses ledger lengkap.' }, 401);
                     }
-                    vault.adminVaultGold -= reserveNeed;
-                    vault.towerPoolGold += reserveNeed;
-                    vault.ledgerVersion += 1;
-                    vault.updatedAt = now;
-                    await kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault));
-                    fundedPoolGold = reserveNeed;
                 }
-
-                const sanitizedArr = sanitizeEcosystemLiveEvents([{
-                    id: evId,
-                    title,
-                    message,
-                    description: message,
-                    rewardText,
-                    rewardGold,
-                    rewardItemId,
-                    rewardBuffId,
-                    startAt,
-                    endAt,
-                    active,
-                    modifier: body.modifier || null,
-                    updatedAt: now,
-                    witaUpdated: formatWitaDateTime(now)
-                }], now);
-                const evDoc = sanitizedArr[0];
-                const idx = prevEvents.findIndex(e => e && e.id === evId);
-                const nextEvents = idx >= 0
-                    ? prevEvents.map((e, i) => (i === idx ? evDoc : e))
-                    : [evDoc].concat(prevEvents);
-
-                const feedDeltas = [];
-                if (evDoc.modifier) {
-                    feedDeltas.push({
-                        label: evDoc.modifier.targetName || evDoc.modifier.targetType,
-                        oldVal: evDoc.modifier.oldVal,
-                        newVal: evDoc.modifier.newVal,
-                        deltaText: `${evDoc.modifier.deltaPct >= 0 ? '+' : ''}${evDoc.modifier.deltaPct}%`,
-                        trend: evDoc.modifier.trend
-                    });
-                }
-                const feedEntry = (body.announceToFeed !== false) ? [{
-                    id: `FEED_EVT_${evId}_${now.toString(36)}`,
-                    category: 'EVENT',
-                    title: `${active ? '📣 Event Live' : 'Event Diperbarui'}: ${evDoc.title}`,
-                    message: evDoc.message || evDoc.rewardText || 'Pengaturan Event Live Server diperbarui.',
-                    deltas: feedDeltas,
-                    createdAt: now,
-                    expiresAt: now + FEED_TTL_MS,
-                    witaTime: formatWitaDateTime(now)
-                }] : [];
-
-                const [, saved] = await Promise.all([
-                    kv.setItem(`event:${evId}`, JSON.stringify(evDoc)),
-                    saveValidatedEcosystem(request, kv, { events: nextEvents, appendFeedEntries: feedEntry }, now)
-                ]);
+                const chain = await loadChainDoc(env);
+                const publicLedger = buildPublicChainLedgerView(chain);
                 return jsonResponse({
                     ok: true,
-                    event: evDoc,
-                    fundedPoolGold,
-                    ecosystem: saved.ecosystem,
+                    kvOps: 0,
+                    zeroLeakPublic: true,
+                    format: publicLedger.format,
+                    version: publicLedger.version,
+                    algorithm: publicLedger.algorithm,
+                    headIndex: publicLedger.headIndex,
+                    headHash: publicLedger.headHash,
+                    stateRoot: publicLedger.stateRoot,
+                    updatedAt: publicLedger.updatedAt,
+                    updatedWita: publicLedger.updatedWita,
+                    updatedAtWita: publicLedger.updatedAtWita,
+                    blocks: publicLedger.blocks,
+                    ledger: publicLedger
+                }, 200);
+            }
+
+            if (path === '/api/chain/verify' && (request.method === 'GET' || request.method === 'POST')) {
+                const chain = await loadChainDoc(env);
+                const blocks = Array.isArray(chain.blocks) ? chain.blocks : [];
+                let valid = blocks.length > 0;
+                const brokenAt = [];
+                for (let i = 1; i < blocks.length; i++) {
+                    if (String(blocks[i].prevHash || '') !== String(blocks[i - 1].hash || '')) {
+                        valid = false;
+                        brokenAt.push(blocks[i].index);
+                    }
+                }
+                return jsonResponse({
+                    ok: true,
+                    kvOps: 0,
+                    valid,
+                    intact: valid,
+                    blockCount: blocks.length,
+                    totalBlocks: blocks.length,
+                    brokenAt,
+                    brokenIndex: brokenAt.length ? brokenAt[0] : null,
+                    headIndex: chain.headIndex,
+                    headHash: chain.headHash,
+                    updatedAtWita: chain.updatedAtWita || chain.updatedWita
+                }, 200);
+            }
+
+            if ((path === '/api/chain/append' || path === '/api/chain/seal') && request.method === 'POST') {
+                const now = Date.now();
+                const mVal = await validateMasterSessionToken(request, env, now);
+                if (!checkAdminAuthIfConfigured(request, env, 'security:chain') && !mVal.valid) {
+                    return jsonResponse({ ok: false, error: 'Unauthorized Blok Chain seal/append. Gunakan sesi 12 jam Admin atau token otorisasi.' }, 401);
+                }
+                const body = await request.json().catch(() => ({}));
+                const actionName = (body && (body.action || body.actionType)) || 'ADMIN_ACTION';
+                const detailsObj = (body && (body.secretPayload || body.details)) || { note: (body && body.summaryPublic) || 'commit', ts: now };
+                const summaryText = (body && body.summaryPublic) || (detailsObj && detailsObj.note) || `Segel Blok Chain v16 (${sanitizePlainText(actionName, 36)})`;
+                const { chain, block } = await appendChainBlock(env, {
+                    action: actionName,
+                    actionType: actionName,
+                    actor: mVal.valid ? 'MasterAdmin' : 'Admin',
+                    summaryPublic: summaryText,
+                    secretPayload: detailsObj,
+                    stateRootSource: (body && body.stateRootSource) || detailsObj || { ts: now }
+                }, ctx);
+                const publicLedger = buildPublicChainLedgerView(chain);
+                const publicBlock = publicLedger.blocks[publicLedger.blocks.length - 1] || block;
+                return jsonResponse({
+                    ok: true,
+                    kvOps: 0,
+                    block: publicBlock,
+                    chain: publicLedger,
+                    ledger: publicLedger,
                     serverTime: now
                 }, 200);
             }
 
-            if (path === '/api/events/claim' && request.method === 'POST') {
-                const body = await request.json().catch(() => null);
-                const accId = normalizeAccountId(body && body.accountId);
-                const evId = sanitizePlainText(body && body.eventId, 64).toUpperCase().replace(/[^A-Z0-9_-]/g, '_');
-                if (!isValidAccountId(accId) || !evId) {
-                    return jsonResponse({ ok: false, error: 'accountId dan eventId wajib valid.' }, 400);
-                }
+            if (path === '/api/chain/decrypt' && request.method === 'POST') {
                 const now = Date.now();
-                const [{ ecosystem }, { vault }, playerDoc] = await Promise.all([
-                    getValidatedEcosystem(request, ctx, kv),
-                    loadGoldVaultWithMintTick(kv, now),
-                    kvGetJson(kv, `player:${accId}`).catch(() => null)
-                ]);
-                if (!playerDoc || typeof playerDoc !== 'object') {
-                    return jsonResponse({ ok: false, error: 'Akun pemain belum terdaftar di server.' }, 404);
+                const mVal = await validateMasterSessionToken(request, env, now);
+                if (!checkAdminAuthIfConfigured(request, env, 'security:chain') && !mVal.valid) {
+                    return jsonResponse({ ok: false, error: 'Dekripsi Blok Chain v16 memerlukan otorisasi Admin / Kunci Master.' }, 401);
                 }
-                if (playerDoc.cheatFlagged) {
-                    return jsonResponse({ ok: false, cheatFlagged: true, error: 'Akun ditandai anti-cheat.' }, 403);
-                }
-                const ev = (Array.isArray(ecosystem.events) ? ecosystem.events : []).find(e => e && e.id === evId);
-                if (!ev || ev.active === false) {
-                    return jsonResponse({ ok: false, error: 'Event sudah berakhir atau tidak aktif.' }, 404);
-                }
-                if (ev.startAt && now < ev.startAt) {
-                    return jsonResponse({ ok: false, error: 'Event belum dimulai (Waktu Bali WITA).' }, 400);
-                }
-                if (ev.endAt && now > ev.endAt) {
-                    return jsonResponse({ ok: false, error: 'Periode event telah berakhir (Waktu Bali WITA).' }, 400);
-                }
-                const claimed = Array.isArray(playerDoc.claimedEventIds) ? playerDoc.claimedEventIds : [];
-                if (claimed.includes(evId)) {
-                    return jsonResponse({ ok: false, alreadyClaimed: true, error: 'Hadiah event ini sudah diklaim sebelumnya.' }, 409);
-                }
-                const wantGold = Math.max(0, Math.floor(Number(ev.rewardGold) || 0));
-                const awardedGold = (wantGold > 0 && vault.towerPoolGold > 0) ? Math.min(vault.towerPoolGold, wantGold) : 0;
-                if (awardedGold > 0) {
-                    vault.towerPoolGold -= awardedGold;
-                    vault.ledgerVersion += 1;
-                    vault.updatedAt = now;
-                }
-                const nextGold = syncGoldIntoPlayerDoc(playerDoc, getAuthoritativePlayerGold(playerDoc) + awardedGold);
-                playerDoc.claimedEventIds = claimed.concat([evId]).slice(-200);
-                playerDoc.updatedAt = now;
-                const writes = [kv.setItem(`player:${accId}`, JSON.stringify(playerDoc))];
-                if (awardedGold > 0) writes.push(kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault)));
-                await Promise.all(writes);
-                return jsonResponse({
-                    ok: true,
-                    claimed: true,
-                    eventId: evId,
-                    awardedGold,
-                    rewardItemId: ev.rewardItemId || '',
-                    rewardBuffId: ev.rewardBuffId || '',
-                    gold: nextGold,
-                    claimedEventIds: playerDoc.claimedEventIds,
-                    towerPoolGold: vault.towerPoolGold,
-                    serverTime: now
-                }, 200);
-            }
-
-            // ---------- EKONOMI TERTUTUP 1:1, TOKO ATOMIK, MENARA/KUIS & MESIN MINT 24 JAM ----------
-            if (path === '/api/economy/status' && request.method === 'GET') {
-                const now = Date.now();
-                const { vault, tickRes } = await loadGoldVaultWithMintTick(kv, now);
-                return jsonResponse({
-                    ok: true,
-                    vault,
-                    newlyMinted: tickRes.newlyMinted,
-                    serverTime: now
-                }, 200);
-            }
-
-            if (path === '/api/economy/audit' && request.method === 'GET') {
-                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
-                const now = Date.now();
-                const { vault, tickRes } = await loadGoldVaultWithMintTick(kv, now);
-                const audit = await computeEconomyAudit(kv, vault);
-                return jsonResponse({
-                    ok: true,
-                    zeroKv: true,
-                    vault,
-                    newlyMinted: tickRes.newlyMinted,
-                    audit,
-                    serverTime: now
-                }, 200);
-            }
-
-            if (path === '/api/economy/reconcile' && request.method === 'POST') {
-                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
-                const now = Date.now();
-                const { vault } = await loadGoldVaultWithMintTick(kv, now);
-                const beforeAudit = await computeEconomyAudit(kv, vault);
-                const disc = Number(beforeAudit.discrepancy) || 0;
-                if (disc !== 0) {
-                    if (disc > 0) {
-                        let rem = disc;
-                        const cutVault = Math.min(vault.adminVaultGold, rem);
-                        vault.adminVaultGold -= cutVault;
-                        rem -= cutVault;
-                        if (rem > 0) {
-                            const cutPool = Math.min(vault.towerPoolGold, rem);
-                            vault.towerPoolGold -= cutPool;
-                            rem -= cutPool;
-                        }
-                        if (rem > 0) {
-                            vault.destroyedGold = Math.max(0, vault.destroyedGold - rem);
-                        }
-                    } else {
-                        vault.adminVaultGold += Math.abs(disc);
-                    }
-                    if (!Array.isArray(vault.reconciliationLogs)) vault.reconciliationLogs = [];
-                    vault.reconciliationLogs.unshift({
-                        id: `REC_${now.toString(36).toUpperCase()}`,
-                        deltaAdjusted: -disc,
-                        previousDiscrepancy: disc,
-                        witaTime: formatWitaDateTime(now),
-                        reconciledAt: now
-                    });
-                    vault.reconciliationLogs = vault.reconciliationLogs.slice(0, 30);
-                    vault.ledgerVersion += 1;
-                    vault.updatedAt = now;
-                    await kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault));
-                }
-                const afterAudit = await computeEconomyAudit(kv, vault);
-                const { ecosystem } = await getValidatedEcosystem(request, ctx, kv).catch(() => ({ ecosystem: null }));
-                const sealed = disc !== 0
-                    ? await appendChainBlock(kv, env, 'RECONCILE_AUDIT', { previousDiscrepancy: disc, afterDiscrepancy: afterAudit.discrepancy }, vault, ecosystem, now).catch(() => null)
-                    : null;
-                return jsonResponse({
-                    ok: true,
-                    reconciled: true,
-                    deltaAdjusted: -disc,
-                    vault,
-                    audit: afterAudit,
-                    chainBlock: sealed ? sealed.block.publicSummary : null,
-                    serverTime: now
-                }, 200);
-            }
-
-            if (path === '/api/economy/allocate-tower' && request.method === 'POST') {
-                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
-                const body = await request.json().catch(() => null);
-                const amount = Math.floor(Number(body && body.amount) || 0);
-                if (!Number.isFinite(amount) || amount <= 0) {
-                    return jsonResponse({ ok: false, error: 'Nominal alokasi Tower Pool harus > 0 Gold.' }, 400);
-                }
-                const now = Date.now();
-                const { vault } = await loadGoldVaultWithMintTick(kv, now);
-                if (vault.adminVaultGold < amount) {
-                    return jsonResponse({ ok: false, error: `Saldo Brankas Admin tidak mencukupi (tersedia ${vault.adminVaultGold} Gold).` }, 400);
-                }
-                vault.adminVaultGold -= amount;
-                vault.towerPoolGold += amount;
-                vault.ledgerVersion += 1;
-                vault.updatedAt = now;
-                await kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault));
-                return jsonResponse({ ok: true, allocated: amount, vault, serverTime: now }, 200);
-            }
-
-            if (path === '/api/economy/stock' && request.method === 'POST') {
-                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
-                const body = await request.json().catch(() => null);
-                const itemId = String((body && body.itemId) || '').trim();
-                const stockVal = Math.max(0, Math.floor(Number(body && body.stock) || 0));
-                if (!itemId) {
-                    return jsonResponse({ ok: false, error: 'itemId wajib diisi.' }, 400);
-                }
-                const now = Date.now();
-                const { vault } = await loadGoldVaultWithMintTick(kv, now);
-                vault.shopStock[itemId] = stockVal;
-                if (body && body.price !== undefined && Number(body.price) >= 0) {
-                    vault.shopPrices[itemId] = Math.floor(Number(body.price));
-                }
-                vault.ledgerVersion += 1;
-                vault.updatedAt = now;
-                await kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault));
-                return jsonResponse({ ok: true, itemId, stock: stockVal, vault, serverTime: now }, 200);
-            }
-
-            if (path === '/api/economy/grant' && request.method === 'POST') {
-                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
-                const body = await request.json().catch(() => null);
-                const accId = normalizeAccountId(body && body.accountId);
-                const amount = Math.floor(Number(body && body.amount) || 0);
-                if (!isValidAccountId(accId) || !Number.isFinite(amount) || amount <= 0) {
-                    return jsonResponse({ ok: false, error: 'accountId atau nominal grant Gold tidak valid.' }, 400);
-                }
-                const now = Date.now();
-                const [{ vault }, existingPlayer] = await Promise.all([
-                    loadGoldVaultWithMintTick(kv, now),
-                    kvGetJson(kv, `player:${accId}`).catch(() => null)
-                ]);
-                if (vault.adminVaultGold < amount) {
-                    return jsonResponse({ ok: false, error: `Brankas Admin hanya memiliki ${vault.adminVaultGold} Gold.` }, 400);
-                }
-                const playerDoc = (existingPlayer && typeof existingPlayer === 'object')
-                    ? existingPlayer
-                    : { accountId: accId, playerName: accId, level: 1, gold: 0, saveData: { player: { name: accId, level: 1, gold: 0 } } };
-                vault.adminVaultGold -= amount;
-                vault.ledgerVersion += 1;
-                vault.updatedAt = now;
-                const nextGold = syncGoldIntoPlayerDoc(playerDoc, getAuthoritativePlayerGold(playerDoc) + amount);
-                playerDoc.updatedAt = now;
-                await Promise.all([
-                    kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault)),
-                    kv.setItem(`player:${accId}`, JSON.stringify(playerDoc))
-                ]);
-                return jsonResponse({ ok: true, accountId: accId, granted: amount, gold: nextGold, vault, serverTime: now }, 200);
-            }
-
-            if (path === '/api/economy/shop-buy' && request.method === 'POST') {
-                // Hook opsional Durable Object atomik jika SHOP_DO terpasang di Wrangler
-                if (env && env.SHOP_DO && typeof env.SHOP_DO.idFromName === 'function') {
-                    const doStub = env.SHOP_DO.get(env.SHOP_DO.idFromName('ALTA_GLOBAL_SHOP'));
-                    return doStub.fetch(request);
-                }
-
-                const body = await request.json().catch(() => null);
-                const accId = normalizeAccountId(body && body.accountId);
-                const itemId = String((body && body.itemId) || '').trim();
-                const qty = Math.max(1, Math.min(99, parseInt(body && body.quantity, 10) || 1));
-                if (!isValidAccountId(accId) || !itemId) {
-                    return jsonResponse({ ok: false, error: 'accountId dan itemId wajib valid.' }, 400);
-                }
-
-                const MAX_CAS_RETRIES = 3;
-                for (let attempt = 0; attempt < MAX_CAS_RETRIES; attempt++) {
-                    const now = Date.now();
-                    const [{ vault }, playerDoc, { ecosystem }, legacyShopItem] = await Promise.all([
-                        loadGoldVaultWithMintTick(kv, now),
-                        kvGetJson(kv, `player:${accId}`).catch(() => null),
-                        getValidatedEcosystem(request, ctx, kv),
-                        kvGetJson(kv, `shop:item:${itemId}`).catch(() => null)
-                    ]);
-
-                    if (!playerDoc || typeof playerDoc !== 'object') {
-                        return jsonResponse({ ok: false, error: 'Akun pemain belum terdaftar di server.' }, 404);
-                    }
-                    if (playerDoc.cheatFlagged) {
-                        return jsonResponse({ ok: false, cheatFlagged: true, error: 'Akun ditandai anti-cheat.' }, 403);
-                    }
-
-                    const expectedVersion = Number(vault.ledgerVersion) || 0;
-                    const curStock = Math.max(0, Math.floor(Number(vault.shopStock[itemId]) || 0));
-                    if (curStock <= 0 || curStock < qty) {
-                        return jsonResponse({ ok: false, error: `Stok toko untuk ${itemId} habis (tersisa ${curStock}).`, vault }, 409);
-                    }
-
-                    const itemOverride = (ecosystem.itemsOverride && ecosystem.itemsOverride[itemId]) || null;
-                    if (itemOverride && (itemOverride.active === false || itemOverride.deleted === true)) {
-                        return jsonResponse({ ok: false, error: `Item ${itemId} sedang tidak dijual atau telah dihapus.` }, 404);
-                    }
-                    const unitPrice = Math.floor(Number(
-                        (itemOverride && itemOverride.price !== undefined) ? itemOverride.price
-                            : (legacyShopItem && legacyShopItem.price !== undefined) ? legacyShopItem.price
-                                : (vault.shopPrices && vault.shopPrices[itemId] !== undefined) ? vault.shopPrices[itemId]
-                                    : (body && body.price)
-                    ) || 0);
-                    if (unitPrice <= 0) {
-                        return jsonResponse({ ok: false, error: 'Harga item toko tidak valid.' }, 400);
-                    }
-                    if (body && body.clientPrice !== undefined && Math.floor(Number(body.clientPrice)) < unitPrice) {
-                        await recordCheatIncident(kv, accId, `SHOP_PRICE_EXPLOIT:${itemId}(client=${body.clientPrice}<server=${unitPrice})`, 0, getAuthoritativePlayerGold(playerDoc), now);
-                        return jsonResponse({ ok: false, cheatIncidentLogged: true, error: 'Harga item tidak cocok dengan server. Insiden dicatat untuk tinjauan Admin.' }, 403);
-                    }
-
-                    const reqRank = (itemOverride && itemOverride.requiredRank) || (legacyShopItem && legacyShopItem.requiredRank) || '';
-                    if (ecosystem.rankConfig && ecosystem.rankConfig.shopRankGateEnabled !== false && reqRank) {
-                        const pRank = String(playerDoc.rankTier || (playerDoc.saveData && playerDoc.saveData.player && playerDoc.saveData.player.rankTier) || 'F').toUpperCase();
-                        if (getRankTierOrder(ecosystem, pRank) < getRankTierOrder(ecosystem, reqRank)) {
-                            return jsonResponse({ ok: false, error: `Rank ${reqRank} diperlukan untuk membeli item ini (Rank Anda: ${pRank}).` }, 403);
-                        }
-                    }
-
-                    const totalCost = unitPrice * qty;
-                    const playerGold = getAuthoritativePlayerGold(playerDoc);
-                    if (playerGold < totalCost) {
-                        return jsonResponse({ ok: false, error: `Gold tidak cukup (butuh ${totalCost}, saldo ${playerGold}).` }, 400);
-                    }
-
-                    // CAS double-check tepat sebelum menulis ke KV
-                    const freshCheckVault = await kvGetJson(kv, ECONOMY_VAULT_KEY).catch(() => null);
-                    if (freshCheckVault && Number(freshCheckVault.ledgerVersion) !== expectedVersion) {
-                        continue; // Retry CAS
-                    }
-
-                    vault.shopStock[itemId] = curStock - qty;
-                    vault.adminVaultGold += totalCost;
-                    vault.ledgerVersion = expectedVersion + 1;
-                    vault.updatedAt = now;
-                    const nextPlayerGold = syncGoldIntoPlayerDoc(playerDoc, playerGold - totalCost);
-                    playerDoc.updatedAt = now;
-
-                    const writes = [
-                        kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault)),
-                        kv.setItem(`player:${accId}`, JSON.stringify(playerDoc))
-                    ];
-                    if (legacyShopItem && typeof legacyShopItem === 'object') {
-                        writes.push(kv.setItem(`shop:item:${itemId}`, JSON.stringify({ ...legacyShopItem, stock: vault.shopStock[itemId], updatedAt: now })));
-                    }
-                    await Promise.all(writes);
-
+                const body = await request.json().catch(() => ({}));
+                const chain = await loadChainDoc(env);
+                const parsedIdx = Number(body && body.index);
+                const targetIdx = (body && body.index !== undefined && body.index !== null && Number.isInteger(parsedIdx))
+                    ? parsedIdx
+                    : chain.headIndex;
+                const block = (chain.blocks || []).find((b) => Number(b.index) === targetIdx) || (chain.blocks || []).slice(-1)[0];
+                if (!block) return jsonResponse({ ok: false, error: 'Blok tidak ditemukan.' }, 404);
+                const isGenesisNoCipher = (!block.encryptedEnvelope || !block.encryptedEnvelope.iv || !block.encryptedEnvelope.ct)
+                    && (block.index === 0 || String(block.action || '').startsWith('GENESIS'));
+                if (isGenesisNoCipher) {
+                    const genesisPayload = {
+                        genesis: true,
+                        index: block.index,
+                        action: block.action,
+                        wita: block.wita,
+                        summaryPublic: block.summaryPublic || 'Genesis Blok Chain v16'
+                    };
                     return jsonResponse({
                         ok: true,
-                        purchased: true,
-                        accountId: accId,
-                        itemId,
-                        quantity: qty,
-                        totalCost,
-                        remainingStock: vault.shopStock[itemId],
-                        gold: nextPlayerGold,
-                        vault,
-                        casAttempt: attempt + 1,
-                        serverTime: now
+                        index: block.index,
+                        hash: block.hash,
+                        hmacValid: true,
+                        payload: genesisPayload,
+                        decrypted: genesisPayload,
+                        error: ''
                     }, 200);
                 }
+                const dec = await decryptChainPayload(env, block.encryptedEnvelope);
                 return jsonResponse({
-                    ok: false,
-                    retryable: true,
-                    error: 'Konflik transaksi serentak di Toko (CAS retry habis). Silakan coba klik beli lagi.'
-                }, 409);
+                    ok: dec.ok,
+                    index: block.index,
+                    hash: block.hash,
+                    hmacValid: dec.hmacValid !== false,
+                    payload: dec.payload || null,
+                    decrypted: dec.payload || null,
+                    error: dec.error || ''
+                }, dec.ok ? 200 : 400);
             }
 
-            if (path === '/api/economy/shop-delete' && request.method === 'POST') {
-                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
-                const body = await request.json().catch(() => null);
-                const itemId = sanitizePlainText((body && body.itemId) || '', 80);
-                if (!itemId) {
-                    return jsonResponse({ ok: false, error: 'itemId wajib diisi untuk penghapusan permanen.' }, 400);
-                }
-                const now = Date.now();
-                const [{ vault }, { ecosystem }] = await Promise.all([
-                    loadGoldVaultWithMintTick(kv, now),
-                    getValidatedEcosystem(request, ctx, kv)
-                ]);
-                delete vault.shopStock[itemId];
-                delete vault.shopPrices[itemId];
-                vault.ledgerVersion += 1;
-                vault.updatedAt = now;
-
-                const nextOverrides = { ...(ecosystem.itemsOverride || {}) };
-                delete nextOverrides[itemId];
-
-                const [savedEco] = await Promise.all([
-                    saveValidatedEcosystem(request, kv, { itemsOverride: nextOverrides }, now),
-                    kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault)),
-                    kv.removeItem(`shop:item:${itemId}`).catch(() => {})
-                ]);
-
-                return jsonResponse({
-                    ok: true,
-                    deleted: true,
-                    itemId,
-                    vault,
-                    ecosystem: savedEco && savedEco.ecosystem,
-                    serverTime: now
-                }, 200);
-            }
-
-            if ((path === '/api/economy/claim-reward' || path === '/api/tower/claim' || path === '/api/quiz/claim') && request.method === 'POST') {
-                const body = await request.json().catch(() => null);
-                const accId = normalizeAccountId(body && body.accountId);
-                if (!isValidAccountId(accId)) {
-                    return jsonResponse({ ok: false, error: 'Format accountId tidak valid.' }, 400);
-                }
-                const source = path === '/api/tower/claim' ? 'tower'
-                    : path === '/api/quiz/claim' ? 'quiz'
-                        : (String((body && body.source) || 'tower').toLowerCase() === 'quiz' ? 'quiz' : 'tower');
-
-                const now = Date.now();
-                const [{ vault }, existingPlayer, { ecosystem }] = await Promise.all([
-                    loadGoldVaultWithMintTick(kv, now),
-                    kvGetJson(kv, `player:${accId}`).catch(() => null),
-                    getValidatedEcosystem(request, ctx, kv)
-                ]);
-
-                const playerDoc = (existingPlayer && typeof existingPlayer === 'object')
-                    ? existingPlayer
-                    : { accountId: accId, playerName: accId, level: 1, gold: 0, rankTier: 'F', rankStars: 0, quizCurrentLevel: 1, solvedQuizIds: [], saveData: { player: { name: accId, level: 1, gold: 0 } } };
-
-                if (playerDoc.cheatFlagged) {
-                    return jsonResponse({ ok: false, cheatFlagged: true, gold: 0, error: 'Akun ditandai anti-cheat, klaim Gold ditolak.' }, 403);
-                }
-
-                const seasonSyncRes = applySeasonEpochSyncToPlayer(playerDoc, ecosystem);
-                if (seasonSyncRes && seasonSyncRes.changed) {
-                    playerDoc.updatedAt = now;
-                }
-
-                let intendedGold = 0;
-                let expReward = 0;
-                let starReward = 0;
-
-                if (source === 'quiz') {
-                    const quizId = String((body && body.quizId) || '').trim();
-                    const reqLevel = Math.max(1, parseInt(body && body.quizLevel, 10) || 1);
-                    const curQuizLv = Math.max(1, parseInt(playerDoc.quizCurrentLevel, 10) || 1);
-                    const solved = Array.isArray(playerDoc.solvedQuizIds) ? playerDoc.solvedQuizIds : [];
-
-                    if (!quizId) {
-                        return jsonResponse({ ok: false, error: 'quizId wajib diisi.' }, 400);
-                    }
-                    if (solved.includes(quizId) || reqLevel < curQuizLv) {
-                        return jsonResponse({ ok: false, oneWayBlocked: true, error: 'Kuis bersifat satu arah dan level ini sudah diselesaikan.' }, 409);
-                    }
-                    if (reqLevel > curQuizLv) {
-                        await recordCheatIncident(kv, accId, `QUIZ_LEVEL_SKIP:${reqLevel}>${curQuizLv}`, Number(body && body.claimedGold) || 0, getAuthoritativePlayerGold(playerDoc), now);
-                        return jsonResponse({ ok: false, cheatIncidentLogged: true, error: 'Progres level Kuis tidak sinkron dengan server. Insiden dicatat untuk tinjauan Admin.' }, 403);
-                    }
-
-                    const quizLevels = (ecosystem.quiz && Array.isArray(ecosystem.quiz.levels)) ? ecosystem.quiz.levels : [];
-                    const quizCfg = quizLevels.find(q => String(q && (q.id || q.quizId) || '') === quizId || Number(q && q.level) === reqLevel) || null;
-                    intendedGold = quizCfg ? Math.max(0, Math.floor(Number(quizCfg.rewardGold) || 0)) : Math.max(0, Math.min(500, Math.floor(Number(body && body.rewardGold) || 0)));
-                    expReward = quizCfg ? Math.max(0, Math.floor(Number(quizCfg.rewardExp) || 0)) : Math.max(0, Math.floor(Number(body && body.expReward) || 0));
-                    starReward = quizCfg ? Math.max(0, Math.floor(Number(quizCfg.starReward) || 1)) : Math.max(0, Math.floor(Number(body && body.starReward) || 1));
-
-                    if (body && body.claimedGold !== undefined && Math.floor(Number(body.claimedGold)) > intendedGold) {
-                        await recordCheatIncident(kv, accId, `QUIZ_GOLD_FORGERY:${quizId}(${body.claimedGold}>${intendedGold})`, Number(body.claimedGold), getAuthoritativePlayerGold(playerDoc), now);
-                        return jsonResponse({ ok: false, cheatIncidentLogged: true, error: 'Nominal klaim hadiah Kuis melebihi konfigurasi server.' }, 403);
-                    }
-
-                    playerDoc.solvedQuizIds = solved.concat([quizId]).slice(-500);
-                    playerDoc.quizCurrentLevel = curQuizLv + 1;
-                } else {
-                    const floor = Math.max(1, parseInt(body && body.floor, 10) || 1);
-                    const reqTowerId = sanitizePlainText((body && body.towerId) || (ecosystem.tower && ecosystem.tower.activeTowerId) || 'main', 32);
-                    const towerFloors = (ecosystem.tower && Array.isArray(ecosystem.tower.floors)) ? ecosystem.tower.floors : [];
-                    const floorCfg = towerFloors.find(f => Number(f && f.floor) === floor && (String(f.towerId || 'main') === reqTowerId))
-                        || towerFloors.find(f => Number(f && f.floor) === floor)
-                        || null;
-
-                    if (ecosystem.rankConfig && ecosystem.rankConfig.towerRankGateEnabled !== false && floorCfg && floorCfg.requiredRank) {
-                        const pRank = String(playerDoc.rankTier || 'F').toUpperCase();
-                        if (getRankTierOrder(ecosystem, pRank) < getRankTierOrder(ecosystem, floorCfg.requiredRank)) {
-                            return jsonResponse({ ok: false, error: `Rank ${floorCfg.requiredRank} diperlukan untuk lantai ${floor}.` }, 403);
-                        }
-                    }
-
-                    intendedGold = floorCfg ? Math.max(0, Math.floor(Number(floorCfg.rewardGold) || 0)) : Math.max(0, Math.min(1000, Math.floor(Number(body && body.rewardGold) || 0)));
-                    expReward = floorCfg ? Math.max(0, Math.floor(Number(floorCfg.rewardExp) || 0)) : Math.max(0, Math.floor(Number(body && body.expReward) || 0));
-                    starReward = floorCfg ? Math.max(0, Math.floor(Number(floorCfg.starReward) || 1)) : Math.max(0, Math.floor(Number(body && body.starReward) || 1));
-
-                    if (body && body.claimedGold !== undefined && Math.floor(Number(body.claimedGold)) > intendedGold) {
-                        await recordCheatIncident(kv, accId, `TOWER_GOLD_FORGERY:F${floor}(${body.claimedGold}>${intendedGold})`, Number(body.claimedGold), getAuthoritativePlayerGold(playerDoc), now);
-                        return jsonResponse({ ok: false, cheatIncidentLogged: true, error: 'Nominal klaim hadiah Menara melebihi konfigurasi server.' }, 403);
-                    }
-                }
-
-                // Potong langsung dari towerPoolGold; jika <= 0 maka tetap dapat EXP & Bintang dengan 0 Gold
-                const actualGold = (vault.towerPoolGold > 0 && intendedGold > 0)
-                    ? Math.min(vault.towerPoolGold, intendedGold)
-                    : 0;
-                if (actualGold > 0) {
-                    vault.towerPoolGold -= actualGold;
-                    vault.ledgerVersion += 1;
-                    vault.updatedAt = now;
-                }
-
-                const nextPlayerGold = syncGoldIntoPlayerDoc(playerDoc, getAuthoritativePlayerGold(playerDoc) + actualGold);
-                playerDoc.rankStars = Math.max(0, parseInt(playerDoc.rankStars, 10) || 0) + starReward;
-                computePlayerHealPatch(playerDoc, ecosystem, now);
-                playerDoc.updatedAt = now;
-
-                const writes = [kv.setItem(`player:${accId}`, JSON.stringify(playerDoc))];
-                if (actualGold > 0) writes.push(kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault)));
-                await Promise.all(writes);
-
-                return jsonResponse({
-                    ok: true,
-                    source,
-                    accountId: accId,
-                    awardedGold: actualGold,
-                    poolDepleted: vault.towerPoolGold <= 0,
-                    awardedExp: expReward,
-                    awardedStars: starReward,
-                    gold: nextPlayerGold,
-                    rankTier: playerDoc.rankTier || 'F',
-                    rankStars: playerDoc.rankStars || 0,
-                    quizCurrentLevel: playerDoc.quizCurrentLevel || 1,
-                    towerPoolGold: vault.towerPoolGold,
-                    serverTime: now
-                }, 200);
-            }
-
-            if (path === '/api/economy/punish' && request.method === 'POST') {
-                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
-                const body = await request.json().catch(() => null);
-                const accId = normalizeAccountId(body && body.accountId);
-                if (!isValidAccountId(accId)) {
-                    return jsonResponse({ ok: false, error: 'accountId pelaku tidak valid.' }, 400);
-                }
-                const res = await executeCheatDestruction(
-                    kv,
-                    accId,
-                    String((body && body.reason) || 'MASTER_KEY_PUNISH'),
-                    Number(body && body.fakeGold) || 0,
-                    Date.now()
-                );
-                return jsonResponse({ ok: true, punished: true, ...res, serverTime: Date.now() }, 200);
-            }
-
-            // ---------- MODUL ⚖️ HUKUMAN BERTINGKAT (LOOKUP, DRY-RUN PREVIEW, EXECUTE + SNAPSHOT, PARDON/UNDO, AUDIT) ----------
-            if (path === '/api/admin/punish/lookup' && request.method === 'GET') {
-                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
-                const accId = normalizeAccountId(url.searchParams.get('accountId'));
-                if (!isValidAccountId(accId)) {
-                    return jsonResponse({ ok: false, error: 'Format accountId tidak valid (contoh: ALTA-XXXXXX).' }, 400);
-                }
-                const now = Date.now();
-                const [playerDoc, ticketsRes, incDoc] = await Promise.all([
-                    kvGetJson(kv, `player:${accId}`).catch(() => null),
-                    loadTicketsWithExpirySweep(kv, now),
-                    kvGetJson(kv, CHEAT_INCIDENTS_KEY).catch(() => null)
-                ]);
-                if (!playerDoc || typeof playerDoc !== 'object') {
-                    return jsonResponse({ ok: false, error: `Akun ${accId} belum terdaftar di server.` }, 404);
-                }
-                const sdPl = (playerDoc.saveData && playerDoc.saveData.player) ? playerDoc.saveData.player : {};
-                const invArr = Array.isArray(sdPl.customInventory)
-                    ? sdPl.customInventory.concat(Array.isArray(sdPl.items) ? sdPl.items : [])
-                    : (Array.isArray(sdPl.items) ? sdPl.items : (Array.isArray(sdPl.inventory) ? sdPl.inventory : []));
-                const assignedTickets = ticketsRes.doc.tickets.filter(t => t && t.status === 'ASSIGNED' && normalizeAccountId(t.assignedAccountId) === accId);
-                const incidents = (incDoc && Array.isArray(incDoc.incidents) ? incDoc.incidents : []).filter(i => i && normalizeAccountId(i.accountId) === accId);
-                return jsonResponse({
-                    ok: true,
-                    player: {
-                        accountId: accId,
-                        playerName: String(playerDoc.playerName || sdPl.name || accId),
-                        gold: getAuthoritativePlayerGold(playerDoc),
-                        level: Math.max(1, parseInt(playerDoc.level || sdPl.level, 10) || 1),
-                        job: String(playerDoc.job || sdPl.job || 'Adventurer'),
-                        rankTier: String(playerDoc.rankTier || sdPl.rankTier || 'F').toUpperCase(),
-                        rankStars: Math.max(0, parseInt(playerDoc.rankStars ?? sdPl.rankStars, 10) || 0),
-                        title: String(sdPl.title || 'Petualang ALTA'),
-                        titlesCount: Array.isArray(sdPl.titles) ? sdPl.titles.length : 0,
-                        sp: Math.max(0, parseInt(sdPl.sp ?? sdPl.statPoints ?? playerDoc.sp, 10) || 0),
-                        inventoryItems: invArr.slice(0, 40).map(it => typeof it === 'string' ? it : String((it && (it.id || it.itemId || it.name)) || '')).filter(Boolean),
-                        assignedTicketsCount: assignedTickets.length,
-                        customMusicUnlocked: Boolean(playerDoc.permissions && playerDoc.permissions.customMusicUnlocked),
-                        suspendedUntil: Math.max(0, Number(playerDoc.suspendedUntil) || 0),
-                        suspendedUntilWita: (Number(playerDoc.suspendedUntil) || 0) > now ? formatWitaDateTime(playerDoc.suspendedUntil) : '',
-                        adminDebuffs: Array.isArray(playerDoc.adminDebuffs) ? playerDoc.adminDebuffs.filter(d => d && (!d.expiresAt || d.expiresAt > now)) : [],
-                        cheatFlagged: Boolean(playerDoc.cheatFlagged),
-                        cheatReason: playerDoc.cheatReason || '',
-                        punishmentRevision: Math.max(0, parseInt(playerDoc.punishmentRevision, 10) || 0),
-                        lastPunishmentNotice: playerDoc.lastPunishmentNotice || null
-                    },
-                    incidents,
-                    serverTime: now
-                }, 200);
-            }
-
-            if (path === '/api/admin/punish/audit' && request.method === 'GET') {
-                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
-                const now = Date.now();
-                const [auditDoc, incDoc] = await Promise.all([
-                    kvGetJson(kv, PUNISHMENT_AUDIT_KEY).catch(() => null),
-                    kvGetJson(kv, CHEAT_INCIDENTS_KEY).catch(() => null)
-                ]);
-                return jsonResponse({
-                    ok: true,
-                    cases: (auditDoc && Array.isArray(auditDoc.cases)) ? auditDoc.cases : [],
-                    incidents: (incDoc && Array.isArray(incDoc.incidents)) ? incDoc.incidents : [],
-                    witaTime: formatWitaDateTime(now),
-                    serverTime: now
-                }, 200);
-            }
-
-            if (path === '/api/admin/punish/preview' && request.method === 'POST') {
-                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
-                const body = await request.json().catch(() => null);
-                const accId = normalizeAccountId(body && body.accountId);
-                if (!isValidAccountId(accId)) {
-                    return jsonResponse({ ok: false, error: 'accountId target wajib valid.' }, 400);
-                }
-                const now = Date.now();
-                const [playerDoc, { vault }, { ecosystem }, { doc: ticketsDoc }] = await Promise.all([
-                    kvGetJson(kv, `player:${accId}`).catch(() => null),
-                    loadGoldVaultWithMintTick(kv, now),
-                    getValidatedEcosystem(request, ctx, kv),
-                    loadTicketsWithExpirySweep(kv, now)
-                ]);
-                if (!playerDoc || typeof playerDoc !== 'object') {
-                    return jsonResponse({ ok: false, error: `Akun ${accId} tidak ditemukan di server.` }, 404);
-                }
-                const plan = buildPunishmentDryRunPlan(playerDoc, vault, ecosystem, ticketsDoc, body || {}, now);
-                return jsonResponse({ ok: true, dryRun: true, plan, serverTime: now }, 200);
-            }
-
-            if (path === '/api/admin/punish/execute' && request.method === 'POST') {
-                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
-                const body = await request.json().catch(() => null);
-                if (String((body && body.confirmText) || '').trim().toUpperCase() !== 'EKSEKUSI HUKUMAN') {
-                    return jsonResponse({ ok: false, error: 'Konfirmasi ketik wajib persis "EKSEKUSI HUKUMAN".' }, 400);
-                }
-                const accId = normalizeAccountId(body && body.accountId);
-                if (!isValidAccountId(accId)) {
-                    return jsonResponse({ ok: false, error: 'accountId target wajib valid.' }, 400);
-                }
-                const now = Date.now();
-                const [playerDoc, { vault }, { ecosystem }, { doc: ticketsDoc }, auditRaw, incRaw] = await Promise.all([
-                    kvGetJson(kv, `player:${accId}`).catch(() => null),
-                    loadGoldVaultWithMintTick(kv, now),
-                    getValidatedEcosystem(request, ctx, kv),
-                    loadTicketsWithExpirySweep(kv, now),
-                    kvGetJson(kv, PUNISHMENT_AUDIT_KEY).catch(() => null),
-                    kvGetJson(kv, CHEAT_INCIDENTS_KEY).catch(() => null)
-                ]);
-                if (!playerDoc || typeof playerDoc !== 'object') {
-                    return jsonResponse({ ok: false, error: `Akun ${accId} tidak ditemukan di server.` }, 404);
-                }
-                const plan = buildPunishmentDryRunPlan(playerDoc, vault, ecosystem, ticketsDoc, body || {}, now);
-                if (!plan.sanctionsList.length) {
-                    return jsonResponse({ ok: false, error: 'Pilih minimal satu sanksi sebelum mengeksekusi hukuman.' }, 400);
-                }
-
-                const caseId = `PUN_${now.toString(36).toUpperCase()}_${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
-                const backupKey = `backup:punish_${caseId}`;
-                const sdPl = (playerDoc.saveData && playerDoc.saveData.player && typeof playerDoc.saveData.player === 'object')
-                    ? playerDoc.saveData.player
-                    : {};
-                if (!playerDoc.saveData || typeof playerDoc.saveData !== 'object') playerDoc.saveData = {};
-                playerDoc.saveData.player = sdPl;
-
-                const invSource = Array.isArray(sdPl.inventory) ? sdPl.inventory : (Array.isArray(sdPl.items) ? sdPl.items : []);
-                const snapshot = {
-                    caseId,
-                    accountId: accId,
-                    createdAt: now,
-                    witaTime: formatWitaDateTime(now),
-                    seizedGold: plan.after.seizedGold,
-                    seizeGoldTarget: plan.params.seizeGoldTarget,
-                    seizeItemTarget: plan.params.seizeItemTarget,
-                    seizedItemEntries: [],
-                    revokedTicketIds: plan.after.revokedTicketIds.slice(),
-                    playerBefore: {
-                        gold: getAuthoritativePlayerGold(playerDoc),
-                        rankTier: String(playerDoc.rankTier || sdPl.rankTier || 'F').toUpperCase(),
-                        rankStars: Math.max(0, parseInt(playerDoc.rankStars ?? sdPl.rankStars, 10) || 0),
-                        job: String(playerDoc.job || sdPl.job || 'Adventurer'),
-                        title: String(sdPl.title || 'Petualang ALTA'),
-                        titles: Array.isArray(sdPl.titles) ? JSON.parse(JSON.stringify(sdPl.titles)) : [],
-                        sp: Math.max(0, parseInt(sdPl.sp ?? sdPl.statPoints ?? playerDoc.sp, 10) || 0),
-                        customMusicUnlocked: Boolean(playerDoc.permissions && playerDoc.permissions.customMusicUnlocked),
-                        suspendedUntil: Math.max(0, Number(playerDoc.suspendedUntil) || 0),
-                        cheatFlagged: Boolean(playerDoc.cheatFlagged),
-                        cheatReason: String(playerDoc.cheatReason || '')
-                    }
-                };
-
-                const writes = [];
-                // 1. Sita Gold 1:1 (Vault atau Destroyed)
-                if (plan.after.seizedGold > 0) {
-                    syncGoldIntoPlayerDoc(playerDoc, plan.after.gold);
-                    if (plan.params.seizeGoldTarget === 'destroyed') {
-                        vault.destroyedGold += plan.after.seizedGold;
-                    } else {
-                        vault.adminVaultGold += plan.after.seizedGold;
-                    }
-                    vault.ledgerVersion += 1;
-                    vault.updatedAt = now;
-                }
-
-                // 2. Sita Item dari customInventory / items / inventory (ke shop_stock atau musnahkan)
-                if (plan.after.seizedItems.length > 0) {
-                    const wantCounts = {};
-                    plan.after.seizedItems.forEach(k => { wantCounts[k.toLowerCase()] = (wantCounts[k.toLowerCase()] || 0) + 1; });
-                    const filterBucket = (arr, bucketName) => {
-                        if (!Array.isArray(arr) || arr.length === 0) return arr;
-                        const kept = [];
-                        arr.forEach(it => {
-                            const keyA = typeof it === 'string' ? it.toLowerCase() : String((it && (it.id || it.itemId)) || '').toLowerCase();
-                            const keyB = typeof it === 'object' && it && it.name ? String(it.name).toLowerCase() : '';
-                            const matchKey = (keyA && wantCounts[keyA] > 0) ? keyA : ((keyB && wantCounts[keyB] > 0) ? keyB : '');
-                            if (matchKey) {
-                                wantCounts[matchKey] -= 1;
-                                snapshot.seizedItemEntries.push({ bucket: bucketName, item: JSON.parse(JSON.stringify(it)) });
-                                if (plan.params.seizeItemTarget === 'shop_stock') {
-                                    const stockId = typeof it === 'string' ? it : String((it && (it.id || it.itemId || it.name)) || '');
-                                    if (stockId) {
-                                        vault.shopStock[stockId] = Math.max(0, Math.floor(Number(vault.shopStock[stockId]) || 0)) + 1;
-                                        vault.ledgerVersion += 1;
-                                        vault.updatedAt = now;
-                                    }
-                                }
-                            } else {
-                                kept.push(it);
-                            }
-                        });
-                        return kept;
-                    };
-                    if (Array.isArray(sdPl.customInventory)) sdPl.customInventory = filterBucket(sdPl.customInventory, 'customInventory');
-                    if (Array.isArray(sdPl.items)) sdPl.items = filterBucket(sdPl.items, 'items');
-                    if (Array.isArray(sdPl.inventory)) sdPl.inventory = filterBucket(sdPl.inventory, 'inventory');
-                }
-
-                // 3. Timed Debuff / Buff Kustom
-                if (plan.params.timedDebuff) {
-                    const curDebuffs = Array.isArray(playerDoc.adminDebuffs)
-                        ? playerDoc.adminDebuffs.filter(d => d && (!d.expiresAt || d.expiresAt > now))
-                        : [];
-                    const expAt = now + (plan.params.timedDebuff.durationMinutes * 60000);
-                    curDebuffs.push({
-                        id: `DEB_${caseId}`,
-                        caseId,
-                        label: plan.params.timedDebuff.label,
-                        stat: plan.params.timedDebuff.stat,
-                        valuePct: plan.params.timedDebuff.valuePct,
-                        createdAt: now,
-                        expiresAt: expAt,
-                        witaExpiresAt: formatWitaDateTime(expAt)
-                    });
-                    playerDoc.adminDebuffs = curDebuffs.slice(-20);
-                    sdPl.adminDebuffs = playerDoc.adminDebuffs;
-                }
-
-                // 4. Tarik Tiket Unik kembali ke Admin
-                if (plan.after.revokedTicketIds.length > 0 && Array.isArray(ticketsDoc.tickets)) {
-                    const rSet = new Set(plan.after.revokedTicketIds);
-                    ticketsDoc.tickets.forEach(t => {
-                        if (t && rSet.has(t.ticketId)) {
-                            t.lastExpiredFrom = accId;
-                            t.status = 'AVAILABLE';
-                            t.assignedAccountId = '';
-                            t.assignedAt = 0;
-                            t.expiresAt = 0;
-                            t.returnedToAdminAt = now;
-                        }
-                    });
-                    ticketsDoc.updatedAt = now;
-                    writes.push(kv.setItem(TICKETS_VAULT_KEY, JSON.stringify(ticketsDoc)));
-                }
-
-                // 5. Rank, Stars, Titles, Job, SP, Music VIP, Skorsing, Clear Flag
-                playerDoc.rankTier = plan.after.rankTier;
-                playerDoc.rankStars = plan.after.rankStars;
-                sdPl.rankTier = plan.after.rankTier;
-                sdPl.rankStars = plan.after.rankStars;
-                playerDoc.job = plan.after.job;
-                sdPl.job = plan.after.job;
-                if (plan.params.revokeTitles) {
-                    sdPl.title = 'Petualang ALTA';
-                    sdPl.titles = [];
-                }
-                if (plan.after.spRemoved > 0) {
-                    if (sdPl.sp !== undefined) sdPl.sp = plan.after.sp;
-                    if (sdPl.statPoints !== undefined) sdPl.statPoints = plan.after.sp;
-                    playerDoc.sp = plan.after.sp;
-                }
-                if (plan.params.revokeMusicVip) {
-                    playerDoc.permissions = { ...(playerDoc.permissions || {}), customMusicUnlocked: false, updatedAt: now };
-                    if (playerDoc.saveData) playerDoc.saveData.permissions = { ...(playerDoc.saveData.permissions || {}), customMusicUnlocked: false };
-                }
-                if (plan.params.suspendMinutes > 0) {
-                    playerDoc.suspendedUntil = plan.after.suspendedUntil;
-                    playerDoc.suspendedUntilWita = plan.after.suspendedUntilWita;
-                }
-                if (plan.params.clearCheatFlag) {
-                    playerDoc.cheatFlagged = false;
-                    playerDoc.cheatReason = '';
-                }
-
-                const notice = {
-                    caseId,
-                    type: 'SANCTION',
-                    reason: plan.params.reason,
-                    sanctionsList: plan.sanctionsList,
-                    summaryText: plan.sanctionsList.join(' • '),
-                    suspendedUntil: Number(playerDoc.suspendedUntil) || 0,
-                    suspendedUntilWita: playerDoc.suspendedUntilWita || '',
-                    createdAt: now,
-                    witaTime: formatWitaDateTime(now),
-                    active: true
-                };
-                playerDoc.punishmentRevision = Math.max(0, parseInt(playerDoc.punishmentRevision, 10) || 0) + 1;
-                playerDoc.lastPunishmentNotice = notice;
-                playerDoc.updatedAt = now;
-
-                const auditDoc = (auditRaw && typeof auditRaw === 'object' && Array.isArray(auditRaw.cases)) ? auditRaw : { cases: [], updatedAt: now };
-                const auditCase = {
-                    caseId,
-                    accountId: accId,
-                    playerName: plan.playerName,
-                    reason: plan.params.reason,
-                    sanctionsList: plan.sanctionsList,
-                    seizedGold: plan.after.seizedGold,
-                    seizeGoldTarget: plan.params.seizeGoldTarget,
-                    backupKey,
-                    status: 'ACTIVE',
-                    createdAt: now,
-                    witaTime: formatWitaDateTime(now),
-                    pardonedAt: 0
-                };
-                auditDoc.cases = [auditCase].concat(auditDoc.cases).slice(0, 100);
-                auditDoc.updatedAt = now;
-
-                if (incRaw && Array.isArray(incRaw.incidents)) {
-                    let incChanged = false;
-                    incRaw.incidents.forEach(inc => {
-                        if (inc && normalizeAccountId(inc.accountId) === accId && inc.status === 'OPEN') {
-                            inc.status = 'ENFORCED';
-                            inc.caseId = caseId;
-                            inc.resolvedAt = now;
-                            incChanged = true;
-                        }
-                    });
-                    if (incChanged) {
-                        incRaw.updatedAt = now;
-                        writes.push(kv.setItem(CHEAT_INCIDENTS_KEY, JSON.stringify(incRaw)));
-                    }
-                }
-
-                writes.push(kv.setItem(backupKey, JSON.stringify(snapshot), { expirationTtl: 86400 * 60 }));
-                writes.push(kv.setItem(`player:${accId}`, JSON.stringify(playerDoc)));
-                writes.push(kv.setItem(PUNISHMENT_AUDIT_KEY, JSON.stringify(auditDoc)));
-                if (plan.after.seizedGold > 0 || (plan.after.seizedItems.length > 0 && plan.params.seizeItemTarget === 'shop_stock')) {
-                    writes.push(kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault)));
-                }
-                await Promise.all(writes);
-
-                if (plan.params.announceFeed) {
-                    await saveValidatedEcosystem(request, kv, {
-                        appendFeedEntries: [{
-                            id: `FEED_PUN_${caseId}`,
-                            category: 'PUNISHMENT',
-                            title: `⚖️ Putusan Admin: ${plan.playerName}`,
-                            message: `${plan.params.reason} (${plan.sanctionsList.slice(0, 3).join('; ')})`,
-                            deltas: [{ label: 'Sanksi Disiplin', trend: 'NERFF', deltaText: `${plan.sanctionsList.length} Tindakan`, oldVal: '-', newVal: 'Aktif' }],
-                            createdAt: now,
-                            expiresAt: now + FEED_TTL_MS,
-                            witaTime: formatWitaDateTime(now)
-                        }]
-                    }, now).catch(() => null);
-                }
-
-                return jsonResponse({
-                    ok: true,
-                    executed: true,
-                    caseId,
-                    backupKey,
-                    auditCase,
-                    notice,
-                    vault,
-                    serverTime: now
-                }, 200);
-            }
-
-            if (path === '/api/admin/punish/pardon' && request.method === 'POST') {
-                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
-                const body = await request.json().catch(() => null);
-                const caseId = sanitizePlainText(body && body.caseId, 64);
-                if (!caseId) {
-                    return jsonResponse({ ok: false, error: 'caseId wajib diisi untuk Pardon/Undo.' }, 400);
-                }
-                const now = Date.now();
-                const backupKey = `backup:punish_${caseId}`;
-                const [snapshot, auditRaw] = await Promise.all([
-                    kvGetJson(kv, backupKey).catch(() => null),
-                    kvGetJson(kv, PUNISHMENT_AUDIT_KEY).catch(() => null)
-                ]);
-                if (!snapshot || typeof snapshot !== 'object' || !snapshot.accountId) {
-                    return jsonResponse({ ok: false, error: `Snapshot ${backupKey} tidak ditemukan atau sudah kedaluwarsa.` }, 404);
-                }
-                const accId = normalizeAccountId(snapshot.accountId);
-                const [playerDoc, { vault }] = await Promise.all([
-                    kvGetJson(kv, `player:${accId}`).catch(() => null),
-                    loadGoldVaultWithMintTick(kv, now)
-                ]);
-                if (!playerDoc || typeof playerDoc !== 'object') {
-                    return jsonResponse({ ok: false, error: `Akun ${accId} tidak ditemukan.` }, 404);
-                }
-
-                const writes = [];
-                let goldRestored = 0;
-                const wantRestore = Math.max(0, Math.floor(Number(snapshot.seizedGold) || 0));
-                if (wantRestore > 0) {
-                    if (snapshot.seizeGoldTarget === 'destroyed') {
-                        goldRestored = Math.min(wantRestore, vault.destroyedGold);
-                        vault.destroyedGold -= goldRestored;
-                    } else {
-                        goldRestored = Math.min(wantRestore, vault.adminVaultGold);
-                        vault.adminVaultGold -= goldRestored;
-                    }
-                    if (goldRestored > 0) {
-                        syncGoldIntoPlayerDoc(playerDoc, getAuthoritativePlayerGold(playerDoc) + goldRestored);
-                        vault.ledgerVersion += 1;
-                        vault.updatedAt = now;
-                        writes.push(kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault)));
-                    }
-                }
-
-                const pb = snapshot.playerBefore || {};
-                const sdPl = (playerDoc.saveData && playerDoc.saveData.player && typeof playerDoc.saveData.player === 'object')
-                    ? playerDoc.saveData.player
-                    : {};
-                if (!playerDoc.saveData || typeof playerDoc.saveData !== 'object') playerDoc.saveData = {};
-                playerDoc.saveData.player = sdPl;
-
-                if (pb.rankTier) {
-                    playerDoc.rankTier = pb.rankTier;
-                    sdPl.rankTier = pb.rankTier;
-                }
-                if (pb.rankStars !== undefined) {
-                    playerDoc.rankStars = Math.max(0, parseInt(pb.rankStars, 10) || 0);
-                    sdPl.rankStars = playerDoc.rankStars;
-                }
-                if (pb.job) {
-                    playerDoc.job = pb.job;
-                    sdPl.job = pb.job;
-                }
-                if (pb.title) sdPl.title = pb.title;
-                if (Array.isArray(pb.titles)) sdPl.titles = pb.titles;
-                if (pb.sp !== undefined) {
-                    if (sdPl.sp !== undefined) sdPl.sp = pb.sp;
-                    if (sdPl.statPoints !== undefined) sdPl.statPoints = pb.sp;
-                    playerDoc.sp = pb.sp;
-                }
-                if (Array.isArray(snapshot.seizedItemEntries) && snapshot.seizedItemEntries.length > 0) {
-                    snapshot.seizedItemEntries.forEach(entry => {
-                        if (entry && typeof entry === 'object' && entry.bucket && entry.item !== undefined) {
-                            if (entry.bucket === 'customInventory') {
-                                if (!Array.isArray(sdPl.customInventory)) sdPl.customInventory = [];
-                                sdPl.customInventory.push(entry.item);
-                            } else if (entry.bucket === 'items') {
-                                if (!Array.isArray(sdPl.items)) sdPl.items = [];
-                                sdPl.items.push(entry.item);
-                            } else {
-                                if (!Array.isArray(sdPl.inventory)) sdPl.inventory = [];
-                                sdPl.inventory.push(entry.item);
-                            }
-                        } else {
-                            if (Array.isArray(sdPl.inventory)) sdPl.inventory.push(entry);
-                            else {
-                                if (!Array.isArray(sdPl.items)) sdPl.items = [];
-                                sdPl.items.push(entry);
-                            }
-                        }
-                    });
-                }
-                if (pb.customMusicUnlocked !== undefined) {
-                    playerDoc.permissions = { ...(playerDoc.permissions || {}), customMusicUnlocked: Boolean(pb.customMusicUnlocked), updatedAt: now };
-                    if (playerDoc.saveData) playerDoc.saveData.permissions = { ...(playerDoc.saveData.permissions || {}), customMusicUnlocked: Boolean(pb.customMusicUnlocked) };
-                }
-                playerDoc.suspendedUntil = Math.max(0, Number(pb.suspendedUntil) || 0);
-                playerDoc.suspendedUntilWita = playerDoc.suspendedUntil > now ? formatWitaDateTime(playerDoc.suspendedUntil) : '';
-                playerDoc.cheatFlagged = false;
-                playerDoc.cheatReason = '';
-                if (Array.isArray(playerDoc.adminDebuffs)) {
-                    playerDoc.adminDebuffs = playerDoc.adminDebuffs.filter(d => d && d.caseId !== caseId);
-                    sdPl.adminDebuffs = playerDoc.adminDebuffs;
-                }
-                playerDoc.punishmentRevision = Math.max(0, parseInt(playerDoc.punishmentRevision, 10) || 0) + 1;
-                playerDoc.lastPunishmentNotice = {
-                    caseId,
-                    type: 'PARDON',
-                    reason: `Pemulihan / Pardon Kasus ${caseId}`,
-                    sanctionsList: [`Hukuman ${caseId} dicabut (Gold dikembalikan: ${goldRestored.toLocaleString('id-ID')})`],
-                    summaryText: `Hukuman ${caseId} telah dicabut oleh Admin (1-Klik Undo).`,
-                    createdAt: now,
-                    witaTime: formatWitaDateTime(now),
-                    active: true
-                };
-                playerDoc.updatedAt = now;
-                writes.push(kv.setItem(`player:${accId}`, JSON.stringify(playerDoc)));
-
-                const auditDoc = (auditRaw && typeof auditRaw === 'object' && Array.isArray(auditRaw.cases)) ? auditRaw : { cases: [], updatedAt: now };
-                auditDoc.cases = auditDoc.cases.map(c => (c && c.caseId === caseId)
-                    ? { ...c, status: 'PARDONED', pardonedAt: now, pardonedAtWita: formatWitaDateTime(now), goldRestored }
-                    : c);
-                auditDoc.updatedAt = now;
-                writes.push(kv.setItem(PUNISHMENT_AUDIT_KEY, JSON.stringify(auditDoc)));
-
-                await Promise.all(writes);
-                return jsonResponse({
-                    ok: true,
-                    pardoned: true,
-                    caseId,
-                    accountId: accId,
-                    goldRestored,
-                    gold: getAuthoritativePlayerGold(playerDoc),
-                    vault,
-                    serverTime: now
-                }, 200);
-            }
-
-            if (path === '/api/admin/glb/validate' && request.method === 'POST') {
-                const auth = await checkAdminOrMasterAuth(request, env, kv, false);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
-                const body = await request.json().catch(() => null);
-                const { ecosystem } = await getValidatedEcosystem(request, ctx, kv);
-                const res = validateGlbModelUrl(
-                    body && (body.url || body.modelGlbUrl),
-                    ecosystem.glbAllowedHosts || DEFAULT_GLB_ALLOWED_HOSTS,
-                    body && body.sizeMb,
-                    ecosystem.glbMaxSizeMb || MAX_GLB_FILE_SIZE_MB
-                );
-                return jsonResponse({ ok: res.ok, ...res, allowedHosts: ecosystem.glbAllowedHosts, maxSizeMb: ecosystem.glbMaxSizeMb }, res.ok ? 200 : 400);
-            }
-
-            if (path === '/api/economy/mint/start' && request.method === 'POST') {
-                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
-                const body = await request.json().catch(() => ({}));
-                const now = Date.now();
-                const { vault } = await loadGoldVaultWithMintTick(kv, now);
-                if (vault.destroyedGold <= 0) {
-                    return jsonResponse({ ok: false, error: 'Mesin Buat Gold hanya aktif jika destroyedGold > 0.' }, 400);
-                }
-                if (vault.mintJob && vault.mintJob.active) {
-                    return jsonResponse({ ok: false, error: 'Mesin Buat Gold sudah berjalan.' }, 409);
-                }
-                const reqTarget = Math.floor(Number(body && body.targetAmount) || vault.destroyedGold);
-                const targetAmount = Math.max(1, Math.min(vault.destroyedGold, reqTarget));
-                vault.mintJob = {
-                    active: true,
-                    targetAmount,
-                    mintedCount: 0,
-                    startedAt: now,
-                    nextCompleteAt: now + GOLD_MINT_DURATION_MS,
-                    lastTickAt: now,
-                    durationPerGoldMs: GOLD_MINT_DURATION_MS,
-                    completedAt: 0
-                };
-                vault.ledgerVersion += 1;
-                vault.updatedAt = now;
-                await kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault));
-                return jsonResponse({ ok: true, started: true, mintJob: vault.mintJob, vault, serverTime: now }, 200);
-            }
-
-            if (path === '/api/economy/mint/stop' && request.method === 'POST') {
-                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
-                const now = Date.now();
-                const { vault } = await loadGoldVaultWithMintTick(kv, now);
-                vault.mintJob.active = false;
-                vault.mintJob.lastTickAt = now;
-                vault.updatedAt = now;
-                await kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault));
-                return jsonResponse({ ok: true, stopped: true, mintJob: vault.mintJob, vault, serverTime: now }, 200);
-            }
-
-            // ---------- KUSTOMISASI KARAKTER 1:1 & SKIN STUDIO ----------
-            if (path === '/api/economy/customize' && request.method === 'POST') {
-                const body = await request.json().catch(() => null);
-                const accId = normalizeAccountId(body && body.accountId);
-                const field = String((body && body.field) || '').trim().toLowerCase();
-                const allowedFields = {
-                    name: { toggle: 'allowNameChange', fee: 'nameFeeGold', maxLen: 28 },
-                    age: { toggle: 'allowAgeChange', fee: 'ageFeeGold', maxLen: 24 },
-                    title: { toggle: 'allowTitleChange', fee: 'titleFeeGold', maxLen: 40 },
-                    avatar: { toggle: 'allowAvatarChange', fee: 'avatarFeeGold', maxLen: 16 },
-                    job: { toggle: 'allowJobChange', fee: 'jobFeeGold', maxLen: 36 }
-                };
-                if (!isValidAccountId(accId) || !allowedFields[field]) {
-                    return jsonResponse({ ok: false, error: 'accountId atau field kustomisasi tidak valid.' }, 400);
-                }
-                const now = Date.now();
-                const [{ ecosystem }, { vault }, playerDoc] = await Promise.all([
-                    getValidatedEcosystem(request, ctx, kv),
-                    loadGoldVaultWithMintTick(kv, now),
-                    kvGetJson(kv, `player:${accId}`).catch(() => null)
-                ]);
-                if (!playerDoc || typeof playerDoc !== 'object') {
-                    return jsonResponse({ ok: false, error: 'Akun pemain belum terdaftar di server.' }, 404);
-                }
-                if (playerDoc.cheatFlagged) {
-                    return jsonResponse({ ok: false, cheatFlagged: true, error: 'Akun ditandai anti-cheat.' }, 403);
-                }
-                const custCfg = sanitizeGameCustomization(ecosystem.gameCustomization);
-                const meta = allowedFields[field];
-                if (!custCfg[meta.toggle]) {
-                    return jsonResponse({ ok: false, error: `Fitur ubah ${field.toUpperCase()} sedang dinonaktifkan oleh Admin.` }, 403);
-                }
-                const cleanVal = sanitizePlainText(body && body.value, meta.maxLen);
-                if (!cleanVal) {
-                    return jsonResponse({ ok: false, error: `Nilai ${field} tidak boleh kosong.` }, 400);
-                }
-                if (field === 'job') {
-                    const customJobNames = (Array.isArray(ecosystem.jobs) ? ecosystem.jobs : []).map(j => String(j.name || j.id || ''));
-                    const validJobPool = BUILTIN_STANDARD_JOBS.concat(CANON_EXCLUSIVE_JOBS).concat(customJobNames);
-                    if (!validJobPool.includes(cleanVal)) {
-                        return jsonResponse({ ok: false, error: `Job "${cleanVal}" tidak terdaftar di ekosistem ALTA.` }, 400);
-                    }
-                    const currentJob = String(playerDoc.job || (playerDoc.saveData && playerDoc.saveData.player && playerDoc.saveData.player.job) || 'Warrior');
-                    if (custCfg.canonSingleJobLock) {
-                        if (CANON_EXCLUSIVE_JOBS.includes(cleanVal) && currentJob !== cleanVal) {
-                            return jsonResponse({ ok: false, error: `Job Tunggal Dunia (${cleanVal}) terkunci oleh Hukum Canon ALTA.` }, 403);
-                        }
-                        if (CANON_EXCLUSIVE_JOBS.includes(currentJob) && cleanVal !== currentJob) {
-                            return jsonResponse({ ok: false, error: `Pemegang Job Tunggal Dunia (${currentJob}) terkunci oleh Hukum Canon.` }, 403);
-                        }
-                    }
-                }
-
-                const feeGold = Math.max(0, Math.floor(Number(custCfg[meta.fee]) || 0));
-                const playerGold = getAuthoritativePlayerGold(playerDoc);
-                if (playerGold < feeGold) {
-                    return jsonResponse({ ok: false, error: `Gold tidak cukup untuk ubah ${field} (biaya ${feeGold} Gold, saldo ${playerGold}).` }, 400);
-                }
-
-                const nextGold = syncGoldIntoPlayerDoc(playerDoc, playerGold - feeGold);
-                if (feeGold > 0) {
-                    vault.adminVaultGold += feeGold;
-                    vault.ledgerVersion += 1;
-                    vault.updatedAt = now;
-                }
-                if (!playerDoc.saveData || typeof playerDoc.saveData !== 'object') playerDoc.saveData = {};
-                if (!playerDoc.saveData.player || typeof playerDoc.saveData.player !== 'object') playerDoc.saveData.player = {};
-                playerDoc.saveData.player[field] = cleanVal;
-                if (field === 'name') playerDoc.playerName = cleanVal;
-                if (field === 'job') playerDoc.job = cleanVal;
-                playerDoc.updatedAt = now;
-
-                const writes = [kv.setItem(`player:${accId}`, JSON.stringify(playerDoc))];
-                if (feeGold > 0) writes.push(kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault)));
-                await Promise.all(writes);
-                return jsonResponse({
-                    ok: true,
-                    field,
-                    value: cleanVal,
-                    feeGold,
-                    gold: nextGold,
-                    vault,
-                    serverTime: now
-                }, 200);
-            }
-
-            if (path === '/api/economy/skin-buy' && request.method === 'POST') {
-                const body = await request.json().catch(() => null);
-                const accId = normalizeAccountId(body && body.accountId);
-                const skinId = sanitizePlainText(body && body.skinId, 48).toUpperCase().replace(/[^A-Z0-9_-]/g, '_');
-                const action = String((body && body.action) || 'buy').toLowerCase();
-                if (!isValidAccountId(accId) || (!skinId && action !== 'unequip')) {
-                    return jsonResponse({ ok: false, error: 'accountId dan skinId wajib valid.' }, 400);
-                }
-                const now = Date.now();
-                const [{ ecosystem }, { vault }, playerDoc] = await Promise.all([
-                    getValidatedEcosystem(request, ctx, kv),
-                    loadGoldVaultWithMintTick(kv, now),
-                    kvGetJson(kv, `player:${accId}`).catch(() => null)
-                ]);
-                if (!playerDoc || typeof playerDoc !== 'object') {
-                    return jsonResponse({ ok: false, error: 'Akun pemain belum terdaftar di server.' }, 404);
-                }
-                if (playerDoc.cheatFlagged) {
-                    return jsonResponse({ ok: false, cheatFlagged: true, error: 'Akun ditandai anti-cheat.' }, 403);
-                }
-                if (!playerDoc.saveData || typeof playerDoc.saveData !== 'object') playerDoc.saveData = {};
-                if (!playerDoc.saveData.player || typeof playerDoc.saveData.player !== 'object') playerDoc.saveData.player = {};
-                const unlocked = Array.isArray(playerDoc.unlockedSkins)
-                    ? playerDoc.unlockedSkins.slice()
-                    : (Array.isArray(playerDoc.saveData.player.unlockedSkins) ? playerDoc.saveData.player.unlockedSkins.slice() : []);
-
-                if (action === 'unequip') {
-                    playerDoc.activeSkinId = '';
-                    playerDoc.saveData.player.activeSkinId = '';
-                    playerDoc.updatedAt = now;
-                    await kv.setItem(`player:${accId}`, JSON.stringify(playerDoc));
-                    return jsonResponse({ ok: true, activeSkinId: '', unlockedSkins: unlocked, gold: getAuthoritativePlayerGold(playerDoc), serverTime: now }, 200);
-                }
-
-                const skins = Array.isArray(ecosystem.skinsCatalog) ? ecosystem.skinsCatalog : [];
-                const skin = skins.find(s => s && s.id === skinId);
-                if (!skin) {
-                    return jsonResponse({ ok: false, error: 'Skin tidak ditemukan di katalog.' }, 404);
-                }
-                if (skin.active === false) {
-                    return jsonResponse({ ok: false, error: 'Skin ini sedang dinonaktifkan oleh Admin.' }, 403);
-                }
-                if (skin.releaseAt && now < Number(skin.releaseAt)) {
-                    return jsonResponse({ ok: false, error: `Skin baru rilis pada ${formatWitaDateTime(skin.releaseAt)}.` }, 403);
-                }
-
-                let feePaid = 0;
-                if (!unlocked.includes(skinId)) {
-                    if (action === 'equip' && skin.priceGold > 0) {
-                        return jsonResponse({ ok: false, error: 'Anda harus membeli skin ini terlebih dahulu.' }, 400);
-                    }
-                    feePaid = Math.max(0, Math.floor(Number(skin.priceGold) || 0));
-                    const pGold = getAuthoritativePlayerGold(playerDoc);
-                    if (pGold < feePaid) {
-                        return jsonResponse({ ok: false, error: `Gold tidak cukup untuk membeli skin (${feePaid} Gold, saldo ${pGold}).` }, 400);
-                    }
-                    if (feePaid > 0) {
-                        syncGoldIntoPlayerDoc(playerDoc, pGold - feePaid);
-                        vault.adminVaultGold += feePaid;
-                        vault.ledgerVersion += 1;
-                        vault.updatedAt = now;
-                    }
-                    unlocked.push(skinId);
-                }
-
-                playerDoc.unlockedSkins = Array.from(new Set(unlocked));
-                playerDoc.activeSkinId = skinId;
-                playerDoc.saveData.player.unlockedSkins = playerDoc.unlockedSkins;
-                playerDoc.saveData.player.activeSkinId = skinId;
-                playerDoc.updatedAt = now;
-
-                const writes = [kv.setItem(`player:${accId}`, JSON.stringify(playerDoc))];
-                if (feePaid > 0) writes.push(kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault)));
-                await Promise.all(writes);
-                return jsonResponse({
-                    ok: true,
-                    skinId,
-                    feePaid,
-                    activeSkinId: skinId,
-                    unlockedSkins: playerDoc.unlockedSkins,
-                    gold: getAuthoritativePlayerGold(playerDoc),
-                    vault,
-                    serverTime: now
-                }, 200);
-            }
-
-            // ---------- CUSTOM-NERF SEASON RESET (DRY-RUN PREVIEW + SNAPSHOT + TAX 1:1) ----------
-            if (path === '/api/admin/season-reset/preview' && request.method === 'POST') {
-                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
-                const body = await request.json().catch(() => ({}));
-                const now = Date.now();
-                const [{ ecosystem }, { vault }, playerKeys] = await Promise.all([
-                    getValidatedEcosystem(request, ctx, kv, true),
-                    loadGoldVaultWithMintTick(kv, now),
-                    kvListAllKeys(kv, 'player:')
-                ]);
-                const nextEpoch = Math.max((Number(ecosystem.seasonEpoch) || 1) + 1, parseInt(body && body.targetEpoch, 10) || ((Number(ecosystem.seasonEpoch) || 1) + 1));
-                const cfg = sanitizeSeasonResetConfig((body && body.seasonResetConfig) || ecosystem.seasonResetConfig);
-                const previewEco = { ...ecosystem, seasonEpoch: nextEpoch, seasonResetConfig: cfg };
-
-                let affectedPlayers = 0;
-                let totalGoldBefore = 0;
-                let totalGoldTaxCollected = 0;
-                let sumLvBefore = 0;
-                let sumLvAfter = 0;
-                let rankDropsCount = 0;
-                let allocSum = 0;
-                let allocCount = 0;
-                const docs = [];
-
-                await runPool(playerKeys, 10, async (k) => {
-                    const pDoc = await kvGetJson(kv, k).catch(() => null);
-                    if (!pDoc || typeof pDoc !== 'object') return;
-                    docs.push(pDoc);
-                    const alloc = pDoc.saveData && pDoc.saveData.player && pDoc.saveData.player.alloc;
-                    if (alloc && typeof alloc === 'object') {
-                        STAT_FIELD_KEYS.forEach(sk => { allocSum += Math.max(0, Number(alloc[sk]) || 0); allocCount++; });
-                    }
-                });
-                const meanAlloc = allocCount > 0 ? Math.round(allocSum / allocCount) : 0;
-
-                docs.forEach(orig => {
-                    const clone = JSON.parse(JSON.stringify(orig));
-                    const curEpoch = Math.max(1, parseInt(clone.seasonEpoch, 10) || 1);
-                    const pGold = getAuthoritativePlayerGold(clone);
-                    totalGoldBefore += pGold;
-                    const lvBefore = Math.max(1, parseInt(clone.level || (clone.saveData && clone.saveData.player && clone.saveData.player.level) || 1, 10) || 1);
-                    const tierBefore = String(clone.rankTier || 'F').toUpperCase();
-                    if (curEpoch < nextEpoch) {
-                        affectedPlayers++;
-                        sumLvBefore += lvBefore;
-                        const res = applySeasonEpochSyncToPlayer(clone, previewEco, { allowGoldTax: true, meanAlloc });
-                        totalGoldTaxCollected += res.taxCollected || 0;
-                        const lvAfter = Math.max(1, parseInt(clone.level || (clone.saveData && clone.saveData.player && clone.saveData.player.level) || 1, 10) || 1);
-                        sumLvAfter += lvAfter;
-                        if (String(clone.rankTier || 'F').toUpperCase() !== tierBefore) rankDropsCount++;
-                    }
-                });
-
-                return jsonResponse({
-                    ok: true,
-                    dryRun: true,
-                    targetEpoch: nextEpoch,
-                    affectedPlayers,
-                    totalAccounts: docs.length,
-                    totalGoldBefore,
-                    totalGoldTaxCollected,
-                    projectedAdminVaultGold: vault.adminVaultGold + totalGoldTaxCollected,
-                    avgLevelBefore: affectedPlayers ? Number((sumLvBefore / affectedPlayers).toFixed(1)) : 0,
-                    avgLevelAfter: affectedPlayers ? Number((sumLvAfter / affectedPlayers).toFixed(1)) : 0,
-                    rankDropsCount,
-                    meanAlloc,
-                    configUsed: cfg,
-                    witaTime: formatWitaDateTime(now),
-                    serverTime: now
-                }, 200);
-            }
-
-            if (path === '/api/admin/season-reset/execute' && request.method === 'POST') {
-                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
-                const body = await request.json().catch(() => ({}));
-                if (String((body && body.confirmText) || '').trim().toUpperCase() !== 'RESET SEASON') {
-                    return jsonResponse({ ok: false, error: 'Konfirmasi ketik wajib persis "RESET SEASON".' }, 400);
-                }
-                const now = Date.now();
-                const [{ ecosystem }, { vault }, playerKeys] = await Promise.all([
-                    getValidatedEcosystem(request, ctx, kv, true),
-                    loadGoldVaultWithMintTick(kv, now),
-                    kvListAllKeys(kv, 'player:')
-                ]);
-
-                const nextEpoch = Math.max(1, (Number(ecosystem.seasonEpoch) || 1) + 1);
-                const nextSeasonNum = Math.max(1, parseInt(body && body.seasonNumber, 10) || ((Number(ecosystem.season && ecosystem.season.number) || 1) + 1));
-                const nextSeasonName = sanitizePlainText((body && body.seasonName) || `Season ${nextSeasonNum}`, 64, `Season ${nextSeasonNum}`);
-                const cfg = sanitizeSeasonResetConfig((body && body.seasonResetConfig) || ecosystem.seasonResetConfig);
-
-                const loadedPlayers = [];
-                let allocSum = 0;
-                let allocCount = 0;
-                await runPool(playerKeys, 10, async (k) => {
-                    const pDoc = await kvGetJson(kv, k).catch(() => null);
-                    if (!pDoc || typeof pDoc !== 'object') return;
-                    loadedPlayers.push({ key: k, doc: pDoc });
-                    const alloc = pDoc.saveData && pDoc.saveData.player && pDoc.saveData.player.alloc;
-                    if (alloc && typeof alloc === 'object') {
-                        STAT_FIELD_KEYS.forEach(sk => { allocSum += Math.max(0, Number(alloc[sk]) || 0); allocCount++; });
-                    }
-                });
-                const meanAlloc = allocCount > 0 ? Math.round(allocSum / allocCount) : 0;
-
-                // Simpan snapshot cadangan sebelum eksekusi reset
-                const backupKey = `backup:season_${nextEpoch}`;
-                const compactSnapshot = {
-                    epochTarget: nextEpoch,
-                    createdAt: now,
-                    witaTime: formatWitaDateTime(now),
-                    vaultBefore: {
-                        adminVaultGold: vault.adminVaultGold,
-                        towerPoolGold: vault.towerPoolGold,
-                        destroyedGold: vault.destroyedGold
-                    },
-                    players: loadedPlayers.map(({ doc }) => ({
-                        accountId: doc.accountId || '',
-                        level: doc.level || (doc.saveData && doc.saveData.player && doc.saveData.player.level) || 1,
-                        rankTier: doc.rankTier || 'F',
-                        rankStars: doc.rankStars || 0,
-                        gold: getAuthoritativePlayerGold(doc),
-                        job: doc.job || (doc.saveData && doc.saveData.player && doc.saveData.player.job) || 'Warrior',
-                        seasonEpoch: doc.seasonEpoch || 1
-                    }))
-                };
-                await kv.setItem(backupKey, JSON.stringify(compactSnapshot));
-
-                const nextEcoDraft = {
-                    ...ecosystem,
-                    season: { number: nextSeasonNum, name: nextSeasonName, startedAt: now },
-                    seasonEpoch: nextEpoch,
-                    seasonResetConfig: cfg
-                };
-
-                let affectedCount = 0;
-                let totalGoldTaxCollected = 0;
-                await runPool(loadedPlayers, 10, async ({ key, doc }) => {
-                    const res = applySeasonEpochSyncToPlayer(doc, nextEcoDraft, { allowGoldTax: true, meanAlloc });
-                    if (res.changed) {
-                        affectedCount++;
-                        totalGoldTaxCollected += res.taxCollected || 0;
-                        doc.updatedAt = now;
-                        await kv.setItem(key, JSON.stringify(doc));
-                    }
-                });
-
-                if (totalGoldTaxCollected > 0) {
-                    vault.adminVaultGold += totalGoldTaxCollected;
-                    vault.ledgerVersion += 1;
-                    vault.updatedAt = now;
-                    await kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault));
-                }
-
-                const auditEntry = {
-                    id: `SEASON_AUDIT_${nextEpoch}_${now.toString(36).toUpperCase()}`,
-                    epoch: nextEpoch,
-                    seasonNumber: nextSeasonNum,
-                    seasonName: nextSeasonName,
-                    affectedPlayers: affectedCount,
-                    goldTaxCollected: totalGoldTaxCollected,
-                    backupKey,
-                    witaTime: formatWitaDateTime(now),
-                    executedAt: now,
-                    configUsed: cfg
-                };
-                const prevAudit = Array.isArray(ecosystem.seasonAuditLogs) ? ecosystem.seasonAuditLogs : [];
-                const feedDeltas = [];
-                if (cfg.tierDropSteps > 0) feedDeltas.push({ label: 'Penurunan Rank', trend: 'NERFF', deltaText: `-${cfg.tierDropSteps} Tier`, oldVal: 'Tier Lama', newVal: `Min ${cfg.minResetTier}` });
-                if (cfg.levelDropSteps > 0) feedDeltas.push({ label: 'Level Reset', trend: 'NERFF', deltaText: `-${cfg.levelDropSteps} Lv`, oldVal: 'Lv Lama', newVal: `Min Lv.${cfg.minResetLevel}` });
-                if (cfg.goldTaxPercent > 0) feedDeltas.push({ label: 'Pajak Gold Season ALTA', trend: 'NERFF', deltaText: `-${cfg.goldTaxPercent}%`, oldVal: '100%', newVal: `${100 - cfg.goldTaxPercent}%` });
-                if (cfg.hpMpResetPercent >= 100) feedDeltas.push({ label: 'Pemulihan Awal Season', trend: 'BUFF', deltaText: '100% HP/MP', oldVal: '-', newVal: '100%' });
-
-                const savedEco = await saveValidatedEcosystem(request, kv, {
-                    season: nextEcoDraft.season,
-                    seasonEpoch: nextEpoch,
-                    seasonResetConfig: cfg,
-                    seasonAuditLogs: [auditEntry].concat(prevAudit).slice(0, 30),
-                    appendFeedEntries: [{
-                        id: `FEED_SEASON_${nextEpoch}_${now.toString(36)}`,
-                        category: 'SEASON',
-                        title: `🏆 ${nextSeasonName} (Epoch ${nextEpoch}) Dimulai!`,
-                        message: `Reset custom berlaku untuk ${affectedCount} akun (Pajak kas terkumpul: ${totalGoldTaxCollected} Gold).`,
-                        deltas: feedDeltas,
-                        createdAt: now,
-                        expiresAt: now + FEED_TTL_MS,
-                        witaTime: formatWitaDateTime(now)
-                    }]
-                }, now);
-
-                return jsonResponse({
-                    ok: true,
-                    executed: true,
-                    epoch: nextEpoch,
-                    affectedPlayers: affectedCount,
-                    totalGoldTaxCollected,
-                    backupKey,
-                    auditEntry,
-                    vault,
-                    ecosystem: savedEco.ecosystem,
-                    serverTime: now
-                }, 200);
-            }
-
-            // ---------- KELOLA MENARA: BULK FLOOR RANGE EDITOR (PREVIEW, SNAPSHOT, KONFIRMASI, AUDIT) ----------
-            if (path === '/api/admin/tower/bulk-preview' && request.method === 'POST') {
-                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
-                const body = await request.json().catch(() => ({}));
-                const now = Date.now();
-                const { ecosystem } = await getValidatedEcosystem(request, ctx, kv, true);
-                const diff = buildTowerBulkChanges(ecosystem, body || {}, now);
-                return jsonResponse({
-                    ok: true,
-                    preview: true,
-                    towerId: diff.towerId,
-                    fromFloor: diff.fromFloor,
-                    toFloor: diff.toFloor,
-                    affectedCount: diff.affectedCount,
-                    totalGoldBefore: diff.totalGoldBefore,
-                    totalGoldAfter: diff.totalGoldAfter,
-                    samples: diff.samples,
-                    deltas: diff.deltas,
-                    serverTime: now
-                }, 200);
-            }
-
-            if (path === '/api/admin/tower/bulk-execute' && request.method === 'POST') {
-                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
-                const body = await request.json().catch(() => ({}));
-                if (String((body && body.confirmText) || '').trim().toUpperCase() !== 'UBAH MENARA MASSAL') {
-                    return jsonResponse({ ok: false, error: 'Konfirmasi ketik wajib persis "UBAH MENARA MASSAL".' }, 400);
-                }
-                const now = Date.now();
-                const { ecosystem } = await getValidatedEcosystem(request, ctx, kv, true);
-                const diff = buildTowerBulkChanges(ecosystem, body || {}, now);
-
-                const backupKey = `backup:tower_${now}`;
-                await kv.setItem(backupKey, JSON.stringify({
-                    createdAt: now,
-                    createdAtWita: formatWitaDateTime(now),
-                    towerId: diff.towerId,
-                    fromFloor: diff.fromFloor,
-                    toFloor: diff.toFloor,
-                    tower: ecosystem.tower
-                }), { expirationTtl: 86400 * 30 });
-
-                const auditEntry = {
-                    id: `TWAUD_${now.toString(36)}`,
-                    towerId: diff.towerId,
-                    fromFloor: diff.fromFloor,
-                    toFloor: diff.toFloor,
-                    affectedCount: diff.affectedCount,
-                    totalGoldBefore: diff.totalGoldBefore,
-                    totalGoldAfter: diff.totalGoldAfter,
-                    backupKey,
-                    witaTime: formatWitaDateTime(now),
-                    executedAt: now
-                };
-                const prevAudit = Array.isArray(ecosystem.tower && ecosystem.tower.towerAuditLogs) ? ecosystem.tower.towerAuditLogs : [];
-                diff.nextTower.towerAuditLogs = [auditEntry].concat(prevAudit).slice(0, 30);
-
-                const savedEco = await saveValidatedEcosystem(request, kv, {
-                    tower: diff.nextTower,
-                    appendFeedEntries: [{
-                        id: `FEED_TOWER_${now.toString(36)}`,
-                        category: 'TOWER',
-                        title: `🏰 Penyesuaian Menara Lt.${diff.fromFloor}–${diff.toFloor}`,
-                        message: `${diff.affectedCount} lantai pada menara "${diff.towerId}" diperbarui oleh Admin.`,
-                        deltas: diff.deltas,
-                        createdAt: now,
-                        expiresAt: now + FEED_TTL_MS,
-                        witaTime: formatWitaDateTime(now)
-                    }]
-                }, now);
-
-                return jsonResponse({
-                    ok: true,
-                    executed: true,
-                    backupKey,
-                    auditEntry,
-                    ecosystem: savedEco.ecosystem,
-                    serverTime: now
-                }, 200);
-            }
-
-            // ---------- REAL-TIME PVP + ADMIN CUSTOM PVP MODE (ESCROW 1:1 & MIN 15 MENIT) ----------
-            if (path === '/api/pvp/rooms' && request.method === 'GET') {
-                const now = Date.now();
-                const [{ ecosystem }, roomKeys] = await Promise.all([
-                    getValidatedEcosystem(request, ctx, kv),
-                    kvListAllKeys(kv, 'pvp:room:')
-                ]);
-                const pvpCfg = sanitizePvpConfig(ecosystem.pvpConfig);
-                const winOpen = isPvpWindowOpenWita(pvpCfg, now);
-                const rooms = [];
-                await runPool(roomKeys.slice(-40), 10, async (rk) => {
-                    const r = await kvGetJson(kv, rk).catch(() => null);
-                    if (!r || typeof r !== 'object') return;
-                    if (r.status === 'ACTIVE' && r.endsAt && now >= Number(r.endsAt) && !r.settled) {
-                        const hPct = (Number(r.hostHp) || 0) / Math.max(1, Number(r.hostMaxHp) || 1);
-                        const gPct = (Number(r.guestHp) || 0) / Math.max(1, Number(r.guestMaxHp) || 1);
-                        const winId = Math.abs(hPct - gPct) < 0.001 ? '' : (hPct > gPct ? r.hostId : r.guestId);
-                        await settlePvpRoomEscrow(kv, r, winId, 'Waktu duel 15 menit berakhir (WITA).', ecosystem, now);
-                    }
-                    rooms.push(r);
-                });
-                rooms.sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
-                return jsonResponse({
-                    ok: true,
-                    pvpConfig: pvpCfg,
-                    windowOpen: winOpen.open,
-                    windowReason: winOpen.reason || '',
-                    witaTime: formatWitaDateTime(now),
-                    rooms,
-                    serverTime: now
-                }, 200);
-            }
-
-            if (path === '/api/pvp/room/create' && request.method === 'POST') {
-                const body = await request.json().catch(() => null);
-                const accId = normalizeAccountId(body && body.accountId);
-                if (!isValidAccountId(accId)) {
-                    return jsonResponse({ ok: false, error: 'accountId wajib valid.' }, 400);
-                }
-                const now = Date.now();
-                const [{ ecosystem }, playerDoc] = await Promise.all([
-                    getValidatedEcosystem(request, ctx, kv),
-                    kvGetJson(kv, `player:${accId}`).catch(() => null)
-                ]);
-                if (!playerDoc || typeof playerDoc !== 'object') {
-                    return jsonResponse({ ok: false, error: 'Akun belum terdaftar di server.' }, 404);
-                }
-                if (playerDoc.cheatFlagged || playerDoc.suspendedUntil > now) {
-                    return jsonResponse({ ok: false, error: 'Akun tidak diizinkan mengikuti PvP saat ini.' }, 403);
-                }
-                const pvpCfg = sanitizePvpConfig(ecosystem.pvpConfig);
-                const winOpen = isPvpWindowOpenWita(pvpCfg, now);
-                if (!winOpen.open) {
-                    return jsonResponse({ ok: false, error: winOpen.reason }, 403);
-                }
-                const wagerGold = Math.floor(clampNumber(body && body.wagerGold, 0, pvpCfg.maxWagerGold, 0));
-                const durationSec = Math.floor(clampNumber(body && body.durationSec, Math.max(900, pvpCfg.minDurationSec), 3600, Math.max(900, pvpCfg.minDurationSec)));
-                const hostGold = getAuthoritativePlayerGold(playerDoc);
-                if (hostGold < wagerGold) {
-                    return jsonResponse({ ok: false, error: `Gold taruhan kurang (butuh ${wagerGold}, saldo ${hostGold}).` }, 400);
-                }
-
-                const sdPl = (playerDoc.saveData && playerDoc.saveData.player) ? playerDoc.saveData.player : {};
-                const hostStats = (body && body.combatStats && typeof body.combatStats === 'object') ? body.combatStats : {};
-                const hostMaxHp = pvpCfg.equalizeStats ? 1200 : Math.floor(clampNumber(hostStats.maxHp, 100, 500000, 400));
-                const hostMaxMp = pvpCfg.equalizeStats ? 300 : Math.floor(clampNumber(hostStats.maxMp, 50, 100000, 120));
-                const hostAtk = pvpCfg.equalizeStats ? 95 : Math.floor(clampNumber(hostStats.atk, 10, 100000, 45));
-                const hostDef = pvpCfg.equalizeStats ? 55 : Math.floor(clampNumber(hostStats.def, 0, 100000, 25));
-
-                let nextHostGold = hostGold;
-                if (wagerGold > 0) {
-                    nextHostGold = syncGoldIntoPlayerDoc(playerDoc, hostGold - wagerGold);
-                    playerDoc.updatedAt = now;
-                    await kv.setItem(`player:${accId}`, JSON.stringify(playerDoc));
-                }
-
-                const roomId = `PVP_${Date.now().toString(36).toUpperCase().slice(-5)}${Math.floor(Math.random() * 90 + 10)}`;
-                const room = {
-                    roomId,
-                    title: sanitizePlainText((body && body.title) || `Duel ${playerDoc.playerName || sdPl.name || accId}`, 48),
-                    status: 'WAITING',
-                    settled: false,
-                    hostId: accId,
-                    hostName: sanitizePlainText(playerDoc.playerName || sdPl.name || accId, 32),
-                    hostLevel: Math.max(1, parseInt(playerDoc.level || sdPl.level, 10) || 1),
-                    hostRank: String(playerDoc.rankTier || 'F').toUpperCase(),
-                    hostSkinId: pvpCfg.allowSkins ? sanitizePlainText(sdPl.activeSkinId || '', 48) : '',
-                    hostHp: hostMaxHp,
-                    hostMaxHp,
-                    hostMp: hostMaxMp,
-                    hostMaxMp,
-                    hostAtk,
-                    hostDef,
-                    hostDefending: false,
-                    hostPotionsLeft: pvpCfg.allowPotions ? 3 : 0,
-                    guestId: '',
-                    guestName: '',
-                    guestLevel: 1,
-                    guestRank: 'F',
-                    guestSkinId: '',
-                    guestHp: 0,
-                    guestMaxHp: 0,
-                    guestMp: 0,
-                    guestMaxMp: 0,
-                    guestAtk: 0,
-                    guestDef: 0,
-                    guestDefending: false,
-                    guestPotionsLeft: 0,
-                    wagerGold,
-                    escrowGold: wagerGold,
-                    durationSec,
-                    rulesSnapshot: pvpCfg,
-                    turnAccountId: accId,
-                    turnNumber: 1,
-                    logs: [`[${formatWitaDateTime(now)}] ${sanitizePlainText(playerDoc.playerName || accId, 24)} membuka Arena Duel (Taruhan: ${wagerGold} Gold, Durasi: ${Math.round(durationSec / 60)} Menit).`],
-                    createdAt: now,
-                    createdAtWita: formatWitaDateTime(now),
-                    startedAt: 0,
-                    endsAt: 0,
-                    updatedAt: now
-                };
-                await kv.setItem(`pvp:room:${roomId}`, JSON.stringify(room), { expirationTtl: 86400 });
-                return jsonResponse({ ok: true, room, gold: nextHostGold, serverTime: now }, 200);
-            }
-
-            if (path === '/api/pvp/room/join' && request.method === 'POST') {
-                const body = await request.json().catch(() => null);
-                const accId = normalizeAccountId(body && body.accountId);
-                const roomId = sanitizePlainText((body && body.roomId) || '', 32);
-                if (!isValidAccountId(accId) || !roomId) {
-                    return jsonResponse({ ok: false, error: 'accountId dan roomId wajib valid.' }, 400);
-                }
-                const now = Date.now();
-                const [{ ecosystem }, room, guestDoc] = await Promise.all([
-                    getValidatedEcosystem(request, ctx, kv),
-                    kvGetJson(kv, `pvp:room:${roomId}`).catch(() => null),
-                    kvGetJson(kv, `player:${accId}`).catch(() => null)
-                ]);
-                if (!room || typeof room !== 'object') {
-                    return jsonResponse({ ok: false, error: 'Room PvP tidak ditemukan.' }, 404);
-                }
-                if (room.status !== 'WAITING' || room.guestId) {
-                    return jsonResponse({ ok: false, error: 'Room PvP sudah penuh atau selesai.' }, 409);
-                }
-                if (normalizeAccountId(room.hostId) === accId) {
-                    return jsonResponse({ ok: false, error: 'Tidak bisa melawan diri sendiri.' }, 400);
-                }
-                if (!guestDoc || typeof guestDoc !== 'object' || guestDoc.cheatFlagged || guestDoc.suspendedUntil > now) {
-                    return jsonResponse({ ok: false, error: 'Akun penantang tidak valid atau terkunci.' }, 403);
-                }
-                const pvpCfg = sanitizePvpConfig(ecosystem.pvpConfig);
-                const wagerGold = Math.max(0, Math.floor(Number(room.wagerGold) || 0));
-                const guestGold = getAuthoritativePlayerGold(guestDoc);
-                if (guestGold < wagerGold) {
-                    return jsonResponse({ ok: false, error: `Gold taruhan tidak cukup (butuh ${wagerGold}, saldo ${guestGold}).` }, 400);
-                }
-
-                let nextGuestGold = guestGold;
-                if (wagerGold > 0) {
-                    nextGuestGold = syncGoldIntoPlayerDoc(guestDoc, guestGold - wagerGold);
-                    guestDoc.updatedAt = now;
-                    await kv.setItem(`player:${accId}`, JSON.stringify(guestDoc));
-                }
-
-                const sdPl = (guestDoc.saveData && guestDoc.saveData.player) ? guestDoc.saveData.player : {};
-                const gStats = (body && body.combatStats && typeof body.combatStats === 'object') ? body.combatStats : {};
-                const eq = Boolean((room.rulesSnapshot && room.rulesSnapshot.equalizeStats) ?? pvpCfg.equalizeStats);
-                const gMaxHp = eq ? 1200 : Math.floor(clampNumber(gStats.maxHp, 100, 500000, 400));
-                const gMaxMp = eq ? 300 : Math.floor(clampNumber(gStats.maxMp, 50, 100000, 120));
-                const gAtk = eq ? 95 : Math.floor(clampNumber(gStats.atk, 10, 100000, 45));
-                const gDef = eq ? 55 : Math.floor(clampNumber(gStats.def, 0, 100000, 25));
-
-                const durMs = Math.max(900, Math.floor(Number(room.durationSec) || 900)) * 1000;
-                room.guestId = accId;
-                room.guestName = sanitizePlainText(guestDoc.playerName || sdPl.name || accId, 32);
-                room.guestLevel = Math.max(1, parseInt(guestDoc.level || sdPl.level, 10) || 1);
-                room.guestRank = String(guestDoc.rankTier || 'F').toUpperCase();
-                room.guestSkinId = pvpCfg.allowSkins ? sanitizePlainText(sdPl.activeSkinId || '', 48) : '';
-                room.guestHp = gMaxHp;
-                room.guestMaxHp = gMaxHp;
-                room.guestMp = gMaxMp;
-                room.guestMaxMp = gMaxMp;
-                room.guestAtk = gAtk;
-                room.guestDef = gDef;
-                room.guestDefending = false;
-                room.guestPotionsLeft = pvpCfg.allowPotions ? 3 : 0;
-                room.escrowGold = (Number(room.escrowGold) || 0) + wagerGold;
-                room.status = 'ACTIVE';
-                room.startedAt = now;
-                room.endsAt = now + durMs;
-                room.turnAccountId = room.hostId;
-                room.updatedAt = now;
-                room.logs = (Array.isArray(room.logs) ? room.logs : []).concat([
-                    `⚔️ ${room.guestName} bergabung! Total Pot Escrow: ${room.escrowGold} Gold. Giliran pertama: ${room.hostName}.`
-                ]).slice(-40);
-
-                await kv.setItem(`pvp:room:${roomId}`, JSON.stringify(room), { expirationTtl: 86400 });
-                return jsonResponse({ ok: true, room, gold: nextGuestGold, serverTime: now }, 200);
-            }
-
-            if (path === '/api/pvp/room/action' && request.method === 'POST') {
-                const body = await request.json().catch(() => null);
-                const accId = normalizeAccountId(body && body.accountId);
-                const roomId = sanitizePlainText((body && body.roomId) || '', 32);
-                const action = String((body && body.action) || 'attack').toLowerCase();
-                if (!isValidAccountId(accId) || !roomId) {
-                    return jsonResponse({ ok: false, error: 'accountId dan roomId wajib valid.' }, 400);
-                }
-                const now = Date.now();
-                const [{ ecosystem }, room] = await Promise.all([
-                    getValidatedEcosystem(request, ctx, kv),
-                    kvGetJson(kv, `pvp:room:${roomId}`).catch(() => null)
-                ]);
-                if (!room || typeof room !== 'object') {
-                    return jsonResponse({ ok: false, error: 'Room PvP tidak ditemukan.' }, 404);
-                }
-                if (room.status !== 'ACTIVE' || room.settled) {
-                    return jsonResponse({ ok: false, error: 'Pertandingan PvP tidak aktif.' }, 409);
-                }
-                const isHost = accId === normalizeAccountId(room.hostId);
-                const isGuest = accId === normalizeAccountId(room.guestId);
-                if (!isHost && !isGuest) {
-                    return jsonResponse({ ok: false, error: 'Anda bukan peserta duel ini.' }, 403);
-                }
-
-                if (room.endsAt && now >= Number(room.endsAt)) {
-                    const hPct = room.hostHp / Math.max(1, room.hostMaxHp);
-                    const gPct = room.guestHp / Math.max(1, room.guestMaxHp);
-                    const winId = Math.abs(hPct - gPct) < 0.001 ? '' : (hPct > gPct ? room.hostId : room.guestId);
-                    const settled = await settlePvpRoomEscrow(kv, room, winId, 'Waktu duel habis.', ecosystem, now);
-                    return jsonResponse({ ok: true, settled: true, ...settled, serverTime: now }, 200);
-                }
-
-                if (action === 'surrender') {
-                    const winId = isHost ? room.guestId : room.hostId;
-                    room.logs = (room.logs || []).concat([`🏳️ ${(isHost ? room.hostName : room.guestName)} menyerah!`]).slice(-40);
-                    const settled = await settlePvpRoomEscrow(kv, room, winId, 'Lawan menyerah.', ecosystem, now);
-                    return jsonResponse({ ok: true, settled: true, ...settled, serverTime: now }, 200);
-                }
-
-                if (normalizeAccountId(room.turnAccountId) !== accId) {
-                    return jsonResponse({ ok: false, error: 'Belum giliran Anda.' }, 409);
-                }
-
-                const actorName = isHost ? room.hostName : room.guestName;
-                const oppName = isHost ? room.guestName : room.hostName;
-                const aAtk = isHost ? room.hostAtk : room.guestAtk;
-                const dDef = isHost ? room.guestDef : room.hostDef;
-                const oppDefending = isHost ? room.guestDefending : room.hostDefending;
-                const rules = room.rulesSnapshot || sanitizePvpConfig(ecosystem.pvpConfig);
-
-                if (isHost) room.hostDefending = false;
-                else room.guestDefending = false;
-
-                let logLine = '';
-                if (action === 'defend') {
-                    if (isHost) {
-                        room.hostDefending = true;
-                        room.hostMp = Math.min(room.hostMaxMp, room.hostMp + Math.max(12, Math.round(room.hostMaxMp * 0.12)));
-                    } else {
-                        room.guestDefending = true;
-                        room.guestMp = Math.min(room.guestMaxMp, room.guestMp + Math.max(12, Math.round(room.guestMaxMp * 0.12)));
-                    }
-                    logLine = `🛡️ ${actorName} memasang kuda-kuda bertahan & memulihkan MP.`;
-                } else if (action === 'potion') {
-                    if (!rules.allowPotions) {
-                        return jsonResponse({ ok: false, error: 'Potion dilarang pada mode PvP ini.' }, 400);
-                    }
-                    const potsLeft = isHost ? room.hostPotionsLeft : room.guestPotionsLeft;
-                    if (potsLeft <= 0) {
-                        return jsonResponse({ ok: false, error: 'Jatah Potion duel sudah habis.' }, 400);
-                    }
-                    if (isHost) {
-                        room.hostPotionsLeft -= 1;
-                        const heal = Math.max(30, Math.round(room.hostMaxHp * 0.30));
-                        room.hostHp = Math.min(room.hostMaxHp, room.hostHp + heal);
-                        logLine = `🧪 ${actorName} meminum Potion (+${heal} HP, sisa ${room.hostPotionsLeft}).`;
-                    } else {
-                        room.guestPotionsLeft -= 1;
-                        const heal = Math.max(30, Math.round(room.guestMaxHp * 0.30));
-                        room.guestHp = Math.min(room.guestMaxHp, room.guestHp + heal);
-                        logLine = `🧪 ${actorName} meminum Potion (+${heal} HP, sisa ${room.guestPotionsLeft}).`;
-                    }
-                } else if (action === 'skill') {
-                    const curMp = isHost ? room.hostMp : room.guestMp;
-                    const cost = 25;
-                    if (curMp < cost) {
-                        return jsonResponse({ ok: false, error: `MP kurang untuk Skill Duel (butuh ${cost} MP).` }, 400);
-                    }
-                    if (isHost) room.hostMp -= cost;
-                    else room.guestMp -= cost;
-                    const rawDmg = Math.max(12, Math.round((aAtk * 1.55 - dDef * 0.35) * (oppDefending ? 0.55 : 1)));
-                    if (isHost) {
-                        room.guestHp = Math.max(0, room.guestHp - rawDmg);
-                        room.guestDefending = false;
-                    } else {
-                        room.hostHp = Math.max(0, room.hostHp - rawDmg);
-                        room.hostDefending = false;
-                    }
-                    logLine = `⚡ ${actorName} melepaskan Skill Duel ke ${oppName} (-${rawDmg} HP)!`;
-                } else {
-                    const rawDmg = Math.max(6, Math.round((aAtk * 1.0 - dDef * 0.45) * (oppDefending ? 0.50 : 1)));
-                    if (isHost) {
-                        room.guestHp = Math.max(0, room.guestHp - rawDmg);
-                        room.guestDefending = false;
-                    } else {
-                        room.hostHp = Math.max(0, room.hostHp - rawDmg);
-                        room.hostDefending = false;
-                    }
-                    logLine = `⚔️ ${actorName} menyerang ${oppName} (-${rawDmg} HP).`;
-                }
-
-                room.logs = (room.logs || []).concat([logLine]).slice(-40);
-                room.turnNumber = (Number(room.turnNumber) || 1) + 1;
-                room.updatedAt = now;
-
-                if (room.hostHp <= 0 || room.guestHp <= 0) {
-                    const winId = room.guestHp <= 0 ? room.hostId : room.guestId;
-                    const settled = await settlePvpRoomEscrow(kv, room, winId, 'KO dalam Arena Duel!', ecosystem, now);
-                    return jsonResponse({ ok: true, settled: true, ...settled, serverTime: now }, 200);
-                }
-
-                room.turnAccountId = isHost ? room.guestId : room.hostId;
-                await kv.setItem(`pvp:room:${roomId}`, JSON.stringify(room), { expirationTtl: 86400 });
-                return jsonResponse({ ok: true, settled: false, room, serverTime: now }, 200);
-            }
-
-            if (path === '/api/pvp/room/settle' && request.method === 'POST') {
-                const body = await request.json().catch(() => null);
-                const roomId = sanitizePlainText((body && body.roomId) || '', 32);
-                const accId = normalizeAccountId(body && body.accountId);
-                const mode = String((body && body.mode) || 'auto').toLowerCase();
-                if (!roomId) {
-                    return jsonResponse({ ok: false, error: 'roomId wajib diisi.' }, 400);
-                }
-                const now = Date.now();
-                const [{ ecosystem }, room] = await Promise.all([
-                    getValidatedEcosystem(request, ctx, kv),
-                    kvGetJson(kv, `pvp:room:${roomId}`).catch(() => null)
-                ]);
-                if (!room || typeof room !== 'object') {
-                    return jsonResponse({ ok: false, error: 'Room PvP tidak ditemukan.' }, 404);
-                }
-                if (room.settled) {
-                    return jsonResponse({ ok: true, alreadySettled: true, room, serverTime: now }, 200);
-                }
-
-                if (mode === 'admin_refund') {
-                    const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                    if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
-                    const settled = await settlePvpRoomEscrow(kv, room, '', 'Ditutup & Refund oleh Admin.', ecosystem, now);
-                    return jsonResponse({ ok: true, settled: true, ...settled, serverTime: now }, 200);
-                }
-
-                if (room.status === 'WAITING' && accId && accId === normalizeAccountId(room.hostId)) {
-                    const settled = await settlePvpRoomEscrow(kv, room, '', 'Host membatalkan antrean PvP (Refund).', ecosystem, now);
-                    return jsonResponse({ ok: true, settled: true, ...settled, serverTime: now }, 200);
-                }
-
-                if (room.status === 'ACTIVE' && room.endsAt && now >= Number(room.endsAt)) {
-                    const hPct = room.hostHp / Math.max(1, room.hostMaxHp);
-                    const gPct = room.guestHp / Math.max(1, room.guestMaxHp);
-                    const winId = Math.abs(hPct - gPct) < 0.001 ? '' : (hPct > gPct ? room.hostId : room.guestId);
-                    const settled = await settlePvpRoomEscrow(kv, room, winId, 'Waktu duel berakhir.', ecosystem, now);
-                    return jsonResponse({ ok: true, settled: true, ...settled, serverTime: now }, 200);
-                }
-
-                return jsonResponse({ ok: false, error: 'Pertandingan PvP masih berlangsung.' }, 409);
-            }
-
-            // ---------- KUNCI BUG & BUG AI ('logs:bug_reports') ----------
-            if (path === '/api/bugs/list' && request.method === 'GET') {
-                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
-                const doc = (await kvGetJson(kv, BUG_REPORTS_KEY).catch(() => null)) || { logs: [], autoHealHistory: [] };
-                return jsonResponse({ ok: true, bugReports: doc, serverTime: Date.now() }, 200);
-            }
-
-            if (path === '/api/bugs/report' && request.method === 'POST') {
-                const body = await request.json().catch(() => null);
-                const message = sanitizePlainText(body && body.message, 600);
-                if (!message) {
-                    return jsonResponse({ ok: false, error: 'Pesan laporan bug wajib diisi.' }, 400);
-                }
-                const accId = normalizeAccountId(body && body.accountId);
-                const category = sanitizePlainText((body && body.category) || 'player_bug_report', 48);
-                const severity = sanitizePlainText((body && body.severity) || 'medium', 24);
-                const now = Date.now();
-                if (category === 'client_integrity_guard' && isValidAccountId(accId)) {
-                    const existingBugs = (await kvGetJson(kv, BUG_REPORTS_KEY).catch(() => null)) || {};
-                    const prevLogs = Array.isArray(existingBugs.logs) ? existingBugs.logs : [];
-                    const recentSame = prevLogs.find(l => l && l.category === 'client_integrity_guard' && l.accountId === accId && (now - (Number(l.createdAt) || 0)) < 300000);
-                    if (recentSame) {
-                        return jsonResponse({ ok: true, deduplicated: true, serverTime: now }, 200);
-                    }
-                }
-                const updated = await appendBugLogEntry(kv, {
-                    accountId: isValidAccountId(accId) ? accId : '',
-                    category,
-                    severity,
-                    message,
-                    context: (body && body.context && typeof body.context === 'object') ? body.context : null
-                });
-                return jsonResponse({ ok: true, saved: true, bugReports: updated, serverTime: now }, 200);
-            }
-
-            if (path === '/api/bugs/scan' && request.method === 'POST') {
-                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
-                const now = Date.now();
-                const [{ ecosystem }, { vault }, playerKeys, bugDocRaw] = await Promise.all([
-                    getValidatedEcosystem(request, ctx, kv),
-                    loadGoldVaultWithMintTick(kv, now),
-                    kvListAllKeys(kv, 'player:'),
-                    kvGetJson(kv, BUG_REPORTS_KEY).catch(() => null)
-                ]);
-
-                const patches = [];
-                let scannedCount = 0;
-                await runPool(playerKeys, 10, async (k) => {
-                    const pDoc = await kvGetJson(kv, k).catch(() => null);
-                    if (!pDoc || typeof pDoc !== 'object') return;
-                    scannedCount++;
-                    const epochSyncRes = applySeasonEpochSyncToPlayer(pDoc, ecosystem);
-                    const epochChanged = Boolean(epochSyncRes && epochSyncRes.changed);
-                    const patch = computePlayerHealPatch(pDoc, ecosystem, now);
-                    if (patch || epochChanged) {
-                        if (patch) patches.push(patch);
-                        await kv.setItem(k, JSON.stringify(pDoc));
-                    }
-                });
-
-                const audit = await computeEconomyAudit(kv, vault);
-                const bugDoc = (bugDocRaw && typeof bugDocRaw === 'object') ? bugDocRaw : { logs: [], autoHealHistory: [] };
-                const prevPatches = Array.isArray(bugDoc.autoHealHistory) ? bugDoc.autoHealHistory : [];
-                const nextBugDoc = {
-                    logs: Array.isArray(bugDoc.logs) ? bugDoc.logs : [],
-                    autoHealHistory: patches.concat(prevPatches).slice(0, 100),
-                    lastScanAt: now,
-                    lastScanSummary: {
-                        scannedAccounts: scannedCount,
-                        healedAccounts: patches.length,
-                        economyAuditOk: audit.auditOk,
-                        economyDiscrepancy: audit.discrepancy
-                    },
-                    updatedAt: now
-                };
-                await kv.setItem(BUG_REPORTS_KEY, JSON.stringify(nextBugDoc));
-                return jsonResponse({
-                    ok: true,
-                    scannedAccounts: scannedCount,
-                    healedCount: patches.length,
-                    autoHealPatches: patches,
-                    economyAudit: audit,
-                    bugReports: nextBugDoc,
-                    serverTime: now
-                }, 200);
-            }
-
-            if (path === '/api/bugs/heal' && request.method === 'POST') {
-                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
-                const body = await request.json().catch(() => ({}));
-                const now = Date.now();
-                const accId = normalizeAccountId(body && body.accountId);
-                let appliedPatch = null;
-
-                if (isValidAccountId(accId)) {
-                    const [{ ecosystem }, pDoc] = await Promise.all([
-                        getValidatedEcosystem(request, ctx, kv),
-                        kvGetJson(kv, `player:${accId}`).catch(() => null)
-                    ]);
-                    if (pDoc && typeof pDoc === 'object') {
-                        applySeasonEpochSyncToPlayer(pDoc, ecosystem);
-                        appliedPatch = computePlayerHealPatch(pDoc, ecosystem, now);
-                        await kv.setItem(`player:${accId}`, JSON.stringify(pDoc));
-                    }
-                }
-
-                const bugId = String((body && body.bugId) || '').trim();
-                const bugDoc = (await kvGetJson(kv, BUG_REPORTS_KEY).catch(() => null)) || { logs: [], autoHealHistory: [] };
-                if (bugId && Array.isArray(bugDoc.logs)) {
-                    bugDoc.logs = bugDoc.logs.map(l => (l && l.id === bugId) ? { ...l, status: 'resolved', resolvedAt: now } : l);
-                }
-                if (appliedPatch) {
-                    bugDoc.autoHealHistory = [appliedPatch].concat(Array.isArray(bugDoc.autoHealHistory) ? bugDoc.autoHealHistory : []).slice(0, 100);
-                }
-                bugDoc.updatedAt = now;
-                await kv.setItem(BUG_REPORTS_KEY, JSON.stringify(bugDoc));
-                return jsonResponse({ ok: true, appliedPatch, bugReports: bugDoc, serverTime: now }, 200);
-            }
-
-            // ---------- BRANKAS TIKET 1:1 ('artifacts:unique_tickets' - EMAS/PERAK/KAYU) ----------
-            if (path === '/api/tickets/list' && request.method === 'GET') {
-                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
-                const now = Date.now();
-                const { doc, sweep } = await loadTicketsWithExpirySweep(kv, now);
-                return jsonResponse({
-                    ok: true,
-                    tickets: doc.tickets,
-                    expiredReturnedCount: sweep.returnedCount,
-                    updatedAt: doc.updatedAt,
-                    serverTime: now
-                }, 200);
-            }
-
-            if (path === '/api/tickets/create' && request.method === 'POST') {
-                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
-                const body = await request.json().catch(() => null);
-                const tier = String((body && body.tier) || 'KAYU').trim().toUpperCase();
-                if (!VALID_TICKET_TIERS.includes(tier)) {
-                    return jsonResponse({ ok: false, error: 'Tier tiket wajib EMAS, PERAK, atau KAYU.' }, 400);
-                }
-                const now = Date.now();
-                const { doc } = await loadTicketsWithExpirySweep(kv, now);
-                const assignedId = normalizeAccountId(body && body.assignedAccountId);
-                const hasAssignee = isValidAccountId(assignedId);
-
-                const ticket = {
-                    ticketId: makeMsgId('TKT'),
-                    tier,
-                    code: `ALTA-${tier}-${generateRandomTokenHex(4).toUpperCase()}`,
-                    status: hasAssignee ? 'ASSIGNED' : 'AVAILABLE',
-                    assignedAccountId: hasAssignee ? assignedId : '',
-                    rewardType: String((body && body.rewardType) || 'item').slice(0, 32),
-                    rewardData: (body && body.rewardData && typeof body.rewardData === 'object') ? body.rewardData : {},
-                    createdAt: now,
-                    assignedAt: hasAssignee ? now : 0,
-                    expiresAt: hasAssignee ? (now + TICKET_EXPIRY_MS) : 0,
-                    redeemedAt: 0,
-                    returnedToAdminAt: 0,
-                    returnCount: 0
-                };
-                doc.tickets.unshift(ticket);
-                doc.updatedAt = now;
-                await kv.setItem(TICKETS_VAULT_KEY, JSON.stringify(doc));
-                return jsonResponse({ ok: true, created: true, ticket, serverTime: now }, 200);
-            }
-
-            if (path === '/api/tickets/assign' && request.method === 'POST') {
-                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
-                const body = await request.json().catch(() => null);
-                const ticketId = String((body && body.ticketId) || '').trim();
-                const assignedId = normalizeAccountId(body && body.assignedAccountId);
-                if (!ticketId || !isValidAccountId(assignedId)) {
-                    return jsonResponse({ ok: false, error: 'ticketId dan assignedAccountId wajib valid.' }, 400);
-                }
-                const now = Date.now();
-                const { doc } = await loadTicketsWithExpirySweep(kv, now);
-                const ticket = doc.tickets.find(t => t.ticketId === ticketId || t.code === ticketId);
-                if (!ticket) {
-                    return jsonResponse({ ok: false, error: 'Tiket tidak ditemukan.' }, 404);
-                }
-                if (ticket.status === 'REDEEMED') {
-                    return jsonResponse({ ok: false, error: 'Tiket sudah diklaim.' }, 409);
-                }
-                ticket.status = 'ASSIGNED';
-                ticket.assignedAccountId = assignedId;
-                ticket.assignedAt = now;
-                ticket.expiresAt = now + TICKET_EXPIRY_MS;
-                doc.updatedAt = now;
-                await kv.setItem(TICKETS_VAULT_KEY, JSON.stringify(doc));
-                return jsonResponse({ ok: true, assigned: true, ticket, serverTime: now }, 200);
-            }
-
-            if (path === '/api/tickets/redeem' && request.method === 'POST') {
-                const body = await request.json().catch(() => null);
-                const accId = normalizeAccountId(body && body.accountId);
-                const playerKey = String((body && body.playerKey) || '').trim();
-                const codeOrId = String((body && (body.code || body.ticketId)) || '').trim();
-                if (!isValidAccountId(accId) || !playerKey || !codeOrId) {
-                    return jsonResponse({ ok: false, error: 'accountId, playerKey (ALTA-KEY), dan kode tiket wajib diisi.' }, 400);
-                }
-
-                const now = Date.now();
-                const [{ doc }, pkeyDoc, playerDoc, { vault }] = await Promise.all([
-                    loadTicketsWithExpirySweep(kv, now),
-                    kvGetJson(kv, `pkey:${playerKey}`).catch(() => null),
-                    kvGetJson(kv, `player:${accId}`).catch(() => null),
-                    loadGoldVaultWithMintTick(kv, now)
-                ]);
-
-                // Validasi Kunci 1:1 ALTA-KEY pemain
-                if (!pkeyDoc || typeof pkeyDoc !== 'object' || pkeyDoc.active === false || normalizeAccountId(pkeyDoc.accountId) !== accId) {
-                    return jsonResponse({ ok: false, error: 'Kunci ALTA-KEY tidak valid atau tidak cocok dengan ID akun.' }, 403);
-                }
-                if (playerDoc && playerDoc.activeKey && playerDoc.activeKey !== playerKey) {
-                    return jsonResponse({ ok: false, error: 'Kunci ALTA-KEY bukan kunci aktif akun ini.' }, 403);
-                }
-                if (playerDoc && playerDoc.cheatFlagged) {
-                    return jsonResponse({ ok: false, cheatFlagged: true, error: 'Akun ditandai anti-cheat.' }, 403);
-                }
-
-                const ticket = doc.tickets.find(t => t.code === codeOrId || t.ticketId === codeOrId);
-                if (!ticket) {
-                    return jsonResponse({ ok: false, error: 'Tiket tidak ditemukan.' }, 404);
-                }
-                if (ticket.status === 'REDEEMED') {
-                    return jsonResponse({ ok: false, error: 'Tiket Unik ini sudah pernah diklaim.' }, 409);
-                }
-                if (ticket.status !== 'ASSIGNED' || normalizeAccountId(ticket.assignedAccountId) !== accId) {
-                    return jsonResponse({ ok: false, error: 'Tiket sudah kedaluwarsa (24 jam) atau dikunci untuk ID pemain lain.' }, 403);
-                }
-
-                ticket.status = 'REDEEMED';
-                ticket.redeemedAt = now;
-                ticket.redeemedBy = accId;
-                doc.updatedAt = now;
-
-                const rewardGold = Math.max(0, Math.floor(Number(ticket.rewardData && ticket.rewardData.gold) || 0));
-                const targetPlayer = (playerDoc && typeof playerDoc === 'object')
-                    ? playerDoc
-                    : { accountId: accId, playerName: accId, level: 1, gold: 0, activeKey: playerKey, saveData: { player: { name: accId, level: 1, gold: 0 } } };
-
-                let grantedGold = 0;
-                if (rewardGold > 0 && vault.adminVaultGold >= rewardGold) {
-                    vault.adminVaultGold -= rewardGold;
-                    vault.ledgerVersion += 1;
-                    vault.updatedAt = now;
-                    grantedGold = rewardGold;
-                    syncGoldIntoPlayerDoc(targetPlayer, getAuthoritativePlayerGold(targetPlayer) + grantedGold);
-                }
-                if (ticket.rewardType === 'vip_music' || (ticket.rewardData && ticket.rewardData.customMusicUnlocked === true)) {
-                    targetPlayer.permissions = { ...(targetPlayer.permissions || {}), customMusicUnlocked: true, updatedAt: now };
-                }
-                targetPlayer.updatedAt = now;
-
-                const writes = [
-                    kv.setItem(TICKETS_VAULT_KEY, JSON.stringify(doc)),
-                    kv.setItem(`player:${accId}`, JSON.stringify(targetPlayer))
-                ];
-                if (grantedGold > 0) writes.push(kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault)));
-                await Promise.all(writes);
-
-                return jsonResponse({
-                    ok: true,
-                    redeemed: true,
-                    ticket,
-                    grantedGold,
-                    gold: getAuthoritativePlayerGold(targetPlayer),
-                    permissions: targetPlayer.permissions || { customMusicUnlocked: false },
-                    serverTime: now
-                }, 200);
-            }
-
-            // ---------- SAKELAR IZIN VIP MUSIK MP3 ('permissions.customMusicUnlocked') ----------
-            if (path === '/api/permissions/music' && request.method === 'GET') {
-                const accId = normalizeAccountId(url.searchParams.get('accountId'));
-                if (!isValidAccountId(accId)) {
-                    return jsonResponse({ ok: false, error: 'Parameter accountId tidak valid.' }, 400);
-                }
-                const playerDoc = await kvGetJson(kv, `player:${accId}`).catch(() => null);
-                const unlocked = Boolean(playerDoc && playerDoc.permissions && playerDoc.permissions.customMusicUnlocked);
-                return jsonResponse({
-                    ok: true,
-                    accountId: accId,
-                    customMusicUnlocked: unlocked,
-                    serverTime: Date.now()
-                }, 200);
-            }
-
-            if (path === '/api/permissions/music' && request.method === 'POST') {
-                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
-                const body = await request.json().catch(() => null);
-                const accId = normalizeAccountId(body && body.accountId);
-                if (!isValidAccountId(accId)) {
-                    return jsonResponse({ ok: false, error: 'accountId wajib valid.' }, 400);
-                }
-                const unlocked = Boolean(body && body.customMusicUnlocked);
-                const now = Date.now();
-                const existing = await kvGetJson(kv, `player:${accId}`).catch(() => null);
-                if (!existing || typeof existing !== 'object') {
-                    return jsonResponse({ ok: false, error: `Akun ${accId} belum terdaftar di server.` }, 404);
-                }
-                existing.permissions = {
-                    ...(existing.permissions && typeof existing.permissions === 'object' ? existing.permissions : {}),
-                    customMusicUnlocked: unlocked,
-                    updatedAt: now
-                };
-                if (existing.saveData && typeof existing.saveData === 'object') {
-                    existing.saveData.permissions = { ...(existing.saveData.permissions || {}), customMusicUnlocked: unlocked };
-                }
-                existing.updatedAt = now;
-                await kv.setItem(`player:${accId}`, JSON.stringify(existing));
-                return jsonResponse({
-                    ok: true,
-                    accountId: accId,
-                    customMusicUnlocked: unlocked,
-                    permissions: existing.permissions,
-                    serverTime: now
-                }, 200);
-            }
-
-            // ---------- ENDPOINT GABUNGAN ADMIN BOOTSTRAP (1 REQUEST PARALEL) ----------
-            if (path === '/api/admin/bootstrap' && request.method === 'GET') {
-                const auth = await checkAdminOrMasterAuth(request, env, kv, false);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
-
-                const now = Date.now();
-                const [
-                    onlineState,
-                    vaultRes,
-                    ecoRes,
-                    ticketsRes,
-                    bugDocRaw,
-                    masterCfg,
-                    masterSession
-                ] = await Promise.all([
-                    readOnlineUsersCache(now),
-                    loadGoldVaultWithMintTick(kv, now),
-                    getValidatedEcosystem(request, ctx, kv),
-                    loadTicketsWithExpirySweep(kv, now),
-                    kvGetJson(kv, BUG_REPORTS_KEY).catch(() => null),
-                    kvGetJson(kv, MASTER_KEY_CONFIG_KEY).catch(() => null),
-                    verifyMasterSessionToken(request, kv, env)
-                ]);
-
-                const audit = await computeEconomyAudit(kv, vaultRes.vault);
-                const bugDoc = (bugDocRaw && typeof bugDocRaw === 'object') ? bugDocRaw : { logs: [], autoHealHistory: [] };
-                const bugLogs = Array.isArray(bugDoc.logs) ? bugDoc.logs : [];
-
-                return jsonResponse({
-                    ok: true,
-                    zeroKv: true,
-                    serverStatus: {
-                        online: true,
-                        zeroKv: true,
-                        kvBound: false,
-                        storageMode: 'hybrid-github-drive-edge-0kv',
-                        serverTime: now
-                    },
-                    onlineCount: onlineState.onlineCount,
-                    onlineUsers: onlineState.onlineList,
-                    economy: {
-                        vault: vaultRes.vault,
-                        newlyMinted: vaultRes.tickRes.newlyMinted,
-                        audit: {
-                            universeTotalGold: audit.universeTotalGold,
-                            adminVaultGold: audit.adminVaultGold,
-                            towerPoolGold: audit.towerPoolGold,
-                            totalPlayerGold: audit.totalPlayerGold,
-                            destroyedGold: audit.destroyedGold,
-                            calculatedTotal: audit.calculatedTotal,
-                            discrepancy: audit.discrepancy,
-                            auditOk: audit.auditOk
-                        }
-                    },
-                    ecosystem: ecoRes.ecosystem,
-                    ecosystemRolledBack: ecoRes.rolledBack,
-                    ticketsVault: {
-                        tickets: ticketsRes.doc.tickets,
-                        expiredReturnedCount: ticketsRes.sweep.returnedCount,
-                        updatedAt: ticketsRes.doc.updatedAt
-                    },
-                    bugSummary: {
-                        totalReports: bugLogs.length,
-                        openCount: bugLogs.filter(l => l && l.status === 'open').length,
-                        lastScanAt: Number(bugDoc.lastScanAt) || 0,
-                        lastScanSummary: bugDoc.lastScanSummary || null,
-                        recentLogs: bugLogs.slice(0, 20)
-                    },
-                    masterStatus: {
-                        configured: Boolean(masterCfg && masterCfg.keyHash),
-                        version: Number(masterCfg && masterCfg.version) || 0,
-                        sessionValid: Boolean(masterSession),
-                        sessionExpiresAt: masterSession ? Number(masterSession.expiresAt) : 0
-                    },
-                    players: audit.players,
-                    playerCount: audit.playerCount,
-                    serverTime: now
-                }, 200);
-            }
-
-            // ---------- KATALOG DRIVE EDGE CACHE + ANTI-RESPAWN EMPTY + CHAIN V16 + GITHUB SYNC ----------
             if (path === '/api/catalog' && request.method === 'GET') {
-                return await handleGetDriveCatalog(request, ctx, kv);
+                return await handleGetDriveCatalog(request, ctx);
             }
 
             if (path === '/api/catalog/purge' && request.method === 'POST') {
-                const auth = await checkAdminOrMasterAuth(request, env, kv, false);
-                if (!checkAdminAuthIfConfigured(request, env, CATALOG_DRIVE_CONFIG_KEY) && auth.mode !== 'master_session') {
+                if (!checkAdminAuthIfConfigured(request, env, CATALOG_DRIVE_CONFIG_KEY)) {
                     return jsonResponse({ ok: false, error: 'Unauthorized catalog cache purge.' }, 401);
                 }
                 const body = await request.json().catch(() => ({}));
+                if (body && body.catalog && typeof body.catalog === 'object') {
+                    await edgePutJson('config:master_catalog', body.catalog, { expirationTtl: 86400 }, ctx);
+                }
                 await purgeCatalogEdgeCaches(request, body && body.catalogVersion ? String(body.catalogVersion) : '');
                 return jsonResponse({ ok: true, purged: true, timestamp: Date.now() }, 200);
             }
 
-            if (path === '/api/catalog/empty' && request.method === 'POST') {
-                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
-                const body = await request.json().catch(() => ({}));
-                if (String((body && body.confirmText) || '').trim().toUpperCase() !== 'KOSONGKAN') {
-                    return jsonResponse({ ok: false, error: 'Konfirmasi ketik wajib persis "KOSONGKAN".' }, 400);
+            /* ================================================================
+               UNIFIED ECOSYSTEM ENDPOINTS (`/api/ecosystem`, Save, Rollback, Season, Quiz Reset)
+               ================================================================ */
+            if (path === '/api/ecosystem' && request.method === 'GET') {
+                const now = Date.now();
+                const reqIncludeDrafts = url.searchParams.get('includeDrafts') === '1';
+                const forceRefresh = url.searchParams.get('refresh') === '1';
+                let allowDrafts = false;
+                if (reqIncludeDrafts) {
+                    const mVal = await validateMasterSessionToken(request, env, now);
+                    const hasAdminBearer = Boolean(env && (env.ADMIN_SECRET || env.ADMIN_TOKEN)) && checkAdminAuthIfConfigured(request, env, ECOSYSTEM_KEY);
+                    const openAdmin = !(env && (env.ADMIN_SECRET || env.ADMIN_TOKEN));
+                    allowDrafts = Boolean(mVal.valid || hasAdminBearer || openAdmin);
+                }
+
+                const cache = (typeof caches !== 'undefined' && caches && caches.default) ? caches.default : null;
+                const cacheReq = new Request(ECOSYSTEM_CACHE_URL, { method: 'GET' });
+                if (cache && !forceRefresh && !allowDrafts) {
+                    const cachedResp = await cache.match(cacheReq).catch(() => null);
+                    if (cachedResp) {
+                        const headers = new Headers(cachedResp.headers);
+                        Object.entries(CACHEABLE_ECOSYSTEM_HEADERS).forEach(([k, v]) => headers.set(k, v));
+                        headers.set('Content-Type', 'application/json; charset=utf-8');
+                        headers.set('X-Alta-Cache', 'HIT');
+                        return new Response(cachedResp.body, { status: cachedResp.status, headers });
+                    }
+                }
+
+                const [eco, vault, onlineCount] = await Promise.all([
+                    loadNormalizedEcosystem(ctx),
+                    loadNormalizedVault(ctx, now),
+                    getOnlinePlayerCount(now)
+                ]);
+                const viewEco = allowDrafts ? eco : filterEcosystemPublicView(eco, now);
+                const respObj = {
+                    ok: true,
+                    ecosystem: viewEco,
+                    shopStock: vault.shopStock,
+                    towerPoolGold: vault.towerPoolGold,
+                    adminVaultGold: allowDrafts ? vault.adminVaultGold : undefined,
+                    onlineCount,
+                    includesDrafts: allowDrafts,
+                    witaNow: formatWitaTimestamp(now),
+                    serverTime: now
+                };
+
+                if (allowDrafts) {
+                    return jsonResponse(respObj, 200, eco.integrityHash ? { 'X-Alta-Ecosystem-Hash': eco.integrityHash } : null);
+                }
+
+                const resp = new Response(JSON.stringify(respObj), {
+                    status: 200,
+                    headers: {
+                        'Content-Type': 'application/json; charset=utf-8',
+                        ...CACHEABLE_ECOSYSTEM_HEADERS,
+                        'X-Alta-Cache': 'MISS',
+                        ...(eco.integrityHash ? { 'X-Alta-Ecosystem-Hash': eco.integrityHash } : {})
+                    }
+                });
+                if (cache) {
+                    const putP = cache.put(cacheReq, resp.clone()).catch(() => {});
+                    if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(putP);
+                    else await putP;
+                }
+                return resp;
+            }
+
+            if (path === '/admin/ecosystem/save' && request.method === 'POST') {
+                const now = Date.now();
+                const mVal = await validateMasterSessionToken(request, env, now);
+                if (!checkAdminAuthIfConfigured(request, env, ECOSYSTEM_KEY) && !mVal.valid) {
+                    return jsonResponse({ ok: false, error: 'Unauthorized ecosystem write.' }, 401);
+                }
+                const body = await request.json().catch(() => null);
+                const incoming = (body && body.ecosystem && typeof body.ecosystem === 'object') ? body.ecosystem : body;
+                if (!incoming || typeof incoming !== 'object') {
+                    return jsonResponse({ ok: false, error: 'Payload ecosystem tidak valid.' }, 400);
+                }
+
+                const current = await loadNormalizedEcosystem(ctx);
+                if (body && body.isBulk) {
+                    if (body.confirmedBulk !== true || String(body.confirmPhrase || '').trim().toUpperCase() !== 'KONFIRMASI') {
+                        return jsonResponse({ ok: false, error: 'Perubahan massal wajib preview/dry-run dan ketik KONFIRMASI.' }, 400);
+                    }
+                }
+
+                const nextEco = normalizeEcosystemDoc({
+                    ...current,
+                    ...incoming,
+                    updatedAt: now
+                }, now);
+
+                const errors = validateEcosystemInvariants(nextEco);
+                if (errors.length > 0) {
+                    return jsonResponse({ ok: false, error: errors[0], errors }, 400);
+                }
+
+                // Auto-log worldRates & skin buffs diff into 24h liveBalanceFeed
+                const wrDiff = computeBalanceDiff({
+                    category: 'WORLD_RATE',
+                    targetId: 'worldRates',
+                    targetName: 'Rate Dunia ALTA',
+                    before: current.worldRates,
+                    after: nextEco.worldRates
+                });
+                if (wrDiff.changes.length > 0) {
+                    nextEco.liveBalanceFeed.unshift({
+                        id: makeMsgId('BAL'),
+                        createdAt: now,
+                        expiresAt: now + LIVE_BALANCE_FEED_TTL_MS,
+                        witaTime: formatWitaTimestamp(now),
+                        ...wrDiff,
+                        source: 'ecosystem'
+                    });
+                }
+                const prevSkins = (current.gameCustomization && Array.isArray(current.gameCustomization.skins)) ? current.gameCustomization.skins : [];
+                const nextSkins = (nextEco.gameCustomization && Array.isArray(nextEco.gameCustomization.skins)) ? nextEco.gameCustomization.skins : [];
+                nextSkins.forEach((ns) => {
+                    const ps = prevSkins.find((x) => x.id === ns.id);
+                    if (!ps) {
+                        const modStats = Object.entries(ns.buffs || {})
+                            .filter(([, v]) => Number(v) !== 0)
+                            .map(([k, v]) => ({ statKey: k, value: Number(v) }));
+                        if (modStats.length > 0 && ns.status === 'active') {
+                            const sDiff = computeBalanceDiff({
+                                category: 'SKIN',
+                                targetId: ns.id,
+                                targetName: `Skin ${ns.name}`,
+                                modifiers: modStats
+                            });
+                            nextEco.liveBalanceFeed.unshift({
+                                id: makeMsgId('BAL'),
+                                createdAt: now,
+                                expiresAt: now + LIVE_BALANCE_FEED_TTL_MS,
+                                witaTime: formatWitaTimestamp(now),
+                                ...sDiff,
+                                source: 'skin_release'
+                            });
+                        }
+                        return;
+                    }
+                    const sDiff = computeBalanceDiff({
+                        category: 'SKIN',
+                        targetId: ns.id,
+                        targetName: `Skin ${ns.name}`,
+                        before: { stats: ps.buffs || {}, price: ps.priceGold || 0 },
+                        after: { stats: ns.buffs || {}, price: ns.priceGold || 0 }
+                    });
+                    if (sDiff.changes.length > 0) {
+                        nextEco.liveBalanceFeed.unshift({
+                            id: makeMsgId('BAL'),
+                            createdAt: now,
+                            expiresAt: now + LIVE_BALANCE_FEED_TTL_MS,
+                            witaTime: formatWitaTimestamp(now),
+                            ...sDiff,
+                            source: 'skin_editor'
+                        });
+                    }
+                });
+                const prevBuffs = Array.isArray(current.buffs) ? current.buffs : [];
+                const nextBuffs = Array.isArray(nextEco.buffs) ? nextEco.buffs : [];
+                nextBuffs.forEach((nb) => {
+                    const pb = prevBuffs.find((x) => x.id === nb.id);
+                    if (!pb) return;
+                    const bDiff = computeBalanceDiff({
+                        category: 'BUFF',
+                        targetId: nb.id,
+                        targetName: nb.name,
+                        before: { stats: pb.buffs || {} },
+                        after: { stats: nb.buffs || {} }
+                    });
+                    if (bDiff.changes.length > 0) {
+                        nextEco.liveBalanceFeed.unshift({
+                            id: makeMsgId('BAL'),
+                            createdAt: now,
+                            expiresAt: now + LIVE_BALANCE_FEED_TTL_MS,
+                            witaTime: formatWitaTimestamp(now),
+                            ...bDiff,
+                            source: 'world_buff'
+                        });
+                    }
+                });
+                nextEco.liveBalanceFeed = nextEco.liveBalanceFeed.slice(0, LIVE_BALANCE_FEED_MAX);
+
+                const snapshotPrev = { ...current };
+                delete snapshotPrev.lastKnownGood;
+                nextEco.lastKnownGood = snapshotPrev;
+
+                const auditSummary = sanitizePlainText(
+                    (body && body.auditNote) || `Simpan ekosistem (${nextEco.gameVersion || 'v15.0.0'})`,
+                    200
+                );
+                nextEco.auditLogs = [{
+                    id: makeMsgId('AUD'),
+                    at: now,
+                    witaTime: formatWitaTimestamp(now),
+                    action: (body && body.isBulk) ? 'BULK_ECOSYSTEM_SAVE' : 'ECOSYSTEM_SAVE',
+                    actor: mVal.valid ? 'MasterTester' : 'Admin',
+                    summary: auditSummary,
+                    snapshotAvailable: true
+                }].concat(Array.isArray(nextEco.auditLogs) ? nextEco.auditLogs : []).slice(0, ECOSYSTEM_AUDIT_LOGS_MAX);
+
+                nextEco.integrityHash = await computeEcosystemHash(nextEco);
+
+                await edgePutJson(ECOSYSTEM_KEY, nextEco, { expirationTtl: 86400 }, ctx);
+                await purgeEcosystemEdgeCache();
+                await appendChainBlock(env, {
+                    action: (body && body.isBulk) ? 'BULK_ECOSYSTEM_SAVE' : 'ECOSYSTEM_SAVE',
+                    actor: mVal.valid ? 'MasterAdmin' : 'Admin',
+                    summaryPublic: auditSummary,
+                    secretPayload: { gameVersion: nextEco.gameVersion, season: nextEco.season, integrityHash: nextEco.integrityHash },
+                    stateRootSource: { ecoHash: nextEco.integrityHash, updatedAt: now }
+                }, ctx);
+                return jsonResponse({ ok: true, ecosystem: nextEco, serverTime: now }, 200);
+            }
+
+            if (path === '/admin/live-message/save' && request.method === 'POST') {
+                const now = Date.now();
+                const mVal = await validateMasterSessionToken(request, env, now);
+                if (!checkAdminAuthIfConfigured(request, env, ECOSYSTEM_KEY) && !mVal.valid) {
+                    return jsonResponse({ ok: false, error: 'Unauthorized live-message write.' }, 401);
+                }
+                const body = await request.json().catch(() => null);
+                if (!body || typeof body !== 'object') {
+                    return jsonResponse({ ok: false, error: 'Payload live-message tidak valid.' }, 400);
+                }
+                const action = String(body.action || 'save').toLowerCase();
+                const current = await loadNormalizedEcosystem(ctx);
+                const list = Array.isArray(current.liveMessages) ? current.liveMessages.slice() : [];
+                const feed = Array.isArray(current.liveBalanceFeed) ? current.liveBalanceFeed.slice() : [];
+
+                const snapshotPrev = { ...current };
+                delete snapshotPrev.lastKnownGood;
+                let nextMessages = list;
+                let nextFeed = feed;
+                let auditSummary = '';
+                let savedMsg = null;
+
+                if (action === 'purge_feed') {
+                    nextFeed = [];
+                    auditSummary = 'Admin membersihkan daftar Live Balance Feed 24 jam.';
+                } else if (action === 'delete') {
+                    const msgId = sanitizePlainText(body.id || '', 48);
+                    nextMessages = list.filter((m) => m.id !== msgId);
+                    auditSummary = `Menghapus Pesan Live Server [${msgId}]`;
+                } else if (action === 'toggle') {
+                    const msgId = sanitizePlainText(body.id || '', 48);
+                    const idx = list.findIndex((m) => m.id === msgId);
+                    if (idx < 0) return jsonResponse({ ok: false, error: 'Pesan live tidak ditemukan.' }, 404);
+                    const nextActive = typeof body.active === 'boolean' ? body.active : !list[idx].active;
+                    list[idx] = { ...list[idx], active: nextActive, updatedAt: now };
+                    savedMsg = list[idx];
+                    auditSummary = `${nextActive ? 'Mengaktifkan' : 'Mematikan'} Pesan Live "${savedMsg.title}"`;
+                } else {
+                    const rawMsg = (body.message && typeof body.message === 'object') ? body.message : body;
+                    const title = sanitizePlainText(rawMsg.title || '', 80);
+                    const textBody = sanitizePlainText(rawMsg.message || '', 600);
+                    if (!title || !textBody) {
+                        return jsonResponse({ ok: false, error: 'Judul dan isi Pesan Live Server wajib diisi.' }, 400);
+                    }
+                    const durationHours = Math.floor(clampNumber(rawMsg.durationHours !== undefined ? rawMsg.durationHours : 24, 1, 720, 24));
+                    const modifiers = normalizeLiveModifiers(rawMsg.modifiers);
+                    const isBulkChange = modifiers.length > 1 || modifiers.some((m) => m.targetType === 'all' || m.targetId === 'ALL');
+                    if (isBulkChange && rawMsg.active !== false) {
+                        if (body.confirmedBulk !== true || String(body.confirmPhrase || '').trim().toUpperCase() !== 'KONFIRMASI') {
+                            return jsonResponse({ ok: false, error: 'Modifier massal/global wajib preview & konfirmasi ketik KONFIRMASI.' }, 400);
+                        }
+                    }
+
+                    const rw = (rawMsg.reward && typeof rawMsg.reward === 'object') ? rawMsg.reward : {};
+                    const rwEnabled = Boolean(rw.enabled && Number(rw.goldAmount) > 0);
+                    const sourcePool = rw.sourcePool === 'adminVaultGold' ? 'adminVaultGold' : 'towerPoolGold';
+                    const goldAmount = Math.floor(clampNumber(rw.goldAmount, 0, 1000000, 0));
+                    const maxClaims = Math.floor(clampNumber(rw.maxClaims, 1, 5000, 100));
+
+                    if (rwEnabled) {
+                        const vault = await loadNormalizedVault(ctx, now);
+                        const poolBal = sourcePool === 'adminVaultGold' ? vault.adminVaultGold : vault.towerPoolGold;
+                        if (poolBal < goldAmount) {
+                            return jsonResponse({
+                                ok: false,
+                                error: `Saldo ${sourcePool === 'adminVaultGold' ? 'Brankas Admin' : 'Kas Menara'} (${poolBal.toLocaleString('id-ID')} Gold) tidak mencukupi untuk hadiah ${goldAmount.toLocaleString('id-ID')} Gold/pemain.`
+                            }, 409);
+                        }
+                    }
+
+                    const rawId = sanitizePlainText(rawMsg.id || '', 48).toUpperCase().replace(/[^A-Z0-9_-]/g, '_');
+                    const msgId = rawId || makeMsgId('MSG');
+                    const existIdx = list.findIndex((m) => m.id === msgId);
+                    const existingClaimed = existIdx >= 0 && list[existIdx].reward && Array.isArray(list[existIdx].reward.claimedAccountIds)
+                        ? list[existIdx].reward.claimedAccountIds
+                        : [];
+                    const expiresAt = rawMsg.expiresAt > now ? Number(rawMsg.expiresAt) : (now + durationHours * 3600000);
+
+                    savedMsg = {
+                        id: msgId,
+                        title,
+                        message: textBody,
+                        level: ['info', 'buff', 'event', 'warning'].includes(rawMsg.level) ? rawMsg.level : 'info',
+                        accentColor: normalizeHexColor(rawMsg.accentColor, '#22d3ee'),
+                        active: rawMsg.active !== false,
+                        status: rawMsg.status === 'draft' ? 'draft' : 'active',
+                        createdAt: existIdx >= 0 ? list[existIdx].createdAt : now,
+                        updatedAt: now,
+                        expiresAt,
+                        witaCreatedAt: existIdx >= 0 ? list[existIdx].witaCreatedAt : formatWitaTimestamp(now),
+                        witaExpiresAt: formatWitaTimestamp(expiresAt),
+                        modifiers,
+                        reward: {
+                            enabled: rwEnabled,
+                            sourcePool,
+                            goldAmount: rwEnabled ? goldAmount : 0,
+                            maxClaims,
+                            claimedAccountIds: existingClaimed
+                        },
+                        rewardText: sanitizePlainText(rawMsg.rewardText || (rwEnabled ? `+${goldAmount.toLocaleString('id-ID')} Gold` : ''), 120)
+                    };
+
+                    if (existIdx >= 0) {
+                        nextMessages[existIdx] = savedMsg;
+                    } else {
+                        nextMessages.unshift(savedMsg);
+                    }
+                    nextMessages = nextMessages.slice(0, LIVE_MESSAGES_MAX);
+
+                    if (savedMsg.active && savedMsg.status === 'active' && modifiers.length > 0) {
+                        modifiers.forEach((mod) => {
+                            const diff = computeBalanceDiff({
+                                category: mod.targetType,
+                                targetId: mod.targetId,
+                                targetName: `${mod.targetName} (${title})`,
+                                modifiers: [mod]
+                            });
+                            nextFeed.unshift({
+                                id: makeMsgId('BAL'),
+                                createdAt: now,
+                                expiresAt: now + LIVE_BALANCE_FEED_TTL_MS,
+                                witaTime: formatWitaTimestamp(now),
+                                ...diff,
+                                source: 'live_message'
+                            });
+                        });
+                    }
+                    auditSummary = `Terbitkan Pesan Live "${title}" (${modifiers.length} modifier, durasi ${durationHours} jam WITA)`;
+                }
+
+                const nextEco = normalizeEcosystemDoc({
+                    ...current,
+                    liveMessages: nextMessages,
+                    liveBalanceFeed: nextFeed.slice(0, LIVE_BALANCE_FEED_MAX),
+                    lastKnownGood: snapshotPrev,
+                    auditLogs: [{
+                        id: makeMsgId('AUD'),
+                        at: now,
+                        witaTime: formatWitaTimestamp(now),
+                        action: `LIVE_MSG_${action.toUpperCase()}`,
+                        actor: mVal.valid ? 'MasterTester' : 'Admin',
+                        summary: auditSummary,
+                        snapshotAvailable: true
+                    }].concat(Array.isArray(current.auditLogs) ? current.auditLogs : []).slice(0, ECOSYSTEM_AUDIT_LOGS_MAX),
+                    updatedAt: now
+                }, now);
+
+                nextEco.integrityHash = await computeEcosystemHash(nextEco);
+                await edgePutJson(ECOSYSTEM_KEY, nextEco, { expirationTtl: 86400 }, ctx);
+                await purgeEcosystemEdgeCache();
+                return jsonResponse({ ok: true, savedMessage: savedMsg, ecosystem: nextEco, serverTime: now }, 200);
+            }
+
+            if (path === '/admin/balance/record' && request.method === 'POST') {
+                const now = Date.now();
+                const mVal = await validateMasterSessionToken(request, env, now);
+                if (!checkAdminAuthIfConfigured(request, env, ECOSYSTEM_KEY) && !mVal.valid) {
+                    return jsonResponse({ ok: false, error: 'Unauthorized balance feed write.' }, 401);
+                }
+                const body = await request.json().catch(() => null);
+                if (!body || typeof body !== 'object') {
+                    return jsonResponse({ ok: false, error: 'Payload balance diff tidak valid.' }, 400);
+                }
+                const diff = computeBalanceDiff({
+                    category: body.category || 'ITEM',
+                    targetId: body.targetId || '',
+                    targetName: body.targetName || body.targetId || 'Item ALTA',
+                    before: body.before || null,
+                    after: body.after || null,
+                    modifiers: Array.isArray(body.modifiers) ? body.modifiers : null
+                });
+                if (!diff.changes.length) {
+                    return jsonResponse({ ok: true, skipped: true, reason: 'Tidak ada perubahan angka balance.', serverTime: now }, 200);
+                }
+
+                const current = await loadNormalizedEcosystem(ctx);
+                const snapshotPrev = { ...current };
+                delete snapshotPrev.lastKnownGood;
+                const entry = {
+                    id: makeMsgId('BAL'),
+                    createdAt: now,
+                    expiresAt: now + LIVE_BALANCE_FEED_TTL_MS,
+                    witaTime: formatWitaTimestamp(now),
+                    ...diff,
+                    source: sanitizePlainText(body.source || 'admin_editor', 32)
+                };
+                const nextEco = normalizeEcosystemDoc({
+                    ...current,
+                    liveBalanceFeed: [entry].concat(Array.isArray(current.liveBalanceFeed) ? current.liveBalanceFeed : []).slice(0, LIVE_BALANCE_FEED_MAX),
+                    lastKnownGood: snapshotPrev,
+                    auditLogs: [{
+                        id: makeMsgId('AUD'),
+                        at: now,
+                        witaTime: formatWitaTimestamp(now),
+                        action: `BALANCE_${diff.trend}`,
+                        actor: mVal.valid ? 'MasterTester' : 'Admin',
+                        summary: diff.summary,
+                        snapshotAvailable: true
+                    }].concat(Array.isArray(current.auditLogs) ? current.auditLogs : []).slice(0, ECOSYSTEM_AUDIT_LOGS_MAX),
+                    updatedAt: now
+                }, now);
+                nextEco.integrityHash = await computeEcosystemHash(nextEco);
+                await edgePutJson(ECOSYSTEM_KEY, nextEco, { expirationTtl: 86400 }, ctx);
+                await purgeEcosystemEdgeCache();
+                return jsonResponse({ ok: true, entry, ecosystem: nextEco, serverTime: now }, 200);
+            }
+
+            if (path === '/live-message/claim' && request.method === 'POST') {
+                const body = await request.json().catch(() => null);
+                const accountId = normalizeAccountId(body && body.accountId);
+                const messageId = sanitizePlainText(body && body.messageId, 48);
+                if (!isValidAccountId(accountId) || !messageId) {
+                    return jsonResponse({ ok: false, error: 'accountId dan messageId wajib valid.' }, 400);
                 }
                 const now = Date.now();
-                const [{ vault }, { ecosystem }] = await Promise.all([
-                    loadGoldVaultWithMintTick(kv, now),
-                    getValidatedEcosystem(request, ctx, kv, true)
+                const [eco, vault] = await Promise.all([
+                    loadNormalizedEcosystem(ctx),
+                    loadNormalizedVault(ctx, now)
                 ]);
-                const prevItemsCount = Object.keys(vault.shopStock || {}).length;
-                vault.shopStock = {};
-                vault.shopPrices = {};
-                vault.ledgerVersion += 1;
+                const idx = (eco.liveMessages || []).findIndex((m) => m.id === messageId);
+                if (idx < 0) {
+                    return jsonResponse({ ok: false, error: 'Pesan / Event live tidak ditemukan.' }, 404);
+                }
+                const msg = eco.liveMessages[idx];
+                if (!msg.active || msg.status !== 'active' || (msg.expiresAt > 0 && now >= msg.expiresAt)) {
+                    return jsonResponse({ ok: false, error: 'Pesan / Event ini sudah berakhir atau nonaktif.' }, 410);
+                }
+                const rw = msg.reward || {};
+                if (!rw.enabled || (Number(rw.goldAmount) || 0) <= 0) {
+                    return jsonResponse({ ok: false, error: 'Pesan ini tidak memiliki hadiah Gold untuk diklaim.' }, 400);
+                }
+                const claimed = Array.isArray(rw.claimedAccountIds) ? rw.claimedAccountIds : [];
+                if (claimed.includes(accountId)) {
+                    return jsonResponse({ ok: false, alreadyClaimed: true, error: 'Kamu sudah mengklaim hadiah Pesan ini.' }, 409);
+                }
+                if (claimed.length >= (Number(rw.maxClaims) || 100)) {
+                    return jsonResponse({ ok: false, error: 'Kuota klaim hadiah Pesan ini sudah habis.' }, 409);
+                }
+
+                const poolKey = rw.sourcePool === 'adminVaultGold' ? 'adminVaultGold' : 'towerPoolGold';
+                const poolBal = Math.max(0, Number(vault[poolKey]) || 0);
+                const goldAmt = Math.floor(Number(rw.goldAmount) || 0);
+                if (poolBal < goldAmt) {
+                    return jsonResponse({
+                        ok: false,
+                        poolEmpty: true,
+                        error: `Saldo ${poolKey === 'adminVaultGold' ? 'Brankas Admin' : 'Kas Menara'} saat ini tidak mencukupi (${poolBal.toLocaleString('id-ID')} Gold).`
+                    }, 409);
+                }
+
+                vault[poolKey] = poolBal - goldAmt;
                 vault.updatedAt = now;
-                await kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault));
+                vault.vaultSigV18 = await signVaultStateV18(env, vault);
+                pushVaultLog(vault, {
+                    type: 'LIVE_MESSAGE_CLAIM',
+                    accountId,
+                    amount: goldAmt,
+                    witaTime: formatWitaTimestamp(now),
+                    note: `${accountId} klaim +${goldAmt.toLocaleString('id-ID')} Gold dari Pesan "${msg.title}" (${poolKey === 'adminVaultGold' ? 'Brankas Admin' : 'Kas Menara'})`
+                });
 
-                const nextEco = await saveValidatedEcosystem(request, kv, {
-                    itemsOverride: {},
-                    catalogMeta: {
-                        emptiedAt: now,
-                        emptiedAtWita: formatWitaDateTime(now),
-                        antiRespawnAll: true,
-                        catalogVersion: now
-                    }
-                }, now);
-                await kv.setItem('catalog:repo', JSON.stringify({
-                    format: 'ALTA_MASTER_CATALOG_V1',
-                    antiRespawnAll: true,
-                    catalogVersion: now,
-                    updatedAt: now,
-                    items: [],
-                    limitedShop: []
-                }));
-                await purgeCatalogEdgeCaches(request, String(now));
-                const sealed = await appendChainBlock(kv, env, 'CATALOG_EMPTY_ANTI_RESPAWN', {
-                    prevStockCount: prevItemsCount,
-                    emptiedAtWita: formatWitaDateTime(now)
-                }, vault, nextEco.ecosystem || ecosystem, now).catch(() => null);
+                msg.reward.claimedAccountIds = claimed.concat([accountId]);
+                eco.liveMessages[idx] = msg;
+                eco.updatedAt = now;
+                eco.integrityHash = await computeEcosystemHash(eco);
 
+                await Promise.all([
+                    edgePutJson(VAULT_KEY, vault, { expirationTtl: 86400 }, ctx),
+                    edgePutJson(ECOSYSTEM_KEY, eco, { expirationTtl: 86400 }, ctx),
+                    touchOnlineCache(ctx, accountId, now)
+                ]);
+                await purgeEcosystemEdgeCache();
                 return jsonResponse({
                     ok: true,
-                    emptied: true,
-                    antiRespawnAll: true,
-                    catalogVersion: now,
-                    vault,
-                    ecosystem: nextEco.ecosystem || ecosystem,
-                    chainBlock: sealed ? sealed.block.publicSummary : null,
+                    accountId,
+                    messageId,
+                    awardedGold: goldAmt,
+                    sourcePool: poolKey,
+                    towerPoolGold: vault.towerPoolGold,
+                    ecosystem: filterEcosystemPublicView(eco, now),
                     serverTime: now
                 }, 200);
             }
 
-            if (path === '/api/chain/ledger' && request.method === 'GET') {
+            if (path === '/admin/ecosystem/rollback' && request.method === 'POST') {
                 const now = Date.now();
-                const ledger = await loadChainLedger(kv, now);
-                const wantsFull = url.searchParams.get('full') === '1';
-                if (wantsFull) {
-                    const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                    if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
-                    return jsonResponse({ ok: true, zeroLeakPublic: true, ledger, serverTime: now }, 200);
+                const mVal = await validateMasterSessionToken(request, env, now);
+                if (!checkAdminAuthIfConfigured(request, env, ECOSYSTEM_KEY) && !mVal.valid) {
+                    return jsonResponse({ ok: false, error: 'Unauthorized ecosystem rollback.' }, 401);
                 }
-                return jsonResponse({ ok: true, zeroLeakPublic: true, ledger: toZeroLeakPublicLedger(ledger), serverTime: now }, 200);
+                const current = await loadNormalizedEcosystem(ctx);
+                if (!current.lastKnownGood || typeof current.lastKnownGood !== 'object') {
+                    return jsonResponse({ ok: false, error: 'Belum ada snapshot Last-Known-Good untuk di-rollback.' }, 404);
+                }
+                const restored = normalizeEcosystemDoc({ ...current.lastKnownGood, updatedAt: now }, now);
+                restored.integrityHash = await computeEcosystemHash(restored);
+                await edgePutJson(ECOSYSTEM_KEY, restored, { expirationTtl: 86400 }, ctx);
+                await purgeEcosystemEdgeCache();
+                await appendChainBlock(env, {
+                    action: 'ECOSYSTEM_ROLLBACK',
+                    actor: mVal.valid ? 'MasterAdmin' : 'Admin',
+                    summaryPublic: 'Rollback ekosistem ke snapshot Last-Known-Good',
+                    secretPayload: { gameVersion: restored.gameVersion, integrityHash: restored.integrityHash }
+                }, ctx);
+                return jsonResponse({ ok: true, rolledBack: true, ecosystem: restored, serverTime: now }, 200);
             }
 
-            if (path === '/api/chain/seal' && request.method === 'POST') {
-                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
-                const body = await request.json().catch(() => ({}));
+            if (path === '/admin/ecosystem/season-preview' && request.method === 'POST') {
                 const now = Date.now();
-                const [{ vault }, { ecosystem }] = await Promise.all([
-                    loadGoldVaultWithMintTick(kv, now),
-                    getValidatedEcosystem(request, ctx, kv)
+                const mVal = await validateMasterSessionToken(request, env, now);
+                if (!checkAdminAuthIfConfigured(request, env, ECOSYSTEM_KEY) && !mVal.valid) {
+                    return jsonResponse({ ok: false, error: 'Unauthorized season preview.' }, 401);
+                }
+                const body = await request.json().catch(() => ({}));
+                const [current, playerKeys] = await Promise.all([
+                    loadNormalizedEcosystem(ctx),
+                    edgeListKeys('player:')
                 ]);
-                const res = await appendChainBlock(
-                    kv,
-                    env,
-                    String((body && body.actionType) || 'ADMIN_SEAL'),
-                    (body && body.details) || {},
-                    vault,
-                    ecosystem,
+                const cfg = normalizeSeasonResetConfig(
+                    (body && body.seasonResetConfig && typeof body.seasonResetConfig === 'object')
+                        ? body.seasonResetConfig
+                        : body,
                     now
                 );
-                return jsonResponse({ ok: true, block: res.block, ledger: res.ledger, serverTime: now }, 200);
-            }
-
-            if (path === '/api/chain/decrypt' && request.method === 'POST') {
-                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
-                const body = await request.json().catch(() => ({}));
-                const now = Date.now();
-                const ledger = await loadChainLedger(kv, now);
-                const targetIdx = body && body.index !== undefined ? Number(body.index) : -1;
-                const block = (targetIdx >= 0)
-                    ? ledger.blocks.find(b => Number(b.index) === targetIdx)
-                    : ledger.blocks.find(b => b.hash === String((body && body.hash) || ''));
-                if (!block) return jsonResponse({ ok: false, error: 'Blok Chain tidak ditemukan.' }, 404);
-                const seed = getStatelessSigningSeed(env);
-                if (!block.encryptedPayload) {
-                    return jsonResponse({ ok: true, index: block.index, actionType: block.actionType, decrypted: { message: 'Genesis / Blok tanpa payload terenkripsi' }, hmacValid: true }, 200);
+                const valErr = validateEcosystemInvariants({ ...current, seasonResetConfig: cfg });
+                if (valErr.length > 0) {
+                    return jsonResponse({ ok: false, error: valErr[0], errors: valErr }, 400);
                 }
-                const expectedHmac = await hmacSha256Hex(seed, block.hash);
-                const hmacValid = block.hmacSignature ? timingSafeEqualStr(expectedHmac, block.hmacSignature) : false;
-                const decrypted = await decryptChainPayload(block.encryptedPayload, seed);
-                return jsonResponse({ ok: true, index: block.index, hash: block.hash, hmacValid, decrypted, serverTime: now }, 200);
+
+                let affectedPlayers = 0;
+                let totalPlayerGoldBefore = 0;
+                let totalGoldTaxed = 0;
+                const samplePlayers = [];
+
+                await Promise.all(playerKeys.map(async (k) => {
+                    const doc = await edgeGetJson(k).catch(() => null);
+                    if (!doc || typeof doc !== 'object') return;
+                    const accId = normalizeAccountId(doc.accountId || k.slice('player:'.length));
+                    if (!isValidAccountId(accId)) return;
+                    affectedPlayers++;
+                    const sd = (doc.saveData && doc.saveData.player) ? doc.saveData.player : {};
+                    const gold = Math.max(0, Math.floor(Number(doc.gold !== undefined ? doc.gold : sd.gold) || 0));
+                    const tax = (cfg.goldTaxEnabled && cfg.goldTaxPct > 0)
+                        ? Math.floor((gold * cfg.goldTaxPct) / 100)
+                        : 0;
+                    totalPlayerGoldBefore += gold;
+                    totalGoldTaxed += tax;
+                    if (samplePlayers.length < 8) {
+                        const curRank = String(doc.rankCode || sd.rankCode || 'F').trim().toUpperCase();
+                        const nextRank = computeNormalizedTierResetCode(current.rankConfig.tiers, curRank, cfg);
+                        samplePlayers.push({
+                            accountId: accId,
+                            playerName: sanitizePlainText(doc.playerName || sd.name || accId, 32),
+                            curRank,
+                            nextRank,
+                            levelBefore: Math.max(1, parseInt(doc.level !== undefined ? doc.level : sd.level, 10) || 1),
+                            goldBefore: gold,
+                            goldTax: tax
+                        });
+                    }
+                }));
+
+                return jsonResponse({
+                    ok: true,
+                    currentSeason: current.season,
+                    currentEpoch: current.seasonEpoch,
+                    nextSeason: current.season + 1,
+                    nextEpoch: current.seasonEpoch + 1,
+                    affectedPlayers,
+                    totalPlayerGoldBefore,
+                    totalGoldTaxed,
+                    config: cfg,
+                    samplePlayers,
+                    witaNow: formatWitaTimestamp(now),
+                    serverTime: now
+                }, 200);
             }
 
-            if (path === '/api/chain/verify' && request.method === 'GET') {
+            if (path === '/admin/ecosystem/season-reset' && request.method === 'POST') {
+                if (!checkAdminAuthIfConfigured(request, env, ECOSYSTEM_KEY)) {
+                    return jsonResponse({ ok: false, error: 'Unauthorized season reset.' }, 401);
+                }
                 const now = Date.now();
-                const ledger = await loadChainLedger(kv, now);
-                const blocks = Array.isArray(ledger.blocks) ? ledger.blocks : [];
-                let intact = true;
-                let brokenIndex = -1;
-                for (let i = 1; i < blocks.length; i++) {
-                    if (String(blocks[i].prevHash || '') !== String(blocks[i - 1].hash || '')) {
-                        intact = false;
-                        brokenIndex = Number(blocks[i].index);
-                        break;
+                const body = await request.json().catch(() => ({}));
+                if (String(body.confirmPhrase || '').trim().toUpperCase() !== 'KONFIRMASI') {
+                    return jsonResponse({
+                        ok: false,
+                        error: 'Eksekusi Season Baru wajib Pratinjau Dry-Run dan konfirmasi ketik KONFIRMASI.'
+                    }, 400);
+                }
+
+                const [current, vault, playerKeys] = await Promise.all([
+                    loadNormalizedEcosystem(ctx),
+                    loadNormalizedVault(ctx, now),
+                    edgeListKeys('player:')
+                ]);
+
+                const expectedEpoch = parseInt(body.expectedSeasonEpoch, 10) || 0;
+                const executedList = (current.seasonResetConfig && Array.isArray(current.seasonResetConfig.executedEpochs))
+                    ? current.seasonResetConfig.executedEpochs
+                    : [];
+                if (expectedEpoch > 0 && expectedEpoch !== current.seasonEpoch) {
+                    return jsonResponse({
+                        ok: false,
+                        duplicateEpoch: true,
+                        error: `Epoch Season sudah berubah (diharapkan #${expectedEpoch}, server #${current.seasonEpoch}). Muat ulang sebelum eksekusi.`
+                    }, 409);
+                }
+                if (executedList.includes(current.seasonEpoch)) {
+                    return jsonResponse({
+                        ok: false,
+                        duplicateEpoch: true,
+                        error: `Season Epoch #${current.seasonEpoch} sudah dieksekusi sebelumnya (proteksi idempoten).`
+                    }, 409);
+                }
+
+                const rawCfg = (body.seasonResetConfig && typeof body.seasonResetConfig === 'object')
+                    ? body.seasonResetConfig
+                    : body;
+                const cfg = normalizeSeasonResetConfig({
+                    ...rawCfg,
+                    executedEpochs: executedList.concat([current.seasonEpoch]),
+                    lastResetAt: now
+                }, now);
+
+                const valErr = validateEcosystemInvariants({ ...current, seasonResetConfig: cfg });
+                if (valErr.length > 0) {
+                    return jsonResponse({ ok: false, error: valErr[0], errors: valErr }, 400);
+                }
+
+                let affectedPlayers = 0;
+                let totalGoldTaxed = 0;
+                const playerWrites = [];
+
+                if (cfg.goldTaxEnabled && cfg.goldTaxPct > 0) {
+                    await Promise.all(playerKeys.map(async (k) => {
+                        const doc = await edgeGetJson(k).catch(() => null);
+                        if (!doc || typeof doc !== 'object') return;
+                        const accId = normalizeAccountId(doc.accountId || k.slice('player:'.length));
+                        if (!isValidAccountId(accId)) return;
+                        affectedPlayers++;
+                        const sd = (doc.saveData && doc.saveData.player) ? doc.saveData.player : {};
+                        const curGold = Math.max(0, Math.floor(Number(doc.gold !== undefined ? doc.gold : sd.gold) || 0));
+                        const tax = Math.floor((curGold * cfg.goldTaxPct) / 100);
+                        if (tax > 0) {
+                            const afterGold = Math.max(0, curGold - tax);
+                            totalGoldTaxed += tax;
+                            doc.gold = afterGold;
+                            doc.updatedAt = now;
+                            if (doc.saveData && doc.saveData.player) {
+                                doc.saveData.player.gold = afterGold;
+                            }
+                            playerWrites.push(edgePutJson(k, doc, { expirationTtl: 86400 }, ctx));
+                        }
+                    }));
+                    if (totalGoldTaxed > 0) {
+                        vault.adminVaultGold = Math.min(TOTAL_UNIVERSE_GOLD, vault.adminVaultGold + totalGoldTaxed);
+                        vault.updatedAt = now;
+                        vault.vaultSigV18 = await signVaultStateV18(env, vault);
+                        pushVaultLog(vault, {
+                            type: 'SEASON_TAX_VAULT',
+                            amount: totalGoldTaxed,
+                            witaTime: formatWitaTimestamp(now),
+                            note: `Pajak Season ${current.season + 1} (${cfg.goldTaxPct}% dari ${affectedPlayers} akun): +${totalGoldTaxed.toLocaleString('id-ID')} Gold → Brankas Admin`
+                        });
+                    }
+                } else {
+                    affectedPlayers = playerKeys.length;
+                }
+
+                const snapshotPrev = { ...current };
+                delete snapshotPrev.lastKnownGood;
+
+                const nextSeason = current.season + 1;
+                const nextSeasonName = sanitizePlainText(
+                    body.seasonName || `Season ${nextSeason}: Era Baru Menara`,
+                    64
+                ) || `Season ${nextSeason}: Era Baru Menara`;
+                cfg.lastNote = sanitizePlainText(
+                    body.note || `Reset Season ${nextSeason} (${formatWitaTimestamp(now)}) · Pajak ${cfg.goldTaxEnabled ? cfg.goldTaxPct : 0}%`,
+                    160
+                );
+
+                const nextEco = normalizeEcosystemDoc({
+                    ...current,
+                    season: nextSeason,
+                    seasonName: nextSeasonName,
+                    seasonEpoch: current.seasonEpoch + 1,
+                    seasonResetConfig: cfg,
+                    lastKnownGood: snapshotPrev,
+                    auditLogs: [{
+                        id: makeMsgId('AUD'),
+                        at: now,
+                        witaTime: formatWitaTimestamp(now),
+                        action: 'SEASON_RESET',
+                        actor: 'Admin',
+                        summary: `Mulai ${nextSeasonName} (Epoch #${current.seasonEpoch + 1}) · ${affectedPlayers} akun · Pajak +${totalGoldTaxed.toLocaleString('id-ID')} G`,
+                        snapshotAvailable: true
+                    }].concat(Array.isArray(current.auditLogs) ? current.auditLogs : []).slice(0, ECOSYSTEM_AUDIT_LOGS_MAX),
+                    updatedAt: now
+                }, now);
+                nextEco.integrityHash = await computeEcosystemHash(nextEco);
+
+                const persistTasks = [edgePutJson(ECOSYSTEM_KEY, nextEco, { expirationTtl: 86400 }, ctx), ...playerWrites];
+                if (totalGoldTaxed > 0) persistTasks.push(edgePutJson(VAULT_KEY, vault, { expirationTtl: 86400 }, ctx));
+                await Promise.all(persistTasks);
+                await purgeEcosystemEdgeCache();
+                await appendChainBlock(env, {
+                    action: 'SEASON_RESET',
+                    actor: 'Admin',
+                    summaryPublic: `Reset ${nextSeasonName} (Epoch #${nextEco.seasonEpoch})`,
+                    secretPayload: { nextSeason, seasonEpoch: nextEco.seasonEpoch, totalGoldTaxed }
+                }, ctx);
+                return jsonResponse({
+                    ok: true,
+                    ecosystem: nextEco,
+                    vault,
+                    affectedPlayers,
+                    totalGoldTaxed,
+                    witaNow: formatWitaTimestamp(now),
+                    serverTime: now
+                }, 200);
+            }
+
+            if (path === '/player/customize' && request.method === 'POST') {
+                const body = await request.json().catch(() => null);
+                const accountId = normalizeAccountId(body && body.accountId);
+                const playerKey = normalizePlayerKey(body && body.playerKey);
+                if (!isValidAccountId(accountId)) {
+                    return jsonResponse({ ok: false, error: 'accountId tidak valid.' }, 400);
+                }
+                const now = Date.now();
+                const action = String((body && body.action) || 'update_profile').trim().toLowerCase();
+                const isSandbox = body && body.sandboxTest === true;
+                let sandboxValid = false;
+                if (isSandbox) {
+                    const mVal = await validateMasterSessionToken(request, env, now);
+                    sandboxValid = Boolean(mVal.valid);
+                }
+
+                const [eco, vault, playerDoc, pkeyDoc] = await Promise.all([
+                    loadNormalizedEcosystem(ctx),
+                    loadNormalizedVault(ctx, now),
+                    edgeGetJson(`player:${accountId}`).catch(() => null),
+                    isValidPlayerKey(playerKey) ? edgeGetJson(`pkey:${playerKey}`).catch(() => null) : Promise.resolve(null)
+                ]);
+
+                const gc = eco.gameCustomization || getDefaultGameCustomization(now);
+                const toggles = gc.toggles || {};
+                const costs = gc.costs || {};
+                const playerLocked = Boolean((body && body.playerLocked) || (playerDoc && playerDoc.saveData && playerDoc.saveData.locked));
+                const fields = (body && body.fields && typeof body.fields === 'object') ? body.fields : {};
+                const curPlayerSave = (playerDoc && playerDoc.saveData && playerDoc.saveData.player) ? playerDoc.saveData.player : {};
+                const currentJob = sanitizePlainText(
+                    (body && body.currentJob) || (playerDoc && playerDoc.job) || curPlayerSave.job || 'Warrior',
+                    32
+                );
+                const ownedSkins = Array.isArray(playerDoc && playerDoc.ownedSkins)
+                    ? playerDoc.ownedSkins.slice()
+                    : (Array.isArray(curPlayerSave.ownedSkins) ? curPlayerSave.ownedSkins.slice() : []);
+
+                let totalCost = 0;
+                const appliedFields = {};
+                let targetSkin = null;
+
+                if (action === 'unlock_skin' || action === 'equip_skin' || fields.skinId !== undefined || fields.avatar !== undefined) {
+                    const reqSkinId = sanitizePlainText(
+                        (body && body.skinId) || fields.skinId || fields.avatar || '',
+                        40
+                    ).toUpperCase().replace(/[^A-Z0-9_-]/g, '_');
+
+                    if (reqSkinId && reqSkinId !== 'DEFAULT') {
+                        targetSkin = (gc.skins || []).find((s) => s.id === reqSkinId);
+                        if (!targetSkin || (targetSkin.status === 'disabled') || (targetSkin.status === 'draft' && !sandboxValid)) {
+                            return jsonResponse({ ok: false, error: 'Skin / Avatar tidak ditemukan atau nonaktif.' }, 404);
+                        }
+                        if (targetSkin.requiredRank) {
+                            const curRank = String((body && body.playerRankCode) || (playerDoc && playerDoc.rankCode) || curPlayerSave.rankCode || 'F').toUpperCase();
+                            const tiers = (eco.rankConfig && eco.rankConfig.tiers) || [];
+                            const reqIdx = tiers.findIndex((t) => t.code === targetSkin.requiredRank);
+                            const curIdx = tiers.findIndex((t) => t.code === curRank);
+                            if (reqIdx >= 0 && curIdx < reqIdx) {
+                                return jsonResponse({ ok: false, error: `Skin ini membutuhkan minimal Rank ${targetSkin.requiredRank}.` }, 403);
+                            }
+                        }
+                        if (playerLocked && toggles.avatar === false) {
+                            return jsonResponse({ ok: false, error: 'Admin sedang menutup fitur ganti Avatar / Skin.' }, 403);
+                        }
+                        const alreadyOwned = ownedSkins.includes(targetSkin.id);
+                        if (!alreadyOwned) {
+                            totalCost += Math.max(0, Math.floor(Number(targetSkin.priceGold) || 0));
+                            ownedSkins.push(targetSkin.id);
+                        } else if (action === 'equip_skin' || fields.skinId !== undefined) {
+                            totalCost += Math.max(0, Math.floor(Number(costs.avatar) || 0));
+                        }
+                        appliedFields.activeSkinId = targetSkin.id;
+                    } else if (reqSkinId === 'DEFAULT') {
+                        if (playerLocked && toggles.avatar === false) {
+                            return jsonResponse({ ok: false, error: 'Admin sedang menutup fitur ganti Avatar / Skin.' }, 403);
+                        }
+                        appliedFields.activeSkinId = null;
                     }
                 }
-                return jsonResponse({ ok: true, intact, brokenIndex, totalBlocks: blocks.length, serverTime: now }, 200);
-            }
 
-            if (path === '/api/github/push' && request.method === 'POST') {
-                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
-                const body = await request.json().catch(() => null);
-                const fileName = sanitizePlainText((body && body.fileName) || '', 80);
-                if (!fileName || !/^[a-zA-Z0-9_.-]+\.json$/.test(fileName)) {
-                    return jsonResponse({ ok: false, error: 'Nama file JSON GitHub tidak valid.' }, 400);
+                if (fields.name !== undefined) {
+                    if (playerLocked && !toggles.name) {
+                        return jsonResponse({ ok: false, error: 'Ubah Nama setelah Kunci Permanen belum diizinkan oleh Admin.' }, 403);
+                    }
+                    const cleanName = sanitizePlainText(fields.name, 28);
+                    if (!cleanName) return jsonResponse({ ok: false, error: 'Nama karakter tidak boleh kosong.' }, 400);
+                    appliedFields.name = cleanName;
+                    totalCost += Math.max(0, Math.floor(Number(costs.name) || 0));
                 }
-                const pushRes = await pushGithubFileIfAuthorized(fileName, body.content, env, request);
-                return jsonResponse({ ok: Boolean(pushRes && pushRes.ok), ...pushRes, serverTime: Date.now() }, pushRes.ok ? 200 : 400);
+
+                if (fields.age !== undefined) {
+                    if (playerLocked && !toggles.age) {
+                        return jsonResponse({ ok: false, error: 'Ubah Umur setelah Kunci Permanen belum diizinkan oleh Admin.' }, 403);
+                    }
+                    const cleanAge = sanitizePlainText(fields.age, 24);
+                    if (!cleanAge) return jsonResponse({ ok: false, error: 'Umur karakter tidak boleh kosong.' }, 400);
+                    appliedFields.age = cleanAge;
+                    totalCost += Math.max(0, Math.floor(Number(costs.age) || 0));
+                }
+
+                if (fields.title !== undefined) {
+                    if (playerLocked && !toggles.title) {
+                        return jsonResponse({ ok: false, error: 'Ubah Titel setelah Kunci Permanen belum diizinkan oleh Admin.' }, 403);
+                    }
+                    const cleanTitle = sanitizePlainText(fields.title, 40) || 'Petualang ALTA';
+                    appliedFields.title = cleanTitle;
+                    totalCost += Math.max(0, Math.floor(Number(costs.title) || 0));
+                }
+
+                if (fields.job !== undefined) {
+                    if (playerLocked && !toggles.job) {
+                        return jsonResponse({ ok: false, error: 'Ganti Job setelah Kunci Permanen belum diizinkan oleh Admin.' }, 403);
+                    }
+                    const cleanJob = sanitizePlainText(fields.job, 32);
+                    const allowedCustomJobs = (eco.jobs || []).filter((j) => j.status === 'active').map((j) => j.name);
+                    if (!cleanJob || (!BASE_WORLD_JOBS.includes(cleanJob) && !allowedCustomJobs.includes(cleanJob))) {
+                        return jsonResponse({ ok: false, error: 'Job tujuan tidak valid atau tidak aktif.' }, 400);
+                    }
+                    if (cleanJob !== currentJob) {
+                        if (EXCLUSIVE_WORLD_JOBS.includes(currentJob)) {
+                            return jsonResponse({
+                                ok: false,
+                                error: `Pemegang Job Tunggal Dunia (${currentJob}) tidak dapat mengganti Job via kustomisasi.`
+                            }, 403);
+                        }
+                        if (EXCLUSIVE_WORLD_JOBS.includes(cleanJob)) {
+                            return jsonResponse({
+                                ok: false,
+                                error: `Job Tunggal Dunia (${cleanJob}) tidak dapat dipilih lewat Ganti Job.`
+                            }, 403);
+                        }
+                        appliedFields.job = cleanJob;
+                        totalCost += Math.max(0, Math.floor(Number(costs.job) || 0));
+                    }
+                }
+
+                if (Object.keys(appliedFields).length === 0) {
+                    return jsonResponse({ ok: false, error: 'Tidak ada perubahan kustomisasi untuk disimpan.' }, 400);
+                }
+
+                if (sandboxValid) {
+                    return jsonResponse({
+                        ok: true,
+                        sandboxSimulated: true,
+                        chargedGold: 0,
+                        appliedFields,
+                        ownedSkins,
+                        activeSkinId: appliedFields.activeSkinId !== undefined ? appliedFields.activeSkinId : (curPlayerSave.activeSkinId || null),
+                        serverTime: now
+                    }, 200);
+                }
+
+                let serverGoldAfter = null;
+                if (totalCost > 0) {
+                    if (!isValidPlayerKey(playerKey)) {
+                        return jsonResponse({ ok: false, error: 'Kunci Player (ALTA-KEY) wajib valid untuk transaksi kustomisasi Gold.' }, 403);
+                    }
+                    const clientGold = Math.max(0, Math.floor(Number(body && body.playerGold) || 0));
+                    const curGold = playerDoc && typeof playerDoc === 'object'
+                        ? Math.max(0, Math.floor(Number(playerDoc.gold !== undefined ? playerDoc.gold : curPlayerSave.gold) || 0))
+                        : clientGold;
+                    if (playerDoc && playerDoc.activeKey && normalizePlayerKey(playerDoc.activeKey) !== playerKey) {
+                        return jsonResponse({ ok: false, error: 'Kunci Player tidak cocok dengan kunci aktif server.' }, 403);
+                    }
+                    if (pkeyDoc && (pkeyDoc.active === false || normalizeAccountId(pkeyDoc.accountId) !== accountId)) {
+                        return jsonResponse({ ok: false, error: 'Kunci Player tidak aktif atau bukan milik akun ini.' }, 403);
+                    }
+                    if (curGold < totalCost) {
+                        return jsonResponse({
+                            ok: false,
+                            insufficientGold: true,
+                            requiredGold: totalCost,
+                            serverGold: curGold,
+                            error: `Gold (${curGold.toLocaleString('id-ID')} G) kurang dari biaya server ${totalCost.toLocaleString('id-ID')} G.`
+                        }, 409);
+                    }
+                    serverGoldAfter = curGold - totalCost;
+                    if (playerDoc && typeof playerDoc === 'object') {
+                        playerDoc.gold = serverGoldAfter;
+                        if (playerDoc.saveData && playerDoc.saveData.player) {
+                            playerDoc.saveData.player.gold = serverGoldAfter;
+                        }
+                    }
+                    vault.adminVaultGold = Math.min(TOTAL_UNIVERSE_GOLD, vault.adminVaultGold + totalCost);
+                    vault.updatedAt = now;
+                    vault.vaultSigV18 = await signVaultStateV18(env, vault);
+                    pushVaultLog(vault, {
+                        type: targetSkin ? 'SKIN_CUSTOMIZE' : 'CHAR_CUSTOMIZE',
+                        accountId,
+                        amount: totalCost,
+                        witaTime: formatWitaTimestamp(now),
+                        note: `${accountId} bayar ${totalCost.toLocaleString('id-ID')} Gold untuk kustomisasi (${Object.keys(appliedFields).join(', ')}) → Brankas Admin`
+                    });
+                }
+
+                if (playerDoc && typeof playerDoc === 'object') {
+                    if (appliedFields.name) {
+                        playerDoc.playerName = appliedFields.name;
+                        if (playerDoc.saveData && playerDoc.saveData.player) playerDoc.saveData.player.name = appliedFields.name;
+                    }
+                    if (appliedFields.age && playerDoc.saveData && playerDoc.saveData.player) {
+                        playerDoc.saveData.player.age = appliedFields.age;
+                    }
+                    if (appliedFields.title && playerDoc.saveData && playerDoc.saveData.player) {
+                        playerDoc.saveData.player.title = appliedFields.title;
+                    }
+                    if (appliedFields.job) {
+                        playerDoc.job = appliedFields.job;
+                        if (playerDoc.saveData && playerDoc.saveData.player) playerDoc.saveData.player.job = appliedFields.job;
+                    }
+                    if (appliedFields.activeSkinId !== undefined) {
+                        playerDoc.activeSkinId = appliedFields.activeSkinId;
+                        playerDoc.ownedSkins = ownedSkins;
+                        if (playerDoc.saveData && playerDoc.saveData.player) {
+                            playerDoc.saveData.player.activeSkinId = appliedFields.activeSkinId;
+                            playerDoc.saveData.player.ownedSkins = ownedSkins;
+                        }
+                    }
+                    playerDoc.updatedAt = now;
+                }
+
+                const writeTasks = [touchOnlineCache(ctx, accountId, now)];
+                if (playerDoc && typeof playerDoc === 'object') writeTasks.push(edgePutJson(`player:${accountId}`, playerDoc, { expirationTtl: 86400 }, ctx));
+                if (totalCost > 0) writeTasks.push(edgePutJson(VAULT_KEY, vault, { expirationTtl: 86400 }, ctx));
+                await Promise.all(writeTasks);
+
+                return jsonResponse({
+                    ok: true,
+                    accountId,
+                    chargedGold: totalCost,
+                    newGold: serverGoldAfter,
+                    adminVaultGold: totalCost > 0 ? vault.adminVaultGold : undefined,
+                    appliedFields,
+                    ownedSkins,
+                    activeSkinId: appliedFields.activeSkinId !== undefined ? appliedFields.activeSkinId : (curPlayerSave.activeSkinId || null),
+                    witaNow: formatWitaTimestamp(now),
+                    serverTime: now
+                }, 200);
             }
 
-            // ---------- GENERIC KV ROUTES (/get, /list, /set, /delete) ----------
+            if (path === '/admin/quiz/reset' && request.method === 'POST') {
+                if (!checkAdminAuthIfConfigured(request, env, ECOSYSTEM_KEY)) {
+                    return jsonResponse({ ok: false, error: 'Unauthorized quiz reset.' }, 401);
+                }
+                const now = Date.now();
+                const current = await loadNormalizedEcosystem(ctx);
+                const nextEco = normalizeEcosystemDoc({
+                    ...current,
+                    quizEpoch: current.quizEpoch + 1,
+                    updatedAt: now
+                }, now);
+                nextEco.integrityHash = await computeEcosystemHash(nextEco);
+                await edgePutJson(ECOSYSTEM_KEY, nextEco, { expirationTtl: 86400 }, ctx);
+                await purgeEcosystemEdgeCache();
+                return jsonResponse({ ok: true, quizEpoch: nextEco.quizEpoch, ecosystem: nextEco, serverTime: now }, 200);
+            }
+
+            /* ================================================================
+               CLOSED VAULT & ECONOMY ENDPOINTS (`economy:gold_vault` — 0 KV)
+               ================================================================ */
+            if (path === '/economy/vault' && request.method === 'GET') {
+                const now = Date.now();
+                const [vault, playerAudit] = await Promise.all([
+                    loadNormalizedVault(ctx, now),
+                    computeTotalPlayerGold().catch(() => ({ totalPlayerGold: 0, players: [] }))
+                ]);
+                const accountedSum = vault.adminVaultGold + vault.towerPoolGold + playerAudit.totalPlayerGold;
+                return jsonResponse({
+                    ok: true,
+                    vault,
+                    totalUniverseGold: TOTAL_UNIVERSE_GOLD,
+                    totalPlayerGold: playerAudit.totalPlayerGold,
+                    accountedSum,
+                    universeDelta: TOTAL_UNIVERSE_GOLD - accountedSum,
+                    playerCount: playerAudit.players.length,
+                    serverTime: now
+                }, 200);
+            }
+
+            if (path === '/admin/economy/reconcile' && request.method === 'POST') {
+                const now = Date.now();
+                const mVal = await validateMasterSessionToken(request, env, now);
+                if (!checkAdminAuthIfConfigured(request, env, VAULT_KEY) && !mVal.valid) {
+                    return jsonResponse({ ok: false, error: 'Unauthorized vault reconcile.' }, 401);
+                }
+                const body = await request.json().catch(() => ({}));
+                const [vault, playerAudit] = await Promise.all([
+                    loadNormalizedVault(ctx, now),
+                    computeTotalPlayerGold().catch(() => ({ totalPlayerGold: 0, players: [] }))
+                ]);
+                const knownPlayerGold = (body && body.knownPlayerGoldTotal !== undefined && Number.isFinite(Number(body.knownPlayerGoldTotal)))
+                    ? Math.max(0, Math.min(TOTAL_UNIVERSE_GOLD, Math.floor(Number(body.knownPlayerGoldTotal))))
+                    : playerAudit.totalPlayerGold;
+                const beforeSum = vault.adminVaultGold + vault.towerPoolGold + knownPlayerGold;
+                const delta = TOTAL_UNIVERSE_GOLD - beforeSum;
+                const remaining = Math.max(0, TOTAL_UNIVERSE_GOLD - vault.towerPoolGold - knownPlayerGold);
+                vault.adminVaultGold = remaining;
+                vault.reconciledAt = now;
+                vault.lastDelta = delta;
+                vault.updatedAt = now;
+                vault.vaultSigV18 = await signVaultStateV18(env, vault);
+                pushVaultLog(vault, {
+                    type: 'RECONCILE_VAULT',
+                    amount: delta,
+                    note: `Rekonsiliasi Audit Kas (selisih ${delta >= 0 ? '+' : ''}${delta.toLocaleString('id-ID')} G) → Brankas Admin ${remaining.toLocaleString('id-ID')} G`
+                });
+                await edgePutJson(VAULT_KEY, vault, { expirationTtl: 86400 }, ctx);
+                await purgeEcosystemEdgeCache();
+                await appendChainBlock(env, {
+                    action: 'VAULT_RECONCILE',
+                    actor: mVal.valid ? 'MasterAdmin' : 'Admin',
+                    summaryPublic: `Rekonsiliasi Kas selesai (selisih ${delta >= 0 ? '+' : ''}${delta} G diselesaikan)`,
+                    secretPayload: {
+                        adminVaultGold: vault.adminVaultGold,
+                        towerPoolGold: vault.towerPoolGold,
+                        knownPlayerGold,
+                        delta,
+                        vaultSigV18: vault.vaultSigV18
+                    }
+                }, ctx);
+                return jsonResponse({
+                    ok: true,
+                    vault,
+                    totalPlayerGold: knownPlayerGold,
+                    deltaResolved: delta,
+                    accountedSum: vault.adminVaultGold + vault.towerPoolGold + knownPlayerGold,
+                    serverTime: now
+                }, 200);
+            }
+
+            if (path === '/economy/restock-tower' && request.method === 'POST') {
+                if (!checkAdminAuthIfConfigured(request, env, VAULT_KEY)) {
+                    return jsonResponse({ ok: false, error: 'Unauthorized tower restock.' }, 401);
+                }
+                const body = await request.json().catch(() => null);
+                const amount = Math.max(0, Math.floor(Number(body && body.amount) || 0));
+                if (amount <= 0) {
+                    return jsonResponse({ ok: false, error: 'Nominal isi Kas Menara harus lebih dari 0 Gold.' }, 400);
+                }
+                const now = Date.now();
+                const vault = await loadNormalizedVault(ctx, now);
+                if (vault.adminVaultGold < amount) {
+                    return jsonResponse({
+                        ok: false,
+                        error: `Brankas Khusus Admin hanya memiliki ${vault.adminVaultGold.toLocaleString('id-ID')} Gold (kurang untuk mengirim ${amount.toLocaleString('id-ID')} Gold).`
+                    }, 409);
+                }
+                vault.adminVaultGold -= amount;
+                vault.towerPoolGold += amount;
+                vault.updatedAt = now;
+                vault.vaultSigV18 = await signVaultStateV18(env, vault);
+                pushVaultLog(vault, {
+                    type: 'RESTOCK_TOWER',
+                    amount,
+                    note: `Admin mengisi Kas Menara/Kuis +${amount.toLocaleString('id-ID')} Gold dari Brankas Khusus`
+                });
+                await edgePutJson(VAULT_KEY, vault, { expirationTtl: 86400 }, ctx);
+                await purgeEcosystemEdgeCache();
+                return jsonResponse({ ok: true, vault, serverTime: now }, 200);
+            }
+
+            if (path === '/economy/withdraw-tower' && request.method === 'POST') {
+                if (!checkAdminAuthIfConfigured(request, env, VAULT_KEY)) {
+                    return jsonResponse({ ok: false, error: 'Unauthorized tower withdraw.' }, 401);
+                }
+                const body = await request.json().catch(() => null);
+                const amount = Math.max(0, Math.floor(Number(body && body.amount) || 0));
+                if (amount <= 0) {
+                    return jsonResponse({ ok: false, error: 'Nominal tarik Kas Menara harus > 0.' }, 400);
+                }
+                const now = Date.now();
+                const vault = await loadNormalizedVault(ctx, now);
+                const moved = Math.min(vault.towerPoolGold, amount);
+                if (moved <= 0) {
+                    return jsonResponse({ ok: false, error: 'Kas Menara sudah kosong (0 Gold).' }, 409);
+                }
+                vault.towerPoolGold -= moved;
+                vault.adminVaultGold += moved;
+                vault.updatedAt = now;
+                vault.vaultSigV18 = await signVaultStateV18(env, vault);
+                pushVaultLog(vault, {
+                    type: 'WITHDRAW_TOWER',
+                    amount: moved,
+                    note: `Admin menarik ${moved.toLocaleString('id-ID')} Gold dari Kas Menara kembali ke Brankas Khusus`
+                });
+                await edgePutJson(VAULT_KEY, vault, { expirationTtl: 86400 }, ctx);
+                await purgeEcosystemEdgeCache();
+                return jsonResponse({ ok: true, moved, vault, serverTime: now }, 200);
+            }
+
+            if (path === '/economy/restock-shop' && request.method === 'POST') {
+                if (!checkAdminAuthIfConfigured(request, env, VAULT_KEY)) {
+                    return jsonResponse({ ok: false, error: 'Unauthorized shop stock update.' }, 401);
+                }
+                const body = await request.json().catch(() => null);
+                const itemId = String((body && body.itemId) || '').trim().slice(0, 80);
+                if (!itemId) {
+                    return jsonResponse({ ok: false, error: 'itemId wajib diisi.' }, 400);
+                }
+                const mode = (body && body.mode === 'set') ? 'set' : 'add';
+                const qty = Math.floor(Number(body && body.qty) || 0);
+                const now = Date.now();
+                const vault = await loadNormalizedVault(ctx, now);
+                const cur = Math.max(0, parseInt(vault.shopStock[itemId], 10) || 0);
+                const nextQty = mode === 'set' ? Math.max(0, qty) : Math.max(0, cur + qty);
+                vault.shopStock[itemId] = nextQty;
+                vault.updatedAt = now;
+                vault.vaultSigV18 = await signVaultStateV18(env, vault);
+                pushVaultLog(vault, {
+                    type: 'RESTOCK_SHOP',
+                    itemId,
+                    qty: nextQty,
+                    note: `Stok Toko [${itemId}] ${mode === 'set' ? 'diatur menjadi' : 'diubah dari ' + cur + ' menjadi'} ${nextQty}`
+                });
+                await edgePutJson(VAULT_KEY, vault, { expirationTtl: 86400 }, ctx);
+                await purgeEcosystemEdgeCache();
+                return jsonResponse({ ok: true, itemId, stock: nextQty, vault, serverTime: now }, 200);
+            }
+
+            if (path === '/economy/buy' && request.method === 'POST') {
+                const body = await request.json().catch(() => null);
+                const accountId = normalizeAccountId(body && body.accountId);
+                const itemId = String((body && body.itemId) || '').trim().slice(0, 80);
+                const qty = Math.max(1, Math.min(99, parseInt(body && body.qty, 10) || 1));
+                const pricePaid = Math.max(0, Math.floor(Number(body && body.pricePaid) || 0));
+                const playerRankCode = String((body && body.playerRankCode) || 'F').trim().toUpperCase();
+                if (!isValidAccountId(accountId) || !itemId) {
+                    return jsonResponse({ ok: false, error: 'accountId dan itemId wajib valid.' }, 400);
+                }
+                const now = Date.now();
+                if (body && body.sandboxTest === true) {
+                    const mVal = await validateMasterSessionToken(request, env, now);
+                    if (mVal.valid) {
+                        await touchOnlineCache(ctx, accountId, now);
+                        return jsonResponse({ ok: true, sandboxSimulated: true, itemId, qty, serverTime: now }, 200);
+                    }
+                }
+
+                const [vault, eco] = await Promise.all([
+                    loadNormalizedVault(ctx, now),
+                    loadNormalizedEcosystem(ctx)
+                ]);
+                const ov = (eco.itemsOverride && eco.itemsOverride[itemId]) ? eco.itemsOverride[itemId] : null;
+                if (ov && ov.status === 'draft') {
+                    return jsonResponse({ ok: false, error: 'Item ini masih berstatus Draft.' }, 403);
+                }
+                if (ov && ov.requiredRank) {
+                    const tiers = eco.rankConfig.tiers || [];
+                    const reqIdx = tiers.findIndex((t) => t.code === String(ov.requiredRank).toUpperCase());
+                    const curIdx = tiers.findIndex((t) => t.code === playerRankCode);
+                    if (reqIdx >= 0 && (curIdx < 0 || curIdx < reqIdx)) {
+                        return jsonResponse({ ok: false, error: `Terkunci! Butuh Rank ${ov.requiredRank}.` }, 403);
+                    }
+                }
+
+                const curStock = Math.max(0, parseInt(vault.shopStock[itemId], 10) || 0);
+                if (curStock < qty) {
+                    return jsonResponse({
+                        ok: false,
+                        outOfStock: true,
+                        itemId,
+                        stock: curStock,
+                        error: curStock <= 0
+                            ? 'Stok item ini di Toko sudah habis (0).'
+                            : `Stok tersisa ${curStock}, tidak cukup untuk membeli ×${qty}.`
+                    }, 409);
+                }
+
+                vault.shopStock[itemId] = Math.max(0, curStock - qty);
+                if (pricePaid > 0) {
+                    vault.adminVaultGold = Math.min(TOTAL_UNIVERSE_GOLD, vault.adminVaultGold + pricePaid);
+                }
+                vault.updatedAt = now;
+                vault.vaultSigV18 = await signVaultStateV18(env, vault);
+                pushVaultLog(vault, {
+                    type: 'SHOP_BUY',
+                    accountId,
+                    itemId,
+                    qty,
+                    amount: pricePaid,
+                    note: `${accountId} beli ${itemId} ×${qty} (+${pricePaid.toLocaleString('id-ID')} Gold → Brankas Admin)`
+                });
+                await Promise.all([
+                    edgePutJson(VAULT_KEY, vault, { expirationTtl: 86400 }, ctx),
+                    touchOnlineCache(ctx, accountId, now)
+                ]);
+                await purgeEcosystemEdgeCache();
+                return jsonResponse({
+                    ok: true,
+                    itemId,
+                    qty,
+                    remainingStock: vault.shopStock[itemId],
+                    vault,
+                    serverTime: now
+                }, 200);
+            }
+
+            if (path === '/economy/reward' && request.method === 'POST') {
+                const body = await request.json().catch(() => null);
+                const accountId = normalizeAccountId(body && body.accountId);
+                const source = String((body && body.source) || 'tower').trim().slice(0, 24) || 'tower';
+                const requestedGold = Math.max(0, Math.floor(Number(body && body.requestedGold) || 0));
+                if (!isValidAccountId(accountId)) {
+                    return jsonResponse({ ok: false, error: 'accountId tidak valid.' }, 400);
+                }
+                const now = Date.now();
+                const vault = await loadNormalizedVault(ctx, now);
+                const available = Math.max(0, vault.towerPoolGold);
+                const awardedGold = Math.min(requestedGold, available);
+                if (awardedGold > 0) {
+                    vault.towerPoolGold = available - awardedGold;
+                    vault.updatedAt = now;
+                    vault.vaultSigV18 = await signVaultStateV18(env, vault);
+                    pushVaultLog(vault, {
+                        type: `REWARD_${source.toUpperCase()}`,
+                        accountId,
+                        amount: awardedGold,
+                        note: `${accountId} klaim ${awardedGold.toLocaleString('id-ID')} Gold dari ${source} (Sisa Kas: ${vault.towerPoolGold.toLocaleString('id-ID')})`
+                    });
+                    await edgePutJson(VAULT_KEY, vault, { expirationTtl: 86400 }, ctx);
+                    await purgeEcosystemEdgeCache();
+                }
+                await touchOnlineCache(ctx, accountId, now);
+                return jsonResponse({
+                    ok: true,
+                    accountId,
+                    source,
+                    requestedGold,
+                    awardedGold,
+                    poolEmpty: vault.towerPoolGold <= 0,
+                    towerPoolGold: vault.towerPoolGold,
+                    vault,
+                    serverTime: now
+                }, 200);
+            }
+
+            if (path === '/admin/gift/send' && request.method === 'POST') {
+                if (!checkAdminAuthIfConfigured(request, env, VAULT_KEY)) {
+                    return jsonResponse({ ok: false, error: 'Unauthorized gift dispatch.' }, 401);
+                }
+                const body = await request.json().catch(() => null);
+                const targetId = String((body && body.targetId) || '').trim().toUpperCase();
+                const gift = (body && body.gift && typeof body.gift === 'object') ? body.gift : null;
+                if (!targetId || !gift || !gift.id) {
+                    return jsonResponse({ ok: false, error: 'targetId dan payload gift wajib valid.' }, 400);
+                }
+                if (targetId !== 'ALL' && !isValidAccountId(targetId)) {
+                    return jsonResponse({ ok: false, error: 'targetId harus ALL atau ALTA-XXXXXX.' }, 400);
+                }
+                const now = Date.now();
+                const goldEach = Math.max(0, Math.floor(Number(gift.gold) || 0));
+                const deductFromVault = body.deductFromVault !== false && goldEach > 0 && targetId !== 'ALL';
+                const vault = await loadNormalizedVault(ctx, now);
+                if (deductFromVault) {
+                    if (vault.adminVaultGold < goldEach) {
+                        return jsonResponse({
+                            ok: false,
+                            error: `Saldo Brankas Admin (${vault.adminVaultGold.toLocaleString('id-ID')} Gold) tidak mencukupi untuk hadiah ${goldEach.toLocaleString('id-ID')} Gold.`
+                        }, 409);
+                    }
+                    vault.adminVaultGold -= goldEach;
+                    vault.updatedAt = now;
+                    vault.vaultSigV18 = await signVaultStateV18(env, vault);
+                    pushVaultLog(vault, {
+                        type: 'ADMIN_GIFT_GOLD',
+                        accountId: targetId,
+                        amount: goldEach,
+                        note: `Hadiah Admin ke ${targetId}: -${goldEach.toLocaleString('id-ID')} Gold dari Brankas Admin`
+                    });
+                    await edgePutJson(VAULT_KEY, vault, { expirationTtl: 86400 }, ctx);
+                }
+                const giftKey = `gift:${targetId}:${String(gift.id).trim()}`;
+                await edgePutJson(giftKey, { ...gift, createdAt: gift.createdAt || now }, { expirationTtl: 604800 }, ctx);
+                return jsonResponse({ ok: true, key: giftKey, gift, vault, serverTime: now }, 200);
+            }
+
+            if (path === '/admin/player/adjust-rank' && request.method === 'POST') {
+                if (!checkAdminAuthIfConfigured(request, env, 'config:rank')) {
+                    return jsonResponse({ ok: false, error: 'Unauthorized rank adjust.' }, 401);
+                }
+                const body = await request.json().catch(() => null);
+                const accountId = normalizeAccountId(body && body.accountId);
+                if (!isValidAccountId(accountId)) {
+                    return jsonResponse({ ok: false, error: 'accountId tidak valid.' }, 400);
+                }
+                const rankCode = String((body && body.rankCode) || 'F').trim().toUpperCase().slice(0, 12);
+                const rankStars = Math.max(0, Math.min(99, parseInt(body && body.rankStars, 10) || 0));
+                const now = Date.now();
+                const eco = await loadNormalizedEcosystem(ctx);
+                const tier = eco.rankConfig.tiers.find((t) => t.code === rankCode);
+                if (!tier) {
+                    return jsonResponse({ ok: false, error: `Rank ${rankCode} tidak ditemukan di ekosistem.` }, 400);
+                }
+                const pKey = `player:${accountId}`;
+                const pDoc = (await edgeGetJson(pKey).catch(() => null)) || { accountId };
+                const patch = {
+                    patchId: makeMsgId('RP'),
+                    rankCode: tier.code,
+                    rankStars,
+                    patchedAt: now
+                };
+                pDoc.rankCode = tier.code;
+                pDoc.rankStars = rankStars;
+                pDoc.rankPatch = patch;
+                pDoc.updatedAt = now;
+                if (pDoc.saveData && pDoc.saveData.player) {
+                    pDoc.saveData.player.rankCode = tier.code;
+                    pDoc.saveData.player.rankStars = rankStars;
+                }
+                await edgePutJson(pKey, pDoc, { expirationTtl: 86400 }, ctx);
+                return jsonResponse({ ok: true, accountId, rankCode: tier.code, rankStars, rankPatch: patch, serverTime: now }, 200);
+            }
+
+            /* ================================================================
+               MASTER KEY AUTHENTICATION (SHA-256 + STATELESS HMAC V16 + 15M LOCKOUT)
+               ================================================================ */
+            if ((path === '/admin/master/status' || path === '/api/master/status') && request.method === 'GET') {
+                const now = Date.now();
+                const [sec, sesVal, lock] = await Promise.all([
+                    edgeGetJson(MASTER_SECURITY_KEY).catch(() => null),
+                    validateMasterSessionToken(request, env, now),
+                    getMasterLockoutState(request, now)
+                ]);
+                const hasEnvSecret = Boolean(env && env.ALTA_MASTER_SECRET);
+                const remainingLockoutMs = lock.lockedUntil > now ? (lock.lockedUntil - now) : 0;
+                return jsonResponse({
+                    ok: true,
+                    kvOps: 0,
+                    configured: Boolean((sec && sec.hash && sec.salt) || hasEnvSecret),
+                    version: (sec && Number(sec.version)) || 1,
+                    updatedAt: (sec && Number(sec.updatedAt)) || 0,
+                    sessionValid: Boolean(sesVal && sesVal.valid),
+                    sessionExpiresAt: (sesVal && sesVal.valid) ? (Number(sesVal.expiresAt) || (now + MASTER_SESSION_TTL_MS)) : 0,
+                    locked: remainingLockoutMs > 0,
+                    remainingLockoutMs,
+                    serverTime: now
+                }, 200);
+            }
+
+            if ((path === '/admin/master/setup' || path === '/api/master/setup') && request.method === 'POST') {
+                if (!checkAdminAuthIfConfigured(request, env, MASTER_SECURITY_KEY)) {
+                    return jsonResponse({ ok: false, error: 'Unauthorized Master Key setup.' }, 401);
+                }
+                const body = await request.json().catch(() => null);
+                const rawKey = String((body && body.masterKey) || '').trim();
+                if (rawKey.length < 8) {
+                    return jsonResponse({ ok: false, error: 'Kunci Master minimal 8 karakter (disarankan ALTA-MASTER-XXXX).' }, 400);
+                }
+                const now = Date.now();
+                const existing = await edgeGetJson(MASTER_SECURITY_KEY).catch(() => null);
+                if (existing && existing.hash && !body.confirmOverwrite) {
+                    return jsonResponse({ ok: false, error: 'Kunci Master sudah terpasang. Gunakan fitur Rotasi / Konfirmasi Timpa.' }, 409);
+                }
+                const salt = randomHex(16);
+                const hash = await sha256Hex(`${salt}:${rawKey}`);
+                const version = ((existing && Number(existing.version)) || 0) + 1;
+                const secDoc = {
+                    algo: 'SHA-256',
+                    version,
+                    salt,
+                    hash,
+                    sessions: [],
+                    createdAt: (existing && existing.createdAt) || now,
+                    updatedAt: now
+                };
+                await edgePutJson(MASTER_SECURITY_KEY, secDoc, { expirationTtl: 2592000 }, ctx);
+                const sessionToken = await issueStatelessMasterToken(env, now);
+                const expiresAt = now + MASTER_SESSION_TTL_MS;
+                return jsonResponse({
+                    ok: true,
+                    configured: true,
+                    version,
+                    masterSessionToken: sessionToken,
+                    sessionToken,
+                    expiresAt,
+                    updatedAt: now
+                }, 200);
+            }
+
+            if ((path === '/admin/master/verify' || path === '/api/master/verify' || path === '/api/master/unlock') && request.method === 'POST') {
+                const now = Date.now();
+                const lock = await getMasterLockoutState(request, now);
+                if (lock.lockedUntil > now) {
+                    const retryAfterSec = Math.max(1, Math.ceil((lock.lockedUntil - now) / 1000));
+                    return jsonResponse({
+                        ok: false,
+                        locked: true,
+                        lockedOut: true,
+                        remainingLockoutMs: lock.lockedUntil - now,
+                        retryAfterSec,
+                        error: `Terlalu banyak percobaan salah. Terkunci selama ${Math.ceil(retryAfterSec / 60)} menit.`
+                    }, 429);
+                }
+                const body = await request.json().catch(() => null);
+                const rawKey = String((body && body.masterKey) || '').trim();
+                const sec = await edgeGetJson(MASTER_SECURITY_KEY).catch(() => null);
+                const envSecret = (env && env.ALTA_MASTER_SECRET) ? String(env.ALTA_MASTER_SECRET).trim() : '';
+                if ((!sec || !sec.hash || !sec.salt) && !envSecret) {
+                    return jsonResponse({ ok: false, notConfigured: true, error: 'Kunci Master belum diatur di panel Admin.' }, 404);
+                }
+                let matched = false;
+                if (sec && sec.hash && sec.salt) {
+                    const candidateHash = await sha256Hex(`${sec.salt}:${rawKey}`);
+                    matched = safeTimingEqualHex(candidateHash, sec.hash);
+                }
+                if (!matched && envSecret) {
+                    matched = safeTimingEqualHex(await sha256Hex(rawKey), await sha256Hex(envSecret));
+                }
+                if (!matched) {
+                    const nextFails = lock.fails + 1;
+                    const lockedUntil = nextFails >= MASTER_LOCKOUT_MAX_FAILS ? (now + MASTER_LOCKOUT_MS) : 0;
+                    await setMasterLockoutState(request, { fails: nextFails, lockedUntil });
+                    const remaining = Math.max(0, MASTER_LOCKOUT_MAX_FAILS - nextFails);
+                    return jsonResponse({
+                        ok: false,
+                        locked: Boolean(lockedUntil),
+                        lockedOut: Boolean(lockedUntil),
+                        remainingLockoutMs: lockedUntil ? (lockedUntil - now) : 0,
+                        remainingAttempts: remaining,
+                        error: lockedUntil
+                            ? 'Kunci Master salah 5x! Akses terkunci 15 menit.'
+                            : `Kunci Master salah. Sisa percobaan: ${remaining}x.`
+                    }, lockedUntil ? 429 : 403);
+                }
+
+                await setMasterLockoutState(request, { fails: 0, lockedUntil: 0 });
+                const sessionToken = await issueStatelessMasterToken(env, now);
+                const expiresAt = now + MASTER_SESSION_TTL_MS;
+                return jsonResponse({
+                    ok: true,
+                    version: (sec && Number(sec.version)) || 1,
+                    masterSessionToken: sessionToken,
+                    sessionToken,
+                    expiresAt,
+                    serverTime: now
+                }, 200);
+            }
+
+            if ((path === '/admin/master/rotate' || path === '/api/master/rotate') && request.method === 'POST') {
+                const now = Date.now();
+                const mVal = await validateMasterSessionToken(request, env, now);
+                if (!checkAdminAuthIfConfigured(request, env, MASTER_SECURITY_KEY) && !mVal.valid) {
+                    return jsonResponse({ ok: false, error: 'Unauthorized Master Key rotation.' }, 401);
+                }
+                const body = await request.json().catch(() => null);
+                const rawKey = String((body && body.newMasterKey) || '').trim();
+                const curKey = String((body && body.currentMasterKey) || '').trim();
+                if (rawKey.length < 8) {
+                    return jsonResponse({ ok: false, error: 'Kunci Master baru minimal 8 karakter.' }, 400);
+                }
+                const existing = await edgeGetJson(MASTER_SECURITY_KEY).catch(() => null);
+                if (curKey && existing && existing.hash && existing.salt) {
+                    const curHash = await sha256Hex(`${existing.salt}:${curKey}`);
+                    if (!safeTimingEqualHex(curHash, existing.hash)) {
+                        return jsonResponse({ ok: false, error: 'Kunci Master lama tidak cocok.' }, 403);
+                    }
+                }
+                const salt = randomHex(16);
+                const hash = await sha256Hex(`${salt}:${rawKey}`);
+                const version = ((existing && Number(existing.version)) || 1) + 1;
+                const secDoc = {
+                    algo: 'SHA-256',
+                    version,
+                    salt,
+                    hash,
+                    sessions: [],
+                    createdAt: (existing && existing.createdAt) || now,
+                    updatedAt: now
+                };
+                await edgePutJson(MASTER_SECURITY_KEY, secDoc, { expirationTtl: 2592000 }, ctx);
+                const sessionToken = await issueStatelessMasterToken(env, now);
+                const expiresAt = now + MASTER_SESSION_TTL_MS;
+                return jsonResponse({
+                    ok: true,
+                    rotated: true,
+                    version,
+                    masterSessionToken: sessionToken,
+                    sessionToken,
+                    expiresAt,
+                    updatedAt: now
+                }, 200);
+            }
+
+            if ((path === '/admin/master/logout' || path === '/api/master/logout') && request.method === 'POST') {
+                const now = Date.now();
+                const mVal = await validateMasterSessionToken(request, env, now);
+                if (mVal.valid && mVal.sec && mVal.tokenHash) {
+                    mVal.sec.sessions = (mVal.sec.sessions || []).filter((s) => s && !safeTimingEqualHex(s.tokenHash, mVal.tokenHash));
+                    await edgePutJson(MASTER_SECURITY_KEY, mVal.sec, { expirationTtl: 2592000 }, ctx);
+                }
+                return jsonResponse({ ok: true, loggedOut: true, serverTime: now }, 200);
+            }
+
+            /* ================================================================
+               BUG REPORT, KUNCI BUG AUTO-HEAL & BUG AI (`logs:bug_reports` — 0 KV)
+               ================================================================ */
+            if (path === '/bugs/report' && request.method === 'POST') {
+                const body = await request.json().catch(() => null);
+                const accountId = normalizeAccountId(body && body.accountId);
+                const message = String((body && body.message) || '').trim().slice(0, 1200);
+                if (!isValidAccountId(accountId) || !message) {
+                    return jsonResponse({ ok: false, error: 'accountId dan deskripsi bug wajib diisi.' }, 400);
+                }
+                const now = Date.now();
+                let existing = await edgeGetJson(BUG_REPORTS_KEY).catch(() => null);
+                if (!Array.isArray(existing)) {
+                    const ghBugs = await fetchGitHubOriginJson('data/alta-bugs.json').catch(() => null);
+                    existing = (ghBugs && Array.isArray(ghBugs.bugs)) ? ghBugs.bugs : [];
+                }
+                const list = Array.isArray(existing) ? existing.slice(0, 99) : [];
+                const diag = (body && body.diagnostics && typeof body.diagnostics === 'object') ? body.diagnostics : {};
+                const report = {
+                    id: makeMsgId('BUG'),
+                    accountId,
+                    playerName: String((body && body.playerName) || accountId).trim().slice(0, 40) || accountId,
+                    category: String((body && body.category) || 'Bug Sistem').trim().slice(0, 40),
+                    message,
+                    diagnostics: {
+                        rankCode: String(diag.rankCode || 'F').toUpperCase(),
+                        rankIcon: String(diag.rankIcon || '🪨'),
+                        stars: Math.max(0, parseInt(diag.stars, 10) || 0),
+                        level: Math.max(1, parseInt(diag.level, 10) || 1),
+                        unlockedFloor: Math.max(1, parseInt(diag.unlockedFloor, 10) || 1),
+                        gold: Math.max(0, Math.floor(Number(diag.gold) || 0)),
+                        hp: Number(diag.hp) || 0,
+                        mp: Number(diag.mp) || 0,
+                        clientVersion: String(diag.clientVersion || 'v15.0.0').slice(0, 24),
+                        recentLogs: Array.isArray(diag.recentLogs) ? diag.recentLogs.slice(0, 15).map((x) => String(x || '').slice(0, 180)) : [],
+                        userAgent: String(diag.userAgent || '').slice(0, 160)
+                    },
+                    status: 'open',
+                    resolution: '',
+                    aiDiagnosticText: '',
+                    createdAt: now,
+                    updatedAt: now
+                };
+                const nextList = [report].concat(list).slice(0, 100);
+                await Promise.all([
+                    edgePutJson(BUG_REPORTS_KEY, nextList, { expirationTtl: 604800 }, ctx),
+                    touchOnlineCache(ctx, accountId, now)
+                ]);
+                return jsonResponse({ ok: true, report, serverTime: now }, 200);
+            }
+
+            if (path === '/admin/bugs/list' && request.method === 'GET') {
+                if (!checkAdminAuthIfConfigured(request, env, BUG_REPORTS_KEY)) {
+                    return jsonResponse({ ok: false, error: 'Unauthorized bug list read.' }, 401);
+                }
+                let list = await edgeGetJson(BUG_REPORTS_KEY).catch(() => null);
+                if (!Array.isArray(list)) {
+                    const ghBugs = await fetchGitHubOriginJson('data/alta-bugs.json').catch(() => null);
+                    list = (ghBugs && Array.isArray(ghBugs.bugs)) ? ghBugs.bugs : [];
+                }
+                const bugs = Array.isArray(list) ? list : [];
+                const summary = {
+                    total: bugs.length,
+                    open: bugs.filter((b) => b && b.status === 'open').length,
+                    resolved: bugs.filter((b) => b && b.status === 'resolved').length,
+                    notBug: bugs.filter((b) => b && b.status === 'not_bug').length,
+                    bugAi: bugs.filter((b) => b && b.status === 'bug_ai').length
+                };
+                return jsonResponse({ ok: true, bugs, summary, serverTime: Date.now() }, 200);
+            }
+
+            if (path === '/admin/bugs/auto-heal' && request.method === 'POST') {
+                if (!checkAdminAuthIfConfigured(request, env, BUG_REPORTS_KEY)) {
+                    return jsonResponse({ ok: false, error: 'Unauthorized bug auto-heal.' }, 401);
+                }
+                const body = await request.json().catch(() => ({}));
+                const targetBugId = String((body && body.bugId) || 'ALL').trim();
+                const now = Date.now();
+                const [listRaw, eco, vault] = await Promise.all([
+                    edgeGetJson(BUG_REPORTS_KEY).catch(() => null),
+                    loadNormalizedEcosystem(ctx),
+                    loadNormalizedVault(ctx, now)
+                ]);
+                const bugs = Array.isArray(listRaw) ? listRaw.slice() : [];
+                const tiers = eco.rankConfig.tiers || [];
+                const firstTier = tiers[0] || { code: 'F', starsRequired: 4 };
+
+                let healedCount = 0;
+                let notBugCount = 0;
+                let bugAiCount = 0;
+
+                for (let i = 0; i < bugs.length; i++) {
+                    const bug = bugs[i];
+                    if (!bug || (targetBugId !== 'ALL' && bug.id !== targetBugId)) continue;
+                    if (targetBugId === 'ALL' && bug.status !== 'open') continue;
+
+                    const accId = normalizeAccountId(bug.accountId);
+                    const pKey = `player:${accId}`;
+                    const pDoc = isValidAccountId(accId) ? await edgeGetJson(pKey).catch(() => null) : null;
+                    const sd = (pDoc && pDoc.saveData && pDoc.saveData.player) ? pDoc.saveData.player : {};
+                    const diag = bug.diagnostics || {};
+                    const msgLower = String(bug.message || '').toLowerCase();
+
+                    const healPatch = {};
+                    const healedFields = [];
+                    const curRank = String((pDoc && pDoc.rankCode) || sd.rankCode || diag.rankCode || 'F').toUpperCase();
+                    const foundTier = tiers.find((t) => t.code === curRank);
+                    if (!foundTier) {
+                        healPatch.rankCode = firstTier.code;
+                        healPatch.rankStars = 0;
+                        healedFields.push(`Rank rusak "${curRank}" dipulihkan ke ${firstTier.code} (0⭐)`);
+                    } else {
+                        const curStars = Math.max(0, parseInt((pDoc && pDoc.rankStars !== undefined) ? pDoc.rankStars : (sd.rankStars !== undefined ? sd.rankStars : diag.stars), 10) || 0);
+                        const maxStars = foundTier.starsRequired > 0 ? foundTier.starsRequired : 99;
+                        if (curStars > maxStars) {
+                            healPatch.rankStars = maxStars;
+                            healedFields.push(`Bintang Rank ${curRank} (${curStars}⭐) dikalibrasi ke batas ${maxStars}⭐`);
+                        }
+                    }
+                    const curFloor = parseInt((pDoc && pDoc.unlockedFloor) || sd.unlockedFloor || diag.unlockedFloor, 10) || 1;
+                    if (curFloor < 1 || curFloor > 100) {
+                        healPatch.unlockedFloor = Math.max(1, Math.min(100, curFloor));
+                        healedFields.push(`Lantai terbuka (${curFloor}) dipulihkan ke ${healPatch.unlockedFloor}`);
+                    }
+                    const curGold = Number((pDoc && pDoc.gold !== undefined) ? pDoc.gold : (sd.gold !== undefined ? sd.gold : diag.gold));
+                    if (!Number.isFinite(curGold) || curGold < 0 || curGold > TOTAL_UNIVERSE_GOLD) {
+                        healPatch.gold = Math.max(0, Math.min(TOTAL_UNIVERSE_GOLD, Math.floor(curGold) || 0));
+                        healedFields.push(`Gold tidak wajar dikalibrasi ke ${healPatch.gold}`);
+                    }
+                    const curHp = Number(sd.hp !== undefined ? sd.hp : diag.hp);
+                    if (Number.isFinite(curHp) && curHp < 0) {
+                        healPatch.hp = 1;
+                        healedFields.push('HP negatif dipulihkan ke 1');
+                    }
+
+                    if (healedFields.length > 0 && pDoc && typeof pDoc === 'object') {
+                        const patchObj = {
+                            patchId: makeMsgId('HEAL'),
+                            bugId: bug.id,
+                            ...healPatch,
+                            reason: healedFields.join('; '),
+                            patchedAt: now
+                        };
+                        pDoc.autoHealPatch = patchObj;
+                        if (healPatch.rankCode) pDoc.rankCode = healPatch.rankCode;
+                        if (healPatch.rankStars !== undefined) pDoc.rankStars = healPatch.rankStars;
+                        if (healPatch.unlockedFloor !== undefined) pDoc.unlockedFloor = healPatch.unlockedFloor;
+                        if (healPatch.gold !== undefined) pDoc.gold = healPatch.gold;
+                        pDoc.updatedAt = now;
+                        await edgePutJson(pKey, pDoc, { expirationTtl: 86400 }, ctx);
+                        bugs[i] = {
+                            ...bug,
+                            status: 'resolved',
+                            resolution: 'auto_healed',
+                            healedFields,
+                            updatedAt: now
+                        };
+                        healedCount++;
+                        continue;
+                    }
+
+                    const isNonBugText = /(fitur|request|saran|tambah|diskon|minta|hadiah|ganti nama|lupa|gimana|cara|bagaimana)/i.test(msgLower)
+                        && !/(error|bug|crash|macet|stuck|freeze|hilang|kosong|putih|blank|gagal|rusak|minus|nan|undefined|null)/i.test(msgLower);
+                    if (isNonBugText) {
+                        bugs[i] = {
+                            ...bug,
+                            status: 'not_bug',
+                            resolution: 'Klasifikasi Otomatis: Pertanyaan / Request User (Bukan Bug Sistem)',
+                            updatedAt: now
+                        };
+                        notBugCount++;
+                        continue;
+                    }
+
+                    const diagTxt = [
+                        '=== ALTA BUG AI DIAGNOSTIC EXPORT (.TXT) ===',
+                        `Bug ID         : ${bug.id}`,
+                        `Waktu Laporan  : ${formatWitaTimestamp(bug.createdAt || now)}`,
+                        `Akun Pelapor   : ${bug.playerName} (${bug.accountId})`,
+                        `Kategori       : ${bug.category}`,
+                        `Client Version : ${diag.clientVersion || eco.gameVersion}`,
+                        `Rank & Stars   : ${diag.rankIcon || '🪨'} Rank ${diag.rankCode || 'F'} (${diag.stars || 0}⭐)`,
+                        `Level / Lantai : Lv.${diag.level || 1} / Lantai ${diag.unlockedFloor || 1}`,
+                        `Gold Player    : ${Number(diag.gold || 0).toLocaleString('id-ID')} Gold`,
+                        `Kas Menara     : ${vault.towerPoolGold.toLocaleString('id-ID')} Gold`,
+                        `Brankas Admin  : ${vault.adminVaultGold.toLocaleString('id-ID')} Gold`,
+                        `User-Agent     : ${diag.userAgent || '-'}`,
+                        '',
+                        '--- DESKRIPSI MASALAH USER ---',
+                        bug.message,
+                        '',
+                        '--- LOG TERAKHIR GAME ---',
+                        ...(Array.isArray(diag.recentLogs) && diag.recentLogs.length ? diag.recentLogs : ['(tidak ada log terlampir)']),
+                        '',
+                        '--- INSTRUKSI ANALISIS AI ---',
+                        'Analisa akar masalah pada index.html / admin.html / kuis.html / worker.js berdasarkan gejala dan snapshot state di atas, lalu berikan patch yang aman tanpa merusak segel ALTA-VAULT.'
+                    ].join('\n');
+
+                    bugs[i] = {
+                        ...bug,
+                        status: 'bug_ai',
+                        resolution: 'Dieskalasi ke Bug AI (.txt) untuk audit kode lebih lanjut.',
+                        aiDiagnosticText: diagTxt,
+                        updatedAt: now
+                    };
+                    bugAiCount++;
+                }
+
+                await edgePutJson(BUG_REPORTS_KEY, bugs, { expirationTtl: 604800 }, ctx);
+                return jsonResponse({
+                    ok: true,
+                    healedCount,
+                    notBugCount,
+                    bugAiCount,
+                    bugs,
+                    serverTime: now
+                }, 200);
+            }
+
+            if (path === '/admin/bugs/update' && request.method === 'POST') {
+                if (!checkAdminAuthIfConfigured(request, env, BUG_REPORTS_KEY)) {
+                    return jsonResponse({ ok: false, error: 'Unauthorized bug update.' }, 401);
+                }
+                const body = await request.json().catch(() => null);
+                const bugId = String((body && body.bugId) || '').trim();
+                const status = String((body && body.status) || '').trim();
+                if (!bugId || !['open', 'resolved', 'not_bug', 'bug_ai'].includes(status)) {
+                    return jsonResponse({ ok: false, error: 'bugId dan status valid wajib diisi.' }, 400);
+                }
+                const now = Date.now();
+                const listRaw = await edgeGetJson(BUG_REPORTS_KEY).catch(() => null);
+                const bugs = Array.isArray(listRaw) ? listRaw.slice() : [];
+                const idx = bugs.findIndex((b) => b && b.id === bugId);
+                if (idx < 0) return jsonResponse({ ok: false, error: 'Laporan bug tidak ditemukan.' }, 404);
+                bugs[idx] = {
+                    ...bugs[idx],
+                    status,
+                    resolution: body.resolution !== undefined ? String(body.resolution).slice(0, 240) : bugs[idx].resolution,
+                    updatedAt: now
+                };
+                await edgePutJson(BUG_REPORTS_KEY, bugs, { expirationTtl: 604800 }, ctx);
+                return jsonResponse({ ok: true, bug: bugs[idx], bugs, serverTime: now }, 200);
+            }
+
+            /* ================================================================
+               ADMIN FAST BOOTSTRAP (1x PARALLEL CALL — 0 KV)
+               ================================================================ */
+            if (path === '/api/admin/bootstrap' && request.method === 'GET') {
+                const now = Date.now();
+                const mVal = await validateMasterSessionToken(request, env, now);
+                if (!checkAdminAuthIfConfigured(request, env, 'config:bootstrap') && !mVal.valid) {
+                    return jsonResponse({ ok: false, error: 'Unauthorized admin bootstrap.' }, 401);
+                }
+                const [
+                    onlineCount,
+                    vault,
+                    eco,
+                    ticketRes,
+                    bugsRaw,
+                    masterSec,
+                    adminProfileRaw,
+                    gdConfig,
+                    catDrivePtr,
+                    playerAudit,
+                    chatKeys,
+                    chainDoc
+                ] = await Promise.all([
+                    getOnlinePlayerCount(now),
+                    loadNormalizedVault(ctx, now),
+                    loadNormalizedEcosystem(ctx),
+                    getUniqueTicketsWithSweep(now, ctx),
+                    edgeGetJson(BUG_REPORTS_KEY).catch(() => null),
+                    edgeGetJson(MASTER_SECURITY_KEY).catch(() => null),
+                    edgeGetJson('config:admin_profile').catch(() => null),
+                    edgeGetJson('config:google_drive').catch(() => null),
+                    getCatalogDrivePointerCached(request, ctx).catch(() => null),
+                    computeTotalPlayerGold(),
+                    edgeListKeys('chat:admin:').catch(() => []),
+                    loadChainDoc(env).catch(() => null)
+                ]);
+
+                const bugs = Array.isArray(bugsRaw) ? bugsRaw : [];
+                let unreadInbox = 0;
+                let openRequests = 0;
+                await Promise.all(chatKeys.map(async (k) => {
+                    const doc = await edgeGetJson(k).catch(() => null);
+                    if (!doc || typeof doc !== 'object') return;
+                    unreadInbox += Math.max(0, parseInt(doc.unreadForAdmin, 10) || 0);
+                    const reqs = Array.isArray(doc.requests) ? doc.requests : [];
+                    openRequests += reqs.filter((r) => r && (r.status === 'pending' || r.status === 'processing')).length;
+                }));
+
+                return jsonResponse({
+                    ok: true,
+                    kvOps: 0,
+                    onlineCount,
+                    vault,
+                    totalPlayerGold: playerAudit.totalPlayerGold,
+                    ecosystem: eco,
+                    tickets: ticketRes.tickets,
+                    bugs,
+                    bugsSummary: {
+                        total: bugs.length,
+                        open: bugs.filter((b) => b && b.status === 'open').length,
+                        resolved: bugs.filter((b) => b && b.status === 'resolved').length,
+                        notBug: bugs.filter((b) => b && b.status === 'not_bug').length,
+                        bugAi: bugs.filter((b) => b && b.status === 'bug_ai').length
+                    },
+                    masterStatus: {
+                        configured: Boolean((masterSec && masterSec.hash && masterSec.salt) || (env && env.ALTA_MASTER_SECRET)),
+                        updatedAt: (masterSec && Number(masterSec.updatedAt)) || 0
+                    },
+                    chainHead: chainDoc ? { headIndex: chainDoc.headIndex, headHash: chainDoc.headHash, version: chainDoc.version } : null,
+                    adminProfile: computeAdminProfile(adminProfileRaw, now),
+                    googleDrive: gdConfig || null,
+                    catalogDrive: catDrivePtr || null,
+                    inboxSummary: { unreadInbox, openRequests, totalThreads: chatKeys.length },
+                    players: playerAudit.players,
+                    serverTime: now
+                }, 200);
+            }
+
+            /* ================================================================
+               GENERIC EDGE STORE GET / LIST / SET / DELETE (0 KV)
+               ================================================================ */
             if (path === '/get' && request.method === 'GET') {
                 const key = String(url.searchParams.get('key') || '').trim();
                 if (!key) {
                     return jsonResponse({ ok: false, error: 'Parameter key wajib diisi.' }, 400);
                 }
-                if (key === MASTER_KEY_CONFIG_KEY || key.startsWith(MASTER_SESSION_PREFIX)) {
-                    return jsonResponse({ ok: false, error: 'Key keamanan Master tidak dapat dibaca langsung.' }, 403);
+                if (key === MASTER_SECURITY_KEY) {
+                    return jsonResponse({ ok: false, error: 'Key terproteksi tidak dapat dibaca langsung.' }, 403);
                 }
-                if (key === ECOSYSTEM_CONFIG_KEY) {
-                    const { ecosystem } = await getValidatedEcosystem(request, ctx, kv);
-                    return jsonResponse({ ok: true, key, found: true, value: ecosystem }, 200, { 'X-Alta-Ecosystem-Version': String(ecosystem.ecosystemVersion || 1) });
-                }
-                const raw = await kv.getItem(key, 'text');
+                const raw = await edgeGetRaw(key);
                 let extraHeaders = null;
                 let extraCatVer = undefined;
                 if (key === 'config:release') {
-                    const ptr = await getCatalogDrivePointerCached(request, ctx, kv).catch(() => null);
+                    const ptr = await getCatalogDrivePointerCached(request, ctx).catch(() => null);
                     extraCatVer = ptr ? (Number(ptr.catalogVersion) || 0) : 0;
                     if (extraCatVer) extraHeaders = { 'X-Alta-Catalog-Version': String(extraCatVer) };
                 }
@@ -5904,15 +4469,12 @@ export default {
 
             if (path === '/list' && request.method === 'GET') {
                 const prefix = String(url.searchParams.get('prefix') || '');
-                if (prefix.startsWith('master:')) {
-                    return jsonResponse({ ok: false, error: 'Prefix master tidak dapat didaftar.' }, 403);
-                }
-                const allKeys = await kvListAllKeys(kv, prefix);
+                const allKeys = await edgeListKeys(prefix);
                 return jsonResponse({
                     ok: true,
                     prefix,
                     count: allKeys.length,
-                    keys: allKeys.filter(k => !k.startsWith('master:'))
+                    keys: allKeys
                 }, 200);
             }
 
@@ -5922,24 +4484,11 @@ export default {
                 if (!key) {
                     return jsonResponse({ ok: false, error: 'Body JSON wajib berisi key.' }, 400);
                 }
-                if (key === MASTER_KEY_CONFIG_KEY || key.startsWith(MASTER_SESSION_PREFIX)) {
-                    return jsonResponse({ ok: false, error: 'Gunakan endpoint /api/master/* untuk mengelola Kunci Master.' }, 403);
+                if (key === MASTER_SECURITY_KEY) {
+                    return jsonResponse({ ok: false, error: 'Gunakan endpoint /admin/master/setup untuk Kunci Master.' }, 403);
                 }
-
-                const staticAuth = checkStaticAdminSecret(request, env);
-                const masterSession = await verifyMasterSessionToken(request, kv, env);
-                const isAdminCaller = Boolean((staticAuth.configured && staticAuth.matched) || masterSession);
-
-                if (isAdminOnlyKey(key)) {
-                    if (staticAuth.configured && !isAdminCaller) {
-                        return jsonResponse({ ok: false, error: 'Unauthorized admin write.' }, 401);
-                    }
-                    if (!staticAuth.configured && (key === ECONOMY_VAULT_KEY || key === ECOSYSTEM_CONFIG_KEY || key === TICKETS_VAULT_KEY)) {
-                        const masterCfg = await kvGetJson(kv, MASTER_KEY_CONFIG_KEY).catch(() => null);
-                        if (masterCfg && masterCfg.keyHash && !masterSession) {
-                            return jsonResponse({ ok: false, error: 'Sesi Kunci Master diperlukan untuk menulis key sistem ini.' }, 401);
-                        }
-                    }
+                if (!checkAdminAuthIfConfigured(request, env, key)) {
+                    return jsonResponse({ ok: false, error: 'Unauthorized admin write.' }, 401);
                 }
 
                 const val = body.value;
@@ -5947,77 +4496,23 @@ export default {
                     return jsonResponse({ ok: false, error: 'Format driveFileId Google Drive tidak valid.' }, 400);
                 }
 
-                if (key === ECOSYSTEM_CONFIG_KEY) {
-                    const savedEco = await saveValidatedEcosystem(request, kv, val, Date.now());
-                    if (!savedEco.ok) {
-                        return jsonResponse({ ok: false, error: savedEco.error }, 400);
-                    }
-                    return jsonResponse({ ok: true, key, saved: true, ecosystem: savedEco.ecosystem, updatedAt: savedEco.ecosystem.updatedAt }, 200);
-                }
+                const ttl = key.startsWith('presence:')
+                    ? 86400
+                    : ((Number.isFinite(Number(body.expirationTtl)) && Number(body.expirationTtl) >= 60) ? Math.floor(Number(body.expirationTtl)) : 86400);
 
                 const now = Date.now();
-                let nextVal = val;
-
-                // Validasi Gold Anti-Cheat pada setiap penyimpanan player:<accountId>
-                // Tahap 1: CATAT insiden ke cheat:incidents & clamp saldo otoritatif server (TIDAK auto-ban / auto-reset / musnahkan 100% Gold)
-                if (key.startsWith('player:') && nextVal && typeof nextVal === 'object' && !isAdminCaller) {
-                    const accId = normalizeAccountId(key.slice('player:'.length));
-                    if (isValidAccountId(accId)) {
-                        const existingPlayer = await kvGetJson(kv, key).catch(() => null);
-                        const authGold = getAuthoritativePlayerGold(existingPlayer);
-                        const incomingTopGold = Math.floor(Number(nextVal.gold !== undefined ? nextVal.gold : (nextVal.saveData && nextVal.saveData.player ? nextVal.saveData.player.gold : 0)) || 0);
-                        const incomingSaveGold = Math.floor(Number((nextVal.saveData && nextVal.saveData.player && nextVal.saveData.player.gold !== undefined) ? nextVal.saveData.player.gold : incomingTopGold) || 0);
-                        const reportedGold = Math.max(incomingTopGold, incomingSaveGold);
-
-                        if (reportedGold > authGold) {
-                            await recordCheatIncident(kv, accId, `LOCALSTORAGE_GOLD_CLAMP:${reportedGold}>${authGold}`, reportedGold, authGold, now);
-                        }
-
-                        // Kunci saldo & sanksi otoritatif server (saveData pemain tetap utuh dan tidak direset)
-                        nextVal = JSON.parse(JSON.stringify(nextVal));
-                        syncGoldIntoPlayerDoc(nextVal, authGold);
-                        if (existingPlayer && typeof existingPlayer === 'object') {
-                            if (existingPlayer.cheatFlagged) {
-                                nextVal.cheatFlagged = true;
-                                nextVal.cheatReason = existingPlayer.cheatReason || '';
-                            }
-                            if (existingPlayer.permissions) {
-                                nextVal.permissions = existingPlayer.permissions;
-                            }
-                            if (Number(existingPlayer.suspendedUntil) > 0) {
-                                nextVal.suspendedUntil = existingPlayer.suspendedUntil;
-                                nextVal.suspendedUntilWita = existingPlayer.suspendedUntilWita || '';
-                            }
-                            if (Array.isArray(existingPlayer.adminDebuffs)) {
-                                nextVal.adminDebuffs = existingPlayer.adminDebuffs.filter(d => d && (!d.expiresAt || d.expiresAt > now));
-                            }
-                            if (existingPlayer.lastPunishmentNotice) {
-                                nextVal.lastPunishmentNotice = existingPlayer.lastPunishmentNotice;
-                            }
-                            if (existingPlayer.punishmentRevision !== undefined) {
-                                nextVal.punishmentRevision = existingPlayer.punishmentRevision;
-                            }
-                        }
-                    }
-                }
-
-                const serialized = typeof nextVal === 'string' ? nextVal : JSON.stringify(nextVal === undefined ? null : nextVal);
-                const putOpts = {};
-                if (key.startsWith('presence:')) {
-                    putOpts.expirationTtl = 86400;
-                } else if (Number.isFinite(Number(body.expirationTtl)) && Number(body.expirationTtl) >= 60) {
-                    putOpts.expirationTtl = Math.floor(Number(body.expirationTtl));
-                }
-
-                const piggyMeta = extractPiggybackFromSet(key, body, nextVal);
-                const writeTasks = [kv.setItem(key, serialized, putOpts)];
+                const piggyMeta = extractPiggybackFromSet(key, body, val);
+                const writeTasks = [edgePutJson(key, val === undefined ? null : val, { expirationTtl: ttl }, ctx)];
                 if (piggyMeta) {
-                    writeTasks.push(touchPresencePiggyback(kv, piggyMeta, now));
-                    writeTasks.push(writeOnlineUserPing(ctx, piggyMeta, now));
+                    writeTasks.push(touchPresencePiggyback(piggyMeta, now, ctx));
+                    writeTasks.push(touchOnlineCache(ctx, piggyMeta.accountId, now));
                 }
                 await Promise.all(writeTasks);
                 if (key === CATALOG_DRIVE_CONFIG_KEY) {
-                    await purgeCatalogEdgeCaches(request, nextVal && nextVal.catalogVersion ? String(nextVal.catalogVersion) : '');
+                    await purgeCatalogEdgeCaches(request, val && val.catalogVersion ? String(val.catalogVersion) : '');
+                }
+                if (key === ECOSYSTEM_KEY) {
+                    await purgeEcosystemEdgeCache();
                 }
                 return jsonResponse({ ok: true, key, saved: true, piggybackUpdated: Boolean(piggyMeta), updatedAt: now }, 200);
             }
@@ -6028,19 +4523,18 @@ export default {
                 if (!key) {
                     return jsonResponse({ ok: false, error: 'Body JSON wajib berisi key.' }, 400);
                 }
-                if (key === MASTER_KEY_CONFIG_KEY || key.startsWith(MASTER_SESSION_PREFIX)) {
-                    return jsonResponse({ ok: false, error: 'Key keamanan Master tidak dapat dihapus langsung.' }, 403);
+                if (key === MASTER_SECURITY_KEY) {
+                    return jsonResponse({ ok: false, error: 'Kunci Master tidak dapat dihapus melalui /delete.' }, 403);
                 }
-                const masterSession = await verifyMasterSessionToken(request, kv, env);
-                if (!checkAdminAuthIfConfigured(request, env, key) && !masterSession) {
+                if (!checkAdminAuthIfConfigured(request, env, key)) {
                     return jsonResponse({ ok: false, error: 'Unauthorized admin delete.' }, 401);
                 }
-                await kv.removeItem(key);
+                await edgeDeleteKey(key, ctx);
                 if (key === CATALOG_DRIVE_CONFIG_KEY) {
                     await purgeCatalogEdgeCaches(request);
                 }
-                if (key === ECOSYSTEM_CONFIG_KEY) {
-                    await purgeEcosystemEdgeCache(request);
+                if (key === ECOSYSTEM_KEY) {
+                    await purgeEcosystemEdgeCache();
                 }
                 return jsonResponse({ ok: true, key, deleted: true }, 200);
             }
@@ -6060,28 +4554,30 @@ export default {
                     level: Math.max(1, Math.min(999, parseInt(body && body.level, 10) || 1)),
                     job: String((body && body.job) || 'Adventurer').trim().slice(0, 32) || 'Adventurer',
                     unlockedFloor: Math.max(1, Math.min(999, parseInt(body && body.unlockedFloor, 10) || 1)),
+                    rankCode: String((body && body.rankCode) || 'F').trim().toUpperCase().slice(0, 12),
+                    rankStars: Math.max(0, parseInt(body && body.rankStars, 10) || 0),
                     inRoom: isOnline ? Boolean(body && body.inRoom) : false,
                     roomId: isOnline ? String((body && body.roomId) || '').trim().slice(0, 24) : '',
                     online: isOnline,
                     lastSeen: isOnline ? now : Math.max(0, Number(body && body.lastSeen) || (now - PRESENCE_ONLINE_WINDOW_MS - 1000))
                 };
-                const [, ptr, onlinePing] = await Promise.all([
-                    kv.setItem(`presence:${accountId}`, JSON.stringify(payload), { expirationTtl: 86400 }),
-                    getCatalogDrivePointerCached(request, ctx, kv).catch(() => null),
-                    writeOnlineUserPing(ctx, { ...payload, rankTier: body && body.rankTier }, now).catch(() => null)
+                const [, ptr, onlineCount] = await Promise.all([
+                    edgePutJson(`presence:${accountId}`, payload, { expirationTtl: 86400 }, ctx),
+                    getCatalogDrivePointerCached(request, ctx).catch(() => null),
+                    isOnline ? touchOnlineCache(ctx, accountId, now) : getOnlinePlayerCount(now)
                 ]);
                 const catVer = ptr ? (Number(ptr.catalogVersion) || 0) : 0;
                 return jsonResponse({
                     ok: true,
                     presence: payload,
-                    onlineCount: onlinePing ? onlinePing.onlineCount : 0,
+                    onlineCount,
                     catalogVersion: catVer,
                     serverTime: now
                 }, 200, catVer ? { 'X-Alta-Catalog-Version': String(catVer) } : null);
             }
 
             if (path === '/presence' && request.method === 'GET') {
-                return handleBatchPresenceRead(request, ctx, kv, url.searchParams.get('ids') || '');
+                return handleBatchPresenceRead(request, ctx, url.searchParams.get('ids') || '');
             }
 
             if (path === '/presence/batch' && request.method === 'POST') {
@@ -6089,15 +4585,15 @@ export default {
                 const list = Array.isArray(body && body.friendIds)
                     ? body.friendIds
                     : (Array.isArray(body && body.ids) ? body.ids : []);
-                return handleBatchPresenceRead(request, ctx, kv, list);
+                return handleBatchPresenceRead(request, ctx, list);
             }
 
             // ---------- ADMIN PROFILE & PRESENCE ----------
             if (path === '/admin/presence' && request.method === 'GET') {
                 const now = Date.now();
                 const [doc, ptr] = await Promise.all([
-                    kvGetJson(kv, 'config:admin_profile').catch(() => null),
-                    getCatalogDrivePointerCached(request, ctx, kv).catch(() => null)
+                    edgeGetJson('config:admin_profile').catch(() => null),
+                    getCatalogDrivePointerCached(request, ctx).catch(() => null)
                 ]);
                 const profile = computeAdminProfile(doc, now);
                 const catVer = ptr ? (Number(ptr.catalogVersion) || 0) : 0;
@@ -6110,13 +4606,12 @@ export default {
             }
 
             if (path === '/admin/presence' && request.method === 'POST') {
-                const masterSession = await verifyMasterSessionToken(request, kv, env);
-                if (!checkAdminAuthIfConfigured(request, env, 'config:admin_profile') && !masterSession) {
+                if (!checkAdminAuthIfConfigured(request, env, 'config:admin_profile')) {
                     return jsonResponse({ ok: false, error: 'Unauthorized admin write.' }, 401);
                 }
                 const body = await request.json().catch(() => ({}));
                 const now = Date.now();
-                const existing = (await kvGetJson(kv, 'config:admin_profile').catch(() => null)) || {};
+                const existing = (await edgeGetJson('config:admin_profile').catch(() => null)) || {};
                 const nextMode = ['auto', 'online', 'offline'].includes(body.mode)
                     ? body.mode
                     : (['auto', 'online', 'offline'].includes(existing.mode) ? existing.mode : 'auto');
@@ -6127,11 +4622,11 @@ export default {
                     lastSeen: body.online === false ? Math.max(0, now - PRESENCE_ONLINE_WINDOW_MS - 1000) : now,
                     updatedAt: now
                 };
-                await kv.setItem('config:admin_profile', JSON.stringify(nextDoc));
+                await edgePutJson('config:admin_profile', nextDoc, { expirationTtl: 86400 }, ctx);
                 return jsonResponse({ ok: true, profile: computeAdminProfile(nextDoc, now), serverTime: now }, 200);
             }
 
-            // ---------- 1:1 FRIEND CHAT ----------
+            // ---------- DIRECT FRIEND CHAT ----------
             if (path === '/chat/friend/send' && request.method === 'POST') {
                 const body = await request.json().catch(() => null);
                 const fromId = normalizeAccountId(body && body.fromId);
@@ -6146,7 +4641,7 @@ export default {
 
                 const now = Date.now();
                 const { key, threadId, participants } = buildFriendThreadKey(fromId, toId);
-                const existing = (await kvGetJson(kv, key).catch(() => null)) || {};
+                const existing = (await edgeGetJson(key).catch(() => null)) || {};
                 const prevMsgs = Array.isArray(existing.messages) ? existing.messages : [];
                 const msg = {
                     id: makeMsgId('FC'),
@@ -6176,8 +4671,8 @@ export default {
                     messages: nextMsgs
                 };
                 await Promise.all([
-                    kv.setItem(key, JSON.stringify(thread)),
-                    touchPresencePiggyback(kv, {
+                    edgePutJson(key, thread, { expirationTtl: 604800 }, ctx),
+                    touchPresencePiggyback({
                         accountId: fromId,
                         playerName: msg.fromName,
                         level: msg.fromLevel,
@@ -6185,7 +4680,8 @@ export default {
                         unlockedFloor: body && body.unlockedFloor,
                         inRoom: body && body.inRoom !== undefined ? Boolean(body.inRoom) : undefined,
                         roomId: msg.roomId || undefined
-                    }, now)
+                    }, now, ctx),
+                    touchOnlineCache(ctx, fromId, now)
                 ]);
                 return jsonResponse({ ok: true, threadId, message: msg, thread, piggybackUpdated: true, serverTime: now }, 200);
             }
@@ -6200,7 +4696,7 @@ export default {
                 }
                 const now = Date.now();
                 const { key, threadId, participants } = buildFriendThreadKey(a, b);
-                const existing = (await kvGetJson(kv, key).catch(() => null)) || {
+                const existing = (await edgeGetJson(key).catch(() => null)) || {
                     threadId,
                     participants,
                     lastMessageAt: 0,
@@ -6214,7 +4710,7 @@ export default {
                     if (curUnread > 0) {
                         existing.unreadBy = { ...(existing.unreadBy || {}), [viewer]: 0 };
                         existing.lastReadAt = { ...(existing.lastReadAt || {}), [viewer]: now };
-                        await kv.setItem(key, JSON.stringify(existing));
+                        await edgePutJson(key, existing, { expirationTtl: 604800 }, ctx);
                     }
                 }
                 return jsonResponse({
@@ -6232,16 +4728,16 @@ export default {
                     return jsonResponse({ ok: false, error: 'Parameter accountId tidak valid.' }, 400);
                 }
                 const now = Date.now();
-                const keys = await kvListAllKeys(kv, 'chat:friend:');
-                const mine = keys.filter(k => k.includes(`:${accountId}`));
+                const keys = await edgeListKeys('chat:friend:');
+                const mine = keys.filter((k) => k.includes(`:${accountId}`));
                 const byFriend = {};
                 let totalUnread = 0;
                 await Promise.all(mine.map(async (k) => {
-                    const doc = await kvGetJson(kv, k).catch(() => null);
+                    const doc = await edgeGetJson(k).catch(() => null);
                     if (!doc || typeof doc !== 'object') return;
                     const count = Math.max(0, parseInt(doc.unreadBy && doc.unreadBy[accountId], 10) || 0);
                     if (count > 0 && Array.isArray(doc.participants)) {
-                        const other = doc.participants.find(p => normalizeAccountId(p) !== accountId);
+                        const other = doc.participants.find((p) => normalizeAccountId(p) !== accountId);
                         if (other) {
                             byFriend[other] = count;
                             totalUnread += count;
@@ -6256,8 +4752,7 @@ export default {
                 const body = await request.json().catch(() => null);
                 const accountId = normalizeAccountId(body && body.accountId);
                 const senderRole = (body && body.senderRole === 'admin') ? 'admin' : 'player';
-                const masterSession = senderRole === 'admin' ? await verifyMasterSessionToken(request, kv, env) : null;
-                if (senderRole === 'admin' && !checkAdminAuthIfConfigured(request, env, 'config:admin_chat') && !masterSession) {
+                if (senderRole === 'admin' && !checkAdminAuthIfConfigured(request, env, 'config:admin_chat')) {
                     return jsonResponse({ ok: false, error: 'Unauthorized admin chat send.' }, 401);
                 }
                 if (!isValidAccountId(accountId)) {
@@ -6270,7 +4765,7 @@ export default {
 
                 const now = Date.now();
                 const key = `chat:admin:${accountId}`;
-                const existing = (await kvGetJson(kv, key).catch(() => null)) || {};
+                const existing = (await edgeGetJson(key).catch(() => null)) || {};
                 const prevMsgs = Array.isArray(existing.messages) ? existing.messages : [];
                 const playerName = String((body && (body.playerName || (senderRole === 'player' ? body.senderName : ''))) || existing.playerName || accountId).trim().slice(0, 32) || accountId;
                 const playerLevel = Math.max(1, parseInt((body && body.playerLevel) || existing.playerLevel, 10) || 1);
@@ -6279,7 +4774,7 @@ export default {
                 let senderName = String((body && body.senderName) || '').trim().slice(0, 36);
                 if (!senderName) {
                     if (senderRole === 'admin') {
-                        const prof = computeAdminProfile(await kvGetJson(kv, 'config:admin_profile').catch(() => null), now);
+                        const prof = computeAdminProfile(await edgeGetJson('config:admin_profile').catch(() => null), now);
                         senderName = prof.adminName;
                     } else {
                         senderName = playerName;
@@ -6296,6 +4791,8 @@ export default {
                     text,
                     createdAt: now
                 };
+                const prevRequests = Array.isArray(existing.requests) ? existing.requests : [];
+                const customMusicUnlocked = Boolean(existing.customMusicUnlocked);
                 const nextMsgs = prevMsgs.concat([msg]).slice(-120);
                 const thread = {
                     accountId,
@@ -6311,16 +4808,20 @@ export default {
                     lastMessageAt: now,
                     lastSenderRole: senderRole,
                     lastPreview: text.slice(0, 100),
+                    customMusicUnlocked,
+                    customMusicUpdatedAt: Number(existing.customMusicUpdatedAt) || 0,
+                    requests: prevRequests,
                     messages: nextMsgs
                 };
-                const chatWrites = [kv.setItem(key, JSON.stringify(thread))];
+                const chatWrites = [edgePutJson(key, thread, { expirationTtl: 604800 }, ctx)];
                 if (senderRole === 'player') {
-                    chatWrites.push(touchPresencePiggyback(kv, {
+                    chatWrites.push(touchPresencePiggyback({
                         accountId,
                         playerName,
                         level: playerLevel,
                         job: playerJob
-                    }, now));
+                    }, now, ctx));
+                    chatWrites.push(touchOnlineCache(ctx, accountId, now));
                 }
                 await Promise.all(chatWrites);
                 return jsonResponse({ ok: true, thread, message: msg, piggybackUpdated: senderRole === 'player', serverTime: now }, 200);
@@ -6329,8 +4830,7 @@ export default {
             if (path === '/chat/admin/history' && request.method === 'GET') {
                 const accountId = normalizeAccountId(url.searchParams.get('accountId'));
                 const viewer = url.searchParams.get('viewer') === 'admin' ? 'admin' : 'player';
-                const masterSession = viewer === 'admin' ? await verifyMasterSessionToken(request, kv, env) : null;
-                if (viewer === 'admin' && !checkAdminAuthIfConfigured(request, env, 'config:admin_chat') && !masterSession) {
+                if (viewer === 'admin' && !checkAdminAuthIfConfigured(request, env, 'config:admin_chat')) {
                     return jsonResponse({ ok: false, error: 'Unauthorized admin chat read.' }, 401);
                 }
                 if (!isValidAccountId(accountId)) {
@@ -6339,9 +4839,10 @@ export default {
                 const markRead = url.searchParams.get('markRead') !== '0';
                 const now = Date.now();
                 const key = `chat:admin:${accountId}`;
-                const [existingRaw, ptr] = await Promise.all([
-                    kvGetJson(kv, key).catch(() => null),
-                    getCatalogDrivePointerCached(request, ctx, kv).catch(() => null)
+                const [existingRaw, ptr, playerRaw] = await Promise.all([
+                    edgeGetJson(key).catch(() => null),
+                    getCatalogDrivePointerCached(request, ctx).catch(() => null),
+                    edgeGetJson(`player:${accountId}`).catch(() => null)
                 ]);
                 const existing = existingRaw || {
                     accountId,
@@ -6352,15 +4853,19 @@ export default {
                     unreadForPlayer: 0,
                     lastMessageAt: 0,
                     lastPreview: '',
+                    customMusicUnlocked: false,
+                    requests: [],
                     messages: []
                 };
+                if (!Array.isArray(existing.requests)) existing.requests = [];
+                existing.customMusicUnlocked = Boolean(existing.customMusicUnlocked || (playerRaw && playerRaw.customMusicUnlocked));
                 if (markRead) {
                     if (viewer === 'player' && Number(existing.unreadForPlayer) > 0) {
                         existing.unreadForPlayer = 0;
-                        await kv.setItem(key, JSON.stringify(existing));
+                        await edgePutJson(key, existing, { expirationTtl: 604800 }, ctx);
                     } else if (viewer === 'admin' && Number(existing.unreadForAdmin) > 0) {
                         existing.unreadForAdmin = 0;
-                        await kv.setItem(key, JSON.stringify(existing));
+                        await edgePutJson(key, existing, { expirationTtl: 604800 }, ctx);
                     }
                 }
                 const catVer = ptr ? (Number(ptr.catalogVersion) || 0) : 0;
@@ -6368,6 +4873,8 @@ export default {
                     ok: true,
                     thread: existing,
                     messages: Array.isArray(existing.messages) ? existing.messages : [],
+                    requests: existing.requests,
+                    customMusicUnlocked: existing.customMusicUnlocked,
                     unreadForPlayer: Math.max(0, parseInt(existing.unreadForPlayer, 10) || 0),
                     unreadForAdmin: Math.max(0, parseInt(existing.unreadForAdmin, 10) || 0),
                     catalogVersion: catVer,
@@ -6376,31 +4883,38 @@ export default {
             }
 
             if (path === '/chat/admin/threads' && request.method === 'GET') {
-                const masterSession = await verifyMasterSessionToken(request, kv, env);
-                if (!checkAdminAuthIfConfigured(request, env, 'config:admin_chat') && !masterSession) {
+                if (!checkAdminAuthIfConfigured(request, env, 'config:admin_chat')) {
                     return jsonResponse({ ok: false, error: 'Unauthorized admin inbox.' }, 401);
                 }
                 const now = Date.now();
-                const keys = await kvListAllKeys(kv, 'chat:admin:');
+                const keys = await edgeListKeys('chat:admin:');
                 const threads = [];
                 let totalUnread = 0;
+                let totalOpenRequests = 0;
                 await Promise.all(keys.map(async (k) => {
-                    const doc = await kvGetJson(kv, k).catch(() => null);
+                    const doc = await edgeGetJson(k).catch(() => null);
                     if (!doc || typeof doc !== 'object') return;
                     const accId = normalizeAccountId(doc.accountId || k.slice('chat:admin:'.length));
                     if (!isValidAccountId(accId)) return;
-                    const pres = await kvGetJson(kv, `presence:${accId}`).catch(() => null);
+                    const pres = await edgeGetJson(`presence:${accId}`).catch(() => null);
                     const unread = Math.max(0, parseInt(doc.unreadForAdmin, 10) || 0);
                     totalUnread += unread;
                     const msgs = Array.isArray(doc.messages) ? doc.messages : [];
+                    const reqs = Array.isArray(doc.requests) ? doc.requests : [];
+                    const openRequestCount = reqs.filter((r) => r && (r.status === 'pending' || r.status === 'processing')).length;
+                    totalOpenRequests += openRequestCount;
                     threads.push({
                         accountId: accId,
                         playerName: (pres && pres.playerName) || doc.playerName || accId,
                         playerLevel: Math.max(1, parseInt((pres && pres.level) || doc.playerLevel, 10) || 1),
                         playerJob: (pres && pres.job) || doc.playerJob || 'Adventurer',
+                        rankCode: String((pres && pres.rankCode) || doc.rankCode || 'F').toUpperCase(),
                         isOnlineNow: computePresenceOnline(pres, now),
                         lastSeen: Number(pres && pres.lastSeen) || 0,
                         unreadForAdmin: unread,
+                        openRequestCount,
+                        customMusicUnlocked: Boolean(doc.customMusicUnlocked),
+                        requests: reqs,
                         lastMessageAt: Number(doc.lastMessageAt) || 0,
                         lastSenderRole: doc.lastSenderRole || 'player',
                         lastPreview: doc.lastPreview || '',
@@ -6408,10 +4922,507 @@ export default {
                     });
                 }));
                 threads.sort((a, b) => (b.lastMessageAt || 0) - (a.lastMessageAt || 0));
-                return jsonResponse({ ok: true, totalUnread, threads, serverTime: now }, 200);
+                return jsonResponse({ ok: true, totalUnread, totalOpenRequests, threads, serverTime: now }, 200);
             }
 
-            return jsonResponse({ ok: false, error: 'Endpoint tidak ditemukan.' }, 404);
+            // ---------- INTEGRATED REQUEST TICKETS & CUSTOM MP3 PERMISSION ----------
+            if (path === '/chat/admin/ticket/create' && request.method === 'POST') {
+                const body = await request.json().catch(() => null);
+                const accountId = normalizeAccountId(body && body.accountId);
+                if (!isValidAccountId(accountId)) {
+                    return jsonResponse({ ok: false, error: 'accountId pemain tidak valid.' }, 400);
+                }
+                const category = String((body && body.category) || 'Request Hadiah').trim().slice(0, 48) || 'Request Hadiah';
+                const detail = String((body && body.detail) || '').trim().slice(0, 500);
+                if (!detail) {
+                    return jsonResponse({ ok: false, error: 'Detail request tidak boleh kosong.' }, 400);
+                }
+                const now = Date.now();
+                const key = `chat:admin:${accountId}`;
+                const existing = (await edgeGetJson(key).catch(() => null)) || {};
+                const prevRequests = Array.isArray(existing.requests) ? existing.requests : [];
+                const playerName = String((body && body.playerName) || existing.playerName || accountId).trim().slice(0, 32) || accountId;
+                const playerLevel = Math.max(1, parseInt((body && body.playerLevel) || existing.playerLevel, 10) || 1);
+                const playerJob = String((body && body.playerJob) || existing.playerJob || 'Adventurer').trim().slice(0, 32) || 'Adventurer';
+
+                const ticket = {
+                    id: makeMsgId('TK'),
+                    category,
+                    detail,
+                    status: 'pending',
+                    rewardGold: 0,
+                    rewardItemId: '',
+                    rewardItemName: '',
+                    rewardItemCategory: '',
+                    rewardItemIcon: '',
+                    rewardQty: 1,
+                    claimed: false,
+                    adminNote: '',
+                    createdAt: now,
+                    updatedAt: now
+                };
+                const nextRequests = [ticket].concat(prevRequests).slice(0, 30);
+                const thread = {
+                    accountId,
+                    playerName,
+                    playerLevel,
+                    playerJob,
+                    unreadForAdmin: Math.max(0, parseInt(existing.unreadForAdmin, 10) || 0) + 1,
+                    unreadForPlayer: Math.max(0, parseInt(existing.unreadForPlayer, 10) || 0),
+                    lastMessageAt: now,
+                    lastSenderRole: 'player',
+                    lastPreview: `[Tiket: ${category}] ${detail}`.slice(0, 100),
+                    customMusicUnlocked: Boolean(existing.customMusicUnlocked),
+                    customMusicUpdatedAt: Number(existing.customMusicUpdatedAt) || 0,
+                    requests: nextRequests,
+                    messages: Array.isArray(existing.messages) ? existing.messages : []
+                };
+                await Promise.all([
+                    edgePutJson(key, thread, { expirationTtl: 604800 }, ctx),
+                    touchPresencePiggyback({
+                        accountId,
+                        playerName,
+                        level: playerLevel,
+                        job: playerJob
+                    }, now, ctx),
+                    touchOnlineCache(ctx, accountId, now)
+                ]);
+                return jsonResponse({ ok: true, ticket, requests: nextRequests, thread, piggybackUpdated: true, serverTime: now }, 200);
+            }
+
+            if (path === '/chat/admin/ticket/update' && request.method === 'POST') {
+                if (!checkAdminAuthIfConfigured(request, env, 'config:admin_chat')) {
+                    return jsonResponse({ ok: false, error: 'Unauthorized admin ticket update.' }, 401);
+                }
+                const body = await request.json().catch(() => null);
+                const accountId = normalizeAccountId(body && body.accountId);
+                const ticketId = String((body && body.ticketId) || '').trim();
+                const status = String((body && body.status) || '').trim();
+                if (!isValidAccountId(accountId) || !ticketId) {
+                    return jsonResponse({ ok: false, error: 'accountId dan ticketId wajib diisi.' }, 400);
+                }
+                if (!['pending', 'processing', 'completed', 'rejected'].includes(status)) {
+                    return jsonResponse({ ok: false, error: 'Status tiket tidak valid.' }, 400);
+                }
+                const now = Date.now();
+                const key = `chat:admin:${accountId}`;
+                const existing = (await edgeGetJson(key).catch(() => null)) || {};
+                const prevRequests = Array.isArray(existing.requests) ? existing.requests : [];
+                let updatedTicket = null;
+                const nextRequests = prevRequests.map((r) => {
+                    if (!r || String(r.id) !== ticketId) return r;
+                    const gold = Math.max(0, Math.floor(Number(body.rewardGold !== undefined ? body.rewardGold : r.rewardGold) || 0));
+                    const itemId = String(body.rewardItemId !== undefined ? body.rewardItemId : (r.rewardItemId || '')).trim().slice(0, 80);
+                    const itemName = String(body.rewardItemName !== undefined ? body.rewardItemName : (r.rewardItemName || '')).trim().slice(0, 80);
+                    const itemCat = String(body.rewardItemCategory !== undefined ? body.rewardItemCategory : (r.rewardItemCategory || '')).trim().slice(0, 40);
+                    const itemIcon = String(body.rewardItemIcon !== undefined ? body.rewardItemIcon : (r.rewardItemIcon || '')).trim().slice(0, 16);
+                    const itemQty = Math.max(1, Math.floor(Number(body.rewardQty !== undefined ? body.rewardQty : r.rewardQty) || 1));
+                    const adminNote = String(body.adminNote !== undefined ? body.adminNote : (r.adminNote || '')).trim().slice(0, 240);
+                    updatedTicket = {
+                        ...r,
+                        status,
+                        rewardGold: gold,
+                        rewardItemId: itemId,
+                        rewardItemName: itemName,
+                        rewardItemCategory: itemCat,
+                        rewardItemIcon: itemIcon,
+                        rewardQty: itemQty,
+                        adminNote,
+                        updatedAt: now
+                    };
+                    return updatedTicket;
+                });
+                if (!updatedTicket) {
+                    return jsonResponse({ ok: false, error: 'Tiket tidak ditemukan.' }, 404);
+                }
+                const statusTxt = status === 'completed' ? 'Selesai' : (status === 'processing' ? 'Sedang Diproses' : (status === 'rejected' ? 'Ditolak' : 'Menunggu'));
+                const thread = {
+                    accountId,
+                    playerName: existing.playerName || accountId,
+                    playerLevel: Math.max(1, parseInt(existing.playerLevel, 10) || 1),
+                    playerJob: existing.playerJob || 'Adventurer',
+                    unreadForAdmin: 0,
+                    unreadForPlayer: Math.max(0, parseInt(existing.unreadForPlayer, 10) || 0) + 1,
+                    lastMessageAt: now,
+                    lastSenderRole: 'admin',
+                    lastPreview: `[Tiket ${statusTxt}] ${updatedTicket.category}`.slice(0, 100),
+                    customMusicUnlocked: Boolean(existing.customMusicUnlocked),
+                    customMusicUpdatedAt: Number(existing.customMusicUpdatedAt) || 0,
+                    requests: nextRequests,
+                    messages: Array.isArray(existing.messages) ? existing.messages : []
+                };
+                await edgePutJson(key, thread, { expirationTtl: 604800 }, ctx);
+                return jsonResponse({ ok: true, ticket: updatedTicket, requests: nextRequests, thread, serverTime: now }, 200);
+            }
+
+            if (path === '/chat/admin/ticket/claim' && request.method === 'POST') {
+                const body = await request.json().catch(() => null);
+                const accountId = normalizeAccountId(body && body.accountId);
+                const ticketId = String((body && body.ticketId) || '').trim();
+                if (!isValidAccountId(accountId) || !ticketId) {
+                    return jsonResponse({ ok: false, error: 'accountId dan ticketId wajib diisi.' }, 400);
+                }
+                const now = Date.now();
+                const key = `chat:admin:${accountId}`;
+                const existing = (await edgeGetJson(key).catch(() => null)) || {};
+                const prevRequests = Array.isArray(existing.requests) ? existing.requests : [];
+                let targetTicket = null;
+                let alreadyClaimed = false;
+                let notCompleted = false;
+                const nextRequests = prevRequests.map((r) => {
+                    if (!r || String(r.id) !== ticketId) return r;
+                    if (r.claimed) {
+                        alreadyClaimed = true;
+                        targetTicket = r;
+                        return r;
+                    }
+                    if (r.status !== 'completed') {
+                        notCompleted = true;
+                        targetTicket = r;
+                        return r;
+                    }
+                    targetTicket = { ...r, claimed: true, claimedAt: now, updatedAt: now };
+                    return targetTicket;
+                });
+                if (!targetTicket) {
+                    return jsonResponse({ ok: false, error: 'Tiket tidak ditemukan.' }, 404);
+                }
+                if (alreadyClaimed) {
+                    return jsonResponse({ ok: false, error: 'Hadiah tiket sudah diklaim.', alreadyClaimed: true, ticket: targetTicket }, 409);
+                }
+                if (notCompleted) {
+                    return jsonResponse({ ok: false, error: 'Tiket belum selesai diproses Admin.' }, 400);
+                }
+                const thread = {
+                    accountId,
+                    playerName: existing.playerName || accountId,
+                    playerLevel: Math.max(1, parseInt(existing.playerLevel, 10) || 1),
+                    playerJob: existing.playerJob || 'Adventurer',
+                    unreadForAdmin: Math.max(0, parseInt(existing.unreadForAdmin, 10) || 0),
+                    unreadForPlayer: Math.max(0, parseInt(existing.unreadForPlayer, 10) || 0),
+                    lastMessageAt: Number(existing.lastMessageAt) || now,
+                    lastSenderRole: existing.lastSenderRole || 'admin',
+                    lastPreview: existing.lastPreview || '',
+                    customMusicUnlocked: Boolean(existing.customMusicUnlocked),
+                    customMusicUpdatedAt: Number(existing.customMusicUpdatedAt) || 0,
+                    requests: nextRequests,
+                    messages: Array.isArray(existing.messages) ? existing.messages : []
+                };
+                await Promise.all([
+                    edgePutJson(key, thread, { expirationTtl: 604800 }, ctx),
+                    touchPresencePiggyback({
+                        accountId,
+                        playerName: thread.playerName,
+                        level: thread.playerLevel,
+                        job: thread.playerJob
+                    }, now, ctx),
+                    touchOnlineCache(ctx, accountId, now)
+                ]);
+                return jsonResponse({ ok: true, ticket: targetTicket, requests: nextRequests, thread, piggybackUpdated: true, serverTime: now }, 200);
+            }
+
+            if (path === '/admin/music-permission' && request.method === 'POST') {
+                if (!checkAdminAuthIfConfigured(request, env, 'config:admin_chat')) {
+                    return jsonResponse({ ok: false, error: 'Unauthorized admin music permission write.' }, 401);
+                }
+                const body = await request.json().catch(() => null);
+                const accountId = normalizeAccountId(body && body.accountId);
+                if (!isValidAccountId(accountId)) {
+                    return jsonResponse({ ok: false, error: 'accountId pemain tidak valid.' }, 400);
+                }
+                const unlocked = Boolean(body && body.unlocked);
+                const now = Date.now();
+                const chatKey = `chat:admin:${accountId}`;
+                const playerKey = `player:${accountId}`;
+                const [existingChat, existingPlayer] = await Promise.all([
+                    edgeGetJson(chatKey).catch(() => null),
+                    edgeGetJson(playerKey).catch(() => null)
+                ]);
+                const chatDoc = (existingChat && typeof existingChat === 'object') ? existingChat : {};
+                const prevMsgs = Array.isArray(chatDoc.messages) ? chatDoc.messages : [];
+                const noticeMsg = {
+                    id: makeMsgId('AC'),
+                    senderRole: 'admin',
+                    senderId: 'ADMIN',
+                    senderName: 'Admin ALTA',
+                    tag: 'Izin Musik MP3',
+                    text: unlocked
+                        ? '🎵 Izin Musik MP3 Kustom telah AKTIF untuk akunmu! Buka menu Sistem/Karakter untuk mengunggah MP3 pribadi.'
+                        : '🔒 Izin Musik MP3 Kustom telah dinonaktifkan oleh Admin.',
+                    createdAt: now
+                };
+                const thread = {
+                    accountId,
+                    playerName: chatDoc.playerName || (existingPlayer && existingPlayer.playerName) || accountId,
+                    playerLevel: Math.max(1, parseInt(chatDoc.playerLevel || (existingPlayer && existingPlayer.level), 10) || 1),
+                    playerJob: chatDoc.playerJob || 'Adventurer',
+                    unreadForAdmin: Math.max(0, parseInt(chatDoc.unreadForAdmin, 10) || 0),
+                    unreadForPlayer: Math.max(0, parseInt(chatDoc.unreadForPlayer, 10) || 0) + 1,
+                    lastMessageAt: now,
+                    lastSenderRole: 'admin',
+                    lastPreview: unlocked ? '🎵 Izin Musik MP3 Kustom diaktifkan!' : '🔒 Izin Musik MP3 Kustom dicabut.',
+                    customMusicUnlocked: unlocked,
+                    customMusicUpdatedAt: now,
+                    requests: Array.isArray(chatDoc.requests) ? chatDoc.requests : [],
+                    messages: prevMsgs.concat([noticeMsg]).slice(-120)
+                };
+                const writes = [edgePutJson(chatKey, thread, { expirationTtl: 604800 }, ctx)];
+                if (existingPlayer && typeof existingPlayer === 'object') {
+                    writes.push(edgePutJson(playerKey, {
+                        ...existingPlayer,
+                        customMusicUnlocked: unlocked,
+                        customMusicUpdatedAt: now
+                    }, { expirationTtl: 86400 }, ctx));
+                }
+                await Promise.all(writes);
+                return jsonResponse({ ok: true, accountId, customMusicUnlocked: unlocked, thread, serverTime: now }, 200);
+            }
+
+            if (path === '/catalog/edge-cache' && request.method === 'GET') {
+                const fileIdParam = String(url.searchParams.get('fileId') || '').trim().replace(/[^A-Za-z0-9_-]/g, '');
+                const forceFresh = url.searchParams.get('fresh') === '1';
+                const cache = (typeof caches !== 'undefined' && caches && caches.default) ? caches.default : null;
+                const cacheUrl = new URL(url.origin + '/catalog/edge-cache');
+                if (fileIdParam) cacheUrl.searchParams.set('fileId', fileIdParam);
+                const cacheKey = new Request(cacheUrl.toString(), { method: 'GET' });
+
+                if (cache && !forceFresh) {
+                    const cachedResp = await cache.match(cacheKey).catch(() => null);
+                    if (cachedResp) {
+                        const headers = new Headers(cachedResp.headers);
+                        headers.set('Access-Control-Allow-Origin', '*');
+                        headers.set('X-Alta-Cache', 'HIT');
+                        return new Response(cachedResp.body, { status: cachedResp.status, headers });
+                    }
+                }
+
+                let targetFileId = fileIdParam;
+                let directUrl = '';
+                if (!targetFileId) {
+                    const gdCfg = await edgeGetJson('config:google_drive').catch(() => null);
+                    if (gdCfg && typeof gdCfg === 'object' && gdCfg.catalogCacheEnabled !== false) {
+                        targetFileId = String(gdCfg.catalogFileId || '').trim().replace(/[^A-Za-z0-9_-]/g, '');
+                        directUrl = String(gdCfg.catalogUrl || '').trim();
+                    }
+                }
+                if (!targetFileId && !directUrl) {
+                    const ptr = await getCatalogDrivePointerCached(request, ctx, forceFresh).catch(() => null);
+                    if (ptr && ptr.driveFileId) targetFileId = ptr.driveFileId;
+                }
+                if (!targetFileId && !directUrl) {
+                    const ghCat = await fetchGitHubOriginJson('catalog.json').catch(() => null);
+                    if (ghCat && typeof ghCat === 'object') {
+                        return jsonResponse({
+                            ok: true,
+                            source: 'github-origin',
+                            antiRespawnAll: Boolean(ghCat.antiRespawnAll),
+                            catalogVersion: Number(ghCat.catalogVersion) || Number(ghCat.version) || Date.now(),
+                            updatedAt: ghCat.updatedAt || Date.now(),
+                            items: Array.isArray(ghCat.items) ? ghCat.items : [],
+                            limitedShop: Array.isArray(ghCat.limitedShop) ? ghCat.limitedShop : []
+                        }, 200);
+                    }
+                    return jsonResponse({ ok: false, enabled: false, error: 'Google Drive Edge Catalog Cache belum dikonfigurasi.' }, 404);
+                }
+                const fetchUrl = targetFileId
+                    ? `https://drive.google.com/uc?export=download&id=${encodeURIComponent(targetFileId)}`
+                    : directUrl;
+                const driveRes = await fetch(fetchUrl, { redirect: 'follow' });
+                if (!driveRes.ok) {
+                    return jsonResponse({ ok: false, error: `Drive fetch HTTP ${driveRes.status}` }, 502);
+                }
+                const rawJson = await driveRes.json().catch(() => null);
+                if (!rawJson || typeof rawJson !== 'object') {
+                    return jsonResponse({ ok: false, error: 'Format JSON Katalog Google Drive tidak valid.' }, 502);
+                }
+                const payload = JSON.stringify({
+                    ok: true,
+                    source: 'google_drive_edge',
+                    fileId: targetFileId,
+                    antiRespawnAll: Boolean(rawJson.antiRespawnAll),
+                    catalogVersion: Number(rawJson.catalogVersion) || Number(rawJson.version) || Date.now(),
+                    updatedAt: rawJson.updatedAt || Date.now(),
+                    items: Array.isArray(rawJson.items) ? rawJson.items : (Array.isArray(rawJson) ? rawJson : []),
+                    limitedShop: Array.isArray(rawJson.limitedShop) ? rawJson.limitedShop : []
+                });
+                const resp = new Response(payload, {
+                    status: 200,
+                    headers: {
+                        'Content-Type': 'application/json; charset=utf-8',
+                        'Access-Control-Allow-Origin': '*',
+                        'Access-Control-Allow-Methods': 'GET, POST, HEAD, OPTIONS',
+                        'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Alta-Master-Token, X-Master-Token',
+                        'Cache-Control': 'public, max-age=300',
+                        'X-Alta-Cache': 'MISS'
+                    }
+                });
+                if (cache) {
+                    const putP = cache.put(cacheKey, resp.clone()).catch(() => {});
+                    if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(putP);
+                    else await putP;
+                }
+                return resp;
+            }
+
+            // ---------- 3 ARTEFAK TIKET EKSKLUSIF SERVER (AUTO-RECALL 24 JAM + SOULBOUND) ----------
+            if (path === '/artifacts/tickets' && request.method === 'GET') {
+                const now = Date.now();
+                const { tickets, expiredChanged, autoExpiredList } = await getUniqueTicketsWithSweep(now, ctx);
+                return jsonResponse({ ok: true, tickets, expiredChanged, autoExpiredList, serverTime: now }, 200);
+            }
+
+            if (path === '/admin/tickets/assign' && request.method === 'POST') {
+                const now = Date.now();
+                const mVal = await validateMasterSessionToken(request, env, now);
+                if (!checkAdminAuthIfConfigured(request, env, UNIQUE_TICKETS_KEY) && !mVal.valid) {
+                    return jsonResponse({ ok: false, error: 'Unauthorized admin ticket assignment.' }, 401);
+                }
+                const body = await request.json().catch(() => null);
+                const rank = String((body && body.rank) || '').trim().toUpperCase();
+                const targetId = normalizeAccountId(body && body.targetId);
+                if (!UNIQUE_TICKET_RANKS.includes(rank)) {
+                    return jsonResponse({ ok: false, error: 'Rank tiket harus EMAS, PERAK, atau KAYU.' }, 400);
+                }
+                if (!isValidAccountId(targetId)) {
+                    return jsonResponse({ ok: false, error: 'ID Akun pemain tujuan tidak valid.' }, 400);
+                }
+                const [ticketRes, playerDoc, presDoc] = await Promise.all([
+                    getUniqueTicketsWithSweep(now, ctx),
+                    edgeGetJson(`player:${targetId}`).catch(() => null),
+                    edgeGetJson(`presence:${targetId}`).catch(() => null)
+                ]);
+                const tickets = ticketRes.tickets;
+                const cur = tickets[rank];
+                if (cur.holderId && cur.holderId !== targetId) {
+                    return jsonResponse({
+                        ok: false,
+                        error: `Tiket ${rank} sedang dipegang oleh ${cur.holderName} (${cur.holderId}). Tarik paksa ke Admin terlebih dahulu.`
+                    }, 409);
+                }
+                const resolvedName = String(
+                    (playerDoc && playerDoc.playerName)
+                    || (presDoc && presDoc.playerName)
+                    || (body && body.targetName)
+                    || targetId
+                ).trim().slice(0, 48) || targetId;
+                tickets[rank] = {
+                    ...cur,
+                    rank,
+                    holderId: targetId,
+                    holderName: resolvedName,
+                    lockedToId: targetId,
+                    assignedAt: now,
+                    expiresAt: now + UNIQUE_TICKET_TTL_MS
+                };
+                await edgePutJson(UNIQUE_TICKETS_KEY, tickets, { expirationTtl: 86400 }, ctx);
+                return jsonResponse({ ok: true, ticket: tickets[rank], tickets, serverTime: now }, 200);
+            }
+
+            if (path === '/admin/tickets/recall' && request.method === 'POST') {
+                const now = Date.now();
+                const mVal = await validateMasterSessionToken(request, env, now);
+                if (!checkAdminAuthIfConfigured(request, env, UNIQUE_TICKETS_KEY) && !mVal.valid) {
+                    return jsonResponse({ ok: false, error: 'Unauthorized admin ticket recall.' }, 401);
+                }
+                const body = await request.json().catch(() => null);
+                const rank = String((body && body.rank) || '').trim().toUpperCase();
+                if (!UNIQUE_TICKET_RANKS.includes(rank)) {
+                    return jsonResponse({ ok: false, error: 'Rank tiket harus EMAS, PERAK, atau KAYU.' }, 400);
+                }
+                const { tickets } = await getUniqueTicketsWithSweep(now, ctx);
+                const cur = tickets[rank];
+                tickets[rank] = {
+                    rank,
+                    holderId: null,
+                    holderName: 'Admin ALTA',
+                    lockedToId: null,
+                    assignedAt: null,
+                    expiresAt: null,
+                    lastUsedBy: cur.lastUsedBy || null,
+                    ...(cur.lastUsedByName ? { lastUsedByName: cur.lastUsedByName } : {}),
+                    ...(cur.lastUsedAt ? { lastUsedAt: cur.lastUsedAt } : {}),
+                    useCount: Math.max(0, parseInt(cur.useCount, 10) || 0)
+                };
+                await edgePutJson(UNIQUE_TICKETS_KEY, tickets, { expirationTtl: 86400 }, ctx);
+                return jsonResponse({ ok: true, ticket: tickets[rank], tickets, serverTime: now }, 200);
+            }
+
+            if (path === '/artifacts/tickets/use' && request.method === 'POST') {
+                const body = await request.json().catch(() => null);
+                const rank = String((body && body.rank) || '').trim().toUpperCase();
+                const accountId = normalizeAccountId(body && body.accountId);
+                const playerKey = normalizePlayerKey(body && body.playerKey);
+                if (!UNIQUE_TICKET_RANKS.includes(rank)) {
+                    return jsonResponse({ ok: false, error: 'Rank tiket tidak valid.' }, 400);
+                }
+                if (!isValidAccountId(accountId)) {
+                    return jsonResponse({ ok: false, error: 'accountId tidak valid.' }, 400);
+                }
+                if (!isValidPlayerKey(playerKey)) {
+                    return jsonResponse({ ok: false, error: 'Kunci Player (ALTA-KEY) wajib valid untuk memakai Tiket Eksklusif.' }, 403);
+                }
+                const now = Date.now();
+                const [ticketRes, playerDoc, pkeyDoc] = await Promise.all([
+                    getUniqueTicketsWithSweep(now, ctx),
+                    edgeGetJson(`player:${accountId}`).catch(() => null),
+                    edgeGetJson(`pkey:${playerKey}`).catch(() => null)
+                ]);
+                const tickets = ticketRes.tickets;
+                const cur = tickets[rank];
+                if (cur && cur.autoExpiredAt && cur.autoExpiredFrom === accountId && !cur.holderId) {
+                    return jsonResponse({
+                        ok: false,
+                        expired: true,
+                        error: `Batas simpan 24 jam Tiket ${rank} sudah berakhir dan otomatis kembali ke Admin.`
+                    }, 410);
+                }
+                if (!cur || cur.holderId !== accountId || cur.lockedToId !== accountId) {
+                    return jsonResponse({
+                        ok: false,
+                        error: `Tiket ${rank} tidak terkunci pada akun ${accountId} atau sudah kembali ke Admin.`
+                    }, 403);
+                }
+                if (playerDoc && playerDoc.activeKey && normalizePlayerKey(playerDoc.activeKey) !== playerKey) {
+                    return jsonResponse({ ok: false, error: 'Kunci Player tidak cocok dengan kunci aktif server.' }, 403);
+                }
+                if (pkeyDoc && (pkeyDoc.active === false || normalizeAccountId(pkeyDoc.accountId) !== accountId)) {
+                    return jsonResponse({ ok: false, error: 'Kunci Player sudah dicabut atau tidak sesuai dengan akun.' }, 403);
+                }
+
+                const usedByName = String((playerDoc && playerDoc.playerName) || cur.holderName || accountId).trim().slice(0, 48) || accountId;
+                const usedTicket = {
+                    rank,
+                    holderId: null,
+                    holderName: 'Admin ALTA',
+                    lockedToId: null,
+                    assignedAt: null,
+                    expiresAt: null,
+                    lastUsedBy: accountId,
+                    lastUsedByName: usedByName,
+                    lastUsedAt: now,
+                    useCount: Math.max(0, parseInt(cur.useCount, 10) || 0) + 1
+                };
+                tickets[rank] = usedTicket;
+                await Promise.all([
+                    edgePutJson(UNIQUE_TICKETS_KEY, tickets, { expirationTtl: 86400 }, ctx),
+                    touchPresencePiggyback({
+                        accountId,
+                        playerName: usedByName,
+                        level: (playerDoc && playerDoc.level) || 1,
+                        job: (body && body.playerJob) || 'Adventurer'
+                    }, now, ctx),
+                    touchOnlineCache(ctx, accountId, now)
+                ]);
+                return jsonResponse({ ok: true, usedTicket, tickets, serverTime: now }, 200);
+            }
+
+            return jsonResponse({
+                ok: false,
+                code: 'ENDPOINT_NOT_FOUND',
+                method: request.method,
+                path,
+                error: `Endpoint tidak ditemukan (${request.method} ${path}).`
+            }, 404);
         } catch (err) {
             return jsonResponse({
                 ok: false,

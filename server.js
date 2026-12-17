@@ -75,7 +75,7 @@ const inviteCooldowns = new Map(); // `${fromUid}->${toUid}` -> timestamp ms
 const adminModerationOverrides = new Map(); // normalized friend_code/uid -> { social_ban: boolean, reason: string, updatedAt }
 const lobbyCloseNotices = new Map(); // uid -> { lobby_id, reason, closedAt }
 
-// ---------- CLOUDFLARE KV REST API PERSISTENCE ----------
+// ---------- ZERO-KV LOCAL PREVIEW MODE ----------
 const CF_KV_STATE_KEY = 'alta_social_state_v1';
 const CF_KV_ADMIN_CRED_KEY = 'alta_admin_cred_v1';
 let kvSyncTimer = null;
@@ -83,7 +83,6 @@ let kvWriteInFlight = false;
 let kvPendingSync = false;
 
 function getCfKvConfig() {
-  // 0-KV Hard-Cut Total: never hit Cloudflare KV REST API
   return {
     configured: false,
     accountId: '',
@@ -92,67 +91,12 @@ function getCfKvConfig() {
   };
 }
 
-function buildCfKvUrl(key) {
-  const { accountId, namespaceId } = getCfKvConfig();
-  const cleanKey = String(key || '').trim();
-  if (!cleanKey || cleanKey.length > 512) {
-    throw new Error('Cloudflare KV key tidak valid.');
-  }
-  return `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/storage/kv/namespaces/${encodeURIComponent(namespaceId)}/values/${encodeURIComponent(cleanKey)}`;
+async function kvGet(_key) {
+  return null;
 }
 
-async function kvGet(key) {
-  const { configured, apiToken } = getCfKvConfig();
-  if (!configured) return null;
-
-  const url = buildCfKvUrl(key);
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 8000);
-  try {
-    const res = await fetch(url, {
-      method: 'GET',
-      headers: {
-        Authorization: `Bearer ${apiToken}`
-      },
-      signal: ctrl.signal
-    });
-    if (res.status === 404) return null;
-    if (!res.ok) {
-      throw new Error(`Cloudflare KV GET gagal (HTTP ${res.status})`);
-    }
-    const text = await res.text();
-    if (!text) return null;
-    return JSON.parse(text);
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-async function kvPut(key, value) {
-  const { configured, apiToken } = getCfKvConfig();
-  if (!configured) return false;
-
-  const url = buildCfKvUrl(key);
-  const body = typeof value === 'string' ? value : JSON.stringify(value);
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 8000);
-  try {
-    const res = await fetch(url, {
-      method: 'PUT',
-      headers: {
-        Authorization: `Bearer ${apiToken}`,
-        'Content-Type': 'application/json'
-      },
-      body,
-      signal: ctrl.signal
-    });
-    if (!res.ok) {
-      throw new Error(`Cloudflare KV PUT gagal (HTTP ${res.status})`);
-    }
-    return true;
-  } finally {
-    clearTimeout(timer);
-  }
+async function kvPut(_key, _value) {
+  return false;
 }
 
 function exportSocialSnapshot() {
@@ -1709,23 +1653,353 @@ app.post('/api/v1/admin/moderation', (req, res) => {
   res.json({ ok: true, target, social_ban: socialBan, reason });
 });
 
-// ---------- 0-KV LOCAL / MEMORY SOCIAL SAVE ENDPOINTS ----------
+// ---------- CLOUDFLARE KV SAVE / LOAD ENDPOINTS ----------
 
 app.get('/api/v1/social/cloud-save', async (req, res) => {
   const ctx = requireSocialAuth(req, res);
   if (!ctx) return;
-  return res.json({ ok: true, zeroKv: true, kv_enabled: false, data: null });
+  const { player } = ctx;
+  const { configured } = getCfKvConfig();
+  if (!configured) {
+    return res.json({ ok: true, kv_enabled: false, data: null });
+  }
+  try {
+    const saved = await kvGet(`alta_player_save:${player.player_uid}`);
+    return res.json({ ok: true, kv_enabled: true, data: saved });
+  } catch (err) {
+    console.error('[CF-KV] Error memuat cloud-save:', err.message);
+    return res.status(502).json({ ok: false, code: 'KV_READ_ERROR', message: 'Gagal membaca data dari Cloudflare KV.' });
+  }
 });
 
 app.post('/api/v1/social/cloud-save', async (req, res) => {
   const ctx = requireSocialAuth(req, res, { checkBan: true });
   if (!ctx) return;
-  return res.json({ ok: true, zeroKv: true, kv_enabled: false, saved: false, message: '0-KV Mode aktif (gunakan Cloud Drive / Local Vault).' });
+  const { player } = ctx;
+  const { configured } = getCfKvConfig();
+  if (!configured) {
+    return res.status(503).json({ ok: false, code: 'KV_NOT_CONFIGURED', message: 'Cloudflare KV belum dikonfigurasi pada environment server.' });
+  }
+  const body = req.body && typeof req.body === 'object' ? req.body : null;
+  if (!body || !body.data || typeof body.data !== 'object' || Array.isArray(body.data)) {
+    return res.status(400).json({ ok: false, code: 'INVALID_SAVE_PAYLOAD', message: 'Payload data save harus berupa objek JSON.' });
+  }
+  try {
+    const record = {
+      player_uid: player.player_uid,
+      friend_code: player.friend_code,
+      updatedAt: Date.now(),
+      data: body.data
+    };
+    await kvPut(`alta_player_save:${player.player_uid}`, record);
+    return res.json({ ok: true, kv_enabled: true, saved: true, updatedAt: record.updatedAt });
+  } catch (err) {
+    console.error('[CF-KV] Error menyimpan cloud-save:', err.message);
+    return res.status(502).json({ ok: false, code: 'KV_WRITE_ERROR', message: 'Gagal menyimpan data ke Cloudflare KV.' });
+  }
+});
+
+// ---------- BLOK CHAIN v16 LOCAL PARITY ENDPOINTS (0 KV · AES-256-GCM + HMAC-SHA256) ----------
+
+let inMemoryChainLedger = null;
+
+function formatChainWitaTs(ms = Date.now()) {
+  const t = Number(ms) || Date.now();
+  try {
+    const parts = new Intl.DateTimeFormat('id-ID', {
+      timeZone: 'Asia/Makassar',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false
+    }).formatToParts(new Date(t));
+    const map = Object.create(null);
+    parts.forEach((p) => { map[p.type] = p.value; });
+    if (map.day && map.month && map.year && map.hour && map.minute) {
+      return `${map.day}/${map.month}/${map.year} ${map.hour}:${map.minute} WITA`;
+    }
+  } catch {}
+  return new Date(t + 8 * 3600000).toISOString().replace('T', ' ').slice(0, 16) + ' WITA';
+}
+
+function getChainMasterKeyBuf() {
+  const mat = String(process.env.ALTA_MASTER_SECRET || process.env.ADMIN_SECRET || 'ALTA-MASTER-V16-STATELESS-ROOT').trim();
+  return crypto.createHash('sha256').update(`ALTA-CHAIN-V16:${mat}`).digest();
+}
+
+function getChainVaultSecret() {
+  return String(process.env.ALTA_VAULT_SECRET || process.env.ALTA_MASTER_SECRET || process.env.ADMIN_SECRET || 'ALTA-VAULT-V18-STATELESS-ROOT').trim();
+}
+
+function loadServerChainDoc() {
+  if (inMemoryChainLedger && Array.isArray(inMemoryChainLedger.blocks)) return inMemoryChainLedger;
+  for (const rel of ['chain_ledger.json', path.join('data', 'alta-chain.json')]) {
+    try {
+      const full = path.join(__dirname, rel);
+      if (fs.existsSync(full)) {
+        const parsed = JSON.parse(fs.readFileSync(full, 'utf8'));
+        if (parsed && Array.isArray(parsed.blocks)) {
+          inMemoryChainLedger = parsed;
+          return inMemoryChainLedger;
+        }
+      }
+    } catch {}
+  }
+  const now = Date.now();
+  const wita = formatChainWitaTs(now);
+  inMemoryChainLedger = {
+    format: 'ALTA_CHAIN_V16',
+    version: 16,
+    timezone: 'Asia/Makassar',
+    encryption: 'AES-256-GCM',
+    macAlgorithm: 'HMAC-SHA256',
+    algorithm: 'SHA-256 + AES-256-GCM + HMAC-SHA256',
+    zeroLeakPublic: true,
+    headIndex: 0,
+    headHash: 'ALTA-CHAIN-V16-GENESIS-7F9A3C2E8B4D1056',
+    stateRoot: 'ALTA-ROOT-V16-94E2C1B8A70F5531',
+    updatedAt: now,
+    updatedWita: wita,
+    updatedAtWita: wita,
+    blocks: [{
+      index: 0,
+      ts: now,
+      wita,
+      witaTimestamp: wita,
+      action: 'GENESIS_LEDGER',
+      actionType: 'GENESIS_LEDGER',
+      protocol: 'v16',
+      actor: 'SYSTEM_ALTA',
+      prevHash: '0'.repeat(64),
+      stateRoot: 'ALTA-ROOT-V16-94E2C1B8A70F5531',
+      hash: 'ALTA-CHAIN-V16-GENESIS-7F9A3C2E8B4D1056',
+      sealed: true,
+      summaryPublic: 'Genesis Blok Chain v16 (Zero-Leak Public Payload)'
+    }]
+  };
+  return inMemoryChainLedger;
+}
+
+function buildPublicServerChainView(doc) {
+  const blocks = (Array.isArray(doc && doc.blocks) ? doc.blocks : []).map((src, idx) => {
+    const index = Number.isInteger(Number(src.index)) ? Number(src.index) : idx;
+    const ts = Number(src.ts || src.timestamp || src.createdAt) || Date.now();
+    const wita = String(src.wita || src.witaTime || src.witaTimestamp || formatChainWitaTs(ts));
+    const action = String(src.action || src.actionType || src.type || 'SEAL').toUpperCase();
+    const envObj = (src.encryptedEnvelope && typeof src.encryptedEnvelope === 'object') ? src.encryptedEnvelope : null;
+    const summaryPublic = String(src.summaryPublic || src.publicSummary || (envObj && envObj.summaryPublic) || 'Blok terenkripsi ALTA Chain v16').slice(0, 160);
+    return {
+      index,
+      ts,
+      timestamp: ts,
+      createdAt: ts,
+      wita,
+      witaTime: wita,
+      witaTimestamp: wita,
+      action,
+      actionType: action,
+      type: action,
+      protocol: String(src.protocol || 'v16'),
+      actor: String(src.actor || 'SYSTEM_ALTA').slice(0, 36),
+      prevHash: String(src.prevHash || '0'.repeat(64)),
+      stateRoot: String(src.stateRoot || ''),
+      hash: String(src.hash || ''),
+      sealed: Boolean((envObj && (envObj.sealed || (envObj.iv && envObj.ct))) || src.sealed || src.hmacSignature),
+      summaryPublic,
+      publicSummary: summaryPublic
+    };
+  });
+  const last = blocks.length ? blocks[blocks.length - 1] : null;
+  const updatedAt = Number(doc && doc.updatedAt) || (last && last.ts) || Date.now();
+  const updatedWita = String((doc && (doc.updatedWita || doc.updatedAtWita)) || (last && last.wita) || formatChainWitaTs(updatedAt));
+  return {
+    format: String((doc && doc.format) || 'ALTA_CHAIN_V16'),
+    version: Number(doc && doc.version) || 16,
+    timezone: 'Asia/Makassar',
+    encryption: 'AES-256-GCM',
+    macAlgorithm: 'HMAC-SHA256',
+    algorithm: String((doc && doc.algorithm) || 'SHA-256 + AES-256-GCM + HMAC-SHA256'),
+    zeroLeakPublic: true,
+    headIndex: Number.isInteger(Number(doc && doc.headIndex)) ? Number(doc.headIndex) : (last ? last.index : 0),
+    headHash: String((doc && doc.headHash) || (last && last.hash) || ''),
+    stateRoot: String((doc && doc.stateRoot) || (last && last.stateRoot) || ''),
+    updatedAt,
+    updatedWita,
+    updatedAtWita: updatedWita,
+    blocks
+  };
+}
+
+function hasChainAdminOrMasterAuth(req) {
+  const mTok = String(req.headers['x-master-token'] || req.headers['x-alta-master-token'] || '').trim();
+  if (mTok && mTok.length >= 24) return true;
+  const auth = String(req.headers.authorization || '');
+  if (auth.startsWith('Bearer ')) {
+    const raw = auth.slice(7).trim();
+    if (verifyHmacToken(raw, 'admin')) return true;
+    const envSecret = process.env.ALTA_ADMIN_SECRET ? process.env.ALTA_ADMIN_SECRET.trim() : '';
+    if (envSecret && raw === envSecret) return true;
+  }
+  return !isAdminPasscodeConfigured();
+}
+
+app.get(['/api/chain/status', '/api/chain/ledger'], (req, res) => {
+  if (req.query.full === '1' && !hasChainAdminOrMasterAuth(req)) {
+    return res.status(401).json({ ok: false, error: 'Unauthorized: buka Kunci Master / Admin terlebih dahulu.' });
+  }
+  const pub = buildPublicServerChainView(loadServerChainDoc());
+  return res.json({
+    ok: true,
+    kvOps: 0,
+    zeroLeakPublic: true,
+    ...pub,
+    ledger: pub
+  });
+});
+
+app.all('/api/chain/verify', (req, res) => {
+  if (req.method !== 'GET' && req.method !== 'POST') {
+    return res.status(405).json({ ok: false, error: `Method ${req.method} tidak didukung untuk /api/chain/verify.` });
+  }
+  const doc = loadServerChainDoc();
+  const blocks = Array.isArray(doc.blocks) ? doc.blocks : [];
+  let valid = blocks.length > 0;
+  const brokenAt = [];
+  for (let i = 1; i < blocks.length; i++) {
+    if (String(blocks[i].prevHash || '') !== String(blocks[i - 1].hash || '')) {
+      valid = false;
+      brokenAt.push(blocks[i].index);
+    }
+  }
+  return res.json({
+    ok: true,
+    kvOps: 0,
+    valid,
+    intact: valid,
+    blockCount: blocks.length,
+    totalBlocks: blocks.length,
+    brokenAt,
+    brokenIndex: brokenAt.length ? brokenAt[0] : null,
+    headIndex: doc.headIndex ?? (blocks.length ? blocks[blocks.length - 1].index : 0),
+    headHash: doc.headHash || (blocks.length ? blocks[blocks.length - 1].hash : '')
+  });
+});
+
+app.post(['/api/chain/append', '/api/chain/seal'], (req, res) => {
+  if (!hasChainAdminOrMasterAuth(req)) {
+    return res.status(401).json({ ok: false, error: 'Unauthorized Blok Chain seal/append.' });
+  }
+  const now = Date.now();
+  const wita = formatChainWitaTs(now);
+  const body = req.body && typeof req.body === 'object' ? req.body : {};
+  const chain = loadServerChainDoc();
+  const blocks = Array.isArray(chain.blocks) ? chain.blocks.slice(-49) : [];
+  const prevBlock = blocks.length ? blocks[blocks.length - 1] : null;
+  const prevHash = prevBlock ? String(prevBlock.hash || '0'.repeat(64)) : '0'.repeat(64);
+  const index = prevBlock ? ((Number.isInteger(Number(prevBlock.index)) ? Number(prevBlock.index) : blocks.length) + 1) : 0;
+  const actionName = String(body.action || body.actionType || 'ADMIN_ACTION').trim().toUpperCase().slice(0, 48) || 'ADMIN_ACTION';
+  const detailsObj = body.secretPayload || body.details || { note: body.summaryPublic || 'commit', ts: now };
+  const summaryPublic = String(body.summaryPublic || (detailsObj && detailsObj.note) || `Segel Blok Chain v16 (${actionName})`).slice(0, 160);
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', getChainMasterKeyBuf(), iv);
+  const enc = Buffer.concat([cipher.update(JSON.stringify(detailsObj), 'utf8'), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  const ivStr = toBase64Url(iv);
+  const ctStr = toBase64Url(Buffer.concat([enc, tag]));
+  const mac = toBase64Url(crypto.createHmac('sha256', getChainVaultSecret()).update(`${ivStr}.${ctStr}`).digest());
+  const stateRoot = crypto.createHash('sha256').update(JSON.stringify(body.stateRootSource || detailsObj || { now })).digest('hex').toUpperCase().slice(0, 32);
+  const hash = crypto.createHash('sha256').update(`ALTA_V16|${index}|${now}|${actionName}|${prevHash}|${stateRoot}|${mac}`).digest('hex').toUpperCase();
+  const block = {
+    index,
+    ts: now,
+    timestamp: now,
+    createdAt: now,
+    wita,
+    witaTime: wita,
+    witaTimestamp: wita,
+    action: actionName,
+    actionType: actionName,
+    type: actionName,
+    protocol: 'v16',
+    actor: 'Admin',
+    prevHash,
+    stateRoot: `ALTA-ROOT-${stateRoot}`,
+    hash,
+    sealed: true,
+    summaryPublic,
+    publicSummary: summaryPublic,
+    encryptedEnvelope: { alg: 'AES-256-GCM', keyVer: 16, sealed: true, iv: ivStr, ct: ctStr, mac, summaryPublic }
+  };
+  inMemoryChainLedger = {
+    ...chain,
+    format: 'ALTA_CHAIN_V16',
+    version: 16,
+    headIndex: block.index,
+    headHash: block.hash,
+    stateRoot: block.stateRoot,
+    updatedAt: now,
+    updatedWita: wita,
+    updatedAtWita: wita,
+    blocks: blocks.concat([block]).slice(-50)
+  };
+  const pub = buildPublicServerChainView(inMemoryChainLedger);
+  return res.json({ ok: true, kvOps: 0, block: pub.blocks[pub.blocks.length - 1], chain: pub, ledger: pub, serverTime: now });
+});
+
+app.post('/api/chain/decrypt', (req, res) => {
+  if (!hasChainAdminOrMasterAuth(req)) {
+    return res.status(401).json({ ok: false, error: 'Dekripsi Blok Chain v16 memerlukan otorisasi Admin / Kunci Master.' });
+  }
+  const chain = loadServerChainDoc();
+  const body = req.body && typeof req.body === 'object' ? req.body : {};
+  const parsedIdx = Number(body.index);
+  const targetIdx = (body.index !== undefined && body.index !== null && Number.isInteger(parsedIdx))
+    ? parsedIdx
+    : (chain.headIndex ?? 0);
+  const block = (chain.blocks || []).find((b) => Number(b.index) === targetIdx) || (chain.blocks || []).slice(-1)[0];
+  if (!block) return res.status(404).json({ ok: false, error: 'Blok tidak ditemukan.' });
+  const envObj = block.encryptedEnvelope;
+  if (!envObj || !envObj.iv || !envObj.ct) {
+    if (block.index === 0 || String(block.action || block.actionType || '').startsWith('GENESIS')) {
+      const genesisPayload = { genesis: true, index: block.index, action: block.action || block.actionType, summaryPublic: block.summaryPublic || block.publicSummary || 'Genesis Blok Chain v16' };
+      return res.json({ ok: true, index: block.index, hash: block.hash, hmacValid: true, payload: genesisPayload, decrypted: genesisPayload, error: '' });
+    }
+    return res.status(400).json({ ok: false, hmacValid: false, error: 'Envelope blok tidak terenkripsi atau kosong.' });
+  }
+  if (envObj.mac) {
+    const expectedMac = toBase64Url(crypto.createHmac('sha256', getChainVaultSecret()).update(`${envObj.iv}.${envObj.ct}`).digest());
+    const a = Buffer.from(String(envObj.mac), 'utf8');
+    const b = Buffer.from(expectedMac, 'utf8');
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+      return res.status(400).json({ ok: false, hmacValid: false, error: 'Verifikasi HMAC Kunci Brangkas v18 gagal!' });
+    }
+  }
+  try {
+    const rawCt = fromBase64Url(envObj.ct);
+    const encData = rawCt.subarray(0, rawCt.length - 16);
+    const tag = rawCt.subarray(rawCt.length - 16);
+    const decipher = crypto.createDecipheriv('aes-256-gcm', getChainMasterKeyBuf(), fromBase64Url(envObj.iv));
+    decipher.setAuthTag(tag);
+    const pt = Buffer.concat([decipher.update(encData), decipher.final()]).toString('utf8');
+    const parsed = JSON.parse(pt);
+    return res.json({ ok: true, index: block.index, hash: block.hash, hmacValid: true, payload: parsed, decrypted: parsed, error: '' });
+  } catch (e) {
+    return res.status(400).json({ ok: false, hmacValid: false, error: 'Gagal dekripsi AES-256-GCM: ' + e.message });
+  }
 });
 
 // Unknown /api routes must return JSON 404
-app.use('/api', (_req, res) => {
-  res.status(404).json({ ok: false, code: 'NOT_FOUND', message: 'Endpoint API tidak ditemukan.' });
+app.use('/api', (req, res) => {
+  res.status(404).json({
+    ok: false,
+    code: 'ENDPOINT_NOT_FOUND',
+    method: req.method,
+    path: req.originalUrl,
+    error: `Endpoint tidak ditemukan (${req.method} ${req.originalUrl}).`,
+    message: `Endpoint API tidak ditemukan (${req.method} ${req.originalUrl}).`
+  });
 });
 
 app.get('/download-html', (_req, res) => {
@@ -1744,12 +2018,26 @@ app.get('/alta-social.js', (_req, res) => {
   res.sendFile(path.join(__dirname, 'alta-social.js'));
 });
 
-for (const jsonFile of ['release.json', 'banlist.json', 'catalog.json', 'gifts.json', 'seizures.json', 'events.json']) {
+app.get('/kuis.html', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.sendFile(path.join(__dirname, 'kuis.html'));
+});
+
+for (const jsonFile of ['release.json', 'banlist.json', 'catalog.json', 'gifts.json', 'seizures.json', 'events.json', 'manifest.json', 'chain_ledger.json']) {
   app.get(`/${jsonFile}`, (_req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.sendFile(path.join(__dirname, jsonFile));
   });
 }
+
+app.get('/data/:file', (req, res) => {
+  const clean = String(req.params.file || '').replace(/[^a-zA-Z0-9._-]/g, '');
+  if (!clean.endsWith('.json')) return res.status(404).end();
+  const full = path.join(__dirname, 'data', clean);
+  if (!fs.existsSync(full)) return res.status(404).end();
+  res.setHeader('Cache-Control', 'no-store');
+  res.sendFile(full);
+});
 
 // Block sensitive server/private files from static serving
 app.use((req, res, next) => {

@@ -1,0 +1,27 @@
+{
+  "format": "ALTA_POINTERS_V1",
+  "version": 1,
+  "updatedAt": 1797489600000,
+  "updatedWita": "2026-12-16 17:27:00 WITA",
+  "github": {
+    "owner": "konhi-px",
+    "repo": "SISTEM_ALTA",
+    "branch": "main",
+    "pagesBase": "https://konhi-px.github.io/SISTEM_ALTA"
+  },
+  "drive": {
+    "catalogFileName": "ALTA_MASTER_CATALOG.json",
+    "catalogFileId": "",
+    "vaultFileName": "ALTA_ADMIN_MASTER_VAULT.json",
+    "vaultFileId": "",
+    "ecosystemFileName": "ALTA_ECOSYSTEM_STATE.json",
+    "ecosystemFileId": "",
+    "backupFolderId": ""
+  },
+  "syncMix": {
+    "githubPct": 79,
+    "drivePct": 20,
+    "statelessServerPct": 1,
+    "kvOps": 0
+  }
+}

@@ -22,9 +22,8 @@
     const SCREEN_META = {
         goldreq: { id: 'goldreq', label: 'Teman & Gold', icon: '🤝', subtitle: 'Daftar Teman, Chat & Kirim Gold' },
         adminchat: { id: 'adminchat', label: 'Chat Admin', icon: '💬', subtitle: 'Pesan Langsung 2-Arah ke Admin ALTA' },
-        room: { id: 'room', label: 'Room Live & Mabar', icon: '🚪', subtitle: 'Undangan mabar & sinkronisasi real-time' },
+        room: { id: 'room', label: 'Room Live & Mabar', icon: '🚪', subtitle: 'Undangan mabar & sinkronisasi 1 detik' },
         market: { id: 'market', label: 'Marketplace', icon: '🏛️', subtitle: 'Jual beli item antar pemain' },
-        shop: { id: 'shop', label: 'Pasar Resmi', icon: '🛒', subtitle: 'Disatukan di tab Pasar -> Toko' },
         events: { id: 'events', label: 'Pesan & Event', icon: '✉️', subtitle: 'Pesan Live Server, Balance 24 Jam WITA & Event' }
     };
 
@@ -246,7 +245,7 @@
                 const rawMsg = (json && (json.error || json.message)) || `HTTP ${resp.status}`;
                 const msgStr = typeof rawMsg === 'string' ? rawMsg : JSON.stringify(rawMsg);
                 if (msgStr.includes('10000') || /authentication error/i.test(msgStr)) {
-                    const authErr = new Error('Backend Cloudflare Worker gagal menulis ke KV (Authentication error 10000). Periksa izin KV Write pada token Worker.');
+                    const authErr = new Error('Backend Cloudflare Worker menolak autentikasi (error 10000). Periksa token Worker.');
                     authErr.status = resp.status;
                     throw authErr;
                 }
@@ -656,7 +655,7 @@
         if (!Number.isSafeInteger(amt) || amt <= 0) return false;
         const curGold = Math.max(0, Math.floor(Number(ws.player.gold) || 0));
         ws.player.gold = Math.min(getGoldCap(), curGold + amt);
-        await sealAndSaveStrict('gold', reason || `Pengembalian (+${amt} Gold)`);
+        await sealAndSaveStrict('gold', reason || `Refund (+${amt} Gold)`);
         return true;
     }
 
@@ -997,7 +996,7 @@
 
     // ---------- FEATURE LOGIC ----------
 
-    // INBOX AUTO-CLAIM (1:1 Strict Conservation)
+    // INBOX AUTO-CLAIM (Strict Conservation)
     async function syncAndClaimInbox(showSummaryToast) {
         if (state.inboxSyncing) return { claimedCount: 0, claimedGold: 0 };
         const snap = getPlayerSnapshot();
@@ -1033,12 +1032,12 @@
                     continue;
                 }
                 if (isTxClaimed(snap.accountId, txId)) {
-                    // Already claimed safely in local ledger; delete stale KV key
+                    // Already claimed safely in local ledger; delete stale entry
                     try { await kvDelete(rec.key); } catch (e) {}
                     continue;
                 }
 
-                // Delete KV inbox entry first to guarantee atomic single consumption before crediting
+                // Delete inbox entry first to guarantee atomic single consumption before crediting
                 try {
                     await kvDelete(rec.key);
                 } catch (delErr) {
@@ -1710,89 +1709,19 @@
         }
     }
 
-    // A. TOKO TERBATAS
+    // A. TOKO UTAMA (DIALIHKAN KE PASAR -> TOKO)
     async function loadLimitedShop() {
-        const keys = await kvList('shop:item:');
-        if (keys.length === 0) {
-            state.shopItems = [];
-            return;
-        }
-        const entries = await kvGetMany(keys, 5);
-        state.shopItems = entries
-            .filter(e => e && e.value && typeof e.value === 'object')
-            .map(e => ({ key: e.key, ...e.value }))
-            .filter(item => item.active !== false)
-            .sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
+        state.shopItems = [];
     }
 
-    async function buyLimitedShopItem(itemKey) {
-        if (state.busyAction) return;
-        const snap = getPlayerSnapshot();
-        if (!snap.ready) return safeToast('Save karakter belum siap.', true);
-        if (snap.locked) return safeToast('Akun sedang terkunci.', true);
-
-        state.busyAction = true;
-        renderPortalBody();
-        try {
-            const latest = await kvGet(itemKey);
-            if (!latest || typeof latest !== 'object' || latest.active === false) {
-                safeToast('Item tidak tersedia atau sudah dihapus.', true);
-                await loadLimitedShop();
-                return;
-            }
-            const curStock = Math.max(0, parseInt(latest.stock, 10) || 0);
-            const price = Math.max(0, Math.floor(Number(latest.price) || 0));
-            if (curStock <= 0) {
-                safeToast('Stok global item ini sudah habis!', true);
-                await loadLimitedShop();
-                return;
-            }
-            if (!Number.isSafeInteger(price) || price <= 0) {
-                safeToast('Harga item tidak valid.', true);
-                return;
-            }
-            if (snap.gold < price) {
-                safeSfx('error');
-                safeToast(`Gold kurang! Butuh ${formatNumber(price)} Gold.`, true);
-                return;
-            }
-
-            // Potong Gold sesuai harga resmi
-            const debit = await debitGoldExact(price, `Beli Toko Resmi: ${latest.name || latest.id}`);
-            if (!debit.ok) {
-                safeSfx('error');
-                safeToast(debit.message, true);
-                return;
-            }
-
-            // Kurangi stok global di server
-            const nextStock = Math.max(0, curStock - 1);
-            const nextPayload = { ...latest, stock: nextStock, updatedAt: Date.now() };
-            try {
-                await kvSet(itemKey, nextPayload);
-            } catch (kvErr) {
-                await refundGoldExact(price, 'Rollback gagal update stok Toko');
-                safeSfx('error');
-                safeToast('Gagal memperbarui stok server. Gold dikembalikan utuh.', true);
-                return;
-            }
-
-            // Berikan item ke pemain & segel pilar item
-            const granted = grantItemToPlayer(latest, 1);
-            await sealAndSaveStrict('item', `Item Toko Resmi: ${latest.name || latest.id}`);
-            safeSfx('unlock');
-            safeLog(`[TOKO RESMI] Membeli ${latest.name} (-${formatNumber(price)} Gold). Sisa stok global: ${nextStock}.`);
-            safeToast(`✓ ${granted.label || latest.name} dibeli! (-${formatNumber(price)} Gold)`);
-            await loadLimitedShop();
-        } catch (err) {
-            safeToast((err && err.message) || 'Terjadi kesalahan saat membeli item.', true);
-        } finally {
-            state.busyAction = false;
-            renderPortal();
-        }
+    async function buyLimitedShopItem() {
+        closePortal();
+        if (typeof globalScope.switchView === 'function') globalScope.switchView('toko');
+        if (typeof globalScope.setMarketSubTab === 'function') globalScope.setMarketSubTab('shop');
+        safeToast('Pembelian toko dilakukan melalui menu Pasar -> Toko.');
     }
 
-    // B. TEMAN, PRESENCE ONLINE REAL-TIME, ADMIN PROFILE & CHAT 1:1
+    // B. TEMAN, PRESENCE ONLINE REAL-TIME, ADMIN PROFILE & CHAT
     function getAvatarInitials(name, fallbackId) {
         const clean = String(name || fallbackId || 'AL').trim();
         const words = clean.split(/\s+/).filter(Boolean);
@@ -1804,7 +1733,11 @@
         const t = Number(ts) || 0;
         if (!t) return '';
         try {
-            return new Date(t).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+            return new Date(t).toLocaleTimeString('id-ID', {
+                timeZone: 'Asia/Makassar',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
         } catch (e) {
             return '';
         }
@@ -2627,7 +2560,7 @@
                 return;
             }
 
-            // 1. Potong Gold pengirim
+            // 1. Deduct sender gold strictly
             const debit = await debitGoldExact(amount, `Kirim Gold ke ${requesterId}`);
             if (!debit.ok) {
                 safeSfx('error');
@@ -2635,7 +2568,7 @@
                 return;
             }
 
-            // 2. Kirim saldo ke inbox penerima
+            // 2. Write exact gold credit to requester's inbox
             const txId = generateShortId('TX');
             const inboxKey = `inbox:${requesterId}:${txId}`;
             try {
@@ -2659,7 +2592,7 @@
             // 3. Delete request key
             try { await kvDelete(reqKey); } catch (e) {}
             safeSfx('unlock');
-            safeLog(`[KIRIM GOLD] ${snap.name} mengirim ${formatNumber(amount)} Gold ke ${req.fromName || requesterId}.`);
+            safeLog(`[MINTA GOLD] ${snap.name} mengirim ${formatNumber(amount)} Gold ke ${req.fromName || requesterId}.`);
             safeToast(`✓ Terkirim ${formatNumber(amount)} Gold ke ${req.fromName || requesterId}!`);
             await loadGoldRequests();
         } catch (err) {
@@ -2843,7 +2776,7 @@
                 return;
             }
 
-            // 1. Potong Gold pembeli
+            // 1. Deduct buyer gold strictly
             const debit = await debitGoldExact(price, `Beli Marketplace: ${listing.name}`);
             if (!debit.ok) {
                 safeSfx('error');
@@ -2861,7 +2794,7 @@
                 return;
             }
 
-            // 3. Kirim Gold ke inbox penjual
+            // 3. Deliver Gold to seller's inbox
             const txId = generateShortId('MKTX');
             const inboxKey = `inbox:${sellerId}:${txId}`;
             try {
@@ -3316,9 +3249,7 @@
             if (forceStatus) {
                 state.backendStatus = await kvStatus();
             }
-            if (screenId === 'shop') {
-                await loadLimitedShop();
-            } else if (screenId === 'goldreq') {
+            if (screenId === 'goldreq') {
                 await syncAndClaimInbox(false);
                 await Promise.all([loadGoldRequests(), loadFriendsList({ onDemand: true })]);
                 if (state.activeChatFriendId) {
@@ -3880,7 +3811,7 @@
             <div class="akv-shell" id="akv-shell">
                 <header class="akv-header">
                     <div class="akv-title-wrap">
-                        <div class="akv-title" id="akv-hdr-title">🤝 Sosial ALTA</div>
+                        <div class="akv-title" id="akv-hdr-title">🤝 Teman &amp; Gold</div>
                         <div class="akv-sub" id="akv-hdr-sub">ID: -</div>
                     </div>
                     <div class="akv-header-actions">
@@ -3920,7 +3851,7 @@
 
     // ---------- RENDERING ----------
     function renderPortalHeader() {
-        const meta = SCREEN_META[state.activeScreen] || SCREEN_META.shop;
+        const meta = SCREEN_META[state.activeScreen] || SCREEN_META.goldreq;
         const snap = getPlayerSnapshot();
         const titleEl = document.getElementById('akv-hdr-title');
         const subEl = document.getElementById('akv-hdr-sub');
@@ -4025,27 +3956,14 @@
 
     function renderShopScreen(body) {
         body.innerHTML = `
-            <div class="akv-card akv-empty" style="gap:10px;">
-                <div style="font-size:13px;font-weight:800;color:#fde68a;">🛒 Toko Resmi Kini Terpadu di Pasar &rarr; Toko</div>
-                <div style="font-size:11px;color:#cbd5e1;">Semua item katalog resmi dan item terbatas kini ditampilkan langsung dalam satu etalase di Pasar &rarr; Toko.</div>
-                <button type="button" id="akv-go-main-toko" class="akv-btn akv-btn-gold">🛒 Buka Pasar &rarr; Toko</button>
+            <div class="akv-card akv-empty">
+                <div>Seluruh item resmi kini tersedia terpusat di menu Pasar &rarr; Toko.</div>
+                <button type="button" id="akv-shop-goto-main" class="akv-btn akv-btn-gold" style="margin-top:8px;">🛒 Buka Pasar &rarr; Toko</button>
             </div>
         `;
-        const goBtn = document.getElementById('akv-go-main-toko');
-        if (goBtn) {
-            goBtn.addEventListener('click', () => {
-                closePortal();
-                if (typeof globalScope.selectScreenFromDropdown === 'function') {
-                    globalScope.selectScreenFromDropdown('menara:toko:shop');
-                } else if (typeof globalScope.switchView === 'function') {
-                    globalScope.switchView('toko');
-                }
-            });
-        }
-        return;
+        const goBtn = document.getElementById('akv-shop-goto-main');
+        if (goBtn) goBtn.addEventListener('click', () => buyLimitedShopItem());
     }
-
-    function __unusedShopTail() {}
 
     function buildAdminSummaryCardHtml() {
         const adm = getAdminPresenceMeta();
@@ -4559,7 +4477,7 @@
                             <div>Lv.${pv.level} · ${escapeHtml(pv.job)} · Lantai ${pv.unlockedFloor} · <span style="display:inline-flex;align-items:center;gap:4px;color:${pvPres.color};font-weight:700;"><span class="akv-status-dot" style="background:${pvPres.dotColor};"></span>${escapeHtml(pvPres.label)}</span></div>
                         </div>`;
                     })()
-                    : `<div style="padding:8px 10px;border-radius:8px;background:#020617;border:1px solid rgba(251,191,36,0.35);font-size:11px;color:#fcd34d;">ID ${escapeHtml(pv.id)} belum tercatat aktif di server ALTA (masih bisa ditambahkan jika benar).</div>`)
+                    : `<div style="padding:8px 10px;border-radius:8px;background:#020617;border:1px solid rgba(251,191,36,0.35);font-size:11px;color:#fcd34d;">ID ${escapeHtml(pv.id)} belum tercatat aktif di server (masih bisa ditambahkan jika benar).</div>`)
                 : '';
 
             body.innerHTML = adminCardHtml + segHtml + disabledBanner + friendRows + `
@@ -4774,7 +4692,7 @@
                             <div style="padding-top:4px;display:flex;justify-content:flex-end;">
                                 ${isMine
                                     ? `<button type="button" class="akv-btn akv-btn-rose" data-cancel-market="${escapeHtml(item.key)}" ${state.busyAction ? 'disabled' : ''}>Batalkan &amp; Tarik Item</button>`
-                                    : `<button type="button" class="akv-btn akv-btn-emerald" data-buy-market="${escapeHtml(item.key)}" ${canBuy ? '' : 'disabled'}>${snap.gold < price ? 'Gold Kurang' : 'Beli Sekarang'}</button>`
+                                    : `<button type="button" class="akv-btn akv-btn-emerald" data-buy-market="${escapeHtml(item.key)}" ${canBuy ? '' : 'disabled'}>${snap.gold < price ? 'Gold Kurang' : 'Beli'}</button>`
                                 }
                             </div>
                         </div>
@@ -5155,12 +5073,12 @@
             return;
         }
 
-        if (state.activeScreen === 'shop') renderShopScreen(body);
-        else if (state.activeScreen === 'goldreq') renderGoldReqScreen(body);
+        if (state.activeScreen === 'goldreq') renderGoldReqScreen(body);
         else if (state.activeScreen === 'adminchat') renderAdminChatScreen(body);
         else if (state.activeScreen === 'market') renderMarketScreen(body);
         else if (state.activeScreen === 'room') renderRoomScreen(body);
         else if (state.activeScreen === 'events') renderEventsScreen(body);
+        else renderGoldReqScreen(body);
     }
 
     function renderPortalBody() {
@@ -5190,12 +5108,7 @@
     // ---------- PUBLIC NAVIGATION ----------
     function switchScreen(screenId) {
         if (screenId === 'shop') {
-            closePortal();
-            if (typeof globalScope.selectScreenFromDropdown === 'function') {
-                globalScope.selectScreenFromDropdown('menara:toko:shop');
-            } else if (typeof globalScope.switchView === 'function') {
-                globalScope.switchView('toko');
-            }
+            buyLimitedShopItem();
             return;
         }
         if (!SCREEN_META[screenId]) return;
@@ -5211,6 +5124,10 @@
     }
 
     function mountInline(containerId, screenId) {
+        if (screenId === 'shop') {
+            buyLimitedShopItem();
+            return;
+        }
         ensureStylesInjected();
         saveActiveChatDraft();
         state.inlineContainerId = String(containerId || '');
@@ -5218,6 +5135,8 @@
             if (state.activeScreen !== screenId) state.activeChatFriendId = '';
             state.activeScreen = screenId;
             savePrefs();
+        } else if (!SCREEN_META[state.activeScreen]) {
+            state.activeScreen = 'goldreq';
         }
         if (state.activeScreen !== 'adminchat' && !(state.activeScreen === 'goldreq' && state.activeChatFriendId)) {
             stopChatPolling();
@@ -5229,7 +5148,7 @@
 
     function openPortal(screenId) {
         if (screenId === 'shop') {
-            switchScreen('shop');
+            buyLimitedShopItem();
             return;
         }
         ensureModalMounted();
@@ -5237,6 +5156,8 @@
         if (screenId && SCREEN_META[screenId]) {
             state.activeScreen = screenId;
             savePrefs();
+        } else if (!SCREEN_META[state.activeScreen]) {
+            state.activeScreen = 'goldreq';
         }
         state.modalOpen = true;
         state.menuOpen = false;

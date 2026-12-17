@@ -1,3 +1,6 @@
 name = "alta-social-backend"
 main = "worker.js"
-compatibility_date = "2026-12-11"
+compatibility_date = "2026-12-16"
+
+# 0-KV Architecture: Hybrid GitHub (79%) + Google Drive (20%) + Stateless Worker + Edge Cache (1%)
+

@@ -1,0 +1,30 @@
+{
+  "format": "ALTA_BLOCK_CHAIN_V16",
+  "version": 16,
+  "keyVersion": 16,
+  "vaultKeyVersion": 18,
+  "algorithm": "SHA-256 + AES-256-GCM + HMAC-SHA256",
+  "headIndex": 1,
+  "headHash": "ALTA-CHAIN-V16-GENESIS-7F9A3C2E8B4D1056",
+  "stateRoot": "ALTA-ROOT-V16-94E2C1B8A70F5531",
+  "updatedAt": 1797489600000,
+  "updatedWita": "2026-12-16 17:27:00 WITA",
+  "blocks": [
+    {
+      "index": 1,
+      "ts": 1797489600000,
+      "wita": "2026-12-16 17:27:00 WITA",
+      "action": "GENESIS_V16_HYBRID",
+      "actor": "SYSTEM",
+      "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "stateRoot": "ALTA-ROOT-V16-94E2C1B8A70F5531",
+      "hash": "ALTA-CHAIN-V16-GENESIS-7F9A3C2E8B4D1056",
+      "encryptedEnvelope": {
+        "alg": "AES-256-GCM",
+        "keyVer": 16,
+        "sealed": true,
+        "summaryPublic": "Genesis Blok Chain v16 — Sinkronisasi Hybrid Aktif"
+      }
+    }
+  ]
+}

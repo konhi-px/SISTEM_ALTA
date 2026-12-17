@@ -1,74 +1,90 @@
-const ALTA_SW_CACHE = 'alta-pwa-v16-1';
-const APP_SHELL_ASSETS = [
+/* SISTEM - ALTA Service Worker (Zero-KV Hybrid Cache Strategy) */
+const SW_VERSION = 'alta-sw-v16-1';
+const SHELL_CACHE = `alta-shell-${SW_VERSION}`;
+const SHELL_ASSETS = [
   './',
   './index.html',
   './kuis.html',
   './alta-social.js',
   './manifest.json',
-  './public/icon.svg',
-  './public/pwa-192x192.png',
-  './public/pwa-512x512.png',
-  './public/pwa-maskable-512x512.png',
-  './public/apple-touch-icon.png'
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
+  './icons/apple-touch-icon.png'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(ALTA_SW_CACHE).then((cache) => cache.addAll(APP_SHELL_ASSETS).catch(() => null))
+    caches.open(SHELL_CACHE).then((cache) => cache.addAll(SHELL_ASSETS).catch(() => {})).then(() => self.skipWaiting())
   );
-  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => Promise.all(
-      keys.filter((k) => k !== ALTA_SW_CACHE).map((k) => caches.delete(k))
-    ))
+      keys.filter((k) => k.startsWith('alta-shell-') && k !== SHELL_CACHE).map((k) => caches.delete(k))
+    )).then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
-function isDynamicDataRequest(url) {
-  const href = url.href;
-  if (href.includes('/api/') || href.includes('workers.dev')) return true;
-  if (href.includes('googleapis.com') || href.includes('drive.google.com') || href.includes('usercontent.google.com')) return true;
-  if (href.includes('raw.githubusercontent.com') || url.pathname.endsWith('.json')) {
-    return !url.pathname.endsWith('/manifest.json') && !url.pathname.endsWith('manifest.json');
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
   }
+});
+
+function isLiveNetworkFirst(url) {
+  const path = url.pathname || '';
+  if (path.endsWith('.json') || path.includes('/data/')) return true;
+  if (path.endsWith('.html') || path.endsWith('/') || path.endsWith('alta-social.js')) return true;
   return false;
 }
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
-  if (!req || req.method !== 'GET') return;
-  const url = new URL(req.url);
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+  if (req.method !== 'GET') return;
 
-  if (isDynamicDataRequest(url)) {
-    // Network-First for API, GitHub JSON ledgers, Google Drive catalog/vault
+  let url;
+  try {
+    url = new URL(req.url);
+  } catch (e) {
+    return;
+  }
+
+  // Bypass cross-origin APIs (Worker, Google Drive, GitHub Raw, Gemini/OAuth)
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/api/')) return;
+
+  if (req.mode === 'navigate' || isLiveNetworkFirst(url)) {
     event.respondWith(
-      fetch(req).then((resp) => {
-        if (resp && resp.ok && url.origin === self.location.origin) {
-          const clone = resp.clone();
-          caches.open(ALTA_SW_CACHE).then((c) => c.put(req, clone)).catch(() => {});
+      fetch(req).then((res) => {
+        if (res && res.ok) {
+          const clone = res.clone();
+          caches.open(SHELL_CACHE).then((cache) => cache.put(req, clone).catch(() => {}));
         }
-        return resp;
-      }).catch(() => caches.match(req))
+        return res;
+      }).catch(async () => {
+        const cached = await caches.match(req, { ignoreSearch: true });
+        if (cached) return cached;
+        if (req.mode === 'navigate') {
+          return caches.match('./index.html');
+        }
+        return new Response('Offline', { status: 503, statusText: 'Offline' });
+      })
     );
     return;
   }
 
-  // Stale-While-Revalidate for HTML/JS/Icons
   event.respondWith(
-    caches.match(req).then((cached) => {
-      const netFetch = fetch(req).then((resp) => {
-        if (resp && resp.ok) {
-          const clone = resp.clone();
-          caches.open(ALTA_SW_CACHE).then((c) => c.put(req, clone)).catch(() => {});
+    caches.match(req, { ignoreSearch: true }).then((cached) => {
+      if (cached) return cached;
+      return fetch(req).then((res) => {
+        if (res && res.ok) {
+          const clone = res.clone();
+          caches.open(SHELL_CACHE).then((cache) => cache.put(req, clone).catch(() => {}));
         }
-        return resp;
-      }).catch(() => cached);
-      return cached || netFetch;
+        return res;
+      });
     })
   );
 });
