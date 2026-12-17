@@ -908,6 +908,32 @@
             return worldState.quizEpoch;
         }
 
+        function canonicalSortValueQuiz(value) {
+            if (Array.isArray(value)) return value.map((item) => canonicalSortValueQuiz(item));
+            if (value && typeof value === 'object') {
+                const out = {};
+                Object.keys(value).sort().forEach((k) => {
+                    if (value[k] !== undefined) out[k] = canonicalSortValueQuiz(value[k]);
+                });
+                return out;
+            }
+            return value;
+        }
+
+        function canonicalStringify(value) {
+            return JSON.stringify(canonicalSortValueQuiz(value));
+        }
+
+        function cleanEcosystemForHash(eco) {
+            const clean = (eco && typeof eco === 'object') ? { ...eco } : {};
+            delete clean.lastKnownGood;
+            delete clean.integrityHash;
+            delete clean.integrityDiff;
+            delete clean.integrityDiag;
+            delete clean.auditLogs;
+            return clean;
+        }
+
         async function fetchLiveEcosystemAndCatalog(force = false) {
             const badge = document.getElementById('qz-sync-status');
             try {
@@ -1059,7 +1085,12 @@
             `;
         }
 
+        let quizAccountDeletedTombstone = false;
+
         async function claimPoolGold(requestedGold) {
+            if (quizAccountDeletedTombstone) {
+                return { ok: false, deletedAccount: true, error: 'Akun ini telah dihapus oleh Admin. Buat karakter baru di halaman utama.' };
+            }
             const req = Math.max(0, Math.floor(Number(requestedGold) || 0));
             if (req <= 0) return { ok: true, awardedGold: 0 };
             const res = await fetch(`${CFG.WORKER_BASE_URL}/economy/reward`, {
@@ -1072,6 +1103,14 @@
                 })
             });
             const data = await res.json().catch(() => ({}));
+            if (res.status === 410 || data.code === 'ACCOUNT_DELETED') {
+                quizAccountDeletedTombstone = true;
+                return {
+                    ok: false,
+                    deletedAccount: true,
+                    error: data.error || 'Akun ini telah dihapus permanen oleh Admin. Sinkronisasi dihentikan.'
+                };
+            }
             if (!res.ok || !data.ok) {
                 return { ok: false, error: data.error || 'Gagal mengklaim hadiah dari Kas Menara.' };
             }

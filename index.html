@@ -4838,11 +4838,43 @@
                 }
             }
 
+            let accountDeletedTombstoneId = '';
+            let deletedNoticeShown = false;
+
+            function handleDeletedTombstone(accId, payload = null) {
+                const cleanId = normalizeAltaAccountId(accId || (payload && payload.accountId) || (worldState && worldState.accountId) || '');
+                if (cleanId) accountDeletedTombstoneId = cleanId;
+                else accountDeletedTombstoneId = 'DELETED';
+                dirty = false;
+                urgentFlag = false;
+                if (uploadTimer) { clearTimeout(uploadTimer); uploadTimer = null; }
+                connectionState = 'offline';
+                const reasonMsg = (payload && (payload.error || payload.message))
+                    || `Akun ${accountDeletedTombstoneId} telah dihapus permanen oleh Admin. Sinkronisasi cloud dihentikan.`;
+                setStatus(`🪦 ${reasonMsg}`, 'error');
+                try {
+                    if (window.AltaSocial && typeof window.AltaSocial.pauseSocialActivity === 'function') {
+                        window.AltaSocial.pauseSocialActivity();
+                    }
+                } catch (e) {}
+                if (!deletedNoticeShown) {
+                    deletedNoticeShown = true;
+                    try {
+                        addLog(`[AKUN DIHAPUS ADMIN] ${reasonMsg}`, 'system');
+                        showToast(`⚠️ ${reasonMsg} Silakan buat karakter baru bila diperlukan.`, true);
+                    } catch (e) {}
+                }
+            }
+
             async function kvGet(key) {
                 const res = await fetchKvJson(`${KV_BASE_URL}/get?key=${encodeURIComponent(key)}&t=${Date.now()}`, {
                     method: 'GET',
                     cache: 'no-store'
                 });
+                if (res.status === 410 || (res.json && res.json.code === 'ACCOUNT_DELETED')) {
+                    handleDeletedTombstone(String(key || '').replace(/^player:/, ''), res.json);
+                    return { ok: false, deletedAccount: true, notFound: false, status: 410, value: null, error: res.json && res.json.error };
+                }
                 if (res.status === 404) return { ok: false, notFound: true, value: null };
                 if (!res.ok) return { ok: false, notFound: false, status: res.status, value: null };
                 const val = parseKvPayload(res.json);
@@ -4851,6 +4883,9 @@
             }
 
             async function kvSet(key, value) {
+                if (accountDeletedTombstoneId) {
+                    return { ok: false, deletedAccount: true, status: 410 };
+                }
                 const isPlayerSave = String(key || '').startsWith('player:');
                 const lastPiggy = Number(window.__ALTA_LAST_PRESENCE_WRITE_AT || 0);
                 const skipPiggy = !isPlayerSave || (Date.now() - lastPiggy) < 10000;
@@ -4859,6 +4894,10 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(skipPiggy ? { key, value, skipPresencePiggyback: true } : { key, value })
                 });
+                if (res.status === 410 || (res.json && res.json.code === 'ACCOUNT_DELETED')) {
+                    handleDeletedTombstone(String(key || '').replace(/^player:/, ''), res.json);
+                    return { ok: false, deletedAccount: true, status: 410 };
+                }
                 if (res.ok && isPlayerSave && !skipPiggy) {
                     window.__ALTA_LAST_PRESENCE_WRITE_AT = Date.now();
                     try {
@@ -5158,8 +5197,14 @@
                 renderUi();
                 uploadPromise = (async () => {
                     try {
-                        // Cek aturan 1:1 & proteksi anti-timpa ke KV sebelum menulis
+                        if (accountDeletedTombstoneId) {
+                            return { ok: false, deletedAccount: true };
+                        }
+                        // Cek aturan sinkron & proteksi anti-timpa ke KV sebelum menulis
                         const existingPlayer = await kvGet(`player:${accId}`);
+                        if (existingPlayer.deletedAccount) {
+                            return { ok: false, deletedAccount: true };
+                        }
                         if (existingPlayer.ok && existingPlayer.value) {
                             const srv = existingPlayer.value;
                             if (srv.customMusicUnlocked !== undefined && worldState.player) {
@@ -5175,7 +5220,7 @@
                                 const applied = await tryAutoApplyRotatedKey(srv, accId);
                                 if (!applied) {
                                     connectionState = 'offline';
-                                    setLockedState('Kunci Akun ini telah diganti oleh Admin (aturan 1:1). Masukkan kunci pengganti untuk sinkronisasi.');
+                                    setLockedState('Kunci Akun ini telah diganti oleh Admin. Masukkan kunci pengganti untuk sinkronisasi.');
                                     return { ok: false, locked: true };
                                 }
                                 localKey = getLocalPlayerKey();
@@ -5272,6 +5317,7 @@
             }
 
             async function checkCloudRestoreAndStatus() {
+                if (accountDeletedTombstoneId) return { ok: false, deletedAccount: true };
                 if (!isStateReady || !worldState || !worldState.player) return { ok: false };
                 const accId = isValidAltaAccountId(worldState.accountId) ? normalizeAltaAccountId(worldState.accountId) : '';
                 let localKey = getLocalPlayerKey();
@@ -5279,6 +5325,9 @@
                 try {
                     const res = await kvGet(`player:${accId}`);
                     lastPullCheckAt = Date.now();
+                    if (res.deletedAccount) {
+                        return { ok: false, deletedAccount: true };
+                    }
                     if (!res.ok || !res.value) {
                         connectionState = res.notFound ? 'online' : 'offline';
                         renderUi();
@@ -5393,13 +5442,16 @@
                                 : localAccId;
 
                             const playerRes = await kvGet(`player:${targetAccId}`);
+                            if (playerRes.deletedAccount) {
+                                return { ok: false, deletedAccount: true };
+                            }
                             if (playerRes.ok && playerRes.value) {
                                 const srv = playerRes.value;
                                 const srvKey = isValidPlayerKey(srv.activeKey) ? normalizePlayerKey(srv.activeKey) : '';
                                 if (srvKey && srvKey !== localKey) {
                                     const applied = await tryAutoApplyRotatedKey(srv, targetAccId);
                                     if (!applied) {
-                                        setLockedState('Kunci Akun ini telah diganti oleh Admin (aturan 1:1). Masukkan kunci pengganti dari Admin untuk membuka sinkronisasi.');
+                                        setLockedState('Kunci Akun ini telah diganti oleh Admin. Masukkan kunci pengganti untuk membuka sinkronisasi.');
                                         return { ok: false, locked: true };
                                     }
                                     localKey = getLocalPlayerKey();
@@ -5420,16 +5472,16 @@
                                     await applyRestoredSaveData(
                                         srv.saveData,
                                         targetAccId,
-                                        restoreReason === 'admin_restore' ? 'Pemulihan Paksa Admin ALTA' : 'Pemulihan Otomatis Kunci Akun 1:1 (Anti-Reset)',
+                                        restoreReason === 'admin_restore' ? 'Pemulihan Paksa Admin ALTA' : 'Pemulihan Otomatis Kunci Akun (Anti-Reset)',
                                         `🛡️ Progres ${srv.saveData.player.name} (Lv. ${srv.saveData.player.level}) dipulihkan otomatis dari Cloud!`
                                     );
                                     if (srv.restoredAt) markAppliedRestoreTs(targetAccId, srv.restoredAt);
-                                    addLog(`[KUNCI AKUN 1:1] Save lokal dipulihkan otomatis dari server KV (${srv.saveData.player.name}, Lv. ${srv.saveData.player.level}).`, 'system');
+                                    addLog(`[KUNCI AKUN] Save lokal dipulihkan otomatis dari server (${srv.saveData.player.name}, Lv. ${srv.saveData.player.level}).`, 'system');
                                     lastUploadAt = Date.now();
                                     lastPullCheckAt = Date.now();
                                     connectionState = 'online';
                                     dirty = false;
-                                    setStatus(`✓ Progres ${worldState.player.name} dipulihkan otomatis dari server KV.`, 'success');
+                                    setStatus(`✓ Progres ${worldState.player.name} dipulihkan otomatis dari server.`, 'success');
                                     return { ok: true, restored: true, accountId: targetAccId };
                                 }
 
@@ -5752,6 +5804,7 @@
                 applyRestoredSaveData,
                 cloneSaveDataForCloud,
                 checkCloudRestoreAndStatus,
+                handleDeletedTombstone,
                 recoverByAccountId,
                 recoverByKey,
                 recoverFromInput,
@@ -6559,11 +6612,39 @@
         window.ALTA_MASTER = ALTA_MASTER;
 
         /* ==========================================================================
-           ALTA UNIFIED ECOSYSTEM: RANK DINAMIS, SEASON RESET & EKONOMI TERTUTUP 1:1
+           ALTA UNIFIED ECOSYSTEM: RANK DINAMIS, SEASON RESET & KAS TERKENDALI
            ========================================================================== */
         const ALTA_ECOSYSTEM = (() => {
             const KV_BASE_URL = 'https://alta-social-backend.opguwehmc.workers.dev';
             const MIN_FETCH_INTERVAL_MS = 15000;
+            function canonicalSortValueClient(value) {
+                if (Array.isArray(value)) return value.map((item) => canonicalSortValueClient(item));
+                if (value && typeof value === 'object') {
+                    const out = {};
+                    Object.keys(value).sort().forEach((k) => {
+                        if (value[k] !== undefined) out[k] = canonicalSortValueClient(value[k]);
+                    });
+                    return out;
+                }
+                return value;
+            }
+            function canonicalStringify(value) {
+                return JSON.stringify(canonicalSortValueClient(value));
+            }
+            function cleanEcosystemForHash(eco) {
+                const clean = (eco && typeof eco === 'object') ? { ...eco } : {};
+                delete clean.lastKnownGood;
+                delete clean.integrityHash;
+                delete clean.integrityDiff;
+                delete clean.integrityDiag;
+                delete clean.auditLogs;
+                return clean;
+            }
+            async function computeEcosystemHash(eco) {
+                if (!crypto || !crypto.subtle) return '';
+                const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonicalStringify(cleanEcosystemForHash(eco))));
+                return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+            }
             const DEFAULT_RANK_TIERS = [
                 { id: 'F', code: 'F', name: 'Petualang Baru', icon: '🪨', color: '#94a3b8', order: 1, starsRequired: 4, bonusStatPct: 0, seasonResetTo: 'F', status: 'active' },
                 { id: 'E', code: 'E', name: 'Pencari Jejak', icon: '🥉', color: '#22c55e', order: 2, starsRequired: 5, bonusStatPct: 4, seasonResetTo: 'F', status: 'active' },
@@ -6576,7 +6657,7 @@
             const DEFAULT_QUIZ = [
                 { id: 'QZ_1', quizLevel: 1, requiredRank: 'F', question: 'Apa warna Tier Rank awal bagi petualang baru di Sistem ALTA?', options: ['Rank F', 'Rank C', 'Rank A', 'Rank S'], correctIndex: 0, goldReward: 150, status: 'active' },
                 { id: 'QZ_2', quizLevel: 2, requiredRank: 'F', question: 'Elemen apa yang berlawanan langsung dengan Api di Dunia ALTA?', options: ['Tanah', 'Air', 'Petir', 'Cahaya'], correctIndex: 1, goldReward: 250, status: 'active' },
-                { id: 'QZ_3', quizLevel: 3, requiredRank: 'F', question: 'Berapa total pasokan Gold tertutup 1:1 di seluruh semesta Sistem ALTA?', options: ['1.000.000 Gold', '5.000.000 Gold', '10.000.000 Gold', 'Tak Terbatas'], correctIndex: 2, goldReward: 350, status: 'active' }
+                { id: 'QZ_3', quizLevel: 3, requiredRank: 'F', question: 'Siapa yang mengelola stok resmi & hadiah Menara ALTA?', options: ['Monster', 'Admin ALTA', 'NPC Toko', 'Sistem Acak'], correctIndex: 1, goldReward: 350, status: 'active' }
             ];
 
             let ecosystem = {
@@ -6591,7 +6672,7 @@
                 events: [],
                 liveMessages: [],
                 liveBalanceFeed: [],
-                shopAppearance: { title: 'PASAR & PERDAGANGAN ALTA', subtitle: 'Ekonomi Tertutup 1:1 Terkendali Admin', promoBanner: '', accentTheme: 'cyan', layout: '2-col', isOpen: true },
+                shopAppearance: { title: 'PASAR & PERDAGANGAN ALTA', subtitle: 'Katalog resmi terkelola langsung oleh Admin ALTA', promoBanner: '', accentTheme: 'cyan', layout: '2-col', isOpen: true },
                 towerAppearance: { title: 'MENARA UJIAN ALTA', subtitle: 'Taklukkan Lantai, Kumpulkan Bintang Rank & Hadiah Menara', loreBanner: '', accentTheme: 'cyan', cardStyle: 'tactical', isOpen: true },
                 tower: { floors: [] },
                 quiz: { questions: DEFAULT_QUIZ.slice() },
@@ -6887,6 +6968,10 @@
                         body: JSON.stringify({ accountId: accId, source: source || 'tower', requestedGold: req })
                     });
                     const data = await res.json().catch(() => ({}));
+                    if (res.status === 410 || data.code === 'ACCOUNT_DELETED') {
+                        try { ALTA_CLOUD_KEY?.handleDeletedTombstone?.(accId, data); } catch (e) {}
+                        return { ok: false, deletedAccount: true, awardedGold: 0, requestedGold: req, poolEmpty: false, error: data.error || 'Akun ini telah dihapus oleh Admin.' };
+                    }
                     if (!res.ok || !data.ok) {
                         return { ok: false, awardedGold: 0, requestedGold: req, poolEmpty: Boolean(data.poolEmpty), error: data.error || 'Gagal klaim Gold dari Kas Menara.' };
                     }
@@ -6926,6 +7011,10 @@
                         })
                     });
                     const data = await res.json().catch(() => ({}));
+                    if (res.status === 410 || data.code === 'ACCOUNT_DELETED') {
+                        try { ALTA_CLOUD_KEY?.handleDeletedTombstone?.(accId, data); } catch (e) {}
+                        return { ok: false, deletedAccount: true, error: data.error || 'Akun ini telah dihapus oleh Admin.' };
+                    }
                     if (!res.ok || !data.ok) {
                         if (data.stock !== undefined) shopStock[String(itemId || '')] = Math.max(0, parseInt(data.stock, 10) || 0);
                         return { ok: false, outOfStock: Boolean(data.outOfStock), error: data.error || 'Pembelian ditolak server Toko.' };
@@ -6939,7 +7028,7 @@
                     }
                     return { ok: true, ...data };
                 } catch (err) {
-                    return { ok: false, error: 'Gagal menghubungi server Toko 1:1.' };
+                    return { ok: false, error: 'Gagal menghubungi server Toko.' };
                 }
             }
 
@@ -6958,6 +7047,9 @@
                 fetchEcosystem,
                 getEcosystem,
                 applyLiveSnapshot,
+                canonicalStringify,
+                cleanEcosystemForHash,
+                computeEcosystemHash,
                 getShopStockMap,
                 getTowerPoolGold,
                 getOnlineCount,
@@ -8263,6 +8355,19 @@
                     const text = await resp.text();
                     let json = null;
                     try { json = text ? JSON.parse(text) : null; } catch (e) { json = null; }
+                    if (resp.status === 410 || (json && json.code === 'ACCOUNT_DELETED')) {
+                        try { pauseSocialActivity(); } catch (e) {}
+                        try {
+                            const accId = (json && json.accountId) || (getPlayerSnapshot && getPlayerSnapshot().accountId) || '';
+                            if (typeof ALTA_CLOUD_KEY !== 'undefined' && typeof ALTA_CLOUD_KEY.handleDeletedTombstone === 'function') {
+                                ALTA_CLOUD_KEY.handleDeletedTombstone(accId, json);
+                            }
+                        } catch (e) {}
+                        const delErr = new Error((json && json.error) || 'Akun telah dihapus permanen oleh Admin.');
+                        delErr.status = 410;
+                        delErr.code = 'ACCOUNT_DELETED';
+                        throw delErr;
+                    }
                     if (!resp.ok || (json && json.ok === false)) {
                         const rawMsg = (json && (json.error || json.message)) || `HTTP ${resp.status}`;
                         const msgStr = typeof rawMsg === 'string' ? rawMsg : JSON.stringify(rawMsg);
@@ -16044,6 +16149,10 @@
                     body: JSON.stringify({ accountId: accId, messageId: String(messageId) })
                 });
                 const data = await res.json().catch(() => ({}));
+                if (res.status === 410 || data.code === 'ACCOUNT_DELETED') {
+                    try { ALTA_CLOUD_KEY?.handleDeletedTombstone?.(accId, data); } catch (e) {}
+                    return false;
+                }
                 if (!res.ok || !data.ok) {
                     showToast(data.error || 'Gagal mengklaim hadiah Pesan Server.', true);
                     if (data.alreadyClaimed && typeof ALTA_ECOSYSTEM !== 'undefined') {

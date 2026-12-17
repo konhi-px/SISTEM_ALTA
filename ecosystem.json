@@ -132,5 +132,6 @@
     "raw.githubusercontent.com",
     "cdn.jsdelivr.net"
   ],
-  "glbMaxSizeMb": 5
+  "glbMaxSizeMb": 5,
+  "integrityHash": "f26d52bd7508db66b48ce5abe384ab7ec153583f07ab080c9ef9377e7028c5df"
 }

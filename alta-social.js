@@ -241,6 +241,24 @@
             const text = await resp.text();
             let json = null;
             try { json = text ? JSON.parse(text) : null; } catch (e) { json = null; }
+            if (resp.status === 410 || (json && json.code === 'ACCOUNT_DELETED')) {
+                const delId = (json && json.accountId) || '';
+                state.accountDeletedTombstone = delId || true;
+                pauseSocialActivity();
+                stopPresenceHeartbeat();
+                if (state.inboxPollTimer) { clearInterval(state.inboxPollTimer); state.inboxPollTimer = null; }
+                if (state.adminSyncTimer) { clearInterval(state.adminSyncTimer); state.adminSyncTimer = null; }
+                try {
+                    if (globalScope.ALTA_CLOUD_KEY && typeof globalScope.ALTA_CLOUD_KEY.handleDeletedTombstone === 'function') {
+                        globalScope.ALTA_CLOUD_KEY.handleDeletedTombstone(delId, json);
+                    }
+                } catch (e) {}
+                const delErr = new Error((json && (json.error || json.message)) || 'Akun ini telah dihapus permanen oleh Admin.');
+                delErr.status = 410;
+                delErr.code = 'ACCOUNT_DELETED';
+                delErr.data = json;
+                throw delErr;
+            }
             if (!resp.ok || (json && json.ok === false)) {
                 const rawMsg = (json && (json.error || json.message)) || `HTTP ${resp.status}`;
                 const msgStr = typeof rawMsg === 'string' ? rawMsg : JSON.stringify(rawMsg);
@@ -251,6 +269,7 @@
                 }
                 const errObj = new Error(msgStr);
                 errObj.status = resp.status;
+                if (json && json.code) errObj.code = json.code;
                 throw errObj;
             }
             return json;
@@ -5205,6 +5224,7 @@
 
         if (!state.inboxPollTimer) {
             state.inboxPollTimer = setInterval(() => {
+                if (state.accountDeletedTombstone) return;
                 if (typeof document !== 'undefined' && document.hidden) return;
                 if (!(state.modalOpen || isInlineHostActive())) return;
                 syncAndClaimInbox(false);

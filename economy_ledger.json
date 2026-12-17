@@ -4,9 +4,12 @@
   "universeTotalGold": 10000000,
   "adminVaultGold": 10000000,
   "towerPoolGold": 0,
+  "quizPoolGold": 0,
   "destroyedGold": 0,
   "totalPlayerGold": 0,
   "totalPvpEscrowGold": 0,
+  "pendingClaimGold": 0,
+  "unreconciledArchiveGold": 0,
   "shopStock": {},
   "shopPrices": {},
   "mintJob": {
@@ -18,7 +21,9 @@
     "intervalMs": 86400000
   },
   "reconciliationLogs": [],
-  "ledgerVersion": 1,
+  "mutationLogs": [],
+  "recentTxIds": [],
+  "ledgerVersion": 2,
   "updatedAt": 1797000000000,
   "updatedAtWita": "2026-12-16 16:00:00 WITA"
 }

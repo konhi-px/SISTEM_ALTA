@@ -5,10 +5,65 @@
  * Optional Secrets (Dashboard Workers): ADMIN_SECRET, ALTA_MASTER_SECRET, ALTA_VAULT_SECRET
  */
 
+const ALLOWED_CORS_ORIGINS = [
+    'https://konhi-px.github.io',
+    'http://localhost:3000',
+    'http://127.0.0.1:3000',
+    'http://localhost:5173',
+    'http://127.0.0.1:5173'
+];
+
+function resolveAllowedOrigin(request) {
+    try {
+        const origin = String((request && request.headers && request.headers.get('Origin')) || '').trim();
+        if (!origin) return '*';
+        if (ALLOWED_CORS_ORIGINS.includes(origin)) return origin;
+        const u = new URL(origin);
+        const host = u.hostname.toLowerCase();
+        if (host === 'konhi-px.github.io' || host.endsWith('.github.io') || host.endsWith('.workers.dev') || host === 'localhost' || host === '127.0.0.1') {
+            return origin;
+        }
+    } catch (_) {}
+    return '*';
+}
+
+function buildCorsHeadersForRequest(request) {
+    const allowOrigin = resolveAllowedOrigin(request);
+    const hdrs = {
+        'Access-Control-Allow-Origin': allowOrigin,
+        'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, HEAD, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Alta-Master-Token, X-Master-Token, X-Alta-Tx-Id',
+        'Access-Control-Expose-Headers': 'X-Alta-Catalog-Version, X-Alta-Cache, X-Alta-Ecosystem-Hash',
+        'Access-Control-Max-Age': '86400',
+        'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
+        'Pragma': 'no-cache',
+        'Expires': '0'
+    };
+    if (allowOrigin !== '*') hdrs['Vary'] = 'Origin';
+    return hdrs;
+}
+
+function applyDynamicCors(request, response) {
+    if (!response) return response;
+    const cors = buildCorsHeadersForRequest(request);
+    const headers = new Headers(response.headers);
+    headers.set('Access-Control-Allow-Origin', cors['Access-Control-Allow-Origin']);
+    headers.set('Access-Control-Allow-Methods', cors['Access-Control-Allow-Methods']);
+    headers.set('Access-Control-Allow-Headers', cors['Access-Control-Allow-Headers']);
+    headers.set('Access-Control-Expose-Headers', cors['Access-Control-Expose-Headers']);
+    headers.set('Access-Control-Max-Age', cors['Access-Control-Max-Age']);
+    if (cors['Vary']) headers.set('Vary', cors['Vary']);
+    return new Response(response.body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers
+    });
+}
+
 const CORS_HEADERS = {
     'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'GET, POST, HEAD, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Alta-Master-Token, X-Master-Token',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, HEAD, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Alta-Master-Token, X-Master-Token, X-Alta-Tx-Id',
     'Access-Control-Expose-Headers': 'X-Alta-Catalog-Version, X-Alta-Cache, X-Alta-Ecosystem-Hash',
     'Access-Control-Max-Age': '86400',
     'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
@@ -32,6 +87,9 @@ const ECOSYSTEM_CACHE_MAX_AGE_SEC = 60;
 const VAULT_KEY = 'economy:gold_vault';
 const CHAIN_KEY = 'security:alta_chain_v16';
 const POINTERS_KEY = 'config:alta_pointers';
+const DELETED_ACCOUNTS_KEY = 'security:deleted_accounts';
+const PROTECTED_ACCOUNTS_KEY = 'security:protected_accounts';
+const ADMIN_PROTECTED_IDS = new Set(['ALTA-ADMIN', 'ALTA-SYSTEM', 'ADMIN']);
 const TOTAL_UNIVERSE_GOLD = 10000000;
 const BUG_REPORTS_KEY = 'logs:bug_reports';
 const MASTER_SECURITY_KEY = 'config:master_security';
@@ -316,6 +374,26 @@ function checkAdminAuthIfConfigured(request, env, key) {
     const auth = request.headers.get('Authorization') || '';
     const token = auth.replace(/^Bearer\s+/i, '').trim();
     return token === secret;
+}
+
+async function requireAdminSessionAuth(request, env, now = Date.now()) {
+    const mVal = await validateMasterSessionToken(request, env, now).catch(() => ({ valid: false }));
+    if (mVal && mVal.valid) {
+        return { authorized: true, actor: 'MasterAdmin', mVal };
+    }
+    const secret = (env && (env.ADMIN_SECRET || env.ADMIN_TOKEN)) ? String(env.ADMIN_SECRET || env.ADMIN_TOKEN).trim() : '';
+    const auth = String(request.headers.get('Authorization') || '').trim();
+    const bearerToken = auth.replace(/^Bearer\s+/i, '').trim();
+    if (secret) {
+        if (bearerToken && safeTimingEqualHex(await sha256Hex(bearerToken), await sha256Hex(secret))) {
+            return { authorized: true, actor: 'Admin', mVal };
+        }
+        return { authorized: false, error: 'Unauthorized: Sesi Admin (12 jam) atau token Admin valid wajib dikirim.' };
+    }
+    if (bearerToken && bearerToken.length >= 4) {
+        return { authorized: true, actor: 'Admin', mVal };
+    }
+    return { authorized: false, error: 'Unauthorized: Buka Kunci Master (12 jam) atau Token Admin terlebih dahulu.' };
 }
 
 function normalizePlayerKey(raw) {
@@ -1762,6 +1840,8 @@ function normalizeEcosystemDoc(raw, now = Date.now()) {
             dropMult: Math.round(clampNumber(wr.dropMult, 0.1, 5, 1) * 100) / 100
         },
         integrityHash: String(src.integrityHash || ''),
+        integrityDiff: Array.isArray(src.integrityDiff) ? src.integrityDiff.slice(0, 40) : [],
+        integrityDiag: (src.integrityDiag && typeof src.integrityDiag === 'object') ? src.integrityDiag : null,
         lastKnownGood: (src.lastKnownGood && typeof src.lastKnownGood === 'object') ? src.lastKnownGood : null,
         updatedAt: Number(src.updatedAt) || now
     };
@@ -1828,10 +1908,74 @@ function validateEcosystemInvariants(eco) {
     return errors;
 }
 
+function canonicalSortValue(value) {
+    if (value === null || value === undefined) return value;
+    if (Array.isArray(value)) return value.map(canonicalSortValue);
+    if (typeof value === 'object') {
+        const out = {};
+        Object.keys(value).sort().forEach((k) => {
+            if (value[k] !== undefined) out[k] = canonicalSortValue(value[k]);
+        });
+        return out;
+    }
+    return value;
+}
+
+function canonicalStringify(value) {
+    return JSON.stringify(canonicalSortValue(value));
+}
+
+function cleanEcosystemForHash(eco) {
+    const clean = (eco && typeof eco === 'object') ? { ...eco } : {};
+    delete clean.lastKnownGood;
+    delete clean.integrityHash;
+    delete clean.integrityDiff;
+    delete clean.integrityDiag;
+    delete clean.auditLogs;
+    return clean;
+}
+
+function computeObjectDiff(prevObj, nextObj, prefix = '', out = [], maxItems = 40) {
+    if (out.length >= maxItems) return out;
+    if (prevObj === nextObj) return out;
+    const prevIsObj = prevObj && typeof prevObj === 'object';
+    const nextIsObj = nextObj && typeof nextObj === 'object';
+    if (!prevIsObj || !nextIsObj || Array.isArray(prevObj) !== Array.isArray(nextObj)) {
+        if (canonicalStringify(prevObj) !== canonicalStringify(nextObj)) {
+            out.push({
+                path: prefix || '(root)',
+                before: String(prevObj === undefined ? '—' : (typeof prevObj === 'object' ? JSON.stringify(prevObj).slice(0, 90) : prevObj)),
+                after: String(nextObj === undefined ? '—' : (typeof nextObj === 'object' ? JSON.stringify(nextObj).slice(0, 90) : nextObj))
+            });
+        }
+        return out;
+    }
+    if (Array.isArray(prevObj) && Array.isArray(nextObj)) {
+        if (prevObj.length !== nextObj.length || canonicalStringify(prevObj) !== canonicalStringify(nextObj)) {
+            out.push({
+                path: prefix || '(array)',
+                before: `[len=${prevObj.length}]`,
+                after: `[len=${nextObj.length}]`
+            });
+        }
+        return out;
+    }
+    const keys = Array.from(new Set([...Object.keys(prevObj), ...Object.keys(nextObj)])).sort();
+    for (const k of keys) {
+        if (k === 'lastKnownGood' || k === 'integrityHash' || k === 'integrityDiff' || k === 'integrityDiag' || k === 'auditLogs') continue;
+        const p = prefix ? `${prefix}.${k}` : k;
+        computeObjectDiff(prevObj[k], nextObj[k], p, out, maxItems);
+        if (out.length >= maxItems) break;
+    }
+    return out;
+}
+
 function filterEcosystemPublicView(eco, now = Date.now()) {
     const clone = JSON.parse(JSON.stringify(eco));
     delete clone.lastKnownGood;
     delete clone.auditLogs;
+    delete clone.integrityDiff;
+    delete clone.integrityDiag;
     clone.rankConfig.tiers = (clone.rankConfig.tiers || []).filter((t) => t.status === 'active');
     clone.events = (clone.events || []).filter((e) => e.status !== 'draft');
     clone.liveMessages = (clone.liveMessages || []).filter((m) => m && m.status !== 'draft' && (!m.expiresAt || Number(m.expiresAt) > now));
@@ -1854,10 +1998,7 @@ function filterEcosystemPublicView(eco, now = Date.now()) {
 }
 
 async function computeEcosystemHash(eco) {
-    const clean = { ...eco };
-    delete clean.lastKnownGood;
-    delete clean.integrityHash;
-    return sha256Hex(JSON.stringify(clean));
+    return sha256Hex(canonicalStringify(cleanEcosystemForHash(eco)));
 }
 
 async function purgeEcosystemEdgeCache() {
@@ -1868,19 +2009,58 @@ async function purgeEcosystemEdgeCache() {
 }
 
 async function loadNormalizedEcosystem(ctx = null) {
+    const now = Date.now();
     let raw = await edgeGetJson(ECOSYSTEM_KEY).catch(() => null);
     if (!raw || typeof raw !== 'object') {
-        const gh = await fetchGitHubOriginJson('data/alta-ecosystem.json').catch(() => null);
+        const ghRoot = await fetchGitHubOriginJson('ecosystem.json').catch(() => null);
+        const ghData = (!ghRoot || typeof ghRoot !== 'object')
+            ? await fetchGitHubOriginJson('data/alta-ecosystem.json').catch(() => null)
+            : null;
+        const gh = (ghRoot && typeof ghRoot === 'object') ? ghRoot : ghData;
         if (gh && typeof gh === 'object') {
             raw = gh;
             await edgePutJson(ECOSYSTEM_KEY, gh, { expirationTtl: 86400 }, ctx).catch(() => {});
         }
     }
-    return normalizeEcosystemDoc(raw);
+    const normalized = normalizeEcosystemDoc(raw, now);
+    const computedHash = await computeEcosystemHash(normalized);
+    const recordedHash = String((raw && raw.integrityHash) || normalized.integrityHash || '').trim();
+    const rawHash = (raw && typeof raw === 'object') ? await computeEcosystemHash(raw) : '';
+    const matchesNormalized = Boolean(recordedHash && safeTimingEqualHex(recordedHash, computedHash));
+    const matchesRaw = Boolean(recordedHash && rawHash && safeTimingEqualHex(recordedHash, rawHash));
+    if (recordedHash && !matchesNormalized && !matchesRaw) {
+        const diffFields = (normalized.lastKnownGood && typeof normalized.lastKnownGood === 'object')
+            ? computeObjectDiff(cleanEcosystemForHash(normalized.lastKnownGood), cleanEcosystemForHash(normalized), '', [], 40)
+            : [{ path: 'integrityHash', before: recordedHash.slice(0, 16) + '…', after: computedHash.slice(0, 16) + '…' }];
+        normalized.integrityDiff = diffFields;
+        normalized.integrityDiag = {
+            status: 'MISMATCH_OBSERVED',
+            autoRollbackPrevented: true,
+            recordedHash,
+            computedHash,
+            detectedAt: now,
+            witaTime: formatWitaTimestamp(now),
+            diffCount: diffFields.length,
+            changedFields: diffFields
+        };
+    } else {
+        normalized.integrityHash = computedHash;
+        normalized.integrityDiag = {
+            status: 'OK',
+            autoRollbackPrevented: false,
+            recordedHash: recordedHash || computedHash,
+            computedHash,
+            detectedAt: now,
+            witaTime: formatWitaTimestamp(now),
+            diffCount: 0,
+            changedFields: []
+        };
+    }
+    return normalized;
 }
 
 /* ==========================================================================
-   CLOSED VAULT STATE (`economy:gold_vault` — 0 KV, INTERNAL ACCOUNTING)
+   CLOSED VAULT STATE (`economy:gold_vault` — 0 KV, INTERNAL ACCOUNTING + DOUBLE-ENTRY)
    ========================================================================== */
 function buildDefaultVault(now = Date.now()) {
     return {
@@ -1888,8 +2068,13 @@ function buildDefaultVault(now = Date.now()) {
         adminVaultGold: TOTAL_UNIVERSE_GOLD,
         towerPoolGold: 0,
         quizPoolGold: 0,
+        destroyedGold: 0,
+        unreconciledArchiveGold: 0,
+        totalPvpEscrowGold: 0,
         shopStock: {},
         logs: [],
+        mutationLogs: [],
+        recentTxIds: [],
         reconciledAt: now,
         lastDelta: 0,
         vaultSigV18: '',
@@ -1900,7 +2085,11 @@ function buildDefaultVault(now = Date.now()) {
 async function loadNormalizedVault(ctx = null, now = Date.now()) {
     let raw = await edgeGetJson(VAULT_KEY).catch(() => null);
     if (!raw || typeof raw !== 'object') {
-        const gh = await fetchGitHubOriginJson('data/alta-vault.json').catch(() => null);
+        const ghRoot = await fetchGitHubOriginJson('economy_ledger.json').catch(() => null);
+        const ghData = (!ghRoot || typeof ghRoot !== 'object')
+            ? await fetchGitHubOriginJson('data/alta-vault.json').catch(() => null)
+            : null;
+        const gh = (ghRoot && typeof ghRoot === 'object') ? ghRoot : ghData;
         if (gh && typeof gh === 'object') {
             raw = gh;
             await edgePutJson(VAULT_KEY, gh, { expirationTtl: 86400 }, ctx).catch(() => {});
@@ -1930,13 +2119,27 @@ function normalizeVaultDoc(raw, now = Date.now()) {
     const quizPoolGold = Math.max(0, Math.min(TOTAL_UNIVERSE_GOLD, Math.floor(
         src.quizPoolGold !== undefined ? Number(src.quizPoolGold) : 0
     ) || 0));
+    const destroyedGold = Math.max(0, Math.min(TOTAL_UNIVERSE_GOLD, Math.floor(Number(src.destroyedGold) || 0)));
+    const unreconciledArchiveGold = Math.max(0, Math.min(TOTAL_UNIVERSE_GOLD, Math.floor(Number(src.unreconciledArchiveGold) || 0)));
+    const totalPvpEscrowGold = Math.max(0, Math.min(TOTAL_UNIVERSE_GOLD, Math.floor(Number(src.totalPvpEscrowGold) || 0)));
+    const mutationLogs = Array.isArray(src.mutationLogs)
+        ? src.mutationLogs.slice(0, 100).filter((m) => m && typeof m === 'object')
+        : [];
+    const recentTxIds = Array.isArray(src.recentTxIds)
+        ? src.recentTxIds.slice(0, 250).filter((x) => x && typeof x === 'object' && x.txId)
+        : [];
     return {
         totalUniverseGold: TOTAL_UNIVERSE_GOLD,
         adminVaultGold,
         towerPoolGold,
         quizPoolGold,
+        destroyedGold,
+        unreconciledArchiveGold,
+        totalPvpEscrowGold,
         shopStock: stock,
-        logs: Array.isArray(src.logs) ? src.logs.slice(0, 60) : [],
+        logs: Array.isArray(src.logs) ? src.logs.slice(0, 80) : [],
+        mutationLogs,
+        recentTxIds,
         reconciledAt: Number(src.reconciledAt) || 0,
         lastDelta: Number(src.lastDelta) || 0,
         vaultSigV18: String(src.vaultSigV18 || ''),
@@ -1946,43 +2149,393 @@ function normalizeVaultDoc(raw, now = Date.now()) {
 
 function pushVaultLog(vault, entry) {
     if (!Array.isArray(vault.logs)) vault.logs = [];
+    const now = Date.now();
     vault.logs.unshift({
         id: makeMsgId('TX'),
-        at: Date.now(),
-        witaTime: formatWitaTimestamp(Date.now()),
+        at: now,
+        witaTime: formatWitaTimestamp(now),
         ...entry
     });
-    vault.logs = vault.logs.slice(0, 60);
+    vault.logs = vault.logs.slice(0, 80);
 }
 
-async function computeTotalPlayerGold() {
-    const playerKeys = await edgeListKeys('player:');
+function extractRequestTxId(request, body = null) {
+    const raw = (body && body.txId)
+        || (request && request.headers && request.headers.get('X-Alta-Tx-Id'))
+        || '';
+    return sanitizePlainText(String(raw || ''), 64).replace(/[^A-Za-z0-9_-]/g, '');
+}
+
+function findProcessedTxEntry(vault, txId) {
+    if (!txId || !vault || !Array.isArray(vault.recentTxIds)) return null;
+    return vault.recentTxIds.find((x) => x && x.txId === txId) || null;
+}
+
+function recordDoubleEntryMutation(vault, {
+    txId = '',
+    type = 'MUTATION',
+    source = 'system',
+    destination = 'system',
+    amount = 0,
+    actor = 'System',
+    accountId = '',
+    note = '',
+    status = 'OK',
+    anomaly = false,
+    beforeSum = TOTAL_UNIVERSE_GOLD,
+    afterSum = TOTAL_UNIVERSE_GOLD
+} = {}, now = Date.now()) {
+    if (!Array.isArray(vault.mutationLogs)) vault.mutationLogs = [];
+    if (!Array.isArray(vault.recentTxIds)) vault.recentTxIds = [];
+    const cleanTxId = sanitizePlainText(txId || makeMsgId('TXID'), 64);
+    const cleanAmount = Math.max(0, Math.floor(Number(amount) || 0));
+    const entry = {
+        id: makeMsgId('MUT'),
+        txId: cleanTxId,
+        at: now,
+        witaTime: formatWitaTimestamp(now),
+        type: sanitizePlainText(type, 40).toUpperCase(),
+        source: sanitizePlainText(source, 48),
+        destination: sanitizePlainText(destination, 48),
+        amount: cleanAmount,
+        actor: sanitizePlainText(actor, 40) || 'System',
+        accountId: accountId ? normalizeAccountId(accountId) : '',
+        status: ['OK', 'REJECTED', 'ANOMALY'].includes(status) ? status : 'OK',
+        anomaly: Boolean(anomaly),
+        beforeSum: Math.floor(Number(beforeSum) || 0),
+        afterSum: Math.floor(Number(afterSum) || 0),
+        note: sanitizePlainText(note, 220)
+    };
+    vault.mutationLogs.unshift(entry);
+    vault.mutationLogs = vault.mutationLogs.slice(0, 100);
+    if (txId && status === 'OK') {
+        vault.recentTxIds.unshift({
+            txId: cleanTxId,
+            type: entry.type,
+            amount: cleanAmount,
+            at: now,
+            summary: entry.note
+        });
+        vault.recentTxIds = vault.recentTxIds.slice(0, 250);
+    }
+    pushVaultLog(vault, {
+        txId: cleanTxId,
+        type: entry.type,
+        source: entry.source,
+        destination: entry.destination,
+        accountId: entry.accountId,
+        amount: cleanAmount,
+        status: entry.status,
+        anomaly: entry.anomaly,
+        witaTime: entry.witaTime,
+        note: entry.note
+    });
+    return entry;
+}
+
+/* ==========================================================================
+   DELETED ACCOUNT TOMBSTONE & PROTECTED ACCOUNTS STORE (0 KV)
+   ========================================================================== */
+async function loadDeletedAccountsDoc() {
+    const raw = await edgeGetJson(DELETED_ACCOUNTS_KEY).catch(() => null);
+    const src = (raw && typeof raw === 'object') ? raw : {};
+    const accounts = (src.accounts && typeof src.accounts === 'object' && !Array.isArray(src.accounts)) ? src.accounts : {};
+    const archives = (src.archives && typeof src.archives === 'object' && !Array.isArray(src.archives)) ? src.archives : {};
+    return {
+        accounts,
+        archives,
+        updatedAt: Number(src.updatedAt) || 0
+    };
+}
+
+async function saveDeletedAccountsDoc(doc, ctx = null) {
+    const clean = {
+        accounts: (doc && doc.accounts && typeof doc.accounts === 'object') ? doc.accounts : {},
+        archives: (doc && doc.archives && typeof doc.archives === 'object') ? doc.archives : {},
+        updatedAt: Date.now()
+    };
+    await edgePutJson(DELETED_ACCOUNTS_KEY, clean, { expirationTtl: 2592000 }, ctx);
+    return clean;
+}
+
+async function isAccountDeletedTombstone(accountId) {
+    const cleanId = normalizeAccountId(accountId);
+    if (!isValidAccountId(cleanId)) return null;
+    const doc = await loadDeletedAccountsDoc();
+    return (doc.accounts && doc.accounts[cleanId]) ? doc.accounts[cleanId] : null;
+}
+
+function buildDeletedAccountResponse(accountId, tombstone) {
+    return jsonResponse({
+        ok: false,
+        code: 'ACCOUNT_DELETED',
+        deleted: true,
+        accountId,
+        deletedAt: Number(tombstone && tombstone.deletedAt) || 0,
+        witaDeletedAt: String((tombstone && tombstone.witaDeletedAt) || ''),
+        reason: String((tombstone && tombstone.reason) || 'Dihapus oleh Admin'),
+        error: `Akun ${accountId} telah dihapus permanen oleh Admin (${(tombstone && tombstone.witaDeletedAt) || 'waktu tidak tercatat'}). Silakan buat karakter baru untuk bermain.`
+    }, 410);
+}
+
+async function loadProtectedAccountsSet() {
+    const raw = await edgeGetJson(PROTECTED_ACCOUNTS_KEY).catch(() => null);
+    const set = new Set(ADMIN_PROTECTED_IDS);
+    if (Array.isArray(raw)) {
+        raw.forEach((id) => {
+            const c = normalizeAccountId(id);
+            if (isValidAccountId(c)) set.add(c);
+        });
+    } else if (raw && Array.isArray(raw.ids)) {
+        raw.ids.forEach((id) => {
+            const c = normalizeAccountId(id);
+            if (isValidAccountId(c)) set.add(c);
+        });
+    }
+    return set;
+}
+
+async function saveProtectedAccountsSet(set, ctx = null) {
+    const customIds = Array.from(set).filter((id) => !ADMIN_PROTECTED_IDS.has(id));
+    await edgePutJson(PROTECTED_ACCOUNTS_KEY, { ids: customIds, updatedAt: Date.now() }, { expirationTtl: 2592000 }, ctx);
+}
+
+async function computeTotalPlayerGold(now = Date.now()) {
+    const [playerKeys, deletedDoc, protectedSet] = await Promise.all([
+        edgeListKeys('player:'),
+        loadDeletedAccountsDoc(),
+        loadProtectedAccountsSet()
+    ]);
     let totalPlayerGold = 0;
     const players = [];
+    const nameCounts = Object.create(null);
+
     await Promise.all(playerKeys.map(async (k) => {
         const doc = await edgeGetJson(k).catch(() => null);
         if (!doc || typeof doc !== 'object') return;
         const accId = normalizeAccountId(doc.accountId || k.slice('player:'.length));
         if (!isValidAccountId(accId)) return;
+        if (deletedDoc.accounts && deletedDoc.accounts[accId]) return;
+        const presDoc = await edgeGetJson(`presence:${accId}`).catch(() => null);
         const sd = (doc.saveData && typeof doc.saveData === 'object') ? doc.saveData : {};
         const pl = (sd.player && typeof sd.player === 'object') ? sd.player : {};
         const gold = Math.max(0, Math.floor(Number(doc.gold !== undefined ? doc.gold : pl.gold) || 0));
         totalPlayerGold += gold;
+        const pName = String(doc.playerName || pl.name || accId).trim().slice(0, 36) || accId;
+        const nameNorm = pName.toLowerCase();
+        nameCounts[nameNorm] = (nameCounts[nameNorm] || 0) + 1;
+
+        const rawLastActive = Number(
+            doc.lastActiveAt
+            || doc.lastLoginAt
+            || (presDoc && presDoc.lastSeen)
+            || doc.updatedAt
+            || sd.savedAt
+            || 0
+        ) || 0;
+        const isOnline = computePresenceOnline(presDoc, now);
+        const inactiveDays = rawLastActive > 0 ? Math.max(0, Math.floor((now - rawLastActive) / 86400000)) : null;
+        const isProtected = Boolean(doc.isProtected || protectedSet.has(accId) || ADMIN_PROTECTED_IDS.has(accId));
+        const isAdmin = Boolean(doc.isAdmin || doc.role === 'admin' || ADMIN_PROTECTED_IDS.has(accId));
+        const level = Math.max(1, parseInt(doc.level !== undefined ? doc.level : pl.level, 10) || 1);
+
         players.push({
             accountId: accId,
-            playerName: String(doc.playerName || pl.name || accId).trim().slice(0, 36) || accId,
-            level: Math.max(1, parseInt(doc.level !== undefined ? doc.level : pl.level, 10) || 1),
+            playerName: pName,
+            level,
             gold,
             unlockedFloor: Math.max(1, parseInt(doc.unlockedFloor !== undefined ? doc.unlockedFloor : pl.unlockedFloor, 10) || 1),
             job: String(doc.job || pl.job || 'Adventurer').trim().slice(0, 32) || 'Adventurer',
             rankCode: String(doc.rankCode || pl.rankCode || 'F').trim().toUpperCase(),
             rankStars: Math.max(0, parseInt(doc.rankStars !== undefined ? doc.rankStars : pl.rankStars, 10) || 0),
             activeKey: String(doc.activeKey || '').trim().toUpperCase(),
-            updatedAt: Number(doc.updatedAt || sd.savedAt || 0)
+            itemsCount: Array.isArray(pl.items) ? pl.items.length : 0,
+            skillsCount: Array.isArray(pl.skills) ? pl.skills.length : 0,
+            createdAt: Number(doc.createdAt || sd.createdAt || 0),
+            updatedAt: Number(doc.updatedAt || sd.savedAt || 0),
+            lastLoginAt: Number(doc.lastLoginAt || rawLastActive) || null,
+            lastLoginWita: rawLastActive > 0 ? formatWitaTimestamp(Number(doc.lastLoginAt || rawLastActive)) : 'Belum tercatat',
+            lastActiveAt: rawLastActive > 0 ? rawLastActive : null,
+            lastActiveWita: rawLastActive > 0 ? formatWitaTimestamp(rawLastActive) : 'Belum tercatat',
+            inactiveDays,
+            isOnline,
+            isProtected,
+            isAdmin
         });
     }));
-    players.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-    return { totalPlayerGold, players };
+
+    players.forEach((p) => {
+        const nameDup = (nameCounts[String(p.playerName || '').toLowerCase()] || 0) > 1;
+        p.isDuplicateName = nameDup;
+        p.isLv1OrDuplicate = (p.level <= 1) || nameDup;
+    });
+
+    players.sort((a, b) => (b.lastActiveAt || b.updatedAt || 0) - (a.lastActiveAt || a.updatedAt || 0));
+    return { totalPlayerGold, players, deletedAccounts: deletedDoc.accounts };
+}
+
+async function computeMultiPostEconomyAudit(ctx = null, now = Date.now(), vaultOverride = null) {
+    const [vault, playerAudit, giftKeys, inboxKeys, marketKeys, pvpKeys] = await Promise.all([
+        vaultOverride ? Promise.resolve(vaultOverride) : loadNormalizedVault(ctx, now),
+        computeTotalPlayerGold(now).catch(() => ({ totalPlayerGold: 0, players: [], deletedAccounts: {} })),
+        edgeListKeys('gift:').catch(() => []),
+        edgeListKeys('inbox:').catch(() => []),
+        edgeListKeys('market:').catch(() => []),
+        edgeListKeys('pvp:').catch(() => [])
+    ]);
+
+    let pendingClaimGold = 0;
+    let pendingGiftCount = 0;
+    await Promise.all([
+        ...giftKeys.map(async (k) => {
+            const g = await edgeGetJson(k).catch(() => null);
+            if (!g || typeof g !== 'object') return;
+            if (g.claimed === true || g.status === 'claimed') return;
+            const targetId = String(g.targetId || (k.split(':')[1] || '')).toUpperCase();
+            if (targetId === 'ALL' && g.deductedFromVault !== true) return;
+            const gold = Math.max(0, Math.floor(Number(g.gold) || 0));
+            if (gold > 0) {
+                pendingClaimGold += gold;
+                pendingGiftCount++;
+            }
+        }),
+        ...inboxKeys.map(async (k) => {
+            const m = await edgeGetJson(k).catch(() => null);
+            if (!m || typeof m !== 'object') return;
+            if (m.claimed === true || m.status === 'claimed') return;
+            const gold = Math.max(0, Math.floor(Number(m.gold || m.rewardGold) || 0));
+            if (gold > 0) {
+                pendingClaimGold += gold;
+                pendingGiftCount++;
+            }
+        })
+    ]);
+
+    let escrowGold = Math.max(0, Math.floor(Number(vault.totalPvpEscrowGold) || 0));
+    let escrowCount = 0;
+    await Promise.all([
+        ...marketKeys.map(async (k) => {
+            const m = await edgeGetJson(k).catch(() => null);
+            if (!m || typeof m !== 'object') return;
+            if (m.status === 'cancelled' || m.status === 'completed') return;
+            const g = Math.max(0, Math.floor(Number(m.escrowGold || m.lockedGold) || 0));
+            if (g > 0) {
+                escrowGold += g;
+                escrowCount++;
+            }
+        }),
+        ...pvpKeys.map(async (k) => {
+            const p = await edgeGetJson(k).catch(() => null);
+            if (!p || typeof p !== 'object') return;
+            if (p.status === 'settled' || p.status === 'cancelled') return;
+            const g = Math.max(0, Math.floor(Number(p.escrowGold || p.betGold) || 0));
+            if (g > 0) {
+                escrowGold += g;
+                escrowCount++;
+            }
+        })
+    ]);
+
+    const adminVaultGold = Math.max(0, Math.floor(Number(vault.adminVaultGold) || 0));
+    const towerPoolGold = Math.max(0, Math.floor(Number(vault.towerPoolGold) || 0));
+    const quizPoolGold = Math.max(0, Math.floor(Number(vault.quizPoolGold) || 0));
+    const totalPlayerGold = Math.max(0, Math.floor(Number(playerAudit.totalPlayerGold) || 0));
+    const destroyedGold = Math.max(0, Math.floor(Number(vault.destroyedGold) || 0));
+    const unreconciledArchiveGold = Math.max(0, Math.floor(Number(vault.unreconciledArchiveGold) || 0));
+
+    const accountedSum = adminVaultGold + towerPoolGold + quizPoolGold + totalPlayerGold + destroyedGold + pendingClaimGold + escrowGold + unreconciledArchiveGold;
+    const drift = accountedSum - TOTAL_UNIVERSE_GOLD;
+    const universeDelta = TOTAL_UNIVERSE_GOLD - accountedSum;
+    const isBalanced = drift === 0;
+
+    return {
+        totalUniverseGold: TOTAL_UNIVERSE_GOLD,
+        accountedSum,
+        drift,
+        universeDelta,
+        isBalanced,
+        statusLabel: isBalanced ? 'SEIMBANG' : 'SELISIH',
+        posts: {
+            adminVaultGold,
+            towerPoolGold,
+            quizPoolGold,
+            towerAndQuizPoolGold: towerPoolGold + quizPoolGold,
+            totalPlayerGold,
+            destroyedGold,
+            pendingClaimGold,
+            escrowGold,
+            unreconciledArchiveGold
+        },
+        counts: {
+            activePlayers: playerAudit.players.length,
+            pendingGifts: pendingGiftCount,
+            escrowItems: escrowCount,
+            deletedAccounts: Object.keys(playerAudit.deletedAccounts || {}).length
+        },
+        players: playerAudit.players,
+        vault,
+        witaNow: formatWitaTimestamp(now),
+        serverTime: now
+    };
+}
+
+function analyzeEconomyDriftForensics(audit, eco, bugs = []) {
+    const p = (audit && audit.posts) ? audit.posts : {};
+    const vault = (audit && audit.vault) ? audit.vault : {};
+    const drift = Number(audit && audit.drift) || 0;
+    const mutLogs = Array.isArray(vault.mutationLogs) ? vault.mutationLogs : [];
+    const legacyLogs = Array.isArray(vault.logs) ? vault.logs : [];
+    const anomalyMutations = mutLogs.filter((m) => m && (m.anomaly || m.status === 'ANOMALY' || m.status === 'REJECTED'));
+    const claimAndRewardLogs = legacyLogs.filter((l) => l && /^(REWARD_|LIVE_MESSAGE_CLAIM|ADMIN_GIFT_GOLD|SKIN_CUSTOMIZE|CHAR_CUSTOMIZE|SEASON_TAX_VAULT|RECONCILE_VAULT)/.test(String(l.type || '')));
+
+    const suspects = [];
+    if (drift !== 0) {
+        suspects.push({
+            code: 'DESYNC_REWARD_OR_THROTTLED_SYNC',
+            severity: 'tinggi',
+            title: 'Reward Menara/Kuis/Pesan Live terpotong di Server sebelum Save Player tersinkron penuh',
+            detail: `Endpoint /economy/reward & /live-message/claim memotong Kas Menara/Brankas seketika, sedangkan sync /set player:<id> memakai throttle 4 jam dan TTL edge cache 24 jam. Jika pemain menerima hadiah ${Math.abs(drift).toLocaleString('id-ID')} Gold lalu offline/TTL cache habis sebelum sync, saldo tersimpan di localStorage pemain tetapi belum terakumulasi di computeTotalPlayerGold().`
+        });
+        suspects.push({
+            code: 'UNTRACKED_POS_LEGACY_FORMULA',
+            severity: 'sedang',
+            title: 'Rumus Audit Lama (v15.1.9) Mengabaikan Pos Terpisah (Quiz/Pending Gift/Escrow/Musnah)',
+            detail: `Rumus lama hanya menjumlahkan adminVaultGold + towerPoolGold + totalPlayerGold (contoh snapshot Season 1 Epoch 2: 890.089 + 9.098.700 + 10.245 + 0 = 9.999.034 vs 10.000.000 → selisih -966 Gold). Saat ini: Brankas=${Number(p.adminVaultGold || 0).toLocaleString('id-ID')}, Menara=${Number(p.towerPoolGold || 0).toLocaleString('id-ID')}, Kuis=${Number(p.quizPoolGold || 0).toLocaleString('id-ID')}, Player=${Number(p.totalPlayerGold || 0).toLocaleString('id-ID')}, PendingClaim=${Number(p.pendingClaimGold || 0).toLocaleString('id-ID')}, Escrow=${Number(p.escrowGold || 0).toLocaleString('id-ID')}, Musnah=${Number(p.destroyedGold || 0).toLocaleString('id-ID')}.`
+        });
+        if (anomalyMutations.length > 0) {
+            suspects.push({
+                code: 'ANOMALY_MUTATION_DETECTED',
+                severity: 'tinggi',
+                title: `Terdeteksi ${anomalyMutations.length} Catatan Mutasi Anomali / Gagal`,
+                detail: anomalyMutations.slice(0, 3).map((m) => `[${m.witaTime}] ${m.type}: ${m.note}`).join(' | ')
+            });
+        }
+        suspects.push({
+            code: 'LEGACY_SINGLE_ENTRY_NO_TXID',
+            severity: 'info',
+            title: 'Mutasi Historis Pra-Double-Entry (Tanpa Idempotency txId)',
+            detail: `Tercatat ${claimAndRewardLogs.length} mutasi legacy & ${mutLogs.length} mutasi double-entry. Pembulatan pajak/hadiah atau race-condition sebelum Engine Double-Entry v16 dapat menyisakan delta kecil seperti ${drift >= 0 ? '+' : ''}${drift} Gold.`
+        });
+    }
+
+    return {
+        readOnly: true,
+        autoCorrectionDisabled: true,
+        drift,
+        absDrift: Math.abs(drift),
+        statusLabel: drift === 0 ? 'SEIMBANG' : 'SELISIH',
+        season: (eco && eco.season) || 1,
+        seasonEpoch: (eco && eco.seasonEpoch) || 1,
+        gameVersion: (eco && eco.gameVersion) || 'v15.1.9',
+        accountedSum: Number(audit && audit.accountedSum) || 0,
+        totalUniverseGold: TOTAL_UNIVERSE_GOLD,
+        anomalyCount: anomalyMutations.length,
+        recentRelatedMutCount: claimAndRewardLogs.length,
+        suspects,
+        recommendation: drift === 0
+            ? 'Kas semesta seimbang 10.000.000 Gold. Tombol rekonsiliasi terkunci aman.'
+            : `Ditemukan selisih ${drift >= 0 ? '+' : ''}${drift.toLocaleString('id-ID')} Gold. Jangan suntik manual otomatis; verifikasi laporan Bug/Sync pemain atau gunakan modal "Rekonsiliasi Selisih Kas" untuk mencatat selisih secara resmi ke Blockchain v16.`
+    };
 }
 
 /* ==========================================================================
@@ -2362,8 +2915,14 @@ async function handleBatchPresenceRead(request, ctx, rawIdsInput) {
 
 export default {
     async fetch(request, env, ctx) {
+        const resp = await handleWorkerRequest(request, env, ctx);
+        return applyDynamicCors(request, resp);
+    }
+};
+
+async function handleWorkerRequest(request, env, ctx) {
         if (request.method === 'OPTIONS') {
-            return new Response(null, { status: 204, headers: CORS_HEADERS });
+            return new Response(null, { status: 204, headers: buildCorsHeadersForRequest(request) });
         }
 
         const url = new URL(request.url);
@@ -2372,7 +2931,7 @@ export default {
         if (request.method === 'HEAD') {
             return new Response(null, {
                 status: 200,
-                headers: CORS_HEADERS
+                headers: buildCorsHeadersForRequest(request)
             });
         }
 
@@ -3011,11 +3570,30 @@ export default {
                 if (!isValidAccountId(accountId) || !messageId) {
                     return jsonResponse({ ok: false, error: 'accountId dan messageId wajib valid.' }, 400);
                 }
+                const tombstone = await isAccountDeletedTombstone(accountId);
+                if (tombstone) return buildDeletedAccountResponse(accountId, tombstone);
                 const now = Date.now();
+                const reqTxId = extractRequestTxId(request, body);
                 const [eco, vault] = await Promise.all([
                     loadNormalizedEcosystem(ctx),
                     loadNormalizedVault(ctx, now)
                 ]);
+                if (reqTxId) {
+                    const prevTx = findProcessedTxEntry(vault, reqTxId);
+                    if (prevTx) {
+                        return jsonResponse({
+                            ok: true,
+                            idempotentReplay: true,
+                            txId: reqTxId,
+                            accountId,
+                            messageId,
+                            awardedGold: prevTx.amount || 0,
+                            towerPoolGold: vault.towerPoolGold,
+                            ecosystem: filterEcosystemPublicView(eco, now),
+                            serverTime: now
+                        }, 200);
+                    }
+                }
                 const idx = (eco.liveMessages || []).findIndex((m) => m.id === messageId);
                 if (idx < 0) {
                     return jsonResponse({ ok: false, error: 'Pesan / Event live tidak ditemukan.' }, 404);
@@ -3050,13 +3628,16 @@ export default {
                 vault[poolKey] = poolBal - goldAmt;
                 vault.updatedAt = now;
                 vault.vaultSigV18 = await signVaultStateV18(env, vault);
-                pushVaultLog(vault, {
+                recordDoubleEntryMutation(vault, {
+                    txId: reqTxId || `MSGCLAIM_${messageId}_${accountId}`,
                     type: 'LIVE_MESSAGE_CLAIM',
-                    accountId,
+                    source: poolKey,
+                    destination: `player:${accountId}`,
                     amount: goldAmt,
-                    witaTime: formatWitaTimestamp(now),
+                    actor: accountId,
+                    accountId,
                     note: `${accountId} klaim +${goldAmt.toLocaleString('id-ID')} Gold dari Pesan "${msg.title}" (${poolKey === 'adminVaultGold' ? 'Brankas Admin' : 'Kas Menara'})`
-                });
+                }, now);
 
                 msg.reward.claimedAccountIds = claimed.concat([accountId]);
                 eco.liveMessages[idx] = msg;
@@ -3256,12 +3837,15 @@ export default {
                         vault.adminVaultGold = Math.min(TOTAL_UNIVERSE_GOLD, vault.adminVaultGold + totalGoldTaxed);
                         vault.updatedAt = now;
                         vault.vaultSigV18 = await signVaultStateV18(env, vault);
-                        pushVaultLog(vault, {
+                        recordDoubleEntryMutation(vault, {
+                            txId: `SEASON_TAX_${current.seasonEpoch}`,
                             type: 'SEASON_TAX_VAULT',
+                            source: 'players_season_tax',
+                            destination: 'adminVaultGold',
                             amount: totalGoldTaxed,
-                            witaTime: formatWitaTimestamp(now),
+                            actor: 'Admin',
                             note: `Pajak Season ${current.season + 1} (${cfg.goldTaxPct}% dari ${affectedPlayers} akun): +${totalGoldTaxed.toLocaleString('id-ID')} Gold → Brankas Admin`
-                        });
+                        }, now);
                     }
                 } else {
                     affectedPlayers = playerKeys.length;
@@ -3328,7 +3912,10 @@ export default {
                 if (!isValidAccountId(accountId)) {
                     return jsonResponse({ ok: false, error: 'accountId tidak valid.' }, 400);
                 }
+                const tombstone = await isAccountDeletedTombstone(accountId);
+                if (tombstone) return buildDeletedAccountResponse(accountId, tombstone);
                 const now = Date.now();
+                const reqTxId = extractRequestTxId(request, body);
                 const action = String((body && body.action) || 'update_profile').trim().toLowerCase();
                 const isSandbox = body && body.sandboxTest === true;
                 let sandboxValid = false;
@@ -3343,6 +3930,20 @@ export default {
                     edgeGetJson(`player:${accountId}`).catch(() => null),
                     isValidPlayerKey(playerKey) ? edgeGetJson(`pkey:${playerKey}`).catch(() => null) : Promise.resolve(null)
                 ]);
+                if (!sandboxValid && reqTxId && findProcessedTxEntry(vault, reqTxId)) {
+                    const curPl = (playerDoc && playerDoc.saveData && playerDoc.saveData.player) ? playerDoc.saveData.player : {};
+                    return jsonResponse({
+                        ok: true,
+                        idempotentReplay: true,
+                        txId: reqTxId,
+                        accountId,
+                        chargedGold: 0,
+                        newGold: playerDoc ? playerDoc.gold : undefined,
+                        activeSkinId: (playerDoc && playerDoc.activeSkinId) || curPl.activeSkinId || null,
+                        ownedSkins: (playerDoc && playerDoc.ownedSkins) || curPl.ownedSkins || [],
+                        serverTime: now
+                    }, 200);
+                }
 
                 const gc = eco.gameCustomization || getDefaultGameCustomization(now);
                 const toggles = gc.toggles || {};
@@ -3507,13 +4108,16 @@ export default {
                     vault.adminVaultGold = Math.min(TOTAL_UNIVERSE_GOLD, vault.adminVaultGold + totalCost);
                     vault.updatedAt = now;
                     vault.vaultSigV18 = await signVaultStateV18(env, vault);
-                    pushVaultLog(vault, {
+                    recordDoubleEntryMutation(vault, {
+                        txId: reqTxId || makeMsgId('CUST'),
                         type: targetSkin ? 'SKIN_CUSTOMIZE' : 'CHAR_CUSTOMIZE',
-                        accountId,
+                        source: `player:${accountId}`,
+                        destination: 'adminVaultGold',
                         amount: totalCost,
-                        witaTime: formatWitaTimestamp(now),
+                        actor: accountId,
+                        accountId,
                         note: `${accountId} bayar ${totalCost.toLocaleString('id-ID')} Gold untuk kustomisasi (${Object.keys(appliedFields).join(', ')}) → Brankas Admin`
-                    });
+                    }, now);
                 }
 
                 if (playerDoc && typeof playerDoc === 'object') {
@@ -3539,6 +4143,7 @@ export default {
                             playerDoc.saveData.player.ownedSkins = ownedSkins;
                         }
                     }
+                    playerDoc.lastActiveAt = now;
                     playerDoc.updatedAt = now;
                 }
 
@@ -3579,89 +4184,223 @@ export default {
             }
 
             /* ================================================================
-               CLOSED VAULT & ECONOMY ENDPOINTS (`economy:gold_vault` — 0 KV)
+               CLOSED VAULT & MULTI-POS AUDIT ENDPOINTS (`economy:gold_vault` — 0 KV)
                ================================================================ */
             if (path === '/economy/vault' && request.method === 'GET') {
                 const now = Date.now();
-                const [vault, playerAudit] = await Promise.all([
-                    loadNormalizedVault(ctx, now),
-                    computeTotalPlayerGold().catch(() => ({ totalPlayerGold: 0, players: [] }))
+                const [audit, eco, bugsRaw] = await Promise.all([
+                    computeMultiPostEconomyAudit(ctx, now),
+                    loadNormalizedEcosystem(ctx).catch(() => null),
+                    edgeGetJson(BUG_REPORTS_KEY).catch(() => [])
                 ]);
-                const accountedSum = vault.adminVaultGold + vault.towerPoolGold + playerAudit.totalPlayerGold;
+                const driftForensics = analyzeEconomyDriftForensics(audit, eco, Array.isArray(bugsRaw) ? bugsRaw : []);
                 return jsonResponse({
                     ok: true,
-                    vault,
-                    totalUniverseGold: TOTAL_UNIVERSE_GOLD,
-                    totalPlayerGold: playerAudit.totalPlayerGold,
-                    accountedSum,
-                    universeDelta: TOTAL_UNIVERSE_GOLD - accountedSum,
-                    playerCount: playerAudit.players.length,
+                    vault: audit.vault,
+                    totalUniverseGold: audit.totalUniverseGold,
+                    totalPlayerGold: audit.posts.totalPlayerGold,
+                    accountedSum: audit.accountedSum,
+                    drift: audit.drift,
+                    universeDelta: audit.universeDelta,
+                    isBalanced: audit.isBalanced,
+                    statusLabel: audit.statusLabel,
+                    posts: audit.posts,
+                    counts: audit.counts,
+                    driftForensics,
+                    ecosystemDiag: eco ? (eco.integrityDiag || null) : null,
+                    playerCount: audit.counts.activePlayers,
+                    witaNow: audit.witaNow,
                     serverTime: now
                 }, 200);
             }
 
-            if (path === '/admin/economy/reconcile' && request.method === 'POST') {
+            if ((path === '/api/admin/audit' || path === '/api/audit/detail') && request.method === 'GET') {
                 const now = Date.now();
-                const mVal = await validateMasterSessionToken(request, env, now);
-                if (!checkAdminAuthIfConfigured(request, env, VAULT_KEY) && !mVal.valid) {
-                    return jsonResponse({ ok: false, error: 'Unauthorized vault reconcile.' }, 401);
+                const authCheck = await requireAdminSessionAuth(request, env, now);
+                if (!authCheck.authorized) {
+                    return jsonResponse({ ok: false, error: authCheck.error }, 401);
+                }
+                const onlyAnomaly = url.searchParams.get('anomaly') === '1';
+                const mutLimit = Math.max(10, Math.min(100, parseInt(url.searchParams.get('limit'), 10) || 50));
+                const [audit, eco, bugsRaw, deletedDoc] = await Promise.all([
+                    computeMultiPostEconomyAudit(ctx, now),
+                    loadNormalizedEcosystem(ctx).catch(() => null),
+                    edgeGetJson(BUG_REPORTS_KEY).catch(() => []),
+                    loadDeletedAccountsDoc()
+                ]);
+                const driftForensics = analyzeEconomyDriftForensics(audit, eco, Array.isArray(bugsRaw) ? bugsRaw : []);
+                const allMut = Array.isArray(audit.vault.mutationLogs) && audit.vault.mutationLogs.length > 0
+                    ? audit.vault.mutationLogs
+                    : (Array.isArray(audit.vault.logs) ? audit.vault.logs : []);
+                const mutations = (onlyAnomaly ? allMut.filter((m) => m && (m.anomaly || m.status === 'ANOMALY' || m.status === 'REJECTED')) : allMut).slice(0, mutLimit);
+                return jsonResponse({
+                    ok: true,
+                    totalUniverseGold: audit.totalUniverseGold,
+                    accountedSum: audit.accountedSum,
+                    drift: audit.drift,
+                    universeDelta: audit.universeDelta,
+                    isBalanced: audit.isBalanced,
+                    statusLabel: audit.statusLabel,
+                    posts: audit.posts,
+                    counts: audit.counts,
+                    vault: audit.vault,
+                    mutations,
+                    driftForensics,
+                    ecosystemDiag: eco ? (eco.integrityDiag || null) : null,
+                    integrityDiff: eco ? (eco.integrityDiff || []) : [],
+                    deletedAccountsCount: Object.keys(deletedDoc.accounts || {}).length,
+                    players: audit.players,
+                    witaNow: audit.witaNow,
+                    serverTime: now
+                }, 200);
+            }
+
+            if ((path === '/admin/economy/reconcile' || path === '/api/admin/audit/reconcile') && request.method === 'POST') {
+                const now = Date.now();
+                const authCheck = await requireAdminSessionAuth(request, env, now);
+                if (!authCheck.authorized) {
+                    return jsonResponse({ ok: false, error: authCheck.error }, 401);
                 }
                 const body = await request.json().catch(() => ({}));
-                const [vault, playerAudit] = await Promise.all([
-                    loadNormalizedVault(ctx, now),
-                    computeTotalPlayerGold().catch(() => ({ totalPlayerGold: 0, players: [] }))
+                const target = String((body && body.target) || '').trim().toLowerCase();
+                const reason = sanitizePlainText(body && (body.reason || body.note), 200);
+                const confirmText = String((body && (body.confirmText || body.confirmPhrase)) || '').trim().toUpperCase();
+
+                if (!['admin_vault', 'destroyed_gold', 'rollback_lkg'].includes(target)) {
+                    return jsonResponse({
+                        ok: false,
+                        error: 'Target rekonsiliasi wajib dipilih: admin_vault, destroyed_gold, atau rollback_lkg.'
+                    }, 400);
+                }
+                if (!reason || reason.length < 4) {
+                    return jsonResponse({ ok: false, error: 'Alasan audit rekonsiliasi wajib diisi (min. 4 karakter).' }, 400);
+                }
+                if (confirmText !== 'KONFIRMASI' && confirmText !== 'REKONSILIASI') {
+                    return jsonResponse({
+                        ok: false,
+                        error: 'Konfirmasi ketik wajib diisi ("KONFIRMASI" atau "REKONSILIASI").'
+                    }, 400);
+                }
+
+                const [audit, eco] = await Promise.all([
+                    computeMultiPostEconomyAudit(ctx, now),
+                    loadNormalizedEcosystem(ctx)
                 ]);
-                const knownPlayerGold = (body && body.knownPlayerGoldTotal !== undefined && Number.isFinite(Number(body.knownPlayerGoldTotal)))
-                    ? Math.max(0, Math.min(TOTAL_UNIVERSE_GOLD, Math.floor(Number(body.knownPlayerGoldTotal))))
-                    : playerAudit.totalPlayerGold;
-                const beforeSum = vault.adminVaultGold + vault.towerPoolGold + knownPlayerGold;
-                const delta = TOTAL_UNIVERSE_GOLD - beforeSum;
-                const remaining = Math.max(0, TOTAL_UNIVERSE_GOLD - vault.towerPoolGold - knownPlayerGold);
-                vault.adminVaultGold = remaining;
+
+                if (audit.drift === 0) {
+                    return jsonResponse({
+                        ok: false,
+                        driftZero: true,
+                        error: 'Audit kas sudah SEIMBANG (selisih = 0 Gold). Endpoint rekonsiliasi terkunci.'
+                    }, 400);
+                }
+
+                const vault = audit.vault;
+                const beforeSum = audit.accountedSum;
+                const driftBefore = audit.drift; // accountedSum - 10,000,000 (e.g. -966)
+                const neededDelta = -driftBefore; // +966 needed to bring sum to 10,000,000
+                let chainSummary = '';
+
+                if (target === 'rollback_lkg') {
+                    if (!eco.lastKnownGood || typeof eco.lastKnownGood !== 'object') {
+                        return jsonResponse({ ok: false, error: 'Snapshot Last-Known-Good ekosistem tidak tersedia untuk rollback.' }, 404);
+                    }
+                    const restored = normalizeEcosystemDoc({ ...eco.lastKnownGood, updatedAt: now }, now);
+                    restored.integrityHash = await computeEcosystemHash(restored);
+                    await edgePutJson(ECOSYSTEM_KEY, restored, { expirationTtl: 86400 }, ctx);
+                    await purgeEcosystemEdgeCache();
+                    chainSummary = `Rekonsiliasi target Rollback LKG: ${reason}`;
+                } else if (target === 'destroyed_gold') {
+                    const nextDestroyed = vault.destroyedGold + neededDelta;
+                    if (nextDestroyed < 0 || nextDestroyed > TOTAL_UNIVERSE_GOLD) {
+                        return jsonResponse({
+                            ok: false,
+                            error: `Pos Gold Musnah tidak dapat bernilai negatif (${nextDestroyed.toLocaleString('id-ID')} G).`
+                        }, 409);
+                    }
+                    vault.destroyedGold = nextDestroyed;
+                    chainSummary = `Rekonsiliasi selisih ${driftBefore >= 0 ? '+' : ''}${driftBefore} G → Pos Gold Musnah (${reason})`;
+                } else {
+                    const nextAdminVault = vault.adminVaultGold + neededDelta;
+                    if (nextAdminVault < 0 || nextAdminVault > TOTAL_UNIVERSE_GOLD) {
+                        return jsonResponse({
+                            ok: false,
+                            error: `Brankas Admin tidak dapat menampung penyesuaian (${nextAdminVault.toLocaleString('id-ID')} G).`
+                        }, 409);
+                    }
+                    vault.adminVaultGold = nextAdminVault;
+                    chainSummary = `Rekonsiliasi selisih ${driftBefore >= 0 ? '+' : ''}${driftBefore} G → Brankas Admin (${reason})`;
+                }
+
                 vault.reconciledAt = now;
-                vault.lastDelta = delta;
+                vault.lastDelta = driftBefore;
                 vault.updatedAt = now;
                 vault.vaultSigV18 = await signVaultStateV18(env, vault);
-                pushVaultLog(vault, {
+                recordDoubleEntryMutation(vault, {
+                    txId: extractRequestTxId(request, body) || makeMsgId('RECON'),
                     type: 'RECONCILE_VAULT',
-                    amount: delta,
-                    note: `Rekonsiliasi Audit Kas (selisih ${delta >= 0 ? '+' : ''}${delta.toLocaleString('id-ID')} G) → Brankas Admin ${remaining.toLocaleString('id-ID')} G`
-                });
+                    source: target === 'admin_vault' ? 'audit_reconcile_delta' : (target === 'destroyed_gold' ? 'audit_reconcile_destroyed' : 'ecosystem_rollback_lkg'),
+                    destination: target,
+                    amount: Math.abs(neededDelta),
+                    actor: authCheck.actor,
+                    note: `${chainSummary} | Selisih awal: ${driftBefore >= 0 ? '+' : ''}${driftBefore.toLocaleString('id-ID')} G`
+                }, now);
+
                 await edgePutJson(VAULT_KEY, vault, { expirationTtl: 86400 }, ctx);
                 await purgeEcosystemEdgeCache();
-                await appendChainBlock(env, {
+                const afterAudit = await computeMultiPostEconomyAudit(ctx, now, vault);
+                const { block } = await appendChainBlock(env, {
                     action: 'VAULT_RECONCILE',
-                    actor: mVal.valid ? 'MasterAdmin' : 'Admin',
-                    summaryPublic: `Rekonsiliasi Kas selesai (selisih ${delta >= 0 ? '+' : ''}${delta} G diselesaikan)`,
+                    actor: authCheck.actor,
+                    summaryPublic: chainSummary,
                     secretPayload: {
-                        adminVaultGold: vault.adminVaultGold,
-                        towerPoolGold: vault.towerPoolGold,
-                        knownPlayerGold,
-                        delta,
+                        target,
+                        reason,
+                        driftBefore,
+                        driftAfter: afterAudit.drift,
+                        beforeSum,
+                        afterSum: afterAudit.accountedSum,
+                        posts: afterAudit.posts,
                         vaultSigV18: vault.vaultSigV18
                     }
                 }, ctx);
+
                 return jsonResponse({
                     ok: true,
+                    target,
+                    reason,
                     vault,
-                    totalPlayerGold: knownPlayerGold,
-                    deltaResolved: delta,
-                    accountedSum: vault.adminVaultGold + vault.towerPoolGold + knownPlayerGold,
+                    totalPlayerGold: afterAudit.posts.totalPlayerGold,
+                    deltaResolved: -driftBefore,
+                    driftBefore,
+                    driftAfter: afterAudit.drift,
+                    isBalanced: afterAudit.isBalanced,
+                    statusLabel: afterAudit.statusLabel,
+                    accountedSum: afterAudit.accountedSum,
+                    posts: afterAudit.posts,
+                    chainBlock: { index: block.index, hash: block.hash, wita: block.wita },
+                    witaNow: formatWitaTimestamp(now),
                     serverTime: now
                 }, 200);
             }
 
             if (path === '/economy/restock-tower' && request.method === 'POST') {
-                if (!checkAdminAuthIfConfigured(request, env, VAULT_KEY)) {
+                const now = Date.now();
+                const authCheck = await requireAdminSessionAuth(request, env, now);
+                if (!authCheck.authorized && !checkAdminAuthIfConfigured(request, env, VAULT_KEY)) {
                     return jsonResponse({ ok: false, error: 'Unauthorized tower restock.' }, 401);
                 }
                 const body = await request.json().catch(() => null);
                 const amount = Math.max(0, Math.floor(Number(body && body.amount) || 0));
+                const targetPool = (body && body.targetPool === 'quizPoolGold') ? 'quizPoolGold' : 'towerPoolGold';
                 if (amount <= 0) {
-                    return jsonResponse({ ok: false, error: 'Nominal isi Kas Menara harus lebih dari 0 Gold.' }, 400);
+                    return jsonResponse({ ok: false, error: 'Nominal isi Kas Menara/Kuis harus lebih dari 0 Gold.' }, 400);
                 }
-                const now = Date.now();
+                const reqTxId = extractRequestTxId(request, body);
                 const vault = await loadNormalizedVault(ctx, now);
+                if (reqTxId && findProcessedTxEntry(vault, reqTxId)) {
+                    return jsonResponse({ ok: true, idempotentReplay: true, txId: reqTxId, vault, serverTime: now }, 200);
+                }
                 if (vault.adminVaultGold < amount) {
                     return jsonResponse({
                         ok: false,
@@ -3669,46 +4408,60 @@ export default {
                     }, 409);
                 }
                 vault.adminVaultGold -= amount;
-                vault.towerPoolGold += amount;
+                vault[targetPool] += amount;
                 vault.updatedAt = now;
                 vault.vaultSigV18 = await signVaultStateV18(env, vault);
-                pushVaultLog(vault, {
-                    type: 'RESTOCK_TOWER',
+                recordDoubleEntryMutation(vault, {
+                    txId: reqTxId || makeMsgId('RSTK'),
+                    type: targetPool === 'quizPoolGold' ? 'RESTOCK_QUIZ' : 'RESTOCK_TOWER',
+                    source: 'adminVaultGold',
+                    destination: targetPool,
                     amount,
-                    note: `Admin mengisi Kas Menara/Kuis +${amount.toLocaleString('id-ID')} Gold dari Brankas Khusus`
-                });
+                    actor: authCheck.actor || 'Admin',
+                    note: `Admin mengisi ${targetPool === 'quizPoolGold' ? 'Kas Kuis' : 'Kas Menara/Kuis'} +${amount.toLocaleString('id-ID')} Gold dari Brankas Khusus`
+                }, now);
                 await edgePutJson(VAULT_KEY, vault, { expirationTtl: 86400 }, ctx);
                 await purgeEcosystemEdgeCache();
-                return jsonResponse({ ok: true, vault, serverTime: now }, 200);
+                return jsonResponse({ ok: true, vault, targetPool, serverTime: now }, 200);
             }
 
             if (path === '/economy/withdraw-tower' && request.method === 'POST') {
-                if (!checkAdminAuthIfConfigured(request, env, VAULT_KEY)) {
+                const now = Date.now();
+                const authCheck = await requireAdminSessionAuth(request, env, now);
+                if (!authCheck.authorized && !checkAdminAuthIfConfigured(request, env, VAULT_KEY)) {
                     return jsonResponse({ ok: false, error: 'Unauthorized tower withdraw.' }, 401);
                 }
                 const body = await request.json().catch(() => null);
                 const amount = Math.max(0, Math.floor(Number(body && body.amount) || 0));
+                const sourcePool = (body && body.sourcePool === 'quizPoolGold') ? 'quizPoolGold' : 'towerPoolGold';
                 if (amount <= 0) {
-                    return jsonResponse({ ok: false, error: 'Nominal tarik Kas Menara harus > 0.' }, 400);
+                    return jsonResponse({ ok: false, error: 'Nominal tarik Kas Menara/Kuis harus > 0.' }, 400);
                 }
-                const now = Date.now();
+                const reqTxId = extractRequestTxId(request, body);
                 const vault = await loadNormalizedVault(ctx, now);
-                const moved = Math.min(vault.towerPoolGold, amount);
-                if (moved <= 0) {
-                    return jsonResponse({ ok: false, error: 'Kas Menara sudah kosong (0 Gold).' }, 409);
+                if (reqTxId && findProcessedTxEntry(vault, reqTxId)) {
+                    return jsonResponse({ ok: true, idempotentReplay: true, txId: reqTxId, vault, serverTime: now }, 200);
                 }
-                vault.towerPoolGold -= moved;
+                const moved = Math.min(vault[sourcePool], amount);
+                if (moved <= 0) {
+                    return jsonResponse({ ok: false, error: `${sourcePool === 'quizPoolGold' ? 'Kas Kuis' : 'Kas Menara'} sudah kosong (0 Gold).` }, 409);
+                }
+                vault[sourcePool] -= moved;
                 vault.adminVaultGold += moved;
                 vault.updatedAt = now;
                 vault.vaultSigV18 = await signVaultStateV18(env, vault);
-                pushVaultLog(vault, {
-                    type: 'WITHDRAW_TOWER',
+                recordDoubleEntryMutation(vault, {
+                    txId: reqTxId || makeMsgId('WDRW'),
+                    type: sourcePool === 'quizPoolGold' ? 'WITHDRAW_QUIZ' : 'WITHDRAW_TOWER',
+                    source: sourcePool,
+                    destination: 'adminVaultGold',
                     amount: moved,
-                    note: `Admin menarik ${moved.toLocaleString('id-ID')} Gold dari Kas Menara kembali ke Brankas Khusus`
-                });
+                    actor: authCheck.actor || 'Admin',
+                    note: `Admin menarik ${moved.toLocaleString('id-ID')} Gold dari ${sourcePool === 'quizPoolGold' ? 'Kas Kuis' : 'Kas Menara'} kembali ke Brankas Khusus`
+                }, now);
                 await edgePutJson(VAULT_KEY, vault, { expirationTtl: 86400 }, ctx);
                 await purgeEcosystemEdgeCache();
-                return jsonResponse({ ok: true, moved, vault, serverTime: now }, 200);
+                return jsonResponse({ ok: true, moved, sourcePool, vault, serverTime: now }, 200);
             }
 
             if (path === '/economy/restock-shop' && request.method === 'POST') {
@@ -3750,7 +4503,10 @@ export default {
                 if (!isValidAccountId(accountId) || !itemId) {
                     return jsonResponse({ ok: false, error: 'accountId dan itemId wajib valid.' }, 400);
                 }
+                const tombstone = await isAccountDeletedTombstone(accountId);
+                if (tombstone) return buildDeletedAccountResponse(accountId, tombstone);
                 const now = Date.now();
+                const reqTxId = extractRequestTxId(request, body);
                 if (body && body.sandboxTest === true) {
                     const mVal = await validateMasterSessionToken(request, env, now);
                     if (mVal.valid) {
@@ -3763,6 +4519,18 @@ export default {
                     loadNormalizedVault(ctx, now),
                     loadNormalizedEcosystem(ctx)
                 ]);
+                if (reqTxId && findProcessedTxEntry(vault, reqTxId)) {
+                    return jsonResponse({
+                        ok: true,
+                        idempotentReplay: true,
+                        txId: reqTxId,
+                        itemId,
+                        qty,
+                        remainingStock: vault.shopStock[itemId] || 0,
+                        vault,
+                        serverTime: now
+                    }, 200);
+                }
                 const ov = (eco.itemsOverride && eco.itemsOverride[itemId]) ? eco.itemsOverride[itemId] : null;
                 if (ov && ov.status === 'draft') {
                     return jsonResponse({ ok: false, error: 'Item ini masih berstatus Draft.' }, 403);
@@ -3795,14 +4563,16 @@ export default {
                 }
                 vault.updatedAt = now;
                 vault.vaultSigV18 = await signVaultStateV18(env, vault);
-                pushVaultLog(vault, {
+                recordDoubleEntryMutation(vault, {
+                    txId: reqTxId || makeMsgId('BUY'),
                     type: 'SHOP_BUY',
-                    accountId,
-                    itemId,
-                    qty,
+                    source: `player:${accountId}`,
+                    destination: 'adminVaultGold',
                     amount: pricePaid,
+                    actor: accountId,
+                    accountId,
                     note: `${accountId} beli ${itemId} ×${qty} (+${pricePaid.toLocaleString('id-ID')} Gold → Brankas Admin)`
-                });
+                }, now);
                 await Promise.all([
                     edgePutJson(VAULT_KEY, vault, { expirationTtl: 86400 }, ctx),
                     touchOnlineCache(ctx, accountId, now)
@@ -3826,20 +4596,47 @@ export default {
                 if (!isValidAccountId(accountId)) {
                     return jsonResponse({ ok: false, error: 'accountId tidak valid.' }, 400);
                 }
+                const tombstone = await isAccountDeletedTombstone(accountId);
+                if (tombstone) return buildDeletedAccountResponse(accountId, tombstone);
                 const now = Date.now();
+                const reqTxId = extractRequestTxId(request, body);
                 const vault = await loadNormalizedVault(ctx, now);
-                const available = Math.max(0, vault.towerPoolGold);
+                if (reqTxId) {
+                    const prevTx = findProcessedTxEntry(vault, reqTxId);
+                    if (prevTx) {
+                        return jsonResponse({
+                            ok: true,
+                            idempotentReplay: true,
+                            txId: reqTxId,
+                            accountId,
+                            source,
+                            requestedGold,
+                            awardedGold: prevTx.amount || 0,
+                            poolEmpty: vault.towerPoolGold <= 0 && vault.quizPoolGold <= 0,
+                            towerPoolGold: vault.towerPoolGold,
+                            quizPoolGold: vault.quizPoolGold,
+                            vault,
+                            serverTime: now
+                        }, 200);
+                    }
+                }
+                const poolKey = (source.toLowerCase() === 'quiz' && vault.quizPoolGold > 0) ? 'quizPoolGold' : 'towerPoolGold';
+                const available = Math.max(0, vault[poolKey]);
                 const awardedGold = Math.min(requestedGold, available);
                 if (awardedGold > 0) {
-                    vault.towerPoolGold = available - awardedGold;
+                    vault[poolKey] = available - awardedGold;
                     vault.updatedAt = now;
                     vault.vaultSigV18 = await signVaultStateV18(env, vault);
-                    pushVaultLog(vault, {
+                    recordDoubleEntryMutation(vault, {
+                        txId: reqTxId || makeMsgId('RWD'),
                         type: `REWARD_${source.toUpperCase()}`,
-                        accountId,
+                        source: poolKey,
+                        destination: `player:${accountId}`,
                         amount: awardedGold,
-                        note: `${accountId} klaim ${awardedGold.toLocaleString('id-ID')} Gold dari ${source} (Sisa Kas: ${vault.towerPoolGold.toLocaleString('id-ID')})`
-                    });
+                        actor: accountId,
+                        accountId,
+                        note: `${accountId} klaim ${awardedGold.toLocaleString('id-ID')} Gold dari ${source} (Sisa ${poolKey}: ${vault[poolKey].toLocaleString('id-ID')})`
+                    }, now);
                     await edgePutJson(VAULT_KEY, vault, { expirationTtl: 86400 }, ctx);
                     await purgeEcosystemEdgeCache();
                 }
@@ -3848,10 +4645,12 @@ export default {
                     ok: true,
                     accountId,
                     source,
+                    sourcePool: poolKey,
                     requestedGold,
                     awardedGold,
-                    poolEmpty: vault.towerPoolGold <= 0,
+                    poolEmpty: vault.towerPoolGold <= 0 && vault.quizPoolGold <= 0,
                     towerPoolGold: vault.towerPoolGold,
+                    quizPoolGold: vault.quizPoolGold,
                     vault,
                     serverTime: now
                 }, 200);
@@ -3870,6 +4669,10 @@ export default {
                 if (targetId !== 'ALL' && !isValidAccountId(targetId)) {
                     return jsonResponse({ ok: false, error: 'targetId harus ALL atau ALTA-XXXXXX.' }, 400);
                 }
+                if (targetId !== 'ALL') {
+                    const tombstone = await isAccountDeletedTombstone(targetId);
+                    if (tombstone) return buildDeletedAccountResponse(targetId, tombstone);
+                }
                 const now = Date.now();
                 const goldEach = Math.max(0, Math.floor(Number(gift.gold) || 0));
                 const deductFromVault = body.deductFromVault !== false && goldEach > 0 && targetId !== 'ALL';
@@ -3884,17 +4687,462 @@ export default {
                     vault.adminVaultGold -= goldEach;
                     vault.updatedAt = now;
                     vault.vaultSigV18 = await signVaultStateV18(env, vault);
-                    pushVaultLog(vault, {
+                    recordDoubleEntryMutation(vault, {
+                        txId: `GIFT_${targetId}_${String(gift.id).trim()}`,
                         type: 'ADMIN_GIFT_GOLD',
-                        accountId: targetId,
+                        source: 'adminVaultGold',
+                        destination: `gift:${targetId}`,
                         amount: goldEach,
+                        actor: 'Admin',
+                        accountId: targetId,
                         note: `Hadiah Admin ke ${targetId}: -${goldEach.toLocaleString('id-ID')} Gold dari Brankas Admin`
-                    });
+                    }, now);
                     await edgePutJson(VAULT_KEY, vault, { expirationTtl: 86400 }, ctx);
                 }
                 const giftKey = `gift:${targetId}:${String(gift.id).trim()}`;
-                await edgePutJson(giftKey, { ...gift, createdAt: gift.createdAt || now }, { expirationTtl: 604800 }, ctx);
+                await edgePutJson(giftKey, {
+                    ...gift,
+                    targetId,
+                    deductedFromVault: deductFromVault,
+                    claimed: false,
+                    status: 'pending',
+                    createdAt: gift.createdAt || now
+                }, { expirationTtl: 604800 }, ctx);
                 return jsonResponse({ ok: true, key: giftKey, gift, vault, serverTime: now }, 200);
+            }
+
+            /* ================================================================
+               KELOLA & HAPUS AKUN USER AMAN (SINGLE / MASSAL + DRY-RUN + TOMBSTONE)
+               ================================================================ */
+            if ((path === '/api/admin/players' || path === '/api/admin/players/list') && (request.method === 'GET' || request.method === 'POST')) {
+                const now = Date.now();
+                const authCheck = await requireAdminSessionAuth(request, env, now);
+                if (!authCheck.authorized) {
+                    return jsonResponse({ ok: false, error: authCheck.error }, 401);
+                }
+                const body = request.method === 'POST' ? (await request.json().catch(() => ({}))) : {};
+                const search = sanitizePlainText((url.searchParams.get('search') || body.search || ''), 60).toLowerCase();
+                const inactiveDaysMin = Number(url.searchParams.get('inactiveDays') !== null ? url.searchParams.get('inactiveDays') : (body.inactiveDays ?? 0)) || 0;
+                const statusFilter = String(url.searchParams.get('status') || body.status || 'all').trim().toLowerCase();
+                const lv1OrDupOnly = (url.searchParams.get('lv1OrDuplicate') === '1') || Boolean(body.lv1OrDuplicate);
+                const includeUnknownLastActive = (url.searchParams.get('includeUnknown') === '1') || Boolean(body.includeUnknown);
+
+                const [playerAudit, deletedDoc, protectedSet] = await Promise.all([
+                    computeTotalPlayerGold(now),
+                    loadDeletedAccountsDoc(),
+                    loadProtectedAccountsSet()
+                ]);
+                let filtered = playerAudit.players.slice();
+                if (search) {
+                    filtered = filtered.filter((p) =>
+                        String(p.accountId || '').toLowerCase().includes(search)
+                        || String(p.playerName || '').toLowerCase().includes(search)
+                        || String(p.job || '').toLowerCase().includes(search)
+                    );
+                }
+                if (inactiveDaysMin > 0) {
+                    filtered = filtered.filter((p) => {
+                        if (p.inactiveDays === null) return includeUnknownLastActive;
+                        return p.inactiveDays >= inactiveDaysMin;
+                    });
+                }
+                if (statusFilter === 'online') filtered = filtered.filter((p) => p.isOnline);
+                else if (statusFilter === 'offline') filtered = filtered.filter((p) => !p.isOnline);
+                else if (statusFilter === 'protected') filtered = filtered.filter((p) => p.isProtected || p.isAdmin);
+                else if (statusFilter === 'lv1_dup' || lv1OrDupOnly) filtered = filtered.filter((p) => p.isLv1OrDuplicate);
+
+                const deletedArchives = Object.values(deletedDoc.accounts || {}).sort((a, b) => (Number(b.deletedAt) || 0) - (Number(a.deletedAt) || 0));
+                return jsonResponse({
+                    ok: true,
+                    totalActive: playerAudit.players.length,
+                    matchedCount: filtered.length,
+                    totalPlayerGold: playerAudit.totalPlayerGold,
+                    matchedGold: filtered.reduce((s, p) => s + (Number(p.gold) || 0), 0),
+                    players: filtered,
+                    deletedArchives,
+                    protectedIds: Array.from(protectedSet),
+                    witaNow: formatWitaTimestamp(now),
+                    serverTime: now
+                }, 200);
+            }
+
+            if (path === '/api/admin/players/protect' && request.method === 'POST') {
+                const now = Date.now();
+                const authCheck = await requireAdminSessionAuth(request, env, now);
+                if (!authCheck.authorized) {
+                    return jsonResponse({ ok: false, error: authCheck.error }, 401);
+                }
+                const body = await request.json().catch(() => null);
+                const accountId = normalizeAccountId(body && body.accountId);
+                if (!isValidAccountId(accountId)) {
+                    return jsonResponse({ ok: false, error: 'accountId tidak valid.' }, 400);
+                }
+                const nextProtected = body && typeof body.isProtected === 'boolean' ? body.isProtected : true;
+                const [protectedSet, playerDoc] = await Promise.all([
+                    loadProtectedAccountsSet(),
+                    edgeGetJson(`player:${accountId}`).catch(() => null)
+                ]);
+                if (ADMIN_PROTECTED_IDS.has(accountId) && !nextProtected) {
+                    return jsonResponse({ ok: false, error: `Akun sistem/admin ${accountId} dilindungi permanen.` }, 403);
+                }
+                if (nextProtected) protectedSet.add(accountId);
+                else protectedSet.delete(accountId);
+                const writes = [saveProtectedAccountsSet(protectedSet, ctx)];
+                if (playerDoc && typeof playerDoc === 'object') {
+                    playerDoc.isProtected = nextProtected;
+                    playerDoc.updatedAt = now;
+                    writes.push(edgePutJson(`player:${accountId}`, playerDoc, { expirationTtl: 86400 }, ctx));
+                }
+                await Promise.all(writes);
+                return jsonResponse({
+                    ok: true,
+                    accountId,
+                    isProtected: nextProtected,
+                    protectedIds: Array.from(protectedSet),
+                    serverTime: now
+                }, 200);
+            }
+
+            if (path === '/api/admin/players/backup' && request.method === 'GET') {
+                const now = Date.now();
+                const authCheck = await requireAdminSessionAuth(request, env, now);
+                if (!authCheck.authorized) {
+                    return jsonResponse({ ok: false, error: authCheck.error }, 401);
+                }
+                const accountId = normalizeAccountId(url.searchParams.get('accountId'));
+                if (!isValidAccountId(accountId)) {
+                    return jsonResponse({ ok: false, error: 'Parameter accountId tidak valid.' }, 400);
+                }
+                const [deletedDoc, playerDoc, presDoc, chatDoc, friendsDoc] = await Promise.all([
+                    loadDeletedAccountsDoc(),
+                    edgeGetJson(`player:${accountId}`).catch(() => null),
+                    edgeGetJson(`presence:${accountId}`).catch(() => null),
+                    edgeGetJson(`chat:admin:${accountId}`).catch(() => null),
+                    edgeGetJson(`friends:${accountId}`).catch(() => null)
+                ]);
+                if (deletedDoc.archives && deletedDoc.archives[accountId]) {
+                    return jsonResponse({ ok: true, source: 'deleted_archive', backup: deletedDoc.archives[accountId], serverTime: now }, 200);
+                }
+                if (!playerDoc) {
+                    return jsonResponse({ ok: false, error: `Data maupun arsip backup untuk ${accountId} tidak ditemukan.` }, 404);
+                }
+                return jsonResponse({
+                    ok: true,
+                    source: 'active_account',
+                    backup: {
+                        format: 'ALTA_PLAYER_BACKUP_V1',
+                        exportedAt: now,
+                        witaExportedAt: formatWitaTimestamp(now),
+                        accountId,
+                        playerDoc,
+                        presenceDoc: presDoc,
+                        chatDoc,
+                        friendsDoc
+                    },
+                    serverTime: now
+                }, 200);
+            }
+
+            if (path === '/api/admin/players/delete' && request.method === 'POST') {
+                const now = Date.now();
+                const authCheck = await requireAdminSessionAuth(request, env, now);
+                if (!authCheck.authorized) {
+                    return jsonResponse({ ok: false, error: authCheck.error }, 401);
+                }
+                const body = await request.json().catch(() => null);
+                const rawList = Array.isArray(body && body.accountIds)
+                    ? body.accountIds
+                    : ((body && body.accountId) ? [body.accountId] : []);
+                const targets = Array.from(new Set(rawList.map(normalizeAccountId).filter(isValidAccountId))).slice(0, 100);
+                if (targets.length === 0) {
+                    return jsonResponse({ ok: false, error: 'Pilih minimal 1 accountId pemain yang valid.' }, 400);
+                }
+                const dryRun = Boolean(body && body.dryRun);
+                const goldDestination = ['admin_vault', 'tower_quiz_pool', 'destroyed_gold'].includes(String((body && body.goldDestination) || 'admin_vault'))
+                    ? String((body && body.goldDestination) || 'admin_vault')
+                    : 'admin_vault';
+                const returnLimitedItems = body && body.returnLimitedItems !== undefined ? Boolean(body.returnLimitedItems) : true;
+                const reason = sanitizePlainText((body && body.reason) || 'Pembersihan akun tidak aktif oleh Admin', 180);
+                const confirmText = String((body && (body.confirmText || body.confirmPhrase)) || '').trim().toUpperCase();
+
+                if (!dryRun) {
+                    const validConfirm = targets.length > 1
+                        ? confirmText === 'HAPUS MASSAL'
+                        : (confirmText === 'HAPUS AKUN' || confirmText === 'HAPUS MASSAL');
+                    if (!validConfirm) {
+                        return jsonResponse({
+                            ok: false,
+                            error: targets.length > 1
+                                ? 'Hapus massal wajib Pratinjau Dry-Run dan ketik konfirmasi: HAPUS MASSAL'
+                                : 'Hapus akun wajib Pratinjau Dry-Run dan ketik konfirmasi: HAPUS AKUN'
+                        }, 400);
+                    }
+                }
+
+                const [vault, eco, deletedDoc, protectedSet, allGiftKeys, allInboxKeys, ticketRes] = await Promise.all([
+                    loadNormalizedVault(ctx, now),
+                    loadNormalizedEcosystem(ctx),
+                    loadDeletedAccountsDoc(),
+                    loadProtectedAccountsSet(),
+                    edgeListKeys('gift:').catch(() => []),
+                    edgeListKeys('inbox:').catch(() => []),
+                    getUniqueTicketsWithSweep(now, ctx)
+                ]);
+
+                const eligible = [];
+                const blocked = [];
+                let totalGoldToSweep = 0;
+                let totalPendingGiftGoldToSweep = 0;
+                const limitedStockReturns = Object.create(null);
+
+                for (const accId of targets) {
+                    if (deletedDoc.accounts && deletedDoc.accounts[accId]) {
+                        blocked.push({ accountId: accId, reason: 'Sudah dihapus sebelumnya (tombstone aktif).' });
+                        continue;
+                    }
+                    const [playerDoc, presDoc] = await Promise.all([
+                        edgeGetJson(`player:${accId}`).catch(() => null),
+                        edgeGetJson(`presence:${accId}`).catch(() => null)
+                    ]);
+                    const isOnline = computePresenceOnline(presDoc, now);
+                    const isProtected = Boolean((playerDoc && playerDoc.isProtected) || protectedSet.has(accId) || ADMIN_PROTECTED_IDS.has(accId));
+                    const isAdmin = Boolean((playerDoc && (playerDoc.isAdmin || playerDoc.role === 'admin')) || ADMIN_PROTECTED_IDS.has(accId));
+
+                    if (isAdmin) {
+                        blocked.push({ accountId: accId, playerName: (playerDoc && playerDoc.playerName) || accId, reason: 'Ditolak: Akun berstatus Admin.' });
+                        continue;
+                    }
+                    if (isProtected) {
+                        blocked.push({ accountId: accId, playerName: (playerDoc && playerDoc.playerName) || accId, reason: 'Ditolak: Akun berstatus Dilindungi (isProtected).' });
+                        continue;
+                    }
+                    if (isOnline) {
+                        blocked.push({ accountId: accId, playerName: (playerDoc && playerDoc.playerName) || accId, reason: 'Ditolak: Pemain sedang ONLINE saat ini.' });
+                        continue;
+                    }
+                    if (!playerDoc || typeof playerDoc !== 'object') {
+                        blocked.push({ accountId: accId, reason: 'Data save cloud pemain tidak ditemukan.' });
+                        continue;
+                    }
+
+                    const sd = (playerDoc.saveData && typeof playerDoc.saveData === 'object') ? playerDoc.saveData : {};
+                    const pl = (sd.player && typeof sd.player === 'object') ? sd.player : {};
+                    const gold = Math.max(0, Math.floor(Number(playerDoc.gold !== undefined ? playerDoc.gold : pl.gold) || 0));
+                    const pName = sanitizePlainText(playerDoc.playerName || pl.name || accId, 40) || accId;
+                    const level = Math.max(1, parseInt(playerDoc.level !== undefined ? playerDoc.level : pl.level, 10) || 1);
+                    const accGifts = allGiftKeys.filter((k) => k.startsWith(`gift:${accId}:`));
+                    const accInbox = allInboxKeys.filter((k) => k.startsWith(`inbox:${accId}`));
+                    let pendingGold = 0;
+                    const giftSnapshots = [];
+                    for (const gk of accGifts) {
+                        const gd = await edgeGetJson(gk).catch(() => null);
+                        if (gd && typeof gd === 'object') {
+                            giftSnapshots.push({ key: gk, data: gd });
+                            if (!gd.claimed && gd.status !== 'claimed' && Number(gd.gold) > 0) {
+                                pendingGold += Math.max(0, Math.floor(Number(gd.gold) || 0));
+                            }
+                        }
+                    }
+
+                    const itemList = Array.isArray(pl.items) ? pl.items : [];
+                    const accLimitedItems = [];
+                    if (returnLimitedItems) {
+                        itemList.forEach((rawIt) => {
+                            const itemId = typeof rawIt === 'string' ? rawIt : (rawIt && rawIt.id ? String(rawIt.id) : '');
+                            if (!itemId) return;
+                            if (Object.prototype.hasOwnProperty.call(vault.shopStock, itemId)) {
+                                limitedStockReturns[itemId] = (limitedStockReturns[itemId] || 0) + 1;
+                                accLimitedItems.push(itemId);
+                            }
+                        });
+                    }
+
+                    totalGoldToSweep += gold;
+                    totalPendingGiftGoldToSweep += pendingGold;
+                    eligible.push({
+                        accountId: accId,
+                        playerName: pName,
+                        level,
+                        gold,
+                        pendingGold,
+                        totalSweptForAccount: gold + pendingGold,
+                        activeKey: String(playerDoc.activeKey || '').trim().toUpperCase(),
+                        lastActiveAt: Number(playerDoc.lastActiveAt || playerDoc.lastLoginAt || playerDoc.updatedAt || 0) || null,
+                        lastActiveWita: (playerDoc.lastActiveAt || playerDoc.updatedAt) ? formatWitaTimestamp(Number(playerDoc.lastActiveAt || playerDoc.updatedAt)) : 'Belum tercatat',
+                        limitedItemsReturned: accLimitedItems,
+                        _docs: { playerDoc, presDoc, giftSnapshots, accInboxKeys: accInbox }
+                    });
+                }
+
+                if (dryRun) {
+                    return jsonResponse({
+                        ok: true,
+                        dryRun: true,
+                        requestedCount: targets.length,
+                        eligibleCount: eligible.length,
+                        blockedCount: blocked.length,
+                        goldDestination,
+                        returnLimitedItems,
+                        totalPlayerGoldToSweep: totalGoldToSweep,
+                        totalPendingGiftGoldToSweep,
+                        totalGoldCombined: totalGoldToSweep + totalPendingGiftGoldToSweep,
+                        limitedStockReturns,
+                        eligible: eligible.map(({ _docs, ...rest }) => rest),
+                        blocked,
+                        witaNow: formatWitaTimestamp(now),
+                        serverTime: now
+                    }, 200);
+                }
+
+                if (eligible.length === 0) {
+                    return jsonResponse({
+                        ok: false,
+                        error: blocked.length ? blocked[0].reason : 'Tidak ada akun yang memenuhi syarat untuk dihapus.',
+                        blocked
+                    }, 403);
+                }
+
+                const totalCombinedSweep = totalGoldToSweep + totalPendingGiftGoldToSweep;
+                const destKey = goldDestination === 'tower_quiz_pool'
+                    ? 'towerPoolGold'
+                    : (goldDestination === 'destroyed_gold' ? 'destroyedGold' : 'adminVaultGold');
+                if (totalCombinedSweep > 0) {
+                    vault[destKey] = Math.min(TOTAL_UNIVERSE_GOLD, Math.max(0, Number(vault[destKey]) || 0) + totalCombinedSweep);
+                }
+                Object.keys(limitedStockReturns).forEach((itemId) => {
+                    vault.shopStock[itemId] = Math.max(0, parseInt(vault.shopStock[itemId], 10) || 0) + limitedStockReturns[itemId];
+                });
+
+                const tickets = ticketRes.tickets;
+                let ticketsModified = false;
+                const backups = [];
+                const deleteOps = [];
+
+                for (const item of eligible) {
+                    const accId = item.accountId;
+                    const { playerDoc, presDoc, giftSnapshots, accInboxKeys } = item._docs;
+                    const [chatDoc, friendsDoc] = await Promise.all([
+                        edgeGetJson(`chat:admin:${accId}`).catch(() => null),
+                        edgeGetJson(`friends:${accId}`).catch(() => null)
+                    ]);
+                    const snapshot = {
+                        format: 'ALTA_DELETED_ACCOUNT_BACKUP_V1',
+                        deletedAt: now,
+                        witaDeletedAt: formatWitaTimestamp(now),
+                        deletedBy: authCheck.actor,
+                        reason,
+                        goldDestination,
+                        goldSwept: item.totalSweptForAccount,
+                        accountId: accId,
+                        playerName: item.playerName,
+                        level: item.level,
+                        playerDoc,
+                        presenceDoc: presDoc,
+                        chatDoc,
+                        friendsDoc,
+                        pendingGifts: giftSnapshots
+                    };
+                    backups.push(snapshot);
+                    deletedDoc.accounts[accId] = {
+                        accountId: accId,
+                        playerName: item.playerName,
+                        level: item.level,
+                        goldSwept: item.totalSweptForAccount,
+                        goldDestination,
+                        deletedAt: now,
+                        witaDeletedAt: formatWitaTimestamp(now),
+                        deletedBy: authCheck.actor,
+                        reason
+                    };
+                    deletedDoc.archives[accId] = snapshot;
+
+                    deleteOps.push(edgeDeleteKey(`player:${accId}`, ctx));
+                    deleteOps.push(edgeDeleteKey(`presence:${accId}`, ctx));
+                    deleteOps.push(edgeDeleteKey(`friends:${accId}`, ctx));
+                    deleteOps.push(edgeDeleteKey(`chat:admin:${accId}`, ctx));
+                    if (isValidPlayerKey(item.activeKey)) {
+                        deleteOps.push(edgeDeleteKey(`pkey:${item.activeKey}`, ctx));
+                    }
+                    giftSnapshots.forEach((g) => deleteOps.push(edgeDeleteKey(g.key, ctx)));
+                    accInboxKeys.forEach((ik) => deleteOps.push(edgeDeleteKey(ik, ctx)));
+
+                    UNIQUE_TICKET_RANKS.forEach((rk) => {
+                        if (tickets[rk] && tickets[rk].holderId === accId) {
+                            tickets[rk] = {
+                                ...tickets[rk],
+                                holderId: null,
+                                holderName: 'Admin ALTA',
+                                lockedToId: null,
+                                assignedAt: null,
+                                expiresAt: null
+                            };
+                            ticketsModified = true;
+                        }
+                    });
+                }
+
+                // Cap stored backup archives to latest 80 to keep Edge JSON compact while tombstones stay permanently
+                const archiveKeys = Object.keys(deletedDoc.archives);
+                if (archiveKeys.length > 80) {
+                    archiveKeys
+                        .sort((a, b) => (Number(deletedDoc.archives[a].deletedAt) || 0) - (Number(deletedDoc.archives[b].deletedAt) || 0))
+                        .slice(0, archiveKeys.length - 80)
+                        .forEach((oldKey) => { delete deletedDoc.archives[oldKey]; });
+                }
+
+                vault.updatedAt = now;
+                vault.vaultSigV18 = await signVaultStateV18(env, vault);
+                recordDoubleEntryMutation(vault, {
+                    txId: extractRequestTxId(request, body) || makeMsgId('DELACC'),
+                    type: eligible.length > 1 ? 'BULK_DELETE_ACCOUNTS' : 'DELETE_ACCOUNT',
+                    source: `deleted_players(${eligible.map((e) => e.accountId).join(',').slice(0, 36)})`,
+                    destination: destKey,
+                    amount: totalCombinedSweep,
+                    actor: authCheck.actor,
+                    accountId: eligible.length === 1 ? eligible[0].accountId : '',
+                    note: `Hapus ${eligible.length} akun · ${totalCombinedSweep.toLocaleString('id-ID')} G → ${destKey} · ${reason}`
+                }, now);
+
+                const writes = [
+                    ...deleteOps,
+                    saveDeletedAccountsDoc(deletedDoc, ctx),
+                    edgePutJson(VAULT_KEY, vault, { expirationTtl: 86400 }, ctx)
+                ];
+                if (ticketsModified) {
+                    writes.push(edgePutJson(UNIQUE_TICKETS_KEY, tickets, { expirationTtl: 86400 }, ctx));
+                }
+                await Promise.all(writes);
+                await purgeEcosystemEdgeCache();
+
+                const { block } = await appendChainBlock(env, {
+                    action: eligible.length > 1 ? 'BULK_DELETE_ACCOUNTS' : 'DELETE_ACCOUNT',
+                    actor: authCheck.actor,
+                    summaryPublic: `Hapus ${eligible.length} akun user · Sweep ${totalCombinedSweep.toLocaleString('id-ID')} G → ${goldDestination}`,
+                    secretPayload: {
+                        deletedAccountIds: eligible.map((e) => e.accountId),
+                        goldDestination,
+                        totalGoldSwept: totalCombinedSweep,
+                        limitedStockReturns,
+                        reason,
+                        vaultSigV18: vault.vaultSigV18
+                    }
+                }, ctx);
+
+                return jsonResponse({
+                    ok: true,
+                    deletedCount: eligible.length,
+                    blockedCount: blocked.length,
+                    deleted: eligible.map(({ _docs, ...rest }) => rest),
+                    blocked,
+                    goldDestination,
+                    totalGoldSwept: totalCombinedSweep,
+                    limitedStockReturns,
+                    backups,
+                    vault,
+                    chainBlock: { index: block.index, hash: block.hash, wita: block.wita },
+                    witaNow: formatWitaTimestamp(now),
+                    serverTime: now
+                }, 200);
             }
 
             if (path === '/admin/player/adjust-rank' && request.method === 'POST') {
@@ -4124,6 +5372,8 @@ export default {
                 if (!isValidAccountId(accountId) || !message) {
                     return jsonResponse({ ok: false, error: 'accountId dan deskripsi bug wajib diisi.' }, 400);
                 }
+                const tombstone = await isAccountDeletedTombstone(accountId);
+                if (tombstone) return buildDeletedAccountResponse(accountId, tombstone);
                 const now = Date.now();
                 let existing = await edgeGetJson(BUG_REPORTS_KEY).catch(() => null);
                 if (!Array.isArray(existing)) {
@@ -4377,9 +5627,11 @@ export default {
                     adminProfileRaw,
                     gdConfig,
                     catDrivePtr,
-                    playerAudit,
+                    multiAudit,
                     chatKeys,
-                    chainDoc
+                    chainDoc,
+                    deletedDoc,
+                    protectedSet
                 ] = await Promise.all([
                     getOnlinePlayerCount(now),
                     loadNormalizedVault(ctx, now),
@@ -4390,12 +5642,15 @@ export default {
                     edgeGetJson('config:admin_profile').catch(() => null),
                     edgeGetJson('config:google_drive').catch(() => null),
                     getCatalogDrivePointerCached(request, ctx).catch(() => null),
-                    computeTotalPlayerGold(),
+                    computeMultiPostEconomyAudit(ctx, now),
                     edgeListKeys('chat:admin:').catch(() => []),
-                    loadChainDoc(env).catch(() => null)
+                    loadChainDoc(env).catch(() => null),
+                    loadDeletedAccountsDoc(),
+                    loadProtectedAccountsSet()
                 ]);
 
                 const bugs = Array.isArray(bugsRaw) ? bugsRaw : [];
+                const driftForensics = analyzeEconomyDriftForensics(multiAudit, eco, bugs);
                 let unreadInbox = 0;
                 let openRequests = 0;
                 await Promise.all(chatKeys.map(async (k) => {
@@ -4410,8 +5665,19 @@ export default {
                     ok: true,
                     kvOps: 0,
                     onlineCount,
-                    vault,
-                    totalPlayerGold: playerAudit.totalPlayerGold,
+                    vault: multiAudit.vault,
+                    totalPlayerGold: multiAudit.posts.totalPlayerGold,
+                    economyAudit: {
+                        totalUniverseGold: multiAudit.totalUniverseGold,
+                        accountedSum: multiAudit.accountedSum,
+                        drift: multiAudit.drift,
+                        universeDelta: multiAudit.universeDelta,
+                        isBalanced: multiAudit.isBalanced,
+                        statusLabel: multiAudit.statusLabel,
+                        posts: multiAudit.posts,
+                        counts: multiAudit.counts,
+                        driftForensics
+                    },
                     ecosystem: eco,
                     tickets: ticketRes.tickets,
                     bugs,
@@ -4431,7 +5697,10 @@ export default {
                     googleDrive: gdConfig || null,
                     catalogDrive: catDrivePtr || null,
                     inboxSummary: { unreadInbox, openRequests, totalThreads: chatKeys.length },
-                    players: playerAudit.players,
+                    players: multiAudit.players,
+                    deletedAccounts: Object.values(deletedDoc.accounts || {}).sort((a, b) => (Number(b.deletedAt) || 0) - (Number(a.deletedAt) || 0)),
+                    protectedIds: Array.from(protectedSet),
+                    witaNow: formatWitaTimestamp(now),
                     serverTime: now
                 }, 200);
             }
@@ -4446,6 +5715,11 @@ export default {
                 }
                 if (key === MASTER_SECURITY_KEY) {
                     return jsonResponse({ ok: false, error: 'Key terproteksi tidak dapat dibaca langsung.' }, 403);
+                }
+                if (key.startsWith('player:') || key.startsWith('presence:') || key.startsWith('friends:')) {
+                    const accCheck = normalizeAccountId(key.split(':')[1] || '');
+                    const tombstone = await isAccountDeletedTombstone(accCheck);
+                    if (tombstone) return buildDeletedAccountResponse(accCheck, tombstone);
                 }
                 const raw = await edgeGetRaw(key);
                 let extraHeaders = null;
@@ -4487,6 +5761,11 @@ export default {
                 if (key === MASTER_SECURITY_KEY) {
                     return jsonResponse({ ok: false, error: 'Gunakan endpoint /admin/master/setup untuk Kunci Master.' }, 403);
                 }
+                if (key.startsWith('player:') || key.startsWith('presence:') || key.startsWith('friends:')) {
+                    const accCheck = normalizeAccountId(key.split(':')[1] || '');
+                    const tombstone = await isAccountDeletedTombstone(accCheck);
+                    if (tombstone) return buildDeletedAccountResponse(accCheck, tombstone);
+                }
                 if (!checkAdminAuthIfConfigured(request, env, key)) {
                     return jsonResponse({ ok: false, error: 'Unauthorized admin write.' }, 401);
                 }
@@ -4501,8 +5780,20 @@ export default {
                     : ((Number.isFinite(Number(body.expirationTtl)) && Number(body.expirationTtl) >= 60) ? Math.floor(Number(body.expirationTtl)) : 86400);
 
                 const now = Date.now();
-                const piggyMeta = extractPiggybackFromSet(key, body, val);
-                const writeTasks = [edgePutJson(key, val === undefined ? null : val, { expirationTtl: ttl }, ctx)];
+                let storedVal = val === undefined ? null : val;
+                if (key.startsWith('player:') && storedVal && typeof storedVal === 'object' && !Array.isArray(storedVal)) {
+                    const existingPlayer = await edgeGetJson(key).catch(() => null);
+                    storedVal = {
+                        ...storedVal,
+                        lastLoginAt: Number(storedVal.lastLoginAt || (existingPlayer && existingPlayer.lastLoginAt) || now),
+                        lastActiveAt: now,
+                        lastActiveWita: formatWitaTimestamp(now),
+                        isProtected: storedVal.isProtected !== undefined ? Boolean(storedVal.isProtected) : Boolean(existingPlayer && existingPlayer.isProtected),
+                        updatedAt: now
+                    };
+                }
+                const piggyMeta = extractPiggybackFromSet(key, body, storedVal);
+                const writeTasks = [edgePutJson(key, storedVal, { expirationTtl: ttl }, ctx)];
                 if (piggyMeta) {
                     writeTasks.push(touchPresencePiggyback(piggyMeta, now, ctx));
                     writeTasks.push(touchOnlineCache(ctx, piggyMeta.accountId, now));
@@ -4546,6 +5837,8 @@ export default {
                 if (!isValidAccountId(accountId)) {
                     return jsonResponse({ ok: false, error: 'Format accountId tidak valid.' }, 400);
                 }
+                const tombstone = await isAccountDeletedTombstone(accountId);
+                if (tombstone) return buildDeletedAccountResponse(accountId, tombstone);
                 const now = Date.now();
                 const isOnline = !(body && body.online === false);
                 const payload = {
@@ -4561,11 +5854,18 @@ export default {
                     online: isOnline,
                     lastSeen: isOnline ? now : Math.max(0, Number(body && body.lastSeen) || (now - PRESENCE_ONLINE_WINDOW_MS - 1000))
                 };
-                const [, ptr, onlineCount] = await Promise.all([
+                const existingP = await edgeGetJson(`player:${accountId}`).catch(() => null);
+                const hbWrites = [
                     edgePutJson(`presence:${accountId}`, payload, { expirationTtl: 86400 }, ctx),
                     getCatalogDrivePointerCached(request, ctx).catch(() => null),
                     isOnline ? touchOnlineCache(ctx, accountId, now) : getOnlinePlayerCount(now)
-                ]);
+                ];
+                if (isOnline && existingP && typeof existingP === 'object') {
+                    existingP.lastActiveAt = now;
+                    existingP.lastActiveWita = formatWitaTimestamp(now);
+                    hbWrites.push(edgePutJson(`player:${accountId}`, existingP, { expirationTtl: 86400 }, ctx));
+                }
+                const [, ptr, onlineCount] = await Promise.all(hbWrites);
                 const catVer = ptr ? (Number(ptr.catalogVersion) || 0) : 0;
                 return jsonResponse({
                     ok: true,
@@ -4638,6 +5938,10 @@ export default {
                 if (!text) {
                     return jsonResponse({ ok: false, error: 'Pesan tidak boleh kosong.' }, 400);
                 }
+                const tombstoneFrom = await isAccountDeletedTombstone(fromId);
+                if (tombstoneFrom) return buildDeletedAccountResponse(fromId, tombstoneFrom);
+                const tombstoneTo = await isAccountDeletedTombstone(toId);
+                if (tombstoneTo) return buildDeletedAccountResponse(toId, tombstoneTo);
 
                 const now = Date.now();
                 const { key, threadId, participants } = buildFriendThreadKey(fromId, toId);
@@ -4762,6 +6066,8 @@ export default {
                 if (!text) {
                     return jsonResponse({ ok: false, error: 'Pesan tidak boleh kosong.' }, 400);
                 }
+                const tombstone = await isAccountDeletedTombstone(accountId);
+                if (tombstone) return buildDeletedAccountResponse(accountId, tombstone);
 
                 const now = Date.now();
                 const key = `chat:admin:${accountId}`;
@@ -4932,6 +6238,10 @@ export default {
                 if (!isValidAccountId(accountId)) {
                     return jsonResponse({ ok: false, error: 'accountId pemain tidak valid.' }, 400);
                 }
+                const tombstone = await isAccountDeletedTombstone(accountId);
+                if (tombstone) {
+                    return buildDeletedAccountResponse(accountId, tombstone);
+                }
                 const category = String((body && body.category) || 'Request Hadiah').trim().slice(0, 48) || 'Request Hadiah';
                 const detail = String((body && body.detail) || '').trim().slice(0, 500);
                 if (!detail) {
@@ -5061,6 +6371,10 @@ export default {
                 const ticketId = String((body && body.ticketId) || '').trim();
                 if (!isValidAccountId(accountId) || !ticketId) {
                     return jsonResponse({ ok: false, error: 'accountId dan ticketId wajib diisi.' }, 400);
+                }
+                const tombstone = await isAccountDeletedTombstone(accountId);
+                if (tombstone) {
+                    return buildDeletedAccountResponse(accountId, tombstone);
                 }
                 const now = Date.now();
                 const key = `chat:admin:${accountId}`;
@@ -5358,6 +6672,8 @@ export default {
                 if (!isValidAccountId(accountId)) {
                     return jsonResponse({ ok: false, error: 'accountId tidak valid.' }, 400);
                 }
+                const tombstone = await isAccountDeletedTombstone(accountId);
+                if (tombstone) return buildDeletedAccountResponse(accountId, tombstone);
                 if (!isValidPlayerKey(playerKey)) {
                     return jsonResponse({ ok: false, error: 'Kunci Player (ALTA-KEY) wajib valid untuk memakai Tiket Eksklusif.' }, 403);
                 }
@@ -5429,5 +6745,4 @@ export default {
                 error: (err && err.message) ? err.message : 'Internal Worker Error'
             }, 500);
         }
-    }
-};
+}

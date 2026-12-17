@@ -525,17 +525,53 @@ function sweepPresenceAndLobbies() {
 const sweepTimer = setInterval(sweepPresenceAndLobbies, 5000);
 if (typeof sweepTimer.unref === 'function') sweepTimer.unref();
 
-// Security middleware: Same-origin check for mutating /api requests
+const ALLOWED_CORS_ORIGINS = new Set([
+  'https://konhi-px.github.io',
+  'http://localhost:3000',
+  'http://127.0.0.1:3000'
+]);
+
+function resolveAllowedOrigin(originHeader) {
+  const origin = String(originHeader || '').trim();
+  if (!origin) return '*';
+  try {
+    const parsed = new URL(origin);
+    if (ALLOWED_CORS_ORIGINS.has(parsed.origin)) return parsed.origin;
+    if (parsed.hostname === 'konhi-px.github.io') return parsed.origin;
+    if (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1') return parsed.origin;
+  } catch {}
+  return '';
+}
+
+function applyServerCors(req, res) {
+  const origin = String(req.headers.origin || '').trim();
+  const allowed = resolveAllowedOrigin(origin);
+  if (allowed) {
+    res.setHeader('Access-Control-Allow-Origin', allowed);
+    res.setHeader('Vary', 'Origin');
+  } else if (!origin) {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+  }
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Master-Token, X-Alta-Master-Token, X-Admin-Pin, X-Admin-Secret, X-Device-Key, X-Client-Version, X-Alta-Admin-Sig, X-Alta-Admin-Ts');
+}
+
+// Security middleware: Same-origin or explicit allowed-origin CORS for /api requests
 app.use(express.json({ limit: '256kb' }));
 app.use('/api', (req, res, next) => {
+  applyServerCors(req, res);
   res.setHeader('Cache-Control', 'no-store');
+  if (req.method === 'OPTIONS') {
+    return res.status(204).end();
+  }
   if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
     const origin = req.headers.origin;
     if (origin) {
       try {
         const parsedOrigin = new URL(origin);
         const hostHeader = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
-        if (hostHeader && parsedOrigin.host !== hostHeader) {
+        const isAllowedCors = Boolean(resolveAllowedOrigin(origin));
+        if (!isAllowedCors && hostHeader && parsedOrigin.host !== hostHeader) {
           return res.status(403).json({ ok: false, code: 'ORIGIN_MISMATCH', message: 'Cross-origin request rejected.' });
         }
       } catch {
@@ -1990,6 +2026,63 @@ app.post('/api/chain/decrypt', (req, res) => {
   }
 });
 
+function canonicalSortValue(value) {
+  if (Array.isArray(value)) {
+    return value.map((item) => canonicalSortValue(item));
+  }
+  if (value && typeof value === 'object') {
+    const out = {};
+    Object.keys(value).sort().forEach((k) => {
+      if (value[k] !== undefined) out[k] = canonicalSortValue(value[k]);
+    });
+    return out;
+  }
+  return value;
+}
+
+function canonicalStringify(value) {
+  return JSON.stringify(canonicalSortValue(value));
+}
+
+function cleanEcosystemForHash(eco) {
+  const clean = (eco && typeof eco === 'object') ? { ...eco } : {};
+  delete clean.lastKnownGood;
+  delete clean.integrityHash;
+  delete clean.integrityDiff;
+  delete clean.integrityDiag;
+  delete clean.auditLogs;
+  return clean;
+}
+
+function computeCanonicalEcosystemHash(eco) {
+  return crypto.createHash('sha256').update(canonicalStringify(cleanEcosystemForHash(eco)), 'utf8').digest('hex');
+}
+
+app.get('/api/ecosystem/hash', (_req, res) => {
+  const eco = readJsonSafe('ecosystem.json') || readJsonSafe(path.join('data', 'alta-ecosystem.json')) || {};
+  const computedHash = computeCanonicalEcosystemHash(eco);
+  const recordedHash = String(eco.integrityHash || '').trim();
+  return res.json({
+    ok: true,
+    computedHash,
+    recordedHash,
+    matched: !recordedHash || recordedHash === computedHash
+  });
+});
+
+app.post('/api/ecosystem/verify-hash', (req, res) => {
+  const body = req.body && typeof req.body === 'object' ? req.body : {};
+  const eco = (body.ecosystem && typeof body.ecosystem === 'object') ? body.ecosystem : body;
+  const computedHash = computeCanonicalEcosystemHash(eco);
+  const recordedHash = String(eco.integrityHash || '').trim();
+  return res.json({
+    ok: true,
+    computedHash,
+    recordedHash,
+    matched: !recordedHash || recordedHash === computedHash
+  });
+});
+
 // Unknown /api routes must return JSON 404
 app.use('/api', (req, res) => {
   res.status(404).json({
@@ -2023,8 +2116,9 @@ app.get('/kuis.html', (_req, res) => {
   res.sendFile(path.join(__dirname, 'kuis.html'));
 });
 
-for (const jsonFile of ['release.json', 'banlist.json', 'catalog.json', 'gifts.json', 'seizures.json', 'events.json', 'manifest.json', 'chain_ledger.json']) {
-  app.get(`/${jsonFile}`, (_req, res) => {
+for (const jsonFile of ['release.json', 'banlist.json', 'catalog.json', 'gifts.json', 'seizures.json', 'events.json', 'manifest.json', 'chain_ledger.json', 'ecosystem.json', 'economy_ledger.json']) {
+  app.get(`/${jsonFile}`, (req, res) => {
+    applyServerCors(req, res);
     res.setHeader('Cache-Control', 'no-store');
     res.sendFile(path.join(__dirname, jsonFile));
   });

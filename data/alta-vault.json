@@ -6,7 +6,13 @@
   "adminVaultGold": 10000000,
   "towerPoolGold": 0,
   "quizPoolGold": 0,
+  "destroyedGold": 0,
   "circulatingGold": 0,
+  "pendingClaimGold": 0,
+  "totalPvpEscrowGold": 0,
+  "unreconciledArchiveGold": 0,
+  "mutationLogs": [],
+  "recentTxIds": [],
   "reconciledAt": 1797489600000,
   "lastDelta": 0,
   "status": "BALANCED"

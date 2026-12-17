@@ -716,6 +716,10 @@
         <button type="button" class="menu-item" data-nav="sec-player-keys" onclick="openScreen('sec-player-keys', '🗝️ Kunci Player')">
             <span>🗝️ Kunci Player</span>
         </button>
+        <button type="button" class="menu-item" data-nav="sec-users" onclick="openScreen('sec-users', '👥 Kelola & Hapus Akun User')">
+            <span>👥 Kelola &amp; Hapus Akun</span>
+            <span id="users-drawer-badge" class="pill pill-cyan hidden">0</span>
+        </button>
         <button type="button" class="menu-item" data-nav="sec-kv-gdrive" onclick="openScreen('sec-kv-gdrive', '☁️ Sinkron Hybrid')">
             <span>☁️ Sinkron Hybrid</span>
             <span id="gd-drawer-dirty-badge" class="pill pill-warn hidden">!</span>
@@ -2483,7 +2487,7 @@
 
         <div class="card">
             <div class="row" style="margin-bottom:6px;">
-                <strong style="color:#fbbf24;">⚖️ Audit Keseimbangan Kas Dunia ALTA</strong>
+                <strong style="color:#fbbf24;">⚖️ Audit Multi-Pos Kas Dunia ALTA (10.000.000 Gold)</strong>
                 <span class="pill" id="vault-audit-pill">MEMUAT...</span>
             </div>
             <div class="audit-bar">
@@ -2493,15 +2497,45 @@
             </div>
             <div class="acc-grid">
                 <div class="acc-stat"><span class="lbl-sm">🏦 Brankas Admin</span><span class="val-sm mono" id="vault-admin-gold">-</span></div>
-                <div class="acc-stat"><span class="lbl-sm">🏰 Kolam Menara &amp; Kuis</span><span class="val-sm mono" id="vault-tower-gold">-</span></div>
+                <div class="acc-stat"><span class="lbl-sm">🏰 Kolam Menara</span><span class="val-sm mono" id="vault-tower-gold">-</span></div>
+                <div class="acc-stat"><span class="lbl-sm">🧠 Kolam Kuis</span><span class="val-sm mono" id="vault-quiz-pool-gold">0 G</span></div>
                 <div class="acc-stat"><span class="lbl-sm">👥 Total Gold Pemain</span><span class="val-sm mono" id="vault-player-gold">-</span></div>
-                <div class="acc-stat"><span class="lbl-sm">📊 Selisih Audit</span><span class="val-sm mono" id="vault-diff-gold">0</span></div>
+                <div class="acc-stat"><span class="lbl-sm">🔥 Gold Musnah</span><span class="val-sm mono" id="vault-destroyed-gold">0 G</span></div>
+                <div class="acc-stat"><span class="lbl-sm">🎁 Pending Klaim</span><span class="val-sm mono" id="vault-pending-claim-gold">0 G</span></div>
+                <div class="acc-stat"><span class="lbl-sm">⚔️ Escrow PvP / Pasar</span><span class="val-sm mono" id="vault-escrow-gold">0 G</span></div>
+                <div class="acc-stat"><span class="lbl-sm">📦 Arsip Rekonsiliasi</span><span class="val-sm mono" id="vault-archive-gold">0 G</span></div>
+                <div class="acc-stat"><span class="lbl-sm">🧮 Total Terlacak</span><span class="val-sm mono" id="vault-accounted-gold">-</span></div>
+                <div class="acc-stat"><span class="lbl-sm">📊 Selisih Audit (Drift)</span><span class="val-sm mono" id="vault-diff-gold">0 G</span></div>
             </div>
-            <button type="button" class="btn btn-cyan btn-sm btn-full" style="margin-top:10px;" data-kv-admin-btn onclick="reconcileVaultAdmin()">⚖️ Hitung Ulang &amp; Audit Kas</button>
-            <div class="rata-kanan-row" style="margin-top:8px;">
-                <button type="button" class="btn btn-sm" onclick="openScreen('sec-blockchain', '⛓️ Blockchain (Rata Kanan) v16')">⛓️ Blockchain (Rata Kanan) v16 →</button>
+            <div class="row-wrap" style="margin-top:10px;">
+                <button type="button" class="btn btn-cyan btn-sm" id="btn-vault-reconcile" data-kv-admin-btn onclick="reconcileVaultAdmin()">⚖️ Rekonsiliasi Selisih Kas</button>
+                <button type="button" class="btn btn-sm" onclick="openScreen('sec-users', '👥 Kelola & Hapus Akun User')">👥 Kelola / Hapus Akun →</button>
+                <button type="button" class="btn btn-sm" onclick="openScreen('sec-blockchain', '⛓️ Blockchain (Rata Kanan) v16')">⛓️ Blockchain v16 →</button>
             </div>
             <div id="vault-msg" class="status-text"></div>
+        </div>
+
+        <div class="card" id="vault-integrity-card" style="border-color:rgba(56,189,248,0.35);">
+            <div class="row" style="margin-bottom:6px;">
+                <strong style="color:#67e8f9;">🧬 Diagnostik Integritas Ekosistem (Canonical Hash)</strong>
+                <span class="pill pill-ok mono" id="vault-eco-hash-pill">OK</span>
+            </div>
+            <div id="vault-eco-hash-meta" class="status-text" style="margin-top:0;margin-bottom:8px;">Memeriksa hash kanonik config:ecosystem...</div>
+            <div class="row-wrap">
+                <button type="button" class="btn btn-sm btn-cyan" id="btn-eco-diff-detail" onclick="openEcosystemDiffModal()">🔍 Lihat Detail Diff</button>
+                <button type="button" class="btn btn-sm" onclick="openScreen('sec-bug-ai', '🤖 Bug AI (.txt)')">🤖 Buka Bug AI (.txt)</button>
+            </div>
+        </div>
+
+        <div class="card" id="vault-forensics-card" style="border-color:rgba(251,191,36,0.38);">
+            <div class="row" style="margin-bottom:6px;">
+                <strong style="color:#fde047;">🔬 Forensik Selisih Kas (-966 Gold &amp; Anomali Mutasi)</strong>
+                <span class="pill pill-cyan mono" id="vault-forensics-pill">READ-ONLY</span>
+            </div>
+            <div class="status-text" style="margin-top:0;margin-bottom:8px;color:#fcd34d;" id="vault-forensics-notice">
+                Mode Read-Only: Tidak ada suntik / koreksi saldo otomatis tanpa konfirmasi manual Admin.
+            </div>
+            <div id="vault-forensics-list" class="status-text">Memuat laporan forensik kas...</div>
         </div>
 
         <div class="card">
@@ -2531,7 +2565,13 @@
         </div>
 
         <div class="card">
-            <strong style="color:#cbd5e1;display:block;margin-bottom:8px;">📜 Log Transaksi Kas Terbaru</strong>
+            <div class="row" style="margin-bottom:8px;">
+                <strong style="color:#cbd5e1;">📜 Mutasi Double-Entry &amp; Log Kas Terbaru</strong>
+                <label style="display:flex;align-items:center;gap:6px;font-size:0.76rem;color:#fca5a5;cursor:pointer;">
+                    <input type="checkbox" id="vault-tx-anomaly-only" onchange="renderVaultDoubleEntryLogs()" style="width:auto;margin:0;">
+                    <span>Hanya Anomali / Gagal</span>
+                </label>
+            </div>
             <div id="vault-tx-logs" class="status-text">Memuat riwayat transaksi...</div>
         </div>
     </section>
@@ -2948,6 +2988,148 @@
 
         <div id="bc-blocks-list" class="status-text" style="text-align:right;">Memuat rantai Blockchain v16...</div>
     </section>
+
+    <!-- =====================================================
+         22. KELOLA & HAPUS AKUN USER (sec-users)
+         ===================================================== -->
+    <section class="screen" id="sec-users">
+        <div class="sec-head row">
+            <div>
+                <h2>👥 Kelola &amp; Hapus Akun User</h2>
+                <p>Filter akun tidak aktif, lindungi akun penting, ekspor cadangan JSON, dan hapus tunggal/massal secara aman dengan segel Blockchain v16.</p>
+            </div>
+            <button type="button" class="btn btn-sm" onclick="refreshUsersAdmin(true)">↻ Segarkan Akun</button>
+        </div>
+
+        <div class="card">
+            <div class="row" style="margin-bottom:8px;">
+                <strong style="color:#67e8f9;">🔎 Pencarian &amp; Filter Ketidakaktifan (Waktu Bali WITA)</strong>
+                <span class="pill pill-cyan mono" id="usr-filter-count">0 Akun</span>
+            </div>
+            <input type="text" id="usr-search-input" placeholder="Cari Account ID (ALTA-...) atau Nama Karakter..." oninput="renderUsersAdminList()">
+            <div class="row-wrap" id="usr-filter-chips" style="margin-bottom:10px;">
+                <button type="button" class="btn btn-sm btn-primary" data-usr-filter="all" onclick="setUsersFilterMode('all')">Semua</button>
+                <button type="button" class="btn btn-sm" data-usr-filter="gt7" onclick="setUsersFilterMode('gt7')">&gt; 7 Hari</button>
+                <button type="button" class="btn btn-sm" data-usr-filter="gt14" onclick="setUsersFilterMode('gt14')">&gt; 14 Hari</button>
+                <button type="button" class="btn btn-sm" data-usr-filter="gt30" onclick="setUsersFilterMode('gt30')">&gt; 30 Hari</button>
+                <button type="button" class="btn btn-sm" data-usr-filter="gt60" onclick="setUsersFilterMode('gt60')">&gt; 60 Hari</button>
+                <button type="button" class="btn btn-sm" data-usr-filter="custom" onclick="setUsersFilterMode('custom')">Kustom Hari</button>
+                <button type="button" class="btn btn-sm" data-usr-filter="lv1dup" onclick="setUsersFilterMode('lv1dup')">Lv.1 / Duplikat</button>
+                <button type="button" class="btn btn-sm" data-usr-filter="protected" onclick="setUsersFilterMode('protected')">Dilindungi</button>
+            </div>
+            <div id="usr-custom-days-wrap" class="hidden" style="margin-bottom:10px;">
+                <label class="lbl" for="usr-custom-days">Ambang Tidak Aktif Minimal (Hari)</label>
+                <input type="number" id="usr-custom-days" min="1" max="3650" value="21" oninput="renderUsersAdminList()">
+            </div>
+            <div class="row-wrap" style="padding-top:6px;border-top:1px solid rgba(148,163,184,0.16);align-items:center;justify-content:space-between;">
+                <label style="display:flex;align-items:center;gap:6px;font-size:0.8rem;color:#e2e8f0;cursor:pointer;">
+                    <input type="checkbox" id="usr-select-all" onchange="toggleSelectAllFilteredUsers(this.checked)" style="width:auto;margin:0;">
+                    <span>Pilih Semua yang Difilter (<span id="usr-selected-count">0</span> dipilih)</span>
+                </label>
+                <div class="row-wrap">
+                    <button type="button" class="btn btn-sm btn-cyan" onclick="downloadSelectedUsersBackup()">📥 Backup Terpilih</button>
+                    <button type="button" class="btn btn-sm btn-danger" id="usr-bulk-delete-btn" data-kv-admin-btn onclick="openUserDeleteModal()">🗑️ Dry-Run &amp; Hapus Terpilih</button>
+                </div>
+            </div>
+            <div id="usr-msg" class="status-text"></div>
+        </div>
+
+        <div id="usr-list" class="status-text">Memuat daftar akun pemain...</div>
+
+        <div class="card" style="margin-top:12px;">
+            <div class="row" style="margin-bottom:6px;">
+                <strong style="color:#fda4af;">🪦 Arsip &amp; Tombstone Akun Dihapus (410 Permanen)</strong>
+                <span class="pill pill-err mono" id="usr-deleted-count">0</span>
+            </div>
+            <p class="status-text" style="margin-top:0;margin-bottom:8px;">Akun di daftar ini diblokir permanen (HTTP 410 ACCOUNT_DELETED) agar cache lokal lama tidak bisa menghidupkan kembali akun.</p>
+            <div id="usr-deleted-archive-list" class="status-text">Belum ada arsip penghapusan akun.</div>
+        </div>
+    </section>
+</div>
+
+<!-- MODAL DETAIL DIFF INTEGRITAS EKOSISTEM -->
+<div class="big-notify-overlay" id="eco-diff-modal" role="dialog" aria-modal="true" style="z-index:97;">
+    <div class="big-notify-box" style="max-width:520px;text-align:left;border-color:#38bdf8;">
+        <div class="row" style="margin-bottom:8px;">
+            <strong style="font-size:1.02rem;color:#67e8f9;">🧬 Detail Snapshot Diff Ekosistem</strong>
+            <span class="pill pill-cyan mono" id="eco-diff-status-pill">OK</span>
+        </div>
+        <div id="eco-diff-hash-summary" class="mono" style="font-size:0.72rem;color:#cbd5e1;margin-bottom:10px;word-break:break-all;"></div>
+        <div id="eco-diff-list" style="max-height:260px;overflow-y:auto;margin-bottom:12px;"></div>
+        <div class="row-wrap">
+            <button type="button" class="btn btn-sm" onclick="document.getElementById('eco-diff-modal').classList.remove('open')">✕ Tutup</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL REKONSILIASI SELISIH KAS (TERKUNCI KETAT) -->
+<div class="big-notify-overlay" id="vault-reconcile-modal" role="dialog" aria-modal="true" style="z-index:97;">
+    <div class="big-notify-box" style="max-width:480px;text-align:left;border-color:#fbbf24;">
+        <div class="row" style="margin-bottom:8px;">
+            <strong style="font-size:1.02rem;color:#fde047;">⚖️ Rekonsiliasi Manual Selisih Kas</strong>
+            <span class="pill pill-warn mono" id="rec-drift-pill">0 G</span>
+        </div>
+        <div id="rec-summary-text" style="font-size:0.82rem;color:#cbd5e1;margin-bottom:10px;line-height:1.45;"></div>
+        <label class="lbl" for="rec-target-select">Target Pos Penyelesaian Selisih</label>
+        <select id="rec-target-select">
+            <option value="admin_vault">🏦 Sesuaikan Pos Brankas Admin (adminVaultGold)</option>
+            <option value="destroyed_gold">🔥 Catat sebagai Gold Musnah / Arsip (destroyedGold)</option>
+            <option value="rollback_lkg">⏪ Pulihkan Saldo Vault ke Checkpoint Terakhir</option>
+        </select>
+        <label class="lbl" for="rec-reason-input">Alasan Audit (Wajib dicatat di Blockchain v16)</label>
+        <input type="text" id="rec-reason-input" placeholder="Contoh: Rekonsiliasi selisih Season 1 setelah audit Bug AI">
+        <label class="lbl" for="rec-confirm-input" style="color:#fde047;">Ketik <strong>KONFIRMASI</strong> untuk mengeksekusi &amp; menyegel blok:</label>
+        <input type="text" id="rec-confirm-input" class="mono" placeholder="KONFIRMASI">
+        <div id="rec-modal-msg" class="status-text"></div>
+        <div class="row-wrap" style="margin-top:8px;">
+            <button type="button" class="btn btn-primary" id="rec-exec-btn" onclick="executeLockedReconcileAdmin()">✅ Eksekusi &amp; Segel Chain v16</button>
+            <button type="button" class="btn btn-sm" onclick="closeReconcileModal()">✕ Batal</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL DRY-RUN & EKSEKUSI HAPUS AKUN USER -->
+<div class="big-notify-overlay" id="usr-delete-modal" role="dialog" aria-modal="true" style="z-index:98;">
+    <div class="big-notify-box" style="max-width:540px;text-align:left;border-color:#f43f5e;">
+        <div class="row" style="margin-bottom:8px;">
+            <strong style="font-size:1.02rem;color:#fda4af;">🗑️ Dry-Run &amp; Penghapusan Akun User</strong>
+            <span class="pill pill-err mono" id="usr-del-count-pill">0 AKUN</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:10px;">
+            <div>
+                <label class="lbl" for="usr-del-dest">Tujuan Gold Akun yang Dihapus (Ekonomi Tertutup)</label>
+                <select id="usr-del-dest">
+                    <option value="admin_vault">🏦 Kembalikan ke Brankas Admin (adminVaultGold)</option>
+                    <option value="tower_quiz_pool">🏰 Pindahkan ke Kas Menara &amp; Kuis (towerPoolGold)</option>
+                    <option value="destroyed_gold">🔥 Catat sebagai Gold Musnah Permanen (destroyedGold)</option>
+                </select>
+            </div>
+            <div class="toggle-row">
+                <div>
+                    <strong>Kembalikan Item Terbatas ke Stok Toko</strong>
+                    <span>Stok item terbatas pada tas pemain dikembalikan ke shopStock</span>
+                </div>
+                <input type="checkbox" id="usr-del-return-items" class="switch" checked>
+            </div>
+            <div>
+                <label class="lbl" for="usr-del-reason">Catatan Audit Penghapusan</label>
+                <input type="text" id="usr-del-reason" value="Pembersihan akun tidak aktif oleh Admin" placeholder="Alasan penghapusan...">
+            </div>
+        </div>
+        <div class="row-wrap" style="margin-bottom:8px;">
+            <button type="button" class="btn btn-sm btn-cyan" onclick="runUserDeleteDryRun()">🔍 Jalankan Simulasi Dry-Run</button>
+        </div>
+        <div id="usr-dryrun-box" style="max-height:200px;overflow-y:auto;border:1px solid rgba(148,163,184,0.2);border-radius:10px;padding:8px;margin-bottom:10px;background:rgba(15,23,42,0.55);font-size:0.78rem;">
+            Klik "Jalankan Simulasi Dry-Run" untuk melihat rincian Gold, item terbatas, &amp; akun yang diblokir.
+        </div>
+        <label class="lbl" for="usr-del-confirm-input" id="usr-del-confirm-lbl" style="color:#fda4af;">Ketik <strong>HAPUS AKUN</strong> untuk eksekusi permanen (Backup JSON otomatis diunduh):</label>
+        <input type="text" id="usr-del-confirm-input" class="mono" placeholder="HAPUS AKUN">
+        <div id="usr-del-modal-msg" class="status-text"></div>
+        <div class="row-wrap" style="margin-top:8px;">
+            <button type="button" class="btn btn-danger" id="usr-del-exec-btn" disabled onclick="executeUserDeleteAdmin()">🗑️ Unduh Backup &amp; Hapus Permanen</button>
+            <button type="button" class="btn btn-sm" onclick="closeUserDeleteModal()">✕ Batal</button>
+        </div>
+    </div>
 </div>
 
 <!-- MODAL KONFIRMASI KOSONGKAN / AKSI MASSAL KATALOG -->
@@ -3013,6 +3195,7 @@
         'sec-blockchain': '⛓️ Blockchain (Rata Kanan) v16',
         'sec-admin-chat': '💬 Inbox & Chat Pemain',
         'sec-player-keys': '🗝️ Kunci Player',
+        'sec-users': '👥 Kelola & Hapus Akun User',
         'sec-release': '📡 Social & Kill-Switch',
         'sec-moderation': '🛡️ Ban & Sita Akun',
         'sec-lobbies': '🚪 Kontrol Room',
@@ -3237,6 +3420,7 @@
             stopAdminChatPolling();
         }
         if (targetId === 'sec-player-keys') { refreshPlayerKeys(); loadEcosystemAdmin().catch(() => {}); }
+        if (targetId === 'sec-users') refreshUsersAdmin(false);
         if (targetId === 'sec-release') loadReleaseFromKv();
         if (targetId === 'sec-moderation') refreshBanList();
         if (targetId === 'sec-lobbies') refreshKvRooms();
@@ -3965,17 +4149,54 @@
         return btoa(bin);
     }
 
+    function canonicalSortValueAdmin(value) {
+        if (Array.isArray(value)) return value.map((item) => canonicalSortValueAdmin(item));
+        if (value && typeof value === 'object') {
+            const out = {};
+            Object.keys(value).sort().forEach((k) => {
+                if (value[k] !== undefined) out[k] = canonicalSortValueAdmin(value[k]);
+            });
+            return out;
+        }
+        return value;
+    }
+
+    function canonicalStringify(value) {
+        return JSON.stringify(canonicalSortValueAdmin(value));
+    }
+
+    function cleanEcosystemForHash(eco) {
+        const clean = (eco && typeof eco === 'object') ? { ...eco } : {};
+        delete clean.lastKnownGood;
+        delete clean.integrityHash;
+        delete clean.integrityDiff;
+        delete clean.integrityDiag;
+        delete clean.auditLogs;
+        return clean;
+    }
+
+    async function computeCanonicalEcosystemHashAdmin(eco) {
+        const raw = canonicalStringify(cleanEcosystemForHash(eco));
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
+        return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    }
+
     async function buildHybridJsonFilesMap() {
         const shopList = Array.isArray(gdMasterShopCache) ? gdMasterShopCache : cachedKvShopItems;
         const catalogPayload = buildMasterCatalogPayload(kvItemsMap, shopList);
-        const ecoDoc = cachedEcosystemDoc || await loadEcosystemAdmin(false).catch(() => getEcosystemSnapshot());
+        const ecoRaw = cachedEcosystemDoc || await loadEcosystemAdmin(false).catch(() => getEcosystemSnapshot());
+        const ecoDoc = { ...(ecoRaw || getEcosystemSnapshot()) };
+        ecoDoc.integrityHash = await computeCanonicalEcosystemHashAdmin(ecoDoc).catch(() => ecoDoc.integrityHash || '');
         const vaultRes = await adminWorkerFetch(`/economy/vault?t=${Date.now()}`).catch(() => null);
         const chainRes = await adminWorkerFetch(`/api/chain/status?t=${Date.now()}`).catch(() => null);
+        const vaultExport = (vaultRes && vaultRes.vault) ? vaultRes.vault : (cachedVaultState || {});
         const ledgerExport = (chainRes && chainRes.ledger) ? chainRes.ledger : (chainRes || { format: 'ALTA_CHAIN_V16', version: 16, headIndex: 0, blocks: [] });
         return {
             'catalog.json': catalogPayload,
-            'data/alta-ecosystem.json': ecoDoc || getEcosystemSnapshot(),
-            'data/alta-vault.json': (vaultRes && vaultRes.vault) ? vaultRes.vault : (cachedVaultState || {}),
+            'ecosystem.json': ecoDoc,
+            'data/alta-ecosystem.json': ecoDoc,
+            'economy_ledger.json': vaultExport,
+            'data/alta-vault.json': vaultExport,
             'data/alta-chain.json': ledgerExport,
             'chain_ledger.json': ledgerExport,
             'data/alta-pointers.json': {
@@ -3985,6 +4206,7 @@
                 catalogVersion: catalogPayload.catalogVersion,
                 antiRespawnAll: Boolean(catalogPayload.antiRespawnAll),
                 ecosystemVersion: (ecoDoc && ecoDoc.gameVersion) || 'v15.0.0',
+                integrityHash: ecoDoc.integrityHash || '',
                 driveCatalogFileId: (gdCatalogDrivePtr && gdCatalogDrivePtr.driveFileId) || ''
             }
         };
@@ -9180,16 +9402,26 @@
         );
     }
 
-    // --- BRANKAS GOLD & KAS EKONOMI ---
+    // --- BRANKAS GOLD & KAS EKONOMI (AUDIT MULTI-POS, FORENSIK -966 & DOUBLE-ENTRY) ---
+    let cachedAuditPayload = null;
+    let cachedDriftForensics = null;
+    let cachedVaultResponse = null;
+
     async function refreshVaultAdmin() {
         try {
-            const [vaultRes] = await Promise.all([
+            const [vaultRes, auditRes] = await Promise.all([
                 adminWorkerFetch(`/economy/vault?t=${Date.now()}`),
+                isAuthorized() ? adminWorkerFetch(`/api/admin/audit?t=${Date.now()}`).catch(() => null) : Promise.resolve(null),
                 loadEcosystemAdmin(false).catch(() => null),
                 cachedKvShopItems.length ? Promise.resolve() : refreshKvShopItems().catch(() => null)
             ]);
+            if (auditRes && auditRes.audit) cachedAuditPayload = auditRes.audit;
+            if (auditRes && auditRes.forensics) cachedDriftForensics = auditRes.forensics;
+            if (vaultRes && vaultRes.audit) cachedAuditPayload = vaultRes.audit;
+            if (vaultRes && vaultRes.driftForensics) cachedDriftForensics = vaultRes.driftForensics;
             if (vaultRes && vaultRes.vault) {
                 cachedVaultState = vaultRes.vault;
+                cachedVaultResponse = vaultRes;
                 renderVaultData(vaultRes);
             }
         } catch (err) {
@@ -9199,36 +9431,106 @@
 
     function renderVaultData(data) {
         const vault = data.vault || cachedVaultState || {};
-        const adminGold = Math.max(0, Number(vault.adminVaultGold) || 0);
-        const towerGold = Math.max(0, Number(vault.towerPoolGold) || 0);
-        const playerGold = Math.max(0, Number(data.totalPlayerGold) || 0);
-        const totalUni = Number(data.totalUniverseGold) || 10000000;
-        const diff = Number(data.universeDelta !== undefined ? data.universeDelta : (totalUni - (adminGold + towerGold + playerGold)));
+        const audit = data.audit || cachedAuditPayload || {};
+        const adminGold = Math.max(0, Number(audit.adminVaultGold !== undefined ? audit.adminVaultGold : vault.adminVaultGold) || 0);
+        const towerGold = Math.max(0, Number(audit.towerPoolGold !== undefined ? audit.towerPoolGold : vault.towerPoolGold) || 0);
+        const quizGold = Math.max(0, Number(audit.quizPoolGold !== undefined ? audit.quizPoolGold : vault.quizPoolGold) || 0);
+        const playerGold = Math.max(0, Number(audit.totalPlayerGold !== undefined ? audit.totalPlayerGold : data.totalPlayerGold) || 0);
+        const destroyedGold = Math.max(0, Number(audit.destroyedGold !== undefined ? audit.destroyedGold : vault.destroyedGold) || 0);
+        const pendingClaimGold = Math.max(0, Number(audit.pendingClaimGold !== undefined ? audit.pendingClaimGold : data.pendingClaimGold) || 0);
+        const escrowGold = Math.max(0, Number(audit.escrowGold !== undefined ? audit.escrowGold : vault.totalPvpEscrowGold) || 0);
+        const archiveGold = Math.max(0, Number(audit.unreconciledArchiveGold !== undefined ? audit.unreconciledArchiveGold : vault.unreconciledArchiveGold) || 0);
+        const totalUni = Number(audit.totalUniverseGold || data.totalUniverseGold) || 10000000;
+        const accountedSum = Number(audit.accountedSum !== undefined ? audit.accountedSum : (adminGold + towerGold + quizGold + playerGold + destroyedGold + pendingClaimGold + escrowGold + archiveGold));
+        const drift = Number(audit.drift !== undefined ? audit.drift : (accountedSum - totalUni));
+        const playerCount = Number(audit.playerCount !== undefined ? audit.playerCount : (data.playerCount || cachedPlayerRecords.length || 0));
 
         const setT = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
         setT('vault-admin-gold', adminGold.toLocaleString('id-ID') + ' G');
         setT('vault-tower-gold', towerGold.toLocaleString('id-ID') + ' G');
-        setT('vault-player-gold', `${playerGold.toLocaleString('id-ID')} G (${data.playerCount || cachedPlayerRecords.length || 0} Akun)`);
-        setT('vault-diff-gold', (diff >= 0 ? '+' : '') + diff.toLocaleString('id-ID') + ' G');
+        setT('vault-quiz-pool-gold', quizGold.toLocaleString('id-ID') + ' G');
+        setT('vault-player-gold', `${playerGold.toLocaleString('id-ID')} G (${playerCount} Akun)`);
+        setT('vault-destroyed-gold', destroyedGold.toLocaleString('id-ID') + ' G');
+        setT('vault-pending-claim-gold', pendingClaimGold.toLocaleString('id-ID') + ' G');
+        setT('vault-escrow-gold', escrowGold.toLocaleString('id-ID') + ' G');
+        setT('vault-archive-gold', archiveGold.toLocaleString('id-ID') + ' G');
+        setT('vault-accounted-gold', accountedSum.toLocaleString('id-ID') + ' G');
+        setT('vault-diff-gold', (drift > 0 ? '+' : '') + drift.toLocaleString('id-ID') + ' G');
 
         const pill = document.getElementById('vault-audit-pill');
         if (pill) {
-            if (diff === 0) {
+            if (drift === 0) {
                 pill.textContent = 'SEIMBANG';
                 pill.className = 'pill pill-ok';
             } else {
-                pill.textContent = `SELISIH ${diff.toLocaleString('id-ID')}`;
+                pill.textContent = `SELISIH ${(drift > 0 ? '+' : '') + drift.toLocaleString('id-ID')} G`;
                 pill.className = 'pill pill-warn';
             }
         }
+        const recBtn = document.getElementById('btn-vault-reconcile');
+        if (recBtn) {
+            if (drift === 0) {
+                recBtn.disabled = true;
+                recBtn.textContent = '🔒 Kas Seimbang — Rekonsiliasi Terkunci';
+            } else {
+                recBtn.disabled = !isAuthorized();
+                recBtn.textContent = `⚖️ Rekonsiliasi Selisih (${(drift > 0 ? '+' : '') + drift.toLocaleString('id-ID')} G)`;
+            }
+        }
 
-        const safeDiv = Math.max(1, adminGold + towerGold + playerGold);
+        const safeDiv = Math.max(1, accountedSum);
         const bA = document.getElementById('vault-bar-admin');
         const bT = document.getElementById('vault-bar-tower');
         const bP = document.getElementById('vault-bar-player');
         if (bA) bA.style.width = ((adminGold / safeDiv) * 100).toFixed(2) + '%';
-        if (bT) bT.style.width = ((towerGold / safeDiv) * 100).toFixed(2) + '%';
-        if (bP) bP.style.width = ((playerGold / safeDiv) * 100).toFixed(2) + '%';
+        if (bT) bT.style.width = (((towerGold + quizGold) / safeDiv) * 100).toFixed(2) + '%';
+        if (bP) bP.style.width = (((playerGold + pendingClaimGold + escrowGold) / safeDiv) * 100).toFixed(2) + '%';
+
+        // Diagnostik Integritas Ekosistem
+        const eco = cachedEcosystemDoc || {};
+        const diag = eco.integrityDiag || {};
+        const ecoPill = document.getElementById('vault-eco-hash-pill');
+        const ecoMeta = document.getElementById('vault-eco-hash-meta');
+        const ecoMismatch = diag.status === 'MISMATCH_OBSERVED';
+        if (ecoPill) {
+            ecoPill.textContent = ecoMismatch ? `MISMATCH (${diag.diffCount || 1} DIFF)` : 'CANONICAL OK';
+            ecoPill.className = `pill mono ${ecoMismatch ? 'pill-warn' : 'pill-ok'}`;
+        }
+        if (ecoMeta) {
+            ecoMeta.innerHTML = ecoMismatch
+                ? `Hash mismatch terdeteksi pada <strong>${escapeHtml(diag.witaTime || '-')}</strong> (${diag.diffCount || 0} field berubah). <strong>Auto-rollback dinonaktifkan</strong> agar pengaturan terbaru Admin tidak hilang.`
+                : `Hash kanonik konsisten (<span class="mono">${escapeHtml(String(diag.computedHash || eco.integrityHash || '-').slice(0, 20))}...</span>). Auto-rollback nonaktif.`;
+        }
+
+        // Laporan Forensik -966 Gold (Read-Only)
+        const forensics = data.driftForensics || cachedDriftForensics;
+        const forPill = document.getElementById('vault-forensics-pill');
+        const forNotice = document.getElementById('vault-forensics-notice');
+        const forList = document.getElementById('vault-forensics-list');
+        if (forPill) {
+            forPill.textContent = drift === 0 ? 'CLEAN (0 G)' : `SELISIH ${(drift > 0 ? '+' : '') + drift.toLocaleString('id-ID')} G`;
+            forPill.className = `pill mono ${drift === 0 ? 'pill-ok' : 'pill-warn'}`;
+        }
+        if (forNotice && forensics) {
+            forNotice.textContent = `${forensics.headline || ''} • ${forensics.readOnlyNotice || 'Read-Only'}`;
+        }
+        if (forList) {
+            const suspects = (forensics && Array.isArray(forensics.suspects)) ? forensics.suspects : [];
+            if (!suspects.length) {
+                forList.innerHTML = '<div class="status-text status-ok">Tidak ada anomali atau selisih Gold terdeteksi.</div>';
+            } else {
+                forList.innerHTML = suspects.map((s) => `
+                    <div style="border:1px solid rgba(251,191,36,0.25);border-radius:10px;padding:8px 10px;margin-bottom:6px;background:rgba(15,23,42,0.5);">
+                        <div class="row" style="margin-bottom:4px;">
+                            <strong style="color:#fde68a;font-size:0.8rem;">${escapeHtml(s.title || s.code || 'TEMUAN')}</strong>
+                            <span class="pill ${s.severity === 'HIGH' ? 'pill-err' : (s.severity === 'MEDIUM' ? 'pill-warn' : 'pill-cyan')}">${escapeHtml(s.severity || 'INFO')}</span>
+                        </div>
+                        <div style="font-size:0.76rem;color:#cbd5e1;line-height:1.4;">${escapeHtml(s.detail || '-')}</div>
+                        ${s.recommendation ? `<div style="font-size:0.72rem;color:#67e8f9;margin-top:4px;">💡 ${escapeHtml(s.recommendation)}</div>` : ''}
+                    </div>
+                `).join('');
+            }
+        }
 
         // Peringatan pool/stok kosong
         const shopStockMap = (vault.shopStock && typeof vault.shopStock === 'object') ? vault.shopStock : {};
@@ -9280,49 +9582,151 @@
             }
         }
 
-        // Log Transaksi
+        renderVaultDoubleEntryLogs();
+    }
+
+    function renderVaultDoubleEntryLogs() {
         const logsEl = document.getElementById('vault-tx-logs');
-        if (logsEl) {
-            const logs = Array.isArray(vault.logs) ? vault.logs : [];
-            if (!logs.length) {
-                logsEl.innerHTML = '<div class="status-text">Belum ada catatan transaksi kas ekonomi.</div>';
+        if (!logsEl) return;
+        const vault = cachedVaultState || {};
+        const anomalyOnly = Boolean(document.getElementById('vault-tx-anomaly-only')?.checked);
+        const mutations = Array.isArray(vault.mutationLogs) && vault.mutationLogs.length
+            ? vault.mutationLogs
+            : (Array.isArray(vault.logs) ? vault.logs.map((l) => ({
+                txId: l.txId || '-',
+                type: l.type || 'TX',
+                source: l.source || '-',
+                destination: l.destination || '-',
+                amount: Number(l.amount) || 0,
+                actor: l.actor || 'System',
+                note: l.note || '-',
+                at: l.at,
+                witaTime: l.witaTime || formatWitaTimestamp(l.at),
+                status: l.status || 'APPLIED',
+                anomaly: Boolean(l.anomaly)
+            })) : []);
+        const filtered = anomalyOnly
+            ? mutations.filter((m) => m && (m.anomaly || m.status !== 'APPLIED' || Number(m.amount) === 0))
+            : mutations;
+        if (!filtered.length) {
+            logsEl.innerHTML = `<div class="status-text">${anomalyOnly ? 'Tidak ada mutasi anomali/gagal.' : 'Belum ada catatan transaksi kas ekonomi.'}</div>`;
+            return;
+        }
+        logsEl.innerHTML = filtered.slice(0, 40).map((m) => {
+            const isBad = Boolean(m.anomaly || m.status !== 'APPLIED');
+            return `
+                <div style="border-bottom:1px solid rgba(148,163,184,0.14);padding:7px 0;font-size:0.76rem;${isBad ? 'background:rgba(127,29,29,0.18);padding:7px 8px;border-radius:8px;margin-bottom:4px;' : ''}">
+                    <div class="row" style="gap:6px;flex-wrap:wrap;">
+                        <span class="mono" style="color:${isBad ? '#fda4af' : '#67e8f9'};font-size:0.71rem;">${escapeHtml(m.type || 'TX')} · ${escapeHtml(m.txId || '-')}</span>
+                        <span class="pill ${isBad ? 'pill-err' : 'pill-ok'}">${escapeHtml(m.status || 'APPLIED')}</span>
+                    </div>
+                    <div style="color:#fde68a;margin-top:2px;font-size:0.74rem;">
+                        ${escapeHtml(m.source || '-')} → ${escapeHtml(m.destination || '-')} : <strong>${Number(m.amount || 0).toLocaleString('id-ID')} G</strong> · Aktor: ${escapeHtml(m.actor || 'System')}
+                    </div>
+                    <div style="color:#e2e8f0;margin-top:2px;">${escapeHtml(m.note || '-')} <span style="color:#94a3b8;font-size:0.69rem;">(${escapeHtml(m.witaTime || formatWitaTimestamp(m.at))})</span></div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function openEcosystemDiffModal() {
+        const modal = document.getElementById('eco-diff-modal');
+        const pill = document.getElementById('eco-diff-status-pill');
+        const sumEl = document.getElementById('eco-diff-hash-summary');
+        const listEl = document.getElementById('eco-diff-list');
+        if (!modal) return;
+        const eco = cachedEcosystemDoc || {};
+        const diag = eco.integrityDiag || {};
+        const diffs = Array.isArray(diag.changedFields) && diag.changedFields.length
+            ? diag.changedFields
+            : (Array.isArray(eco.integrityDiff) ? eco.integrityDiff : []);
+        if (pill) {
+            pill.textContent = diag.status || 'OK';
+            pill.className = `pill mono ${diag.status === 'MISMATCH_OBSERVED' ? 'pill-warn' : 'pill-ok'}`;
+        }
+        if (sumEl) {
+            sumEl.innerHTML = `Recorded Hash: ${escapeHtml(diag.recordedHash || eco.integrityHash || '-')}<br>Computed Hash: ${escapeHtml(diag.computedHash || eco.integrityHash || '-')}<br>Waktu Deteksi: ${escapeHtml(diag.witaTime || formatWitaTimestamp(Date.now()))} · Auto-Rollback: DINONAKTIFKAN`;
+        }
+        if (listEl) {
+            if (!diffs.length) {
+                listEl.innerHTML = '<div class="qa-item qa-ok">✅ Tidak ada perbedaan field terdeteksi terhadap snapshot canonical terakhir.</div>';
             } else {
-                logsEl.innerHTML = logs.slice(0, 20).map(l => `
-                    <div style="border-bottom:1px solid rgba(148,163,184,0.12);padding:6px 0;font-size:0.78rem;">
-                        <div class="row">
-                            <span class="mono" style="color:#67e8f9;font-size:0.72rem;">${escapeHtml(l.type || 'TX')}</span>
-                            <span style="color:#94a3b8;font-size:0.7rem;">${formatWitaTimestamp(l.at)}</span>
-                        </div>
-                        <div style="color:#e2e8f0;margin-top:2px;">${escapeHtml(l.note || '-')}</div>
+                listEl.innerHTML = diffs.map((d) => `
+                    <div class="qa-item qa-warn" style="margin-bottom:6px;">
+                        <div class="mono" style="font-weight:700;color:#fde68a;">${escapeHtml(d.path || '-')}</div>
+                        <div style="font-size:0.74rem;color:#fca5a5;">Sebelum: ${escapeHtml(String(d.before ?? '—'))}</div>
+                        <div style="font-size:0.74rem;color:#86efac;">Sesudah: ${escapeHtml(String(d.after ?? '—'))}</div>
                     </div>
                 `).join('');
             }
         }
+        modal.classList.add('open');
     }
 
-    async function reconcileVaultAdmin() {
+    function reconcileVaultAdmin() {
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Admin');
+        const audit = cachedAuditPayload || (cachedVaultResponse && cachedVaultResponse.audit) || {};
+        const drift = Number(audit.drift !== undefined ? audit.drift : (cachedVaultResponse && cachedVaultResponse.universeDelta ? -Number(cachedVaultResponse.universeDelta) : 0));
+        if (drift === 0) {
+            return setMsg('vault-msg', '🔒 Kas Dunia ALTA sudah SEIMBANG (Selisih = 0 G). Rekonsiliasi dikunci.');
+        }
+        const modal = document.getElementById('vault-reconcile-modal');
+        const driftPill = document.getElementById('rec-drift-pill');
+        const sumEl = document.getElementById('rec-summary-text');
+        const inpReason = document.getElementById('rec-reason-input');
+        const inpConfirm = document.getElementById('rec-confirm-input');
+        const msgEl = document.getElementById('rec-modal-msg');
+        if (driftPill) driftPill.textContent = `${drift > 0 ? '+' : ''}${drift.toLocaleString('id-ID')} G`;
+        if (sumEl) {
+            sumEl.innerHTML = `Terdeteksi selisih kas sebesar <strong>${drift > 0 ? '+' : ''}${drift.toLocaleString('id-ID')} Gold</strong> terhadap pasokan tetap.<br>Pilih pos penyesuaian, tulis alasan audit, lalu ketik <strong>KONFIRMASI</strong>. Tindakan ini otomatis menyegel blok baru ke Blockchain v16.`;
+        }
+        if (inpReason) inpReason.value = '';
+        if (inpConfirm) inpConfirm.value = '';
+        if (msgEl) msgEl.textContent = '';
+        if (modal) modal.classList.add('open');
+    }
+
+    function closeReconcileModal() {
+        const modal = document.getElementById('vault-reconcile-modal');
+        if (modal) modal.classList.remove('open');
+    }
+
+    async function executeLockedReconcileAdmin() {
         if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Admin');
         if (isBusy) return;
+        const target = String(document.getElementById('rec-target-select')?.value || 'admin_vault');
+        const reason = String(document.getElementById('rec-reason-input')?.value || '').trim();
+        const confirmText = String(document.getElementById('rec-confirm-input')?.value || '').trim().toUpperCase();
+        if (reason.length < 5) {
+            return setMsg('rec-modal-msg', 'Tuliskan alasan audit minimal 5 karakter.', true);
+        }
+        if (confirmText !== 'KONFIRMASI') {
+            return setMsg('rec-modal-msg', 'Ketik KONFIRMASI tepat sesuai huruf kapital untuk melanjutkan.', true);
+        }
         isBusy = true;
-        setMsg('vault-msg', 'Menghitung ulang seluruh Gold pemain & menyelaraskan kas...');
+        const execBtn = document.getElementById('rec-exec-btn');
+        if (execBtn) execBtn.disabled = true;
         try {
-            await ensurePlayersLoadedForTargets(false).catch(() => {});
-            const knownPlayerGoldTotal = cachedPlayerRecords.reduce((sum, p) => {
-                const sd = (p && p.saveData && p.saveData.player) ? p.saveData.player : {};
-                return sum + Math.max(0, Math.floor(Number(p && (p.gold ?? sd.gold) || 0)));
-            }, 0);
             const res = await adminWorkerFetch('/admin/economy/reconcile', {
                 method: 'POST',
-                body: { knownPlayerGoldTotal }
+                body: {
+                    target,
+                    reason,
+                    confirmText,
+                    txId: `REC-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`
+                }
             });
-            cachedVaultState = res.vault;
-            renderVaultData({ ...res, playerCount: cachedPlayerRecords.length, universeDelta: 0 });
+            closeReconcileModal();
+            if (res && res.vault) cachedVaultState = res.vault;
+            if (res && res.audit) cachedAuditPayload = res.audit;
             broadcastAltaSync('ALTA_VAULT_UPDATED', { reconciled: true });
-            setMsg('vault-msg', '⚖️ Audit & rekonsiliasi kas selesai diselaraskan ke Edge & Blok Chain v16!');
+            setMsg('vault-msg', `⚖️ Rekonsiliasi selesai & disegel ke Blok Chain v16${res && res.chainBlock ? ' #' + res.chainBlock.index : ''}!`);
+            await refreshVaultAdmin();
         } catch (err) {
-            setMsg('vault-msg', 'Gagal audit vault: ' + err.message, true);
+            setMsg('rec-modal-msg', 'Gagal rekonsiliasi: ' + err.message, true);
         } finally {
             isBusy = false;
+            if (execBtn) execBtn.disabled = false;
         }
     }
 
@@ -9926,19 +10330,68 @@
     async function refreshBugAiScreen() {
         const box = document.getElementById('bug-ai-txt-preview');
         if (!box) return;
-        if (isAuthorized() && !cachedBugsList.length) {
-            await refreshBugsAdmin().catch(() => {});
+        let auditReport = null;
+        if (isAuthorized()) {
+            const [, auditRes] = await Promise.all([
+                !cachedBugsList.length ? refreshBugsAdmin().catch(() => {}) : Promise.resolve(),
+                adminWorkerFetch(`/api/admin/audit?t=${Date.now()}`).catch(() => null)
+            ]);
+            if (auditRes) {
+                auditReport = auditRes;
+                if (auditRes.audit) cachedAuditPayload = auditRes.audit;
+                if (auditRes.forensics) cachedDriftForensics = auditRes.forensics;
+            }
         }
+        const sections = [];
+        const audit = (auditReport && auditReport.audit) || cachedAuditPayload;
+        const forensics = (auditReport && auditReport.forensics) || cachedDriftForensics;
+        const ecoDiag = (auditReport && auditReport.ecosystemDiag) || (cachedEcosystemDoc && cachedEcosystemDoc.integrityDiag) || null;
+        if (audit || forensics || ecoDiag) {
+            const fLines = [
+                '=== ALTA AUDIT EKONOMI & FORENSIK SELISIH (-966 GOLD) [READ-ONLY] ===',
+                `Waktu Audit    : ${formatWitaTimestamp(Date.now())}`,
+            ];
+            if (audit) {
+                fLines.push(
+                    `Status Audit   : ${audit.statusLabel || '-'} (Selisih: ${audit.drift || 0} G)`,
+                    `Brankas Admin  : ${audit.adminVaultGold || 0} G`,
+                    `Kolam Menara   : ${audit.towerPoolGold || 0} G`,
+                    `Kolam Kuis     : ${audit.quizPoolGold || 0} G`,
+                    `Gold Pemain    : ${audit.totalPlayerGold || 0} G (${audit.playerCount || 0} Akun)`,
+                    `Gold Musnah    : ${audit.destroyedGold || 0} G`,
+                    `Pending Klaim  : ${audit.pendingClaimGold || 0} G`,
+                    `Escrow PvP     : ${audit.escrowGold || 0} G`,
+                    `Arsip Rekonsil : ${audit.unreconciledArchiveGold || 0} G`
+                );
+            }
+            if (forensics && Array.isArray(forensics.suspects)) {
+                fLines.push(`Headline       : ${forensics.headline || '-'}`, '--- TEMUAN FORENSIK ---');
+                forensics.suspects.forEach((s, idx) => {
+                    fLines.push(`[${idx + 1}] (${s.severity || 'INFO'}) ${s.title || s.code}`);
+                    fLines.push(`    Detail     : ${s.detail || '-'}`);
+                    if (s.recommendation) fLines.push(`    Saran      : ${s.recommendation}`);
+                });
+            }
+            if (ecoDiag) {
+                fLines.push(
+                    '--- INTEGRITAS CANONICAL ECOSYSTEM ---',
+                    `Status Hash    : ${ecoDiag.status || 'OK'} (Auto-Rollback: ${ecoDiag.autoRollbackPrevented ? 'DICEGAH' : 'NONAKTIF'})`,
+                    `Recorded Hash  : ${ecoDiag.recordedHash || '-'}`,
+                    `Computed Hash  : ${ecoDiag.computedHash || '-'}`
+                );
+            }
+            sections.push(fLines.join('\n'));
+        }
+
         const aiBugs = cachedBugsList.filter(b => b && b.status === 'bug_ai');
         const targetList = aiBugs.length ? aiBugs : cachedBugsList.filter(b => b && b.status === 'open');
-        if (!targetList.length) {
-            box.value = '';
-            return setMsg('bug-ai-msg', 'Belum ada bug yang perlu diekspor ke prompt .txt.');
-        }
-        const txt = targetList.map(b => {
-            if (b.aiDiagnosticText) return b.aiDiagnosticText;
+        targetList.forEach(b => {
+            if (b.aiDiagnosticText) {
+                sections.push(b.aiDiagnosticText);
+                return;
+            }
             const d = b.diagnostics || {};
-            return [
+            sections.push([
                 '=== ALTA BUG AI DIAGNOSTIC EXPORT (.TXT) ===',
                 `Bug ID         : ${b.id}`,
                 `Waktu Laporan  : ${formatWitaTimestamp(b.createdAt || Date.now())}`,
@@ -9953,10 +10406,15 @@
                 b.message || '-',
                 '--- LOG TERAKHIR ---',
                 ...(Array.isArray(d.recentLogs) && d.recentLogs.length ? d.recentLogs : ['(tidak ada log)'])
-            ].join('\n');
-        }).join('\n\n==================================================\n\n');
-        box.value = txt;
-        setMsg('bug-ai-msg', `Siap ekspor ${targetList.length} laporan bug (${aiBugs.length ? 'Eskalasi Bug AI' : 'Open'}).`);
+            ].join('\n'));
+        });
+
+        if (!sections.length) {
+            box.value = '';
+            return setMsg('bug-ai-msg', 'Belum ada laporan bug atau diagnostik audit yang perlu diekspor.');
+        }
+        box.value = sections.join('\n\n==================================================\n\n');
+        setMsg('bug-ai-msg', `Siap ekspor ${targetList.length} bug${audit || forensics ? ' + laporan forensik kas & integritas' : ''}.`);
     }
 
     function copyBugAiTxt() {
@@ -10202,12 +10660,352 @@
         }
     }
 
+    // --- KELOLA & HAPUS AKUN USER (SINGLE, MASSAL, PROTECT, DRY-RUN, BACKUP JSON, TOMBSTONE 410) ---
+    let cachedManagedPlayers = [];
+    let cachedDeletedArchives = [];
+    let selectedUserIds = new Set();
+    let usersFilterMode = 'all';
+    let pendingDeleteTargetIds = [];
+    let lastDeleteDryRun = null;
+
+    function setUsersFilterMode(mode) {
+        usersFilterMode = mode || 'all';
+        document.querySelectorAll('#usr-filter-chips [data-usr-filter]').forEach((btn) => {
+            const m = btn.getAttribute('data-usr-filter');
+            btn.className = `btn btn-sm ${m === usersFilterMode ? 'btn-primary' : ''}`;
+        });
+        const customWrap = document.getElementById('usr-custom-days-wrap');
+        if (customWrap) customWrap.classList.toggle('hidden', usersFilterMode !== 'custom');
+        renderUsersAdminList();
+    }
+
+    async function refreshUsersAdmin(force = false) {
+        if (!isAuthorized()) return;
+        const listEl = document.getElementById('usr-list');
+        if (listEl && !cachedManagedPlayers.length) {
+            listEl.innerHTML = '<div class="card status-text">Memuat daftar akun pemain dari Worker...</div>';
+        }
+        try {
+            const q = force ? '&refresh=1' : '';
+            const res = await adminWorkerFetch(`/api/admin/players?t=${Date.now()}${q}`);
+            cachedManagedPlayers = Array.isArray(res.players) ? res.players : [];
+            cachedDeletedArchives = Array.isArray(res.deletedAccounts) ? res.deletedAccounts : [];
+            const activeSet = new Set(cachedManagedPlayers.map((p) => p.accountId));
+            Array.from(selectedUserIds).forEach((id) => { if (!activeSet.has(id)) selectedUserIds.delete(id); });
+            const badge = document.getElementById('users-drawer-badge');
+            if (badge) {
+                badge.textContent = String(cachedManagedPlayers.length);
+                badge.classList.toggle('hidden', cachedManagedPlayers.length <= 0);
+            }
+            renderUsersAdminList();
+            renderDeletedUsersArchiveList();
+            setMsg('usr-msg', `✅ Memuat ${cachedManagedPlayers.length} akun aktif & ${cachedDeletedArchives.length} arsip tombstone.`);
+        } catch (err) {
+            setMsg('usr-msg', 'Gagal memuat daftar akun: ' + err.message, true);
+        }
+    }
+
+    function getFilteredManagedPlayers() {
+        const search = String(document.getElementById('usr-search-input')?.value || '').trim().toLowerCase();
+        const customDays = Math.max(1, parseInt(document.getElementById('usr-custom-days')?.value, 10) || 21);
+        return cachedManagedPlayers.filter((p) => {
+            if (!p || !p.accountId) return false;
+            if (search && !`${p.accountId} ${p.playerName || ''} ${p.rankCode || ''}`.toLowerCase().includes(search)) {
+                return false;
+            }
+            const days = p.inactiveDays === null || p.inactiveDays === undefined ? null : Number(p.inactiveDays);
+            if (usersFilterMode === 'gt7') return days !== null && days >= 7;
+            if (usersFilterMode === 'gt14') return days !== null && days >= 14;
+            if (usersFilterMode === 'gt30') return days !== null && days >= 30;
+            if (usersFilterMode === 'gt60') return days !== null && days >= 60;
+            if (usersFilterMode === 'custom') return days !== null && days >= customDays;
+            if (usersFilterMode === 'lv1dup') return Boolean(p.isLv1OrDuplicate);
+            if (usersFilterMode === 'protected') return Boolean(p.isProtected || p.isAdmin);
+            return true;
+        });
+    }
+
+    function renderUsersAdminList() {
+        const listEl = document.getElementById('usr-list');
+        const countPill = document.getElementById('usr-filter-count');
+        const selCountEl = document.getElementById('usr-selected-count');
+        const selectAllEl = document.getElementById('usr-select-all');
+        const filtered = getFilteredManagedPlayers();
+        if (countPill) countPill.textContent = `${filtered.length} / ${cachedManagedPlayers.length} Akun`;
+        if (selCountEl) selCountEl.textContent = String(selectedUserIds.size);
+        if (selectAllEl) {
+            const selectable = filtered.filter((p) => !p.isAdmin && !p.isOnline && !p.isProtected);
+            selectAllEl.checked = selectable.length > 0 && selectable.every((p) => selectedUserIds.has(p.accountId));
+        }
+        if (!listEl) return;
+        if (!filtered.length) {
+            listEl.innerHTML = '<div class="card status-text">Tidak ada akun yang cocok dengan filter saat ini.</div>';
+            return;
+        }
+        listEl.innerHTML = filtered.map((p) => {
+            const aid = String(p.accountId || '').toUpperCase();
+            const lockedReason = p.isAdmin ? 'Akun Admin' : (p.isOnline ? 'Sedang Online' : (p.isProtected ? 'Dilindungi' : ''));
+            const blocked = Boolean(lockedReason);
+            const checked = selectedUserIds.has(aid);
+            const lastWita = p.lastActiveWita || 'Belum tercatat';
+            const inactiveBadge = p.inactiveDays !== null && p.inactiveDays !== undefined
+                ? `${p.inactiveDays} hari tidak aktif`
+                : 'Belum tercatat';
+            return `
+                <div class="card" style="${blocked ? 'border-color:rgba(56,189,248,0.35);' : ''}">
+                    <div class="row" style="margin-bottom:6px;gap:8px;align-items:flex-start;">
+                        <label style="display:flex;align-items:flex-start;gap:8px;cursor:${blocked ? 'not-allowed' : 'pointer'};flex:1;min-width:0;">
+                            <input type="checkbox" ${checked ? 'checked' : ''} ${blocked ? 'disabled' : ''} onchange="toggleSelectUserAccount('${escapeHtml(aid)}', this.checked)" style="width:auto;margin-top:3px;">
+                            <div style="min-width:0;">
+                                <strong style="color:#f8fafc;">${escapeHtml(p.playerName || 'Petualang ALTA')}</strong>
+                                <span class="mono" style="color:#94a3b8;font-size:0.74rem;">(${escapeHtml(aid)})</span>
+                                <div class="status-text" style="margin-top:2px;">
+                                    Lv.${Number(p.level || 1)} · Rank ${escapeHtml(p.rankCode || 'F')} · <strong>${Number(p.gold || 0).toLocaleString('id-ID')} G</strong> · Terakhir aktif: <strong>${escapeHtml(lastWita)}</strong> (${escapeHtml(inactiveBadge)})
+                                </div>
+                            </div>
+                        </label>
+                        <div class="row-wrap" style="justify-content:flex-end;gap:4px;">
+                            <span class="pill ${p.isOnline ? 'pill-ok' : ''}">${p.isOnline ? 'ONLINE' : 'OFFLINE'}</span>
+                            ${p.isAdmin ? '<span class="pill pill-cyan">ADMIN</span>' : ''}
+                            ${p.isProtected ? '<span class="pill pill-warn">DILINDUNGI</span>' : ''}
+                            ${p.isLv1OrDuplicate ? '<span class="pill pill-err">LV1/DUP</span>' : ''}
+                        </div>
+                    </div>
+                    <div class="row-wrap">
+                        <button type="button" class="btn btn-sm ${p.isProtected ? 'btn-emerald' : ''}" data-kv-admin-btn ${p.isAdmin ? 'disabled' : ''} onclick="toggleProtectUserAccount('${escapeHtml(aid)}', ${p.isProtected ? 'false' : 'true'})">
+                            ${p.isProtected ? '🔓 Lepas Perlindungan' : '🛡️ Lindungi Akun'}
+                        </button>
+                        <button type="button" class="btn btn-sm btn-cyan" onclick="downloadSingleUserBackup('${escapeHtml(aid)}')">📥 Backup JSON</button>
+                        <button type="button" class="btn btn-sm btn-danger" data-kv-admin-btn ${blocked ? 'disabled' : ''} onclick="openUserDeleteModal(['${escapeHtml(aid)}'])">
+                            ${blocked ? `🔒 Terkunci (${escapeHtml(lockedReason)})` : '🗑️ Hapus Akun'}
+                        </button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function renderDeletedUsersArchiveList() {
+        const el = document.getElementById('usr-deleted-archive-list');
+        const cntEl = document.getElementById('usr-deleted-count');
+        if (cntEl) cntEl.textContent = String(cachedDeletedArchives.length);
+        if (!el) return;
+        if (!cachedDeletedArchives.length) {
+            el.innerHTML = '<div class="status-text">Belum ada akun yang dihapus permanen.</div>';
+            return;
+        }
+        el.innerHTML = cachedDeletedArchives.slice(0, 30).map((d) => `
+            <div style="border-bottom:1px solid rgba(148,163,184,0.14);padding:7px 0;font-size:0.76rem;">
+                <div class="row" style="gap:6px;">
+                    <strong class="mono" style="color:#fda4af;">${escapeHtml(d.accountId || '-')} · ${escapeHtml(d.playerName || '-')}</strong>
+                    <button type="button" class="btn btn-sm btn-cyan" onclick="downloadSingleUserBackup('${escapeHtml(d.accountId || '')}', true)">📥 Unduh Arsip</button>
+                </div>
+                <div style="color:#cbd5e1;margin-top:2px;">
+                    Gold dikembalikan: <strong>${Number(d.goldReturned || 0).toLocaleString('id-ID')} G</strong> (${escapeHtml(d.goldDestination || 'admin_vault')}) · Dihapus: ${escapeHtml(d.deletedAtWita || formatWitaTimestamp(d.deletedAt))}
+                </div>
+                <div style="color:#94a3b8;font-size:0.71rem;">Catatan: ${escapeHtml(d.reason || '-')}</div>
+            </div>
+        `).join('');
+    }
+
+    function toggleSelectUserAccount(accountId, checked) {
+        const aid = String(accountId || '').toUpperCase();
+        if (!aid) return;
+        if (checked) selectedUserIds.add(aid);
+        else selectedUserIds.delete(aid);
+        const selCountEl = document.getElementById('usr-selected-count');
+        if (selCountEl) selCountEl.textContent = String(selectedUserIds.size);
+    }
+
+    function toggleSelectAllFilteredUsers(checked) {
+        const filtered = getFilteredManagedPlayers();
+        filtered.forEach((p) => {
+            if (!p || !p.accountId) return;
+            if (p.isAdmin || p.isOnline || p.isProtected) return;
+            if (checked) selectedUserIds.add(p.accountId);
+            else selectedUserIds.delete(p.accountId);
+        });
+        renderUsersAdminList();
+    }
+
+    async function toggleProtectUserAccount(accountId, nextProtect) {
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Admin');
+        try {
+            await adminWorkerFetch('/api/admin/players/protect', {
+                method: 'POST',
+                body: { accountId, protected: Boolean(nextProtect) }
+            });
+            setMsg('usr-msg', `${nextProtect ? '🛡️' : '🔓'} Akun ${accountId} ${nextProtect ? 'sekarang DILINDUNGI dari penghapusan' : 'perlindungannya dilepas'}.`);
+            await refreshUsersAdmin(false);
+        } catch (err) {
+            setMsg('usr-msg', 'Gagal ubah status perlindungan: ' + err.message, true);
+        }
+    }
+
+    async function downloadSingleUserBackup(accountId, includeArchive = false) {
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Admin');
+        try {
+            const res = await adminWorkerFetch(`/api/admin/players/backup?accountId=${encodeURIComponent(accountId)}&t=${Date.now()}`);
+            const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+            downloadJsonBlob(`ALTA_BACKUP_${accountId}_${stamp}.json`, res.backup || res);
+            setMsg('usr-msg', `📥 Cadangan JSON akun ${accountId} berhasil diunduh!`);
+        } catch (err) {
+            setMsg('usr-msg', `Gagal mengunduh cadangan ${accountId}${includeArchive ? ' (arsip)' : ''}: ` + err.message, true);
+        }
+    }
+
+    async function downloadSelectedUsersBackup() {
+        const ids = Array.from(selectedUserIds);
+        if (!ids.length) return setMsg('usr-msg', 'Pilih minimal 1 akun terlebih dahulu.', true);
+        const snap = cachedManagedPlayers.filter((p) => ids.includes(p.accountId));
+        downloadJsonBlob(`ALTA_BACKUP_${Date.now()}.json`, {
+            format: 'ALTA_USERS_SNAPSHOT_BACKUP_V1',
+            exportedAtWita: formatWitaTimestamp(Date.now()),
+            totalAccounts: snap.length,
+            accounts: snap
+        });
+        setMsg('usr-msg', `📥 Backup JSON untuk ${snap.length} akun terpilih berhasil diunduh.`);
+    }
+
+    function openUserDeleteModal(explicitIds = null) {
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Admin');
+        const ids = Array.isArray(explicitIds) && explicitIds.length
+            ? explicitIds.map((x) => String(x || '').toUpperCase()).filter(Boolean)
+            : Array.from(selectedUserIds);
+        if (!ids.length) {
+            return setMsg('usr-msg', 'Pilih minimal 1 akun untuk disimulasikan & dihapus.', true);
+        }
+        pendingDeleteTargetIds = ids;
+        lastDeleteDryRun = null;
+        const phrase = ids.length > 1 ? 'HAPUS MASSAL' : 'HAPUS AKUN';
+        const pill = document.getElementById('usr-del-count-pill');
+        const lbl = document.getElementById('usr-del-confirm-lbl');
+        const inp = document.getElementById('usr-del-confirm-input');
+        const box = document.getElementById('usr-dryrun-box');
+        const msg = document.getElementById('usr-del-modal-msg');
+        const execBtn = document.getElementById('usr-del-exec-btn');
+        if (pill) pill.textContent = `${ids.length} AKUN`;
+        if (lbl) lbl.innerHTML = `Ketik <strong>${phrase}</strong> untuk eksekusi permanen (Backup JSON otomatis diunduh):`;
+        if (inp) { inp.value = ''; inp.placeholder = phrase; }
+        if (msg) msg.textContent = '';
+        if (execBtn) execBtn.disabled = true;
+        if (box) box.innerHTML = 'Mempersiapkan simulasi dry-run...';
+        const modal = document.getElementById('usr-delete-modal');
+        if (modal) modal.classList.add('open');
+        runUserDeleteDryRun();
+    }
+
+    function closeUserDeleteModal() {
+        const modal = document.getElementById('usr-delete-modal');
+        if (modal) modal.classList.remove('open');
+        pendingDeleteTargetIds = [];
+        lastDeleteDryRun = null;
+    }
+
+    async function runUserDeleteDryRun() {
+        if (!pendingDeleteTargetIds.length) return;
+        const box = document.getElementById('usr-dryrun-box');
+        const execBtn = document.getElementById('usr-del-exec-btn');
+        const goldDestination = String(document.getElementById('usr-del-dest')?.value || 'admin_vault');
+        const returnLimitedItems = Boolean(document.getElementById('usr-del-return-items')?.checked);
+        const reason = String(document.getElementById('usr-del-reason')?.value || 'Pembersihan akun oleh Admin').trim();
+        if (box) box.innerHTML = 'Menjalankan simulasi dry-run di server Worker...';
+        try {
+            const res = await adminWorkerFetch('/api/admin/players/delete', {
+                method: 'POST',
+                body: {
+                    accountIds: pendingDeleteTargetIds,
+                    goldDestination,
+                    returnLimitedItems,
+                    reason,
+                    dryRun: true
+                }
+            });
+            lastDeleteDryRun = res.dryRunSummary || res;
+            const d = lastDeleteDryRun;
+            const eligible = Array.isArray(d.eligibleAccounts) ? d.eligibleAccounts : [];
+            const blocked = Array.isArray(d.blockedAccounts) ? d.blockedAccounts : [];
+            const restockKeys = Object.keys(d.limitedItemsToRestock || {});
+            let html = `
+                <div style="margin-bottom:6px;color:#f8fafc;">
+                    Akun Layak Hapus: <strong style="color:#86efac;">${eligible.length}</strong> · Diblokir: <strong style="color:#fca5a5;">${blocked.length}</strong> · Total Gold Dikembalikan: <strong style="color:#fde047;">${Number(d.totalGoldToReturn || 0).toLocaleString('id-ID')} G</strong> (${escapeHtml(goldDestination)})
+                </div>
+            `;
+            if (restockKeys.length) {
+                html += `<div style="color:#67e8f9;margin-bottom:6px;">Item terbatas kembali ke stok toko: ${restockKeys.map((k) => `${escapeHtml(k)} (+${d.limitedItemsToRestock[k]})`).join(', ')}</div>`;
+            }
+            if (eligible.length) {
+                html += eligible.map((a) => `<div style="color:#cbd5e1;">✅ <strong>${escapeHtml(a.playerName || '-')}</strong> (${escapeHtml(a.accountId)}) · ${Number(a.gold || 0).toLocaleString('id-ID')} G</div>`).join('');
+            }
+            if (blocked.length) {
+                html += blocked.map((b) => `<div style="color:#fda4af;">⛔ ${escapeHtml(b.accountId)} — ${escapeHtml(b.reason || 'Terkunci')}</div>`).join('');
+            }
+            if (box) box.innerHTML = html;
+            if (execBtn) execBtn.disabled = eligible.length === 0;
+        } catch (err) {
+            if (box) box.innerHTML = `<span style="color:#fda4af;">Gagal dry-run: ${escapeHtml(err.message)}</span>`;
+            if (execBtn) execBtn.disabled = true;
+        }
+    }
+
+    async function executeUserDeleteAdmin() {
+        if (!isAuthorized() || isBusy || !pendingDeleteTargetIds.length) return;
+        const phraseExpected = pendingDeleteTargetIds.length > 1 ? 'HAPUS MASSAL' : 'HAPUS AKUN';
+        const phraseTyped = String(document.getElementById('usr-del-confirm-input')?.value || '').trim().toUpperCase();
+        if (phraseTyped !== phraseExpected) {
+            return setMsg('usr-del-modal-msg', `Ketik "${phraseExpected}" dengan benar untuk melanjutkan.`, true);
+        }
+        const goldDestination = String(document.getElementById('usr-del-dest')?.value || 'admin_vault');
+        const returnLimitedItems = Boolean(document.getElementById('usr-del-return-items')?.checked);
+        const reason = String(document.getElementById('usr-del-reason')?.value || 'Pembersihan akun oleh Admin').trim();
+        isBusy = true;
+        const execBtn = document.getElementById('usr-del-exec-btn');
+        if (execBtn) execBtn.disabled = true;
+        try {
+            // Unduh Snapshot Cadangan JSON otomatis sebelum eksekusi penghapusan permanen
+            const preBackup = cachedManagedPlayers.filter((p) => pendingDeleteTargetIds.includes(p.accountId));
+            const ts = Date.now();
+            downloadJsonBlob(`ALTA_BACKUP_${ts}.json`, {
+                format: 'ALTA_PRE_DELETE_BACKUP_V1',
+                createdAtWita: formatWitaTimestamp(ts),
+                goldDestination,
+                reason,
+                accounts: preBackup
+            });
+            const res = await adminWorkerFetch('/api/admin/players/delete', {
+                method: 'POST',
+                body: {
+                    accountIds: pendingDeleteTargetIds,
+                    goldDestination,
+                    returnLimitedItems,
+                    reason,
+                    confirmPhrase: phraseTyped,
+                    dryRun: false,
+                    txId: `DEL-${ts}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`
+                }
+            });
+            pendingDeleteTargetIds.forEach((id) => selectedUserIds.delete(id));
+            closeUserDeleteModal();
+            setMsg('usr-msg', `🗑️ ${(res.deletedCount || 0)} akun dihapus permanen (410 Tombstone aktif, ${(res.totalGoldReturned || 0).toLocaleString('id-ID')} G dipindahkan ke ${goldDestination}, Chain v16 #${res.chainBlock ? res.chainBlock.index : '?'} disegel).`);
+            await Promise.all([refreshUsersAdmin(false), refreshVaultAdmin()]);
+        } catch (err) {
+            setMsg('usr-del-modal-msg', 'Gagal menghapus akun: ' + err.message, true);
+        } finally {
+            isBusy = false;
+            if (execBtn) execBtn.disabled = false;
+        }
+    }
+
     async function bootstrapAdminDashboard() {
         if (!isAuthorized()) return;
         try {
             const boot = await adminWorkerFetch(`/api/admin/bootstrap?t=${Date.now()}`);
             if (!boot || !boot.ok) return;
             if (boot.vault) cachedVaultState = boot.vault;
+            if (boot.economyAudit) cachedAuditPayload = boot.economyAudit;
+            if (boot.driftForensics) cachedDriftForensics = boot.driftForensics;
+            if (Array.isArray(boot.players) && boot.players.length) cachedManagedPlayers = boot.players;
+            if (Array.isArray(boot.deletedAccounts)) cachedDeletedArchives = boot.deletedAccounts;
             if (boot.ecosystem) {
                 cachedEcosystemDoc = boot.ecosystem;
                 renderRankSelectDropdowns();
