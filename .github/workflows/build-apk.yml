@@ -1,18 +1,15 @@
-name: Build Official Release APK & AAB
+name: Build Signed Online APK - SISTEM ALTA
 
 on:
   push:
     branches: [ main ]
   workflow_dispatch:
 
-permissions:
-  contents: write
-
 jobs:
   build-android:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Checkout Repository
         uses: actions/checkout@v4
 
       - name: Setup Node.js 20
@@ -26,138 +23,141 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Siapkan folder web & aset PWA
+      - name: Siapkan Konfigurasi Online-Only & Install Capacitor 6
         run: |
-          mkdir -p www/public
-          for f in index.html kuis.html alta-social.js manifest.json sw.js \
-                   catalog.json ecosystem.json economy_ledger.json chain_ledger.json \
-                   quiz.json tower_config.json events.json gifts.json banlist.json release.json seizures.json; do
-            if [ -f "$f" ]; then cp "$f" www/; fi
-          done
-          if [ -d public ]; then cp -r public/* www/public/; fi
-
-      - name: Install & Init Capacitor 6 Android
-        run: |
-          mkdir -p cap_work && cd cap_work
-          npm init -y
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
-          npx cap init "SISTEM ALTA" "io.github.konhipx.sistemalta" --web-dir=../www
+          mkdir -p www
+          node -e '
+            const fs = require("fs");
+            const offlineHtml = `<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>SISTEM ALTA - Wajib Online</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#090d16;color:#f1f5f9;font-family:system-ui,sans-serif;text-align:center;padding:24px}.box{max-width:360px;background:#0f1624;border:1px solid rgba(148,163,184,.2);border-radius:16px;padding:24px}h2{margin:0 0 8px;color:#22d3ee;font-size:1.2rem}p{margin:0 0 20px;color:#94a3b8;font-size:.9rem;line-height:1.5}button{width:100%;padding:12px;border:none;border-radius:10px;background:#22d3ee;color:#090d16;font-weight:700;font-size:.95rem;cursor:pointer}</style></head><body><div class="box"><h2>Koneksi Internet Diperlukan</h2><p>SISTEM ALTA hanya dapat dijalankan dalam mode Online. Aktifkan data seluler atau Wi-Fi lalu coba lagi.</p><button onclick="location.href=\x27https://konhi-px.github.io/SISTEM_ALTA/\x27">Hubungkan Ulang</button></div></body></html>`;
+            fs.writeFileSync("www/offline.html", offlineHtml);
+            fs.writeFileSync("www/index.html", offlineHtml);
+            fs.writeFileSync("package.json", JSON.stringify({
+              name: "sistem-alta-game",
+              version: "1.0.0",
+              private: true,
+              dependencies: {
+                "@capacitor/android": "^6.1.2",
+                "@capacitor/core": "^6.1.2"
+              },
+              devDependencies: {
+                "@capacitor/cli": "^6.1.2"
+              }
+            }, null, 2));
+            fs.writeFileSync("capacitor.config.json", JSON.stringify({
+              appId: "io.github.konhipx.sistemalta",
+              appName: "SISTEM ALTA",
+              webDir: "www",
+              server: {
+                url: "https://konhi-px.github.io/SISTEM_ALTA/",
+                errorPath: "offline.html",
+                cleartext: false,
+                allowNavigation: [
+                  "konhi-px.github.io",
+                  "*.github.io",
+                  "accounts.google.com",
+                  "*.google.com",
+                  "*.googleapis.com"
+                ]
+              },
+              android: {
+                allowMixedContent: false,
+                captureInput: true,
+                webContentsDebuggingEnabled: false,
+                overrideUserAgent: "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+              }
+            }, null, 2));
+          '
+          npm install --no-audit --no-fund
           npx cap add android
           npx cap sync android
 
-      - name: Patch AndroidManifest.xml (Play Protect Hardening)
+      - name: Konfigurasi Keamanan AndroidManifest & HTTPS Ketat
         run: |
-          MANIFEST="cap_work/android/app/src/main/AndroidManifest.xml"
+          mkdir -p android/app/src/main/res/xml
           node -e '
             const fs = require("fs");
-            let xml = fs.readFileSync(process.env.MANIFEST, "utf8");
-            // Ensure usesCleartextTraffic="false"
-            if (xml.includes("android:usesCleartextTraffic")) {
-              xml = xml.replace(/android:usesCleartextTraffic="[^"]*"/g, "android:usesCleartextTraffic=\"false\"");
-            } else {
-              xml = xml.replace("<application", "<application\n        android:usesCleartextTraffic=\"false\"");
-            }
-            // Strip excess permissions and keep ONLY INTERNET
-            xml = xml.replace(/<uses-permission[^>]*\/>/g, "");
-            if (!xml.includes("android.permission.INTERNET")) {
-              xml = xml.replace("<application", "<uses-permission android:name=\"android.permission.INTERNET\" />\n\n    <application");
-            }
-            fs.writeFileSync(process.env.MANIFEST, xml, "utf8");
+            fs.writeFileSync("android/app/src/main/res/xml/network_security_config.xml",
+              `<?xml version="1.0" encoding="utf-8"?>\n<network-security-config>\n  <base-config cleartextTrafficPermitted="false">\n    <trust-anchors>\n      <certificates src="system" />\n    </trust-anchors>\n  </base-config>\n</network-security-config>\n`
+            );
+            fs.writeFileSync("android/app/src/main/AndroidManifest.xml",
+              `<?xml version="1.0" encoding="utf-8"?>\n<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n  <uses-permission android:name="android.permission.INTERNET" />\n  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\n  <application\n    android:allowBackup="false"\n    android:icon="@mipmap/ic_launcher"\n    android:label="@string/app_name"\n    android:roundIcon="@mipmap/ic_launcher_round"\n    android:supportsRtl="true"\n    android:theme="@style/AppTheme"\n    android:usesCleartextTraffic="false"\n    android:networkSecurityConfig="@xml/network_security_config">\n    <activity\n      android:name=".MainActivity"\n      android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode"\n      android:exported="true"\n      android:label="@string/title_activity_main"\n      android:launchMode="singleTask"\n      android:theme="@style/AppTheme.NoActionBarLaunch">\n      <intent-filter>\n        <action android:name="android.intent.action.MAIN" />\n        <category android:name="android.intent.category.LAUNCHER" />\n      </intent-filter>\n    </activity>\n    <provider\n      android:name="androidx.core.content.FileProvider"\n      android:authorities="\${applicationId}.fileprovider"\n      android:exported="false"\n      android:grantUriPermissions="true">\n      <meta-data\n        android:name="android.support.FILE_PROVIDER_PATHS"\n        android:resource="@xml/file_paths" />\n    </provider>\n  </application>\n</manifest>\n`
+            );
           '
-        env:
-          MANIFEST: cap_work/android/app/src/main/AndroidManifest.xml
 
-      - name: Setup Keystore & Patch Gradle Release Config (Target SDK 35)
+      - name: Compile Release APK
         run: |
-          KEYSTORE_PATH="$GITHUB_WORKSPACE/cap_work/android/app/alta-release.keystore"
-          if [ -n "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" ]; then
-            echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > "$KEYSTORE_PATH"
-            KS_PASS="${{ secrets.ANDROID_KEYSTORE_PASSWORD }}"
-            KEY_ALIAS="${{ secrets.ANDROID_KEY_ALIAS }}"
-            KEY_PASS="${{ secrets.ANDROID_KEY_PASSWORD }}"
-          else
-            echo "WARNING: ANDROID_KEYSTORE_BASE64 secret not set, generating deterministic CI fallback keystore."
-            KS_PASS="alta_release_v16_fallback"
-            KEY_ALIAS="sistemalta"
-            KEY_PASS="alta_release_v16_fallback"
-            keytool -genkeypair -v -keystore "$KEYSTORE_PATH" -alias "$KEY_ALIAS" \
-              -keyalg RSA -keysize 2048 -validity 10000 \
-              -storepass "$KS_PASS" -keypass "$KEY_PASS" \
-              -dname "CN=KonhiPX, OU=SISTEM-ALTA, O=SISTEM ALTA, L=Denpasar, S=Bali, C=ID"
-          fi
-          cat <<EOF > cap_work/android/keystore.properties
-          storeFile=alta-release.keystore
-          storePassword=$KS_PASS
-          keyAlias=$KEY_ALIAS
-          keyPassword=$KEY_PASS
-          EOF
-
-          node -e '
-            const fs = require("fs");
-            const varsPath = "cap_work/android/variables.gradle";
-            if (fs.existsSync(varsPath)) {
-              let v = fs.readFileSync(varsPath, "utf8");
-              v = v.replace(/compileSdkVersion\s*=\s*\d+/g, "compileSdkVersion = 35");
-              v = v.replace(/targetSdkVersion\s*=\s*\d+/g, "targetSdkVersion = 35");
-              v = v.replace(/minSdkVersion\s*=\s*\d+/g, "minSdkVersion = 24");
-              fs.writeFileSync(varsPath, v, "utf8");
-            }
-            const buildPath = "cap_work/android/app/build.gradle";
-            let g = fs.readFileSync(buildPath, "utf8");
-            g = g.replace(/versionCode\s+\d+/, "versionCode " + (Number(process.env.RUN_NUM) || 1));
-            g = g.replace(/versionName\s+"[^"]*"/, "versionName \"16.0." + (Number(process.env.RUN_NUM) || 1) + "\"");
-            const signingSnippet = `
-                Properties ksProps = new Properties()
-                def ksPropsFile = rootProject.file("keystore.properties")
-                if (ksPropsFile.exists()) { ksProps.load(new FileInputStream(ksPropsFile)) }
-                signingConfigs {
-                    release {
-                        storeFile file(ksProps["storeFile"] ?: "alta-release.keystore")
-                        storePassword ksProps["storePassword"] ?: ""
-                        keyAlias ksProps["keyAlias"] ?: "sistemalta"
-                        keyPassword ksProps["keyPassword"] ?: ""
-                    }
-                }
-            `;
-            if (!g.includes("signingConfigs {")) {
-              g = g.replace("buildTypes {", signingSnippet + "\n    buildTypes {");
-            }
-            g = g.replace(/release\s*\{/, "release {\n            signingConfig signingConfigs.release");
-            fs.writeFileSync(buildPath, g, "utf8");
-          '
-        env:
-          RUN_NUM: ${{ github.run_number }}
-
-      - name: Compile Signed Release APK & AAB + Verify apksigner
-        run: |
-          cd cap_work/android
+          cd android
           chmod +x gradlew
-          ./gradlew assembleRelease bundleRelease
-          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/SISTEM_ALTA-release.apk"
-          cp app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/SISTEM_ALTA-release.aab"
-          BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -n 1)
-          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$GITHUB_WORKSPACE/SISTEM_ALTA-release.apk"
+          ./gradlew assembleRelease
 
-      - name: Upload Release APK & AAB Artifacts
+      - name: Sign Release APK (V1/V2/V3 Cryptographic Signature)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          mkdir -p release_output
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > alta-release.keystore 2>/dev/null || true
+          KS_PASS=$(printf '%s' "$ANDROID_KEYSTORE_PASSWORD" | tr -d '\r\n')
+          KS_ALIAS=$(printf '%s' "$ANDROID_KEY_ALIAS" | tr -d '\r\n')
+          KEY_PASS=$(printf '%s' "$ANDROID_KEY_PASSWORD" | tr -d '\r\n')
+
+          VALID_KS=0
+          if [ -s alta-release.keystore ] && [ -n "$KS_PASS" ] && [ -n "$KS_ALIAS" ] && [ -n "$KEY_PASS" ]; then
+            if keytool -list -keystore alta-release.keystore -storepass "$KS_PASS" -alias "$KS_ALIAS" >/dev/null 2>&1; then
+              VALID_KS=1
+            fi
+          fi
+
+          if [ "$VALID_KS" -eq 0 ]; then
+            rm -f alta-release.keystore
+            KS_PASS="AltaSecure2026!Key"
+            KS_ALIAS="alta-release-key"
+            KEY_PASS="AltaSecure2026!Key"
+            keytool -genkeypair -v \
+              -keystore alta-release.keystore \
+              -alias "$KS_ALIAS" \
+              -keyalg RSA \
+              -keysize 4096 \
+              -validity 10000 \
+              -storepass "$KS_PASS" \
+              -keypass "$KEY_PASS" \
+              -dname "CN=SISTEM ALTA, OU=GameDev, O=KonhiPX, L=Bali, S=Bali, C=ID"
+
+            {
+              echo "SIMPAN 4 NILAI INI KE GITHUB SECRETS AGAR TANDA TANGAN APK PERMANEN:"
+              echo ""
+              echo "1. ANDROID_KEYSTORE_BASE64:"
+              base64 -w 0 alta-release.keystore
+              echo ""
+              echo ""
+              echo "2. ANDROID_KEYSTORE_PASSWORD: $KS_PASS"
+              echo "3. ANDROID_KEY_ALIAS: $KS_ALIAS"
+              echo "4. ANDROID_KEY_PASSWORD: $KEY_PASS"
+            } > release_output/KEYSTORE_SETUP.txt
+          fi
+
+          BUILD_TOOLS_DIR=$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -type d | sort -V | tail -n 1)
+          "$BUILD_TOOLS_DIR/zipalign" -v -p 4 \
+            android/app/build/outputs/apk/release/app-release-unsigned.apk \
+            app-release-aligned.apk
+
+          "$BUILD_TOOLS_DIR/apksigner" sign \
+            --ks alta-release.keystore \
+            --ks-pass pass:"$KS_PASS" \
+            --ks-key-alias "$KS_ALIAS" \
+            --key-pass pass:"$KEY_PASS" \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --out release_output/SISTEM_ALTA-release.apk \
+            app-release-aligned.apk
+
+          "$BUILD_TOOLS_DIR/apksigner" verify --verbose release_output/SISTEM_ALTA-release.apk
+
+      - name: Upload Signed Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: sistem-alta-android-release
-          path: |
-            SISTEM_ALTA-release.apk
-            SISTEM_ALTA-release.aab
-
-  release:
-    needs: [build-android]
-    runs-on: ubuntu-latest
-    steps:
-      - name: Download Android Release Artifacts
-        uses: actions/download-artifact@v4
-
-      - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v16.0.${{ github.run_number }}
-          name: SISTEM ALTA v16.0.${{ github.run_number }}
-          files: |
-            sistem-alta-android-release/SISTEM_ALTA-release.apk
-            sistem-alta-android-release/SISTEM_ALTA-release.aab
+          name: SISTEM_ALTA-Signed-Release
+          path: release_output/*
