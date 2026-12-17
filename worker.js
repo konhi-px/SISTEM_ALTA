@@ -1,5 +1,5 @@
 <!-- ====================================================================== -->
-<!-- KODE CLIENT 3-LAPIS UNTUK admin.html (TINGGAL SALIN)                   -->
+<!-- KODE CLIENT 3-LAPIS UNTUK admin.html (SUDAH PAKAI URL WORKER ASLI)     -->
 <!-- ====================================================================== -->
 <div id="alta3faBox" style="max-width:420px;margin:20px auto;padding:18px;border:1px solid #f5c54255;border-radius:12px;background:#161008;color:#f3ecd8;font-family:sans-serif;">
   <h3 style="margin:0 0 12px;color:#f5c542;">🔐 Login Admin 3 Lapis</h3>
@@ -30,7 +30,7 @@
 </div>
 
 <script>
-const ALTA_WORKER_URL = 'https://NAMA-WORKER-KAMU.workers.dev';
+const ALTA_WORKER_URL = 'https://alta-social-backend.opguwehmc.workers.dev';
 const ALTA_TOKEN_KEY = 'alta_admin_master_token';
 const ALTA_FP_CRED_KEY = 'alta_admin_fp_cred_id';
 
