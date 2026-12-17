@@ -1,0 +1,54 @@
+{
+  "id": "./",
+  "name": "SISTEM ALTA",
+  "short_name": "SISTEM ALTA",
+  "description": "Game RPG Fantasi Bertingkat, Menara Ujian, Kuis Berjenjang, Pasar Koleksi, dan Arena Komunitas ALTA.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090d16",
+  "theme_color": "#090d16",
+  "lang": "id",
+  "categories": ["games", "rpg", "entertainment"],
+  "icons": [
+    {
+      "src": "./public/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./public/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./public/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./public/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Kuis Berjenjang ALTA",
+      "short_name": "Kuis ALTA",
+      "url": "./kuis.html",
+      "icons": [
+        {
+          "src": "./public/pwa-192x192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}

@@ -601,8 +601,8 @@
             <span>📥 Inbox &amp; Chat</span>
             <span id="adm-chat-menu-badge" class="pill pill-warn hidden">0</span>
         </button>
-        <button type="button" class="menu-item" data-nav="sec-unique-tickets" onclick="openScreen('sec-unique-tickets', '🏆 Tiket 1:1')">
-            <span>🏆 Tiket 1:1</span>
+        <button type="button" class="menu-item" data-nav="sec-unique-tickets" onclick="openScreen('sec-unique-tickets', '🏆 Tiket Eksklusif')">
+            <span>🏆 Tiket Eksklusif</span>
         </button>
         <button type="button" class="menu-item" data-nav="sec-kv-events" onclick="openScreen('sec-kv-events', '🌟 Season, Versi & Event')">
             <span>🌟 Season, Versi &amp; Event</span>
@@ -624,12 +624,15 @@
         <button type="button" class="menu-item" data-nav="sec-customization" onclick="openScreen('sec-customization', '🎨 Kustomisasi, Skin & Tema')">
             <span>🎨 Kustomisasi, Skin &amp; Tema</span>
         </button>
-        <button type="button" class="menu-item" data-nav="sec-player-keys" onclick="openScreen('sec-player-keys', '🗝️ Kunci Player (1:1)')">
-            <span>🗝️ Kunci Player (1:1)</span>
+        <button type="button" class="menu-item" data-nav="sec-player-keys" onclick="openScreen('sec-player-keys', '🗝️ Kunci Player')">
+            <span>🗝️ Kunci Player</span>
         </button>
         <button type="button" class="menu-item" data-nav="sec-kv-gdrive" onclick="openScreen('sec-kv-gdrive', '☁️ Kunci Google Drive')">
             <span>☁️ Kunci Google Drive</span>
             <span id="gd-drawer-dirty-badge" class="pill pill-warn hidden">!</span>
+        </button>
+        <button type="button" class="menu-item" data-nav="sec-blockchain" onclick="openScreen('sec-blockchain', '⛓️ Blockchain (Rata Kanan)')">
+            <span>⛓️ Blockchain (Rata Kanan)</span>
         </button>
         <button type="button" class="menu-item" data-nav="sec-release" onclick="openScreen('sec-release', '📡 Social & Kill-Switch')">
             <span>📡 Social &amp; Kill-Switch</span>
@@ -718,13 +721,13 @@
     </section>
 
     <!-- =====================================================
-         1B. LAYAR BRANKAS GOLD (EKONOMI TERTUTUP 1:1 & MESIN MINT 24 JAM)
+         1B. LAYAR BRANKAS GOLD (AUDIT KAS INTERNAL & MESIN MINT 24 JAM)
          ===================================================== -->
     <section class="screen" id="sec-gold-vault">
         <div class="sec-head row">
             <div>
-                <h2>💰 Brankas Gold (1:1)</h2>
-                <p>Audit mutlak 10.000.000 Gold semesta, Kas Menara/Kuis &amp; Mesin Buat Gold 24 jam.</p>
+                <h2>💰 Brankas Gold</h2>
+                <p>Audit saldo kas ekosistem, Kas Menara/Kuis &amp; Mesin Buat Gold 24 jam.</p>
             </div>
             <button type="button" class="btn btn-sm" onclick="syncAdminBootstrap({ manual: true })">↻ Audit</button>
         </div>
@@ -738,7 +741,7 @@
 
         <div class="card">
             <div class="row" style="margin-bottom:6px;">
-                <strong style="color:#fbbf24;">⚖️ Meteran Audit Mutlak 1:1</strong>
+                <strong style="color:#fbbf24;">⚖️ Meteran Audit Kas Internal</strong>
                 <span class="pill" id="vault-audit-pill">MEMERIKSA...</span>
             </div>
             <div class="audit-meter-track">
@@ -754,8 +757,12 @@
                 <div class="acc-stat"><span class="lbl-sm">🔴 Gold Musnah</span><span class="val-sm mono" id="val-destroyed-gold">0</span></div>
             </div>
             <div class="mono status-text" id="val-audit-formula" style="font-size:0.74rem;margin-top:8px;">
-                Total Semesta: 10.000.000 Gold
+                Total Kas Terpantau: 0 Gold
             </div>
+            <div class="row-wrap" style="margin-top:8px;">
+                <button type="button" class="btn btn-cyan btn-sm btn-full" id="btn-vault-reconcile" data-kv-admin-btn onclick="reconcileGoldVaultDiscrepancy()">⚖️ Rekonsiliasi Otomatis Selisih Kas</button>
+            </div>
+            <div id="vault-reconcile-msg" class="status-text"></div>
         </div>
 
         <div class="card">
@@ -868,7 +875,7 @@
             </div>
             <div class="stat-grid-3">
                 <div>
-                    <label class="lbl" for="eco-season-gold-tax">Pajak Gold 1:1 (%)</label>
+                    <label class="lbl" for="eco-season-gold-tax">Pajak Gold (%)</label>
                     <input type="number" id="eco-season-gold-tax" min="0" max="90" value="0">
                 </div>
                 <div>
@@ -939,7 +946,7 @@
             <label class="lbl" for="eco-update-title">Judul Pembaruan</label>
             <input type="text" id="eco-update-title" placeholder="Contoh: Penyesuaian Menara &amp; Event Bulan Baru">
             <label class="lbl" for="eco-update-note">Ringkasan Singkat (1 baris)</label>
-            <input type="text" id="eco-update-note" placeholder="Menambahkan lantai Menara &amp; balans Toko 1:1...">
+            <input type="text" id="eco-update-note" placeholder="Menambahkan lantai Menara &amp; balans Toko...">
             <label class="lbl" for="eco-update-bullets">Poin Detail Update (pisahkan tiap baris dengan Enter)</label>
             <textarea id="eco-update-bullets" rows="3" placeholder="- Buff Skill Fireball +15%&#10;- Perbaikan tampilan Toko&#10;- Penyesuaian hadiah Lantai 20+"></textarea>
             <div class="toggle-row">
@@ -1026,7 +1033,7 @@
             </div>
 
             <div class="sub-box" style="margin-bottom:10px;">
-                <strong style="font-size:0.78rem;color:#fbbf24;display:block;margin-bottom:6px;">🎁 Hadiah Opsional (Ekonomi 1:1)</strong>
+                <strong style="font-size:0.78rem;color:#fbbf24;display:block;margin-bottom:6px;">🎁 Hadiah Opsional (Dari Kas Admin)</strong>
                 <div class="stat-grid-3">
                     <div>
                         <label class="lbl" for="kv-ev-reward-gold">Gold / Pemain</label>
@@ -1034,7 +1041,7 @@
                     </div>
                     <div>
                         <label class="lbl" for="kv-ev-reserve-slots">Cadangan Slot Pool</label>
-                        <input type="number" id="kv-ev-reserve-slots" min="0" max="500" value="0" title="Jika > 0, Gold * Slot dipotong 1:1 dari Brankas Admin ke Kas Menara & Kuis">
+                        <input type="number" id="kv-ev-reserve-slots" min="0" max="500" value="0" title="Jika > 0, Gold * Slot dipotong dari Brankas Admin ke Kas Menara & Kuis">
                     </div>
                     <div>
                         <label class="lbl" for="kv-ev-reward-item">ID Item / Buff</label>
@@ -1042,7 +1049,7 @@
                     </div>
                 </div>
                 <label class="lbl" for="kv-ev-reward">Teks Label Hadiah</label>
-                <input type="text" id="kv-ev-reward" placeholder="Contoh: +100 Gold 1:1 &amp; Bonus EXP +25%">
+                <input type="text" id="kv-ev-reward" placeholder="Contoh: +100 Gold &amp; Bonus EXP +25%">
             </div>
 
             <div class="sub-box" style="margin-bottom:10px;">
@@ -1101,13 +1108,13 @@
     </section>
 
     <!-- =====================================================
-         3. LAYAR TOKO TERPADU (STOK 1:1, KATALOG 135+, TAMPILAN & DRAFT)
+         3. LAYAR TOKO TERPADU (STOK RESMI, KATALOG 100%, TAMPILAN & DRAFT)
          ===================================================== -->
     <section class="screen" id="sec-kv-shop">
         <div class="sec-head row">
             <div>
-                <h2>🛒 Toko (Ekonomi 1:1)</h2>
-                <p>Stok 1:1 (default 0), Harga, Syarat Rank, Tampilan Toko &amp; Katalog Item.</p>
+                <h2>🛒 Toko</h2>
+                <p>Stok Toko (default 0), Harga, Syarat Rank, Tampilan Toko &amp; Katalog Item.</p>
             </div>
             <button type="button" class="btn btn-sm" onclick="refreshUnifiedShopScreen()">↻ Segarkan</button>
         </div>
@@ -1118,7 +1125,7 @@
             <button type="button" class="subtab-btn" data-shoptab="appearance" onclick="switchShopSubTab('appearance')">🎨 Tampilan Toko</button>
         </div>
 
-        <!-- SUBTAB 1: STOK 1:1 & ITEM TOKO -->
+        <!-- SUBTAB 1: STOK & ITEM TOKO -->
         <div id="shop-panel-stock">
             <div class="card">
                 <div class="row" style="margin-bottom:8px;">
@@ -1129,7 +1136,7 @@
                 <input type="text" id="kv-shop-id" class="mono" placeholder="POTION_SURYA_LTD">
 
                 <label class="lbl" for="kv-shop-name">Nama Item</label>
-                <input type="text" id="kv-shop-name" placeholder="Elixir Surya Terbatas">
+                <input type="text" id="kv-shop-name" placeholder="Elixir Surya Eksklusif">
 
                 <div class="row">
                     <div style="flex:1">
@@ -1160,7 +1167,7 @@
 
                 <div class="stat-grid-3">
                     <div>
-                        <label class="lbl" for="kv-shop-price">Harga Gold (1:1)</label>
+                        <label class="lbl" for="kv-shop-price">Harga Gold</label>
                         <input type="number" id="kv-shop-price" min="1" value="250">
                     </div>
                     <div>
@@ -1243,10 +1250,10 @@
 
             <div class="card">
                 <div class="row" style="margin-bottom:6px;">
-                    <strong style="color:#34d399;">📦 Kontrol Stok 1:1 (Default 0)</strong>
+                    <strong style="color:#34d399;">📦 Kontrol Stok Toko (Default 0)</strong>
                     <span class="pill mono" id="shop-live-stock-summary">0 item tersedia</span>
                 </div>
-                <input type="text" id="shop-stock-search" placeholder="🔍 Cari item Toko / Katalog untuk atur stok 1:1..." oninput="renderKvShopItemsList()" style="margin-bottom:0;">
+                <input type="text" id="shop-stock-search" placeholder="🔍 Cari item Toko / Katalog untuk atur stok..." oninput="renderKvShopItemsList()" style="margin-bottom:0;">
             </div>
             <div id="kv-shop-list"></div>
         </div>
@@ -1259,7 +1266,7 @@
                     <label class="lbl" for="shop-app-title">Judul Toko</label>
                     <input type="text" id="shop-app-title" value="PASAR // TOKO RESMI">
                     <label class="lbl" for="shop-app-subtitle">Subjudul Toko</label>
-                    <input type="text" id="shop-app-subtitle" placeholder="Stok 1:1 resmi dikelola Admin ALTA">
+                    <input type="text" id="shop-app-subtitle" placeholder="Stok resmi dikelola Admin ALTA">
                     <label class="lbl" for="shop-app-banner">Banner Promo</label>
                     <input type="text" id="shop-app-banner" placeholder="Restok terbatas setiap hari!">
                     <div class="stat-grid-2">
@@ -1309,16 +1316,16 @@
 
         <div class="card" id="cat-drive-card">
             <div class="row" style="margin-bottom:6px;">
-                <strong style="color:#67e8f9;">☁️ Gudang Katalog Google Drive (0 Kuota KV)</strong>
-                <span class="pill" id="cat-drive-status-pill">KV LEGACY</span>
+                <strong style="color:#67e8f9;">☁️ Gudang Katalog Hybrid (0 Kuota KV · Drive &amp; GitHub)</strong>
+                <span class="pill" id="cat-drive-status-pill">MODE HYBRID</span>
             </div>
             <div id="cat-drive-meta" class="status-text" style="margin-top:0;margin-bottom:10px;">Memeriksa status ALTA_MASTER_CATALOG.json...</div>
             <div class="row-wrap">
                 <button type="button" id="btn-migrate-cat-drive" data-kv-admin-btn onclick="migrateAllCatalogToGoogleDrive()" class="btn btn-primary btn-sm">
-                    🚀 Migrasi 100% Item KV ke Google Drive
+                    🚀 Sinkronkan Katalog ke Google Drive
                 </button>
-                <button type="button" id="btn-cleanup-kv-cat" data-kv-admin-btn onclick="cleanupLegacyKvCatalogKeys()" class="btn btn-danger btn-sm">
-                    🧹 Bersihkan Sisa Item Lama di KV
+                <button type="button" id="btn-cleanup-kv-cat" data-kv-admin-btn onclick="cleanupLegacyKvCatalogKeys()" class="btn btn-cyan btn-sm">
+                    🧹 Bersihkan Cache Lama
                 </button>
                 <button type="button" onclick="exportMasterCatalogJsonFallback()" class="btn btn-sm">
                     📤 Ekspor JSON Katalog
@@ -1327,6 +1334,22 @@
                     📂 Impor JSON Katalog
                 </button>
                 <input type="file" id="inp-import-cat-json" accept=".json,application/json" class="hidden" onchange="handleImportMasterCatalogFile(event)">
+            </div>
+            <div style="margin-top:10px;padding-top:10px;border-top:1px dashed rgba(244,63,94,0.4);">
+                <button type="button" id="btn-open-empty-catalog" data-kv-admin-btn onclick="toggleEmptyCatalogPanel()" class="btn btn-danger btn-sm btn-full">
+                    🧹 Kosongkan Katalog ke 0 (Bersihkan Total &amp; Anti-Respawn)
+                </button>
+                <div id="cat-empty-box" class="hidden" style="margin-top:8px;padding:10px;border-radius:10px;border:1px solid rgba(244,63,94,0.45);background:rgba(127,29,29,0.22);">
+                    <div style="font-size:0.78rem;font-weight:800;color:#fda4af;margin-bottom:4px;">⚠️ Konfirmasi Pengosongan Katalog Total (Anti-Respawn)</div>
+                    <div id="cat-empty-preview" class="status-text" style="margin-top:0;margin-bottom:8px;font-size:0.74rem;color:#fecdd3;">
+                        Menghapus seluruh katalog toko/item ke 0 &amp; mengaktifkan kunci anti-respawn. Item yang sudah dimiliki di tas/equip/skill pemain TETAP AMAN.
+                    </div>
+                    <label class="lbl" for="cat-empty-confirm-input">Ketik <strong>KOSONGKAN</strong> untuk konfirmasi:</label>
+                    <div class="row">
+                        <input type="text" id="cat-empty-confirm-input" class="mono" placeholder="KOSONGKAN" style="margin-bottom:0;flex:2;">
+                        <button type="button" class="btn btn-danger btn-sm" style="flex:1;" data-kv-admin-btn onclick="executeEmptyCatalogAntiRespawn()">Eksekusi 0</button>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -1510,6 +1533,20 @@
             </div>
         </div>
 
+        <div class="card" id="cat-bulk-toolbar" style="padding:10px 12px;margin-bottom:10px;border-color:rgba(34,211,238,0.3);">
+            <div class="row" style="margin-bottom:8px;">
+                <strong style="font-size:0.8rem;color:#67e8f9;">☑️ Seleksi Massal Katalog</strong>
+                <span class="pill pill-cyan mono" id="cat-bulk-count">0 dipilih</span>
+            </div>
+            <div class="row-wrap">
+                <button type="button" class="btn btn-sm btn-cyan" onclick="selectAllFilteredCatalog()">☑️ Pilih Semua (Terfilter)</button>
+                <button type="button" class="btn btn-sm" onclick="clearCatalogSelection()">☐ Batal Pilih</button>
+                <button type="button" class="btn btn-sm btn-danger" data-kv-admin-btn onclick="bulkCatalogAction('deleted')">🗑️ DIHAPUS 100%</button>
+                <button type="button" class="btn btn-sm btn-emerald" data-kv-admin-btn onclick="bulkCatalogAction('active')">♻️ Pulihkan</button>
+                <button type="button" class="btn btn-sm btn-danger" data-kv-admin-btn onclick="bulkCatalogAction('purge')">💥 Hapus Permanen</button>
+            </div>
+        </div>
+
         <div id="kv-catalog-list"></div>
         </div>
     </section>
@@ -1553,7 +1590,7 @@
             <label class="lbl" for="tw-app-subtitle">Subjudul</label>
             <input type="text" id="tw-app-subtitle" placeholder="Taklukkan lantai tertinggi">
             <label class="lbl" for="tw-app-lore">Lore / Banner Arena</label>
-            <input type="text" id="tw-app-lore" placeholder="Hadiah Gold berasal dari Kas Menara 1:1.">
+            <input type="text" id="tw-app-lore" placeholder="Hadiah Gold berasal dari Kas Menara resmi.">
             <div class="stat-grid-2">
                 <div>
                     <label class="lbl" for="tw-app-color">Warna Aksen (Hex)</label>
@@ -1846,7 +1883,7 @@
                 <strong style="color:#34d399;">🛡️ Pemindai Otomatis Server</strong>
                 <span class="pill" id="bugs-last-scan-pill">BELUM DIPINDAI</span>
             </div>
-            <p class="status-text" id="bugs-scan-summary" style="margin-top:0;margin-bottom:10px;">Jalankan pemindaian penuh untuk menyinkronkan Season Epoch, menormalisasi Gold/Level/Rank korup, dan mengaudit Brankas 1:1.</p>
+            <p class="status-text" id="bugs-scan-summary" style="margin-top:0;margin-bottom:10px;">Jalankan pemindaian penuh untuk menyinkronkan Season Epoch, menormalisasi Gold/Level/Rank korup, dan mengaudit Brankas Kas.</p>
             <button type="button" class="btn btn-emerald btn-full" data-kv-admin-btn onclick="runServerBugScan()">🔍 Pindai &amp; Auto-Heal Semua Akun Sekarang</button>
             <div id="bugs-msg" class="status-text"></div>
         </div>
@@ -2008,14 +2045,14 @@
         <div class="sec-head row">
             <div>
                 <h2>🎨 Kustomisasi, Skin &amp; Tema Live</h2>
-                <p>Saklar izin ubah Nama/Umur/Titel/Avatar/Job + Tarif 1:1, Studio Skin (WITA) &amp; Live Theme Builder.</p>
+                <p>Saklar izin ubah Nama/Umur/Titel/Avatar/Job + Tarif Gold, Studio Skin (WITA) &amp; Live Theme Builder.</p>
             </div>
             <button type="button" class="btn btn-sm" onclick="refreshCustomizationScreen()">↻ Segarkan</button>
         </div>
 
         <div class="card">
             <div class="row" style="margin-bottom:8px;">
-                <strong style="color:#67e8f9;">🪪 Saklar Kustomisasi &amp; Tarif Gold 1:1</strong>
+                <strong style="color:#67e8f9;">🪪 Saklar Kustomisasi &amp; Tarif Gold</strong>
                 <span class="pill pill-ok mono">100% KE BRANKAS</span>
             </div>
             <div class="toggle-row">
@@ -2070,7 +2107,7 @@
                         <option value="Mitos">Mitos</option>
                     </select>
                 </div>
-                <div><label class="lbl" for="skin-price">Harga (Gold 1:1)</label><input type="number" id="skin-price" min="0" max="5000000" value="500"></div>
+                <div><label class="lbl" for="skin-price">Harga (Gold)</label><input type="number" id="skin-price" min="0" max="5000000" value="500"></div>
                 <div><label class="lbl" for="skin-accent">Warna Aura</label><input type="color" id="skin-accent" value="#f5c542" style="height:40px;padding:3px;"></div>
             </div>
             <div class="stat-grid-2">
@@ -2165,18 +2202,18 @@
     </section>
 
     <!-- =====================================================
-         5. LAYAR KUNCI PLAYER 1:1 (OTOMATIS, INSPEKTOR, EDIT 100%, & PEMULIHAN)
+         5. LAYAR KUNCI PLAYER (OTOMATIS, INSPEKTOR, EDIT 100%, & PEMULIHAN)
          ===================================================== -->
     <section class="screen" id="sec-player-keys">
         <div class="sec-head row">
             <div>
-                <h2>Kunci Player (1:1)</h2>
+                <h2>Kunci Player</h2>
                 <p>1 Kunci = 1 Akun. Kunci baru langsung terganti otomatis di akun pemain.</p>
             </div>
             <button type="button" class="btn btn-sm" onclick="refreshPlayerKeys()">↻ Segarkan</button>
         </div>
 
-        <!-- BUAT / GANTI KUNCI PLAYER (OTOMATIS 1:1) -->
+        <!-- BUAT / GANTI KUNCI PLAYER (OTOMATIS) -->
         <div class="card">
             <label class="lbl" for="pk-target-id">ID Akun Player (Friend Code)</label>
             <input type="text" id="pk-target-id" class="mono" placeholder="contoh: ALTA-TN7XK9">
@@ -2196,7 +2233,7 @@
             </div>
 
             <button type="button" class="btn btn-primary btn-full" data-kv-admin-btn onclick="issueNewPlayerKeyFromForm()">
-                🗝️ Buatkan / Ganti Kunci 1:1 (Langsung ke Akun)
+                🗝️ Buatkan / Ganti Kunci Akun (Langsung Terapkan)
             </button>
             <div id="pk-msg" class="status-text"></div>
         </div>
@@ -2444,7 +2481,7 @@
         <div class="sec-head row">
             <div>
                 <h2>Social &amp; Kill-Switch</h2>
-                <p>1x klik langsung berlaku ke server Cloudflare KV.</p>
+                <p>1x klik langsung berlaku ke server hybrid ALTA (0 Kuota KV).</p>
             </div>
             <button type="button" class="btn btn-emerald btn-sm" data-kv-admin-btn onclick="applyReleaseToKv()">⚡ Terapkan</button>
         </div>
@@ -2455,7 +2492,7 @@
                 <input type="checkbox" id="chk-enabled" class="switch" checked onchange="renderReleaseOutput()">
             </div>
             <div class="toggle-row">
-                <div><strong>Permintaan Pertemanan &amp; Gold</strong><span>Izinkan kirim permintaan gold 1:1</span></div>
+                <div><strong>Permintaan Pertemanan &amp; Gold</strong><span>Izinkan kirim permintaan gold antar pemain</span></div>
                 <input type="checkbox" id="chk-friend-requests" class="switch" checked onchange="renderReleaseOutput()">
             </div>
             <div class="toggle-row">
@@ -2645,7 +2682,7 @@
             <input type="text" id="pun-reason" placeholder="Contoh: Verifikasi anomali saldo / pelanggaran duel.">
 
             <div class="stat-grid-2">
-                <div><label class="lbl" for="pun-seize-gold">Sita Gold (1:1)</label><input type="number" id="pun-seize-gold" min="0" value="0"></div>
+                <div><label class="lbl" for="pun-seize-gold">Sita Gold</label><input type="number" id="pun-seize-gold" min="0" value="0"></div>
                 <div>
                     <label class="lbl" for="pun-seize-gold-target">Tujuan Gold Disita</label>
                     <select id="pun-seize-gold-target">
@@ -2660,7 +2697,7 @@
                 <div>
                     <label class="lbl" for="pun-seize-item-target">Tujuan Item Disita</label>
                     <select id="pun-seize-item-target">
-                        <option value="shop_stock">Masukkan Stok Toko (1:1)</option>
+                        <option value="shop_stock">Masukkan Stok Toko</option>
                         <option value="destroy">Musnahkan Permanen</option>
                     </select>
                 </div>
@@ -2693,7 +2730,7 @@
                 <div><label class="lbl" for="pun-suspend-mins">Skorsing Durasi (Menit WITA)</label><input type="number" id="pun-suspend-mins" min="0" max="43200" value="0"></div>
             </div>
 
-            <div class="toggle-row"><div><strong>Tarik Semua Tiket Unik 1:1</strong><span>Kembalikan tiket ASSIGNED target ke Brankas Admin</span></div><input type="checkbox" id="pun-revoke-tickets" class="switch"></div>
+            <div class="toggle-row"><div><strong>Tarik Semua Tiket Unik</strong><span>Kembalikan tiket ASSIGNED target ke Brankas Admin</span></div><input type="checkbox" id="pun-revoke-tickets" class="switch"></div>
             <div class="toggle-row"><div><strong>Cabut Title Kustom</strong><span>Reset title aktif ke Petualang ALTA</span></div><input type="checkbox" id="pun-revoke-titles" class="switch"></div>
             <div class="toggle-row"><div><strong>Reset Job ke Adventurer</strong><span>Kembalikan kelas karakter ke Adventurer</span></div><input type="checkbox" id="pun-reset-job" class="switch"></div>
             <div class="toggle-row"><div><strong>Cabut Izin VIP Musik MP3</strong><span>Nonaktifkan pemutar MP3 kustom pemain</span></div><input type="checkbox" id="pun-revoke-music" class="switch"></div>
@@ -2741,7 +2778,7 @@
         <div class="sec-head row">
             <div>
                 <h2>Kontrol Room Live &amp; PvP</h2>
-                <p>Atur Mode PvP Kustom Admin (Min 15 Menit WITA), pantau duel 1:1 &amp; room mabar.</p>
+                <p>Atur Mode PvP Kustom Admin (Min 15 Menit WITA), pantau duel &amp; room mabar.</p>
             </div>
             <button type="button" class="btn btn-sm" onclick="refreshKvRooms()">↻ Segarkan</button>
         </div>
@@ -2778,7 +2815,7 @@
 
         <div class="card">
             <div class="row" style="margin-bottom:6px;">
-                <strong style="color:#67e8f9;">⚔️ Room Duel PvP &amp; Escrow 1:1</strong>
+                <strong style="color:#67e8f9;">⚔️ Room Duel PvP &amp; Escrow Arena</strong>
                 <span class="pill pill-warn mono" id="pvp-rooms-count-pill">0 Room</span>
             </div>
             <div id="admin-pvp-rooms-list"><div class="status-text">Memuat room PvP...</div></div>
@@ -2898,14 +2935,14 @@
         <div class="sec-head row">
             <div>
                 <h2>🎁 Kirim Hadiah</h2>
-                <p>Kirim Gold (dari Brankas Admin 1:1) &amp; Item/Skill/Buff ke Pemain.</p>
+                <p>Kirim Gold (dari Brankas Admin) &amp; Item/Skill/Buff ke Pemain.</p>
             </div>
             <button type="button" class="btn btn-sm" onclick="refreshKvGiftsScreen()">↻ Segarkan</button>
         </div>
 
         <div class="card">
             <div class="row" style="margin-bottom:8px;">
-                <span class="lbl" style="margin:0;">Saldo Brankas Admin 1:1</span>
+                <span class="lbl" style="margin:0;">Saldo Brankas Admin</span>
                 <span class="pill pill-warn mono" id="gift-admin-vault-pill">0 Gold</span>
             </div>
             <label class="lbl" for="kv-gift-target-sel">Pilih Penerima dari Daftar Akun</label>
@@ -2916,7 +2953,7 @@
             <label class="lbl" for="kv-gift-target-id">ID Target (ALL atau ALTA-XXXXXX)</label>
             <input type="text" id="kv-gift-target-id" class="mono" value="ALL" placeholder="ALL atau ALTA-XXXXXX">
 
-            <label class="lbl" for="kv-gift-gold">Kirim Gold ALTA (Dipotong 1:1 dari Brankas Admin)</label>
+            <label class="lbl" for="kv-gift-gold">Kirim Gold ALTA (Dipotong dari Brankas Admin)</label>
             <input type="number" id="kv-gift-gold" min="0" value="0">
 
             <div style="background:rgba(7,11,19,0.58);border:1px solid rgba(148,163,184,0.2);border-radius:10px;padding:10px;margin-bottom:10px;">
@@ -2940,7 +2977,7 @@
                             <option value="BUFF">🔥 Semua Buff (68)</option>
                             <option value="SHOWROOM">🚗 Showroom (Unit/Mekanik)</option>
                             <option value="TITLE">🏆 Gelar (Title)</option>
-                            <option value="SHOP">🛒 Toko Terbatas (KV)</option>
+                            <option value="SHOP">🛒 Item Toko Resmi</option>
                         </select>
                     </div>
                 </div>
@@ -3084,7 +3121,7 @@
         <div class="sec-head row">
             <div>
                 <h2>☁️ Kunci Google Drive</h2>
-                <p>Brankas Master Kunci Player 1:1 &amp; Full Save 0-Kuota KV.</p>
+                <p>Brankas Master Kunci Player &amp; Full Save 0-Kuota KV.</p>
             </div>
             <button type="button" class="btn btn-sm" onclick="refreshGoogleDriveVaultScreen()">↻ Segarkan</button>
         </div>
@@ -3114,7 +3151,7 @@
                 <span class="pill" id="gd-vault-sync-pill">MENUNGGU</span>
             </div>
             <div id="gd-vault-meta" class="status-text" style="margin-top:0;margin-bottom:10px;">
-                Simpan semua kunci 1:1 &amp; snapshot full data pemain ke 1 file tetap di Google Drive agar pencarian kunci Admin tidak membebani kuota KV.
+                Simpan semua kunci akun &amp; snapshot full data pemain ke 1 file tetap di Google Drive agar pencarian kunci Admin berjalan 0-Kuota KV.
             </div>
             <div class="row-wrap" id="gd-drive-actions-row">
                 <button type="button" class="btn btn-emerald btn-sm" data-kv-admin-btn onclick="backupAllKeysToGoogleDrive()">☁️ Backup Semua Kunci ke Google Drive</button>
@@ -3141,19 +3178,60 @@
     </section>
 
     <!-- =====================================================
-         13. BRANKAS TIKET 1:1 (EMAS / PERAK / KAYU · EXPIRE 24 JAM)
+         13. BRANKAS TIKET EKSKLUSIF (EMAS / PERAK / KAYU · EXPIRE 24 JAM)
          ===================================================== -->
     <section class="screen" id="sec-unique-tickets">
         <div class="sec-head row">
             <div>
-                <h2>🏆 Tiket 1:1 (Eksklusif Server)</h2>
+                <h2>🏆 Tiket Eksklusif Server</h2>
                 <p>EMAS, PERAK &amp; KAYU · Terkunci 24 jam &amp; wajib verifikasi ALTA-KEY pemain.</p>
             </div>
             <button type="button" class="btn btn-sm" onclick="refreshUniqueTicketsAdmin(true)">↻ Segarkan</button>
         </div>
         <div id="utk-msg" class="status-text" style="margin-top:0;margin-bottom:8px;"></div>
-        <div id="utk-cards-list" class="status-text">Memuat status Brankas Tiket 1:1...</div>
+        <div id="utk-cards-list" class="status-text">Memuat status Brankas Tiket Eksklusif...</div>
         <div id="utk-history-list" style="margin-top:10px;"></div>
+    </section>
+
+    <!-- =====================================================
+         14. LAYAR BLOCKCHAIN "RATA KANAN" v16 (AES-256-GCM & HMAC-SHA256)
+         ===================================================== -->
+    <section class="screen" id="sec-blockchain">
+        <div class="sec-head row">
+            <div>
+                <h2>⛓️ Blockchain (Rata Kanan)</h2>
+                <p>Ledger blok terenkripsi AES-256-GCM + segel HMAC-SHA256 (Waktu Bali WITA · Zero-Leak).</p>
+            </div>
+            <button type="button" class="btn btn-sm" onclick="refreshBlockchainAdminScreen()">↻ Segarkan</button>
+        </div>
+
+        <div class="card alta-card-gold" style="text-align:right;">
+            <div class="row" style="margin-bottom:8px;flex-direction:row-reverse;">
+                <strong style="color:#fde047;">⛓️ Status Rantai Blok v16</strong>
+                <span class="pill pill-cyan mono" id="chain-integrity-pill">MEMERIKSA...</span>
+            </div>
+            <div class="acc-grid" style="text-align:right;">
+                <div class="acc-stat" style="align-items:flex-end;"><span class="lbl-sm">Total Blok</span><span class="val-sm mono" id="chain-total-blocks">0</span></div>
+                <div class="acc-stat" style="align-items:flex-end;"><span class="lbl-sm">Protokol Segel</span><span class="val-sm mono">v16 · AES-GCM</span></div>
+                <div class="acc-stat" style="align-items:flex-end;"><span class="lbl-sm">Hash Blok Terakhir</span><span class="val-sm mono" id="chain-latest-hash">-</span></div>
+                <div class="acc-stat" style="align-items:flex-end;"><span class="lbl-sm">Pembaruan WITA</span><span class="val-sm mono" id="chain-updated-wita">-</span></div>
+            </div>
+            <div class="row-wrap" style="justify-content:flex-end;margin-top:10px;">
+                <button type="button" class="btn btn-cyan btn-sm" onclick="verifyChainIntegrityAdmin()">✅ Verifikasi Integritas Chain</button>
+                <button type="button" class="btn btn-primary btn-sm" data-kv-admin-btn onclick="sealNewChainBlockAdmin()">🔐 Segel Blok Baru</button>
+            </div>
+            <div id="chain-msg" class="status-text" style="text-align:right;"></div>
+        </div>
+
+        <div class="card hidden" id="chain-decrypt-viewer" style="text-align:right;border-color:rgba(34,211,238,0.5);">
+            <div class="row" style="margin-bottom:6px;flex-direction:row-reverse;">
+                <strong style="color:#67e8f9;" id="chain-dec-title">🔓 Payload Blok Terdekripsi</strong>
+                <span class="pill pill-ok mono" id="chain-dec-hmac">HMAC VALID</span>
+            </div>
+            <pre id="chain-dec-json" class="mono" style="text-align:right;background:#070b13;border:1px solid rgba(148,163,184,0.2);border-radius:9px;padding:10px;color:#e2e8f0;font-size:0.72rem;white-space:pre-wrap;word-break:break-word;max-height:260px;overflow-y:auto;"></pre>
+        </div>
+
+        <div id="chain-ledger-list" style="text-align:right;"></div>
     </section>
 </div>
 
@@ -3184,14 +3262,15 @@
         'sec-customization': '🎨 Kustomisasi, Skin & Tema',
         'sec-kv-gifts': '🎁 Kirim Hadiah',
         'sec-kv-buff': '⚡ BANTU - BUFF',
-        'sec-unique-tickets': '🏆 Tiket 1:1',
+        'sec-unique-tickets': '🏆 Tiket Eksklusif',
         'sec-admin-chat': '📥 Inbox & Chat',
-        'sec-player-keys': '🗝️ Kunci Player (1:1)',
+        'sec-player-keys': '🗝️ Kunci Player',
         'sec-release': '📡 Social & Kill-Switch',
         'sec-moderation': '🛡️ Ban & Sita Akun',
         'sec-punishment': '⚖️ Hukuman',
         'sec-lobbies': '🚪 Kontrol Room',
         'sec-kv-gdrive': '☁️ Kunci Google Drive',
+        'sec-blockchain': '⛓️ Blockchain (Rata Kanan)',
         'sec-auth': '🔑 Kunci Master'
     };
 
@@ -3262,9 +3341,34 @@
     let cachedPlayerRecords = [];
     let kvItemsMap = Object.create(null);
     let categoryFilter = 'ALL';
+    let catalogAntiRespawnAll = false;
+    let selectedCatalogIds = new Set();
     let isBusy = false;
 
-    // State Master Key SHA-256 & Ekonomi 1:1 (Disimpan HANYA di memori JS)
+    const ALTA_SYNC_CHANNEL_NAME = 'alta_realtime_sync_v1';
+    let altaSyncBc = null;
+    try {
+        if (typeof BroadcastChannel === 'function') {
+            altaSyncBc = new BroadcastChannel(ALTA_SYNC_CHANNEL_NAME);
+        }
+    } catch (_) {}
+    function broadcastAltaSync(type, detail = {}) {
+        try {
+            if (!altaSyncBc && typeof BroadcastChannel === 'function') {
+                altaSyncBc = new BroadcastChannel(ALTA_SYNC_CHANNEL_NAME);
+            }
+            if (altaSyncBc) {
+                altaSyncBc.postMessage({
+                    type: String(type || 'ADMIN_UPDATE'),
+                    detail,
+                    ts: Date.now(),
+                    wita: typeof formatWitaDateTime === 'function' ? formatWitaDateTime(Date.now()) : ''
+                });
+            }
+        } catch (_) {}
+    }
+
+    // State Master Key SHA-256 & Ekonomi Internal (Disimpan HANYA di memori JS)
     let masterSessionToken = '';
     let masterSessionExpiresAt = 0;
     let staticAdminSecret = '';
@@ -3368,7 +3472,7 @@
                 }
             }
 
-            // 2. Update span hitung mundur Tiket 1:1 (24 jam) tanpa me-render ulang DOM
+            // 2. Update span hitung mundur Tiket Eksklusif (24 jam) tanpa me-render ulang DOM
             document.querySelectorAll('[data-ticket-expiry]').forEach(sp => {
                 const exp = Number(sp.getAttribute('data-ticket-expiry')) || 0;
                 if (exp <= 0) {
@@ -3490,6 +3594,7 @@
         if (targetId === 'sec-punishment' && typeof refreshPunishmentScreen === 'function') refreshPunishmentScreen();
         if (targetId === 'sec-lobbies') refreshKvRooms();
         if (targetId === 'sec-kv-gdrive') refreshGoogleDriveVaultScreen();
+        if (targetId === 'sec-blockchain' && typeof refreshBlockchainAdminScreen === 'function') refreshBlockchainAdminScreen();
     }
 
     function isAuthorized() {
@@ -3531,7 +3636,7 @@
             if (setupBox) setupBox.classList.add('hidden');
             if (loginBox) loginBox.classList.add('hidden');
             if (activeBox) activeBox.classList.remove('hidden');
-            if (sessMeta) sessMeta.textContent = `Sesi Kunci Master aktif di memori tab ini (${expTxt}). Semua kontrol ekonomi 1:1 & admin siap 1x klik.`;
+            if (sessMeta) sessMeta.textContent = `Sesi Kunci Master aktif di memori tab ini (${expTxt}). Semua kontrol ekonomi & admin siap 1x klik.`;
             if (typeof startAdminHeartbeat === 'function') startAdminHeartbeat();
         } else {
             if (stateLbl) {
@@ -3965,7 +4070,7 @@
                 renderUniqueTicketsAdmin();
             }
             if (!opts.silent) {
-                setMsg('vault-alloc-msg', '✓ Data semesta 1:1 & status server diperbarui.', false, true);
+                setMsg('vault-alloc-msg', '✓ Data ekosistem & status server diperbarui.', false, true);
             }
             return data;
         } catch (err) {
@@ -4392,16 +4497,7 @@
 
     function buildMasterCatalogPayload(nextItemsMap, nextShopList) {
         const itemsMap = nextItemsMap || kvItemsMap || Object.create(null);
-        const ids = new Set([...Object.keys(legacyById), ...Object.keys(itemsMap)]);
-        const items = [];
-        ids.forEach((id) => {
-            const kv = itemsMap[id] || null;
-            const leg = legacyById[id] || null;
-            const rec = kv ? { ...(leg || {}), ...kv, id } : { ...leg, id };
-            items.push(rec);
-        });
-        items.sort((a, b) => String(a.id).localeCompare(String(b.id), undefined, { numeric: true }));
-
+        const mapKeys = Object.keys(itemsMap);
         const shopArr = Array.isArray(nextShopList)
             ? nextShopList.map(it => {
                 const clean = { ...it };
@@ -4410,11 +4506,28 @@
             })
             : [];
 
+        const emptyLocked = Boolean(catalogAntiRespawnAll && mapKeys.length === 0 && shopArr.length === 0);
+        const items = [];
+        if (!emptyLocked) {
+            const ids = catalogAntiRespawnAll
+                ? new Set(mapKeys)
+                : new Set([...Object.keys(legacyById), ...mapKeys]);
+            ids.forEach((id) => {
+                const kv = itemsMap[id] || null;
+                const leg = catalogAntiRespawnAll ? null : (legacyById[id] || null);
+                const rec = kv ? { ...(leg || {}), ...kv, id } : (leg ? { ...leg, id } : null);
+                if (rec) items.push(rec);
+            });
+            items.sort((a, b) => String(a.id).localeCompare(String(b.id), undefined, { numeric: true }));
+        }
+
         const ver = Date.now();
         return {
             format: 'ALTA_MASTER_CATALOG_V1',
+            antiRespawnAll: emptyLocked,
             catalogVersion: ver,
             updatedAt: new Date(ver).toISOString(),
+            updatedAtWita: typeof formatWitaDateTime === 'function' ? formatWitaDateTime(ver) : '',
             totalItems: items.length,
             totalLimitedShop: shopArr.length,
             items,
@@ -4430,6 +4543,7 @@
 
         const nextPtr = {
             driveFileId: uploaded.id,
+            antiRespawnAll: Boolean(masterPayload.antiRespawnAll),
             catalogVersion: masterPayload.catalogVersion,
             updatedAt: masterPayload.catalogVersion,
             fileName: GD_CATALOG_FILE_NAME,
@@ -4443,10 +4557,15 @@
         await fetch(`${WORKER_KV_BASE}/api/catalog/purge`, {
             method: 'POST',
             headers: getWorkerHeaders(true),
-            body: JSON.stringify({ reason: 'admin_catalog_update', catalogVersion: nextPtr.catalogVersion })
+            body: JSON.stringify({
+                reason: masterPayload.antiRespawnAll ? 'admin_catalog_empty' : 'admin_catalog_update',
+                antiRespawnAll: Boolean(masterPayload.antiRespawnAll),
+                catalogVersion: nextPtr.catalogVersion
+            })
         }).catch(() => {});
 
         renderCatalogDriveStatusCard();
+        broadcastAltaSync('CATALOG_UPDATED', { catalogVersion: nextPtr.catalogVersion, antiRespawnAll: nextPtr.antiRespawnAll });
         return nextPtr;
     }
 
@@ -4457,7 +4576,7 @@
         const btn = document.getElementById('btn-migrate-cat-drive');
         if (btn) btn.disabled = true;
         try {
-            setMsg('cat-msg', 'Mengumpulkan seluruh item KV, item bawaan, dan Toko Terbatas...', false, true);
+            setMsg('cat-msg', 'Mengumpulkan seluruh katalog item & daftar Toko aktif...', false, true);
             await loadGoogleDriveConfigFromKv();
             await ensureAdminDriveToken(true);
 
@@ -4493,19 +4612,21 @@
                 });
             }
 
-            ALTA_LEGACY_CATALOG_SEED.forEach(seed => {
-                if (!mergedMap[seed.id]) {
-                    mergedMap[seed.id] = { ...seed };
-                } else {
-                    mergedMap[seed.id] = { ...seed, ...mergedMap[seed.id], id: seed.id };
-                }
-            });
+            if (!catalogAntiRespawnAll || Object.keys(mergedMap).length > 0) {
+                ALTA_LEGACY_CATALOG_SEED.forEach(seed => {
+                    if (!mergedMap[seed.id]) {
+                        mergedMap[seed.id] = { ...seed };
+                    } else {
+                        mergedMap[seed.id] = { ...seed, ...mergedMap[seed.id], id: seed.id };
+                    }
+                });
+            }
 
             setMsg('cat-msg', 'Mengunggah ALTA_MASTER_CATALOG.json ke Google Drive (izin baca publik)...', false, true);
             const ptr = await pushMasterCatalogToDriveAndEdge(mergedMap, Array.from(shopMap.values()));
             kvItemsMap = mergedMap;
             renderKvCatalogList();
-            setMsg('cat-msg', `✓ Migrasi 100% berhasil! ${ptr.totalItems} item & ${ptr.totalLimitedShop} item Toko Terbatas aktif via Google Drive Edge Cache (Versi ${ptr.catalogVersion}).`);
+            setMsg('cat-msg', `✓ Sinkronisasi berhasil! ${ptr.totalItems} item & ${ptr.totalLimitedShop} item Toko aktif via Google Drive Edge Cache (Versi ${ptr.catalogVersion}).`);
         } catch (err) {
             setMsg('cat-msg', 'Migrasi Google Drive gagal: ' + err.message, true);
         } finally {
@@ -4518,27 +4639,27 @@
     async function cleanupLegacyKvCatalogKeys() {
         if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Master');
         if (!gdCatalogDrivePtr || !gdCatalogDrivePtr.driveFileId) {
-            return setMsg('cat-msg', 'Lakukan Migrasi Katalog ke Google Drive terlebih dahulu sebelum membersihkan key KV lama.', true);
+            return setMsg('cat-msg', 'Lakukan Sinkronisasi Katalog ke Google Drive terlebih dahulu sebelum membersihkan cache lama.', true);
         }
-        const okConfirm = window.confirm('HAPUS PERMANEN seluruh key lama (catalog:item:*) di Cloudflare KV?\n\nPastikan migrasi ALTA_MASTER_CATALOG.json ke Google Drive sudah berhasil. Lanjutkan pembersihan?');
+        const okConfirm = window.confirm('HAPUS PERMANEN cache lama (catalog:item:*) di server?\n\nPastikan ALTA_MASTER_CATALOG.json di Google Drive sudah tersinkron. Lanjutkan pembersihan?');
         if (!okConfirm) return;
         if (isBusy) return;
         isBusy = true;
         try {
             const keys = await workerKvList(CAT_PREFIX);
             if (!keys.length) {
-                setMsg('cat-msg', 'Cloudflare KV sudah bersih (0 key catalog:item:* tersisa).');
+                setMsg('cat-msg', 'Cache katalog lama sudah bersih (0 entri tersisa).');
                 return;
             }
             let removed = 0;
-            setMsg('cat-msg', `Menghapus ${keys.length} key catalog:item:* lama dari KV...`, false, true);
+            setMsg('cat-msg', `Membersihkan ${keys.length} entri cache katalog lama...`, false, true);
             await runPool(keys, 6, async (k) => {
                 await workerKvDelete(k);
                 removed++;
             });
-            setMsg('cat-msg', `🧹 Pembersihan selesai! ${removed} key catalog:item:* dihapus dari Cloudflare KV.`);
+            setMsg('cat-msg', `🧹 Pembersihan selesai! ${removed} entri cache katalog lama telah dibersihkan.`);
         } catch (err) {
-            setMsg('cat-msg', 'Gagal membersihkan KV: ' + err.message, true);
+            setMsg('cat-msg', 'Gagal membersihkan cache lama: ' + err.message, true);
         } finally {
             isBusy = false;
         }
@@ -4663,7 +4784,7 @@
         if (isBusy) return;
         isBusy = true;
         try {
-            if (!silent) setMsg('gd-vault-msg', 'Mengumpulkan seluruh Kunci 1:1 & Save Pemain dari KV...', false, true);
+            if (!silent) setMsg('gd-vault-msg', 'Mengumpulkan seluruh Kunci Player & Save Pemain dari server...', false, true);
             await ensureAdminDriveToken(!silent);
             const records = await gatherVaultSnapshotFromKv();
             const payload = {
@@ -4823,7 +4944,7 @@
     async function pullVaultKeyOnly(accountId) {
         if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Master');
         const rec = gdCachedVaultRecords.find(r => r.accountId === accountId);
-        if (!rec || !rec.activeKey) return setMsg('gd-vault-msg', `Kunci 1:1 untuk ${accountId} tidak ditemukan di brankas.`, true);
+        if (!rec || !rec.activeKey) return setMsg('gd-vault-msg', `Kunci untuk ${accountId} tidak ditemukan di brankas.`, true);
         try {
             const existing = (await workerKvGet(`player:${accountId}`).catch(() => null)) || {};
             await workerKvSet(`pkey:${rec.activeKey}`, {
@@ -4844,7 +4965,8 @@
                 keyRotatedAt: Date.now(),
                 updatedAt: existing.updatedAt || Date.now()
             });
-            setMsg('gd-vault-msg', `🔑 Kunci 1:1 (${rec.activeKey}) untuk ${accountId} berhasil ditarik & diterapkan ke server KV!`);
+            broadcastAltaSync('PLAYER_KEY_RESTORED', { accountId });
+            setMsg('gd-vault-msg', `🔑 Kunci (${rec.activeKey}) untuk ${accountId} berhasil ditarik & diterapkan ke server!`);
         } catch (err) {
             setMsg('gd-vault-msg', 'Gagal menarik kunci: ' + err.message, true);
         }
@@ -4885,7 +5007,7 @@
         if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Master');
         const rec = gdCachedVaultRecords.find(r => r.accountId === accountId);
         if (!rec) return;
-        const okConfirm = window.confirm(`Pulihkan KUNCI 1:1 dan SELURUH SAVE DATA milik ${rec.playerName} (${accountId}) dari brankas Drive ke server KV?`);
+        const okConfirm = window.confirm(`Pulihkan KUNCI dan SELURUH SAVE DATA milik ${rec.playerName} (${accountId}) dari brankas Drive ke server?`);
         if (!okConfirm) return;
         try {
             await restoreSingleVaultRecordFull(rec);
@@ -4898,19 +5020,19 @@
     async function massRestoreVaultToServer() {
         if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Master');
         if (!gdCachedVaultRecords.length) return;
-        const okConfirm = window.confirm(`PERINGATAN MASS RESTORE:\n\nAnda akan menimpa & memulihkan ${gdCachedVaultRecords.length} akun beserta Kunci 1:1 dan Full Save Data dari Brankas Drive ke server KV (Force Cloud Restore).\n\nYakin lanjutkan?`);
+        const okConfirm = window.confirm(`PERINGATAN MASS RESTORE:\n\nAnda akan menimpa & memulihkan ${gdCachedVaultRecords.length} akun beserta Kunci dan Full Save Data dari Brankas Drive ke server (Force Cloud Restore).\n\nYakin lanjutkan?`);
         if (!okConfirm) return;
         if (isBusy) return;
         isBusy = true;
         let done = 0;
         try {
-            setMsg('gd-vault-msg', `Memulihkan massal ${gdCachedVaultRecords.length} akun ke server KV...`, false, true);
+            setMsg('gd-vault-msg', `Memulihkan massal ${gdCachedVaultRecords.length} akun ke server...`, false, true);
             await runPool(gdCachedVaultRecords, 4, async (rec) => {
                 await restoreSingleVaultRecordFull(rec);
                 done++;
                 setMsg('gd-vault-msg', `Memulihkan akun... (${done}/${gdCachedVaultRecords.length})`, false, true);
             });
-            setMsg('gd-vault-msg', `🚀 Mass Restore selesai! ${done} akun & kunci 1:1 dipulihkan ke server KV.`);
+            setMsg('gd-vault-msg', `🚀 Mass Restore selesai! ${done} akun & kunci dipulihkan ke server.`);
         } catch (err) {
             setMsg('gd-vault-msg', `Mass Restore terhenti di ${done}/${gdCachedVaultRecords.length}: ${err.message}`, true);
         } finally {
@@ -4918,7 +5040,7 @@
         }
     }
 
-    // --- 0. BRANKAS GOLD 1:1 & EKOSISTEM DINAMIS ---
+    // --- 0. BRANKAS GOLD & EKOSISTEM DINAMIS ---
     const SHOP_DRAFTS_KEY = 'ALTA_ADMIN_SHOP_DRAFTS_V1';
     const TOWER_DRAFTS_KEY = 'ALTA_ADMIN_TOWER_DRAFTS_V1';
     const QUIZ_DRAFTS_KEY = 'ALTA_ADMIN_QUIZ_DRAFTS_V1';
@@ -4994,6 +5116,7 @@
             body: { ecosystem: nextEco }
         });
         if (res && res.ecosystem) cachedEcosystem = res.ecosystem;
+        broadcastAltaSync('ECOSYSTEM_UPDATED', { keys: Object.keys(patchObj || {}) });
         return cachedEcosystem;
     }
 
@@ -5071,11 +5194,11 @@
         const formulaEl = document.getElementById('val-audit-formula');
         const isOk = sumG === UNIVERSE_TOTAL_GOLD && audit.auditOk !== false;
         if (auditPill) {
-            auditPill.textContent = isOk ? 'SAH 10.000.000' : `SELISIH ${(sumG - UNIVERSE_TOTAL_GOLD).toLocaleString('id-ID')}`;
+            auditPill.textContent = isOk ? 'SEIMBANG' : `SELISIH ${(sumG - UNIVERSE_TOTAL_GOLD).toLocaleString('id-ID')}`;
             auditPill.className = `pill ${isOk ? 'pill-ok' : 'pill-err'}`;
         }
         if (formulaEl) {
-            formulaEl.textContent = `${adminG.toLocaleString('id-ID')} + ${towerG.toLocaleString('id-ID')} + ${playerG.toLocaleString('id-ID')} + ${destG.toLocaleString('id-ID')} = ${sumG.toLocaleString('id-ID')} / 10.000.000 Gold`;
+            formulaEl.textContent = `Total Kas Terpantau: ${sumG.toLocaleString('id-ID')} Gold (Brankas ${adminG.toLocaleString('id-ID')} + Kas Menara ${towerG.toLocaleString('id-ID')} + Pemain ${playerG.toLocaleString('id-ID')} + Musnah ${destG.toLocaleString('id-ID')})`;
         }
 
         // Mesin Mint 24 Jam
@@ -5144,6 +5267,33 @@
         updateGlobalEconomyIndicators();
     }
 
+    async function reconcileGoldVaultDiscrepancy() {
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Master');
+        const btn = document.getElementById('btn-vault-reconcile');
+        if (btn) btn.disabled = true;
+        try {
+            setMsg('vault-reconcile-msg', 'Menjalankan rekonsiliasi otomatis selisih kas...', false, true);
+            const res = await workerApiFetch('/api/economy/reconcile', {
+                method: 'POST',
+                body: { reason: 'ADMIN_PANEL_RECONCILE' }
+            });
+            if (res && res.vault) cachedEconomyVault = res.vault;
+            if (res && res.audit) cachedEconomyAudit = res.audit;
+            await syncAdminBootstrap({ silent: true });
+            renderGoldVaultScreen();
+            const delta = Number(res && res.deltaAdjusted) || 0;
+            const label = res && res.reconciled
+                ? `⚖️ Rekonsiliasi selesai! Selisih ${delta >= 0 ? '+' : ''}${delta.toLocaleString('id-ID')} Gold diselaraskan & disegel ke ledger.`
+                : '✓ Saldo kas sudah seimbang (0 selisih).';
+            setMsg('vault-reconcile-msg', label);
+            broadcastAltaSync('ECONOMY_RECONCILED', { deltaAdjusted: delta });
+        } catch (err) {
+            setMsg('vault-reconcile-msg', 'Gagal rekonsiliasi: ' + err.message, true);
+        } finally {
+            if (btn) btn.disabled = !isAuthorized();
+        }
+    }
+
     async function allocateTowerPoolGold(presetAmount) {
         if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Master');
         const inp = document.getElementById('vault-alloc-amount');
@@ -5159,6 +5309,7 @@
             if (res && res.vault) cachedEconomyVault = res.vault;
             await syncAdminBootstrap({ silent: true });
             renderGoldVaultScreen();
+            broadcastAltaSync('ECONOMY_TOWER_ALLOCATED', { amount });
             setMsg('vault-alloc-msg', `✓ ${amount.toLocaleString('id-ID')} Gold berhasil dipindahkan ke Kas Menara & Kuis!`);
         } catch (err) {
             setMsg('vault-alloc-msg', err.message, true);
@@ -5239,7 +5390,7 @@
                 ? `<div style="font-size:0.72rem;color:#94a3b8;margin-bottom:4px;">📜 Audit Reset Season Terbaru:</div>` + audits.slice(0, 5).map(a => `
                     <div class="feed-card-row" style="border-left-color:#f59e0b;">
                         <div class="row"><strong style="font-size:0.76rem;color:#fde047;">${escapeHtml(a.seasonName || 'Season')} (Epoch ${Number(a.epoch) || 1})</strong><span class="mono" style="font-size:0.66rem;color:#94a3b8;">${escapeHtml(a.witaTime || '')}</span></div>
-                        <div style="font-size:0.7rem;color:#cbd5e1;">Akun Terdampak: <strong>${Number(a.affectedPlayers) || 0}</strong> · Pajak Gold 1:1 ke Brankas: <strong class="mono" style="color:#4ade80;">+${Number(a.goldTaxCollected) || 0}</strong></div>
+                        <div style="font-size:0.7rem;color:#cbd5e1;">Akun Terdampak: <strong>${Number(a.affectedPlayers) || 0}</strong> · Pajak Gold ke Brankas: <strong class="mono" style="color:#4ade80;">+${Number(a.goldTaxCollected) || 0}</strong></div>
                     </div>
                 `).join('')
                 : '';
@@ -5391,7 +5542,7 @@
                     <div style="font-size:0.73rem;color:#cbd5e1;line-height:1.5;">
                         • Akun Terdampak: <strong class="mono">${res.affectedPlayers}</strong> / ${res.totalAccounts} akun<br>
                         • Rata-rata Level: <strong class="mono">${res.avgLevelBefore} → ${res.avgLevelAfter}</strong> · Rank Turun: <strong class="mono">${res.rankDropsCount} akun</strong><br>
-                        • Pajak Gold 1:1 Terkumpul: <strong class="mono" style="color:#4ade80;">+${Number(res.totalGoldTaxCollected || 0).toLocaleString('id-ID')} Gold</strong> (Brankas menjadi ${Number(res.projectedAdminVaultGold || 0).toLocaleString('id-ID')})<br>
+                        • Pajak Gold Terkumpul: <strong class="mono" style="color:#4ade80;">+${Number(res.totalGoldTaxCollected || 0).toLocaleString('id-ID')} Gold</strong> (Brankas menjadi ${Number(res.projectedAdminVaultGold || 0).toLocaleString('id-ID')})<br>
                         • Rata-rata Alloc Stat Dunia (target Equalize): <strong class="mono">${res.meanAlloc || 0}</strong>
                     </div>
                 `;
@@ -5663,7 +5814,7 @@
                     ? `<div style="margin-bottom:6px;">${renderBuffNerfBadge(ev.modifier.trend, `${ev.modifier.deltaPct > 0 ? '+' : ''}${ev.modifier.deltaPct}%`)} <span class="mono" style="font-size:0.7rem;color:#e2e8f0;">${escapeHtml(ev.modifier.targetName || ev.modifier.targetType)}: ${escapeHtml(ev.modifier.oldVal)} → ${escapeHtml(ev.modifier.newVal)}</span></div>`
                     : '';
                 const rewHtml = (ev.rewardGold > 0 || ev.rewardText || ev.rewardItemId)
-                    ? `<div style="font-size:0.72rem;color:#fde047;margin-bottom:6px;">🎁 ${ev.rewardGold > 0 ? `🪙 ${Number(ev.rewardGold).toLocaleString('id-ID')} Gold 1:1 ` : ''}${ev.rewardItemId ? `[${escapeHtml(ev.rewardItemId)}] ` : ''}${escapeHtml(ev.rewardText || '')}</div>`
+                    ? `<div style="font-size:0.72rem;color:#fde047;margin-bottom:6px;">🎁 ${ev.rewardGold > 0 ? `🪙 ${Number(ev.rewardGold).toLocaleString('id-ID')} Gold ` : ''}${ev.rewardItemId ? `[${escapeHtml(ev.rewardItemId)}] ` : ''}${escapeHtml(ev.rewardText || '')}</div>`
                     : '';
                 return `
                     <div class="card">
@@ -5794,7 +5945,7 @@
         } catch (err) { setMsg('kv-ev-msg', err.message, true); }
     }
 
-    // --- 2. TOKO TERPADU (STOK 1:1, KATALOG 100%, TAMPILAN TOKO & DRAFT) ---
+    // --- 2. TOKO TERPADU (STOK RESMI, KATALOG 100%, TAMPILAN TOKO & DRAFT) ---
     let activeShopSubTab = 'stock';
 
     function switchShopSubTab(tab) {
@@ -6032,7 +6183,7 @@
         list.sort((a, b) => (b.stock - a.stock) || (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
 
         if (!list.length) {
-            box.innerHTML = '<div class="card status-text">Belum ada item di Toko atau semua stok masih 0. Ketik nama item di kotak pencarian di atas untuk mengisi stok 1:1.</div>';
+            box.innerHTML = '<div class="card status-text">Belum ada item di Toko atau semua stok masih 0. Ketik nama item di kotak pencarian di atas untuk mengisi stok resmi.</div>';
             return;
         }
         const ok = isAuthorized();
@@ -6049,7 +6200,7 @@
                 <div class="card">
                     <div class="row" style="margin-bottom:6px;">
                         <strong>${escapeHtml(it.icon || '🎁')} ${escapeHtml(it.name || iid)}</strong>
-                        <div class="row-wrap" style="gap:4px;">${diffBadge}${rankBadge}<span class="pill ${stock > 0 ? 'pill-ok' : 'pill-err'}">Stok 1:1: ${stock}</span></div>
+                        <div class="row-wrap" style="gap:4px;">${diffBadge}${rankBadge}<span class="pill ${stock > 0 ? 'pill-ok' : 'pill-err'}">Stok: ${stock}</span></div>
                     </div>
                     <div class="mono status-text" style="background:none;border:none;padding:0;margin-bottom:8px;">ID: ${iid} · 🪙 ${Number(it.price || 0).toLocaleString('id-ID')} · ${escapeHtml(it.category || 'ITEM')}</div>
                     <div class="row-wrap">
@@ -6082,7 +6233,8 @@
                 cachedKvShopItems = cachedKvShopItems.map(x => (x.id === itemId ? updated : x));
             }
             renderKvShopItemsList();
-            setMsg('kv-shop-msg', `✓ Stok 1:1 untuk ${itemId} diatur menjadi ${stock}.`, false, true);
+            broadcastAltaSync('SHOP_STOCK_UPDATED', { itemId, stock });
+            setMsg('kv-shop-msg', `✓ Stok resmi untuk ${itemId} diatur menjadi ${stock}.`, false, true);
         } catch (err) {
             setMsg('kv-shop-msg', err.message, true);
         }
@@ -6185,9 +6337,10 @@
             if (stockRes && stockRes.vault) cachedEconomyVault = stockRes.vault;
 
             const driveSynced = await syncLimitedShopChangeToDriveIfActive(nextList).catch(() => false);
+            broadcastAltaSync('SHOP_ITEM_SAVED', { id, stock });
             setMsg('kv-shop-msg', driveSynced
-                ? `Item ${name} (Stok 1:1: ${stock}) dirilis ke Drive & Server!`
-                : `Item ${name} (Stok 1:1: ${stock}) langsung dirilis ke Toko!`);
+                ? `Item ${name} (Stok: ${stock}) dirilis ke Drive & Server!`
+                : `Item ${name} (Stok: ${stock}) langsung dirilis ke Toko!`);
             resetKvShopForm();
             refreshKvShopItems();
         } catch (err) { setMsg('kv-shop-msg', err.message, true); }
@@ -6213,6 +6366,7 @@
             const nextList = cachedKvShopItems.filter(x => (x.id || (x.key || '').replace(/^shop:item:/, '')) !== id);
             cachedKvShopItems = nextList;
             await syncLimitedShopChangeToDriveIfActive(nextList).catch(() => {});
+            broadcastAltaSync('SHOP_ITEM_DELETED', { id });
             setMsg('kv-shop-msg', `🗑️ Item ${id} dihapus 100% dari Toko, Stok, Harga & Override Ekosistem!`);
             refreshKvShopItems();
         } catch (err) {
@@ -6927,7 +7081,7 @@
         }
         if (sumEl && cachedBugReports.lastScanSummary) {
             const s = cachedBugReports.lastScanSummary;
-            sumEl.textContent = `Terakhir dipindai: ${s.scannedAccounts || 0} akun · ${s.healedAccounts || 0} diperbaiki · Audit 1:1 ${s.economyAuditOk ? 'SAH' : 'SELISIH ' + s.economyDiscrepancy}.`;
+            sumEl.textContent = `Terakhir dipindai: ${s.scannedAccounts || 0} akun · ${s.healedAccounts || 0} diperbaiki · Audit Kas ${s.economyAuditOk ? 'SEIMBANG' : 'SELISIH ' + s.economyDiscrepancy}.`;
         }
 
         const logs = Array.isArray(cachedBugReports.logs) ? cachedBugReports.logs : [];
@@ -6947,7 +7101,7 @@
                             <div class="mono status-text" style="background:none;border:none;padding:0;margin-bottom:8px;">${aid} · Alasan: ${escapeHtml(p.cheatReason || 'Anomali Gold')}</div>
                             <div class="row-wrap">
                                 <button type="button" class="btn btn-sm btn-emerald" data-kv-admin-btn ${ok ? '' : 'disabled'} onclick="healSingleBugOrAccount('', '${aid}')">🔧 Auto-Heal Akun</button>
-                                <button type="button" class="btn btn-sm btn-danger" data-kv-admin-btn ${ok ? '' : 'disabled'} onclick="punishCheatPlayer('${aid}', 'BUG_SCREEN_PUNISH')">🔥 Hancurkan Gold Asli (1:1)</button>
+                                <button type="button" class="btn btn-sm btn-danger" data-kv-admin-btn ${ok ? '' : 'disabled'} onclick="punishCheatPlayer('${aid}', 'BUG_SCREEN_PUNISH')">🔥 Hancurkan Gold Asli</button>
                             </div>
                         </div>
                     `;
@@ -7008,7 +7162,7 @@
 
     async function punishCheatPlayer(accountId, reason = 'ADMIN_CHEAT_PUNISH') {
         if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Master');
-        if (!window.confirm(`HANCURKAN GOLD ASLI (1:1)?\n\nAkun ${accountId} akan kehilangan 100% Gold asli (dipindahkan ke destroyedGold agar total semesta tetap 10.000.000) dan ditandai anti-cheat.`)) return;
+        if (!window.confirm(`HANCURKAN GOLD ASLI?\n\nAkun ${accountId} akan kehilangan 100% Gold asli (dipindahkan ke catatan Gold Musnah untuk audit kas internal) dan ditandai anti-cheat.`)) return;
         try {
             const res = await workerApiFetch('/api/economy/punish', {
                 method: 'POST',
@@ -7023,7 +7177,8 @@
                     await loadPlayerForRecovery(accountId);
                 }
             }
-            setMsg('pk-msg', `🔥 Gold asli akun ${accountId} (${Number(res.destroyedRealGold || 0).toLocaleString('id-ID')} Gold) telah dimusnahkan 1:1!`);
+            broadcastAltaSync('PLAYER_PUNISHED', { accountId });
+            setMsg('pk-msg', `🔥 Gold asli akun ${accountId} (${Number(res.destroyedRealGold || 0).toLocaleString('id-ID')} Gold) telah dimusnahkan permanen!`);
         } catch (err) {
             setMsg('pk-msg', err.message, true);
         }
@@ -7042,16 +7197,16 @@
         const lines = [
             '====================================================',
             'SISTEM ALTA · BUG AI DIAGNOSTIC & AUDIT REPORT',
-            `Waktu Analisis : ${new Date().toLocaleString('id-ID')}`,
+            `Waktu Analisis : ${typeof formatWitaDateTime === 'function' ? formatWitaDateTime(Date.now()) : new Date().toLocaleString('id-ID')}`,
             `Versi Game     : ${eco.gameVersion || '15.0.0'} (Season ${eco.season?.number || 1} / Epoch ${eco.seasonEpoch || 1})`,
             '====================================================',
             '',
-            '[1] AUDIT EKONOMI TERTUTUP 1:1 (TARGET: 10.000.000 GOLD)',
+            '[1] AUDIT KAS INTERNAL EKOSISTEM',
             `- Brankas Admin    : ${Number(vault.adminVaultGold || 0).toLocaleString('id-ID')} Gold`,
             `- Kas Menara/Kuis  : ${Number(vault.towerPoolGold || 0).toLocaleString('id-ID')} Gold`,
             `- Gold Pemain      : ${Number(audit.totalPlayerGold || 0).toLocaleString('id-ID')} Gold`,
             `- Gold Musnah      : ${Number(vault.destroyedGold || 0).toLocaleString('id-ID')} Gold`,
-            `- Status Audit     : ${audit.auditOk === false ? 'SELISIH ' + audit.discrepancy : 'SAH (SEIMBANG 10.000.000)'}`,
+            `- Status Audit     : ${audit.auditOk === false ? 'SELISIH ' + audit.discrepancy : 'SEIMBANG'}`,
             '',
             '[2] TEMUAN ANOMALI & RISIKO OPERASIONAL'
         ];
@@ -7059,7 +7214,7 @@
         if ((Number(vault.towerPoolGold) || 0) <= 0) warnings.push('- [KRITIS] Kas Menara & Kuis kosong (0 Gold). Pemain hanya menerima EXP & Bintang.');
         const stockTotal = Object.values(vault.shopStock || {}).reduce((a, b) => a + Math.max(0, Number(b) || 0), 0);
         if (stockTotal <= 0) warnings.push('- [PERINGATAN] Semua stok Toko bernilai 0. Segera restok di layar Toko.');
-        if (audit.auditOk === false) warnings.push(`- [KRITIS] Audit 1:1 selisih ${audit.discrepancy} Gold!`);
+        if (audit.auditOk === false) warnings.push(`- [KRITIS] Audit kas selisih ${audit.discrepancy} Gold!`);
         const cheaters = cachedPlayerRecords.filter(p => p && p.cheatFlagged);
         if (cheaters.length) warnings.push(`- [KEAMANAN] ${cheaters.length} akun ditandai anti-cheat (${cheaters.map(c => c.accountId).join(', ')}).`);
         const openLogs = logs.filter(l => l && l.status === 'open');
@@ -7408,7 +7563,7 @@
                     jobFeeGold: Math.max(0, Math.floor(Number(document.getElementById('cust-fee-job').value) || 0))
                 }
             });
-            setMsg('cust-msg', '✓ Aturan kustomisasi & tarif 1:1 tersimpan!');
+            setMsg('cust-msg', '✓ Aturan kustomisasi & tarif tersimpan!');
         } catch (err) {
             setMsg('cust-msg', err.message, true);
         }
@@ -7600,7 +7755,7 @@
         }
     }
 
-    // --- 3. KATALOG SEMUA ITEM (DRIVE-FIRST + EDGE CACHE + FALLBACK KV) ---
+    // --- 3. KATALOG SEMUA ITEM (HYBRID DRIVE + GITHUB RAW + EDGE CACHE) ---
     async function refreshKvCatalog() {
         try {
             const [catPtr, keys] = await Promise.all([
@@ -7608,25 +7763,27 @@
                 workerKvList(CAT_PREFIX).catch(() => [])
             ]);
             gdCatalogDrivePtr = (catPtr && typeof catPtr === 'object' && catPtr.driveFileId) ? catPtr : null;
+            const ecoAnti = Boolean(cachedEcosystem && cachedEcosystem.catalogMeta && cachedEcosystem.catalogMeta.antiRespawnAll);
+            let serverAntiRespawn = ecoAnti || Boolean(catPtr && catPtr.antiRespawnAll);
             const nextMap = Object.create(null);
 
-            if (gdCatalogDrivePtr && gdCatalogDrivePtr.driveFileId) {
-                try {
-                    const resp = await fetch(`${WORKER_KV_BASE}/api/catalog?refresh=1&t=${Date.now()}`, { cache: 'no-store' });
-                    if (resp.ok) {
-                        const data = await resp.json();
-                        const items = Array.isArray(data && data.items) ? data.items : [];
-                        items.forEach(val => {
-                            if (val && val.id) nextMap[val.id] = { ...val };
-                        });
-                        if (Array.isArray(data && data.limitedShop)) {
-                            gdMasterShopCache = data.limitedShop.slice();
-                        }
+            try {
+                const resp = await fetch(`${WORKER_KV_BASE}/api/catalog?refresh=1&t=${Date.now()}`, { cache: 'no-store' });
+                if (resp.ok) {
+                    const data = await resp.json();
+                    if (data && data.antiRespawnAll === true) serverAntiRespawn = true;
+                    const items = Array.isArray(data && data.items) ? data.items : [];
+                    if (items.length > 0) serverAntiRespawn = Boolean(data && data.antiRespawnAll);
+                    items.forEach(val => {
+                        if (val && val.id) nextMap[val.id] = { ...val };
+                    });
+                    if (Array.isArray(data && data.limitedShop)) {
+                        gdMasterShopCache = data.limitedShop.slice();
                     }
-                } catch {}
-            }
+                }
+            } catch {}
 
-            if (keys.length) {
+            if (!serverAntiRespawn && keys.length) {
                 await runPool(keys, 6, async (k) => {
                     const val = await workerKvGet(k).catch(() => null);
                     if (val && typeof val === 'object') {
@@ -7636,7 +7793,9 @@
                 });
             }
 
+            catalogAntiRespawnAll = Boolean(serverAntiRespawn && Object.keys(nextMap).length === 0);
             kvItemsMap = nextMap;
+            selectedCatalogIds.clear();
             renderCatalogDriveStatusCard();
             renderKvCatalogList();
         } catch (err) {
@@ -7653,6 +7812,8 @@
         const btn = document.getElementById('btn-sync-legacy');
         if (btn) btn.disabled = true;
         try {
+            catalogAntiRespawnAll = false;
+            await saveEcosystemPatch({ catalogMeta: { ...((cachedEcosystem && cachedEcosystem.catalogMeta) || {}), antiRespawnAll: false } }).catch(() => {});
             if (gdCatalogDrivePtr && gdCatalogDrivePtr.driveFileId) {
                 const missing = ALTA_LEGACY_CATALOG_SEED.filter(it => !kvItemsMap[it.id]);
                 if (!missing.length) {
@@ -7671,7 +7832,7 @@
                 return;
             }
 
-            setMsg('cat-msg', 'Memeriksa item yang belum ada di KV...', false, true);
+            setMsg('cat-msg', 'Memeriksa item yang belum ada di server...', false, true);
             const keys = await workerKvList(CAT_PREFIX);
             const existingSet = new Set(keys);
             const missing = ALTA_LEGACY_CATALOG_SEED.filter(it => !existingSet.has(`${CAT_PREFIX}${it.id}`));
@@ -7693,6 +7854,7 @@
             });
 
             renderKvCatalogList();
+            broadcastAltaSync('CATALOG_UPDATED', { syncedCount: done });
             setMsg('cat-msg', `${done} item bawaan berhasil di-sync ke server! Editan lama tetap aman.`);
         } catch (err) {
             setMsg('cat-msg', 'Sync gagal: ' + err.message, true);
@@ -7703,15 +7865,20 @@
     }
 
     function getMergedCatalogList() {
-        const ids = new Set([...Object.keys(legacyById), ...Object.keys(kvItemsMap)]);
+        const mapKeys = Object.keys(kvItemsMap);
+        if (catalogAntiRespawnAll && mapKeys.length === 0) return [];
+        const ids = catalogAntiRespawnAll
+            ? new Set(mapKeys)
+            : new Set([...Object.keys(legacyById), ...mapKeys]);
         const list = [];
         ids.forEach(id => {
             const kv = kvItemsMap[id] || null;
-            const leg = legacyById[id] || null;
-            const rec = kv ? { ...(leg || {}), ...kv } : { ...leg };
+            const leg = catalogAntiRespawnAll ? null : (legacyById[id] || null);
+            const rec = kv ? { ...(leg || {}), ...kv } : (leg ? { ...leg } : null);
+            if (!rec) return;
             rec.id = id;
             rec._inKv = Boolean(kv);
-            rec._isLegacy = Boolean(leg);
+            rec._isLegacy = Boolean(legacyById[id]);
             list.push(rec);
         });
         return list.sort((a, b) => {
@@ -7721,6 +7888,149 @@
             if (ca !== cb) return ca - cb;
             return String(a.id).localeCompare(String(b.id), undefined, { numeric: true });
         });
+    }
+
+    function getFilteredCatalogItems() {
+        const all = getMergedCatalogList();
+        const q = String(document.getElementById('cat-search')?.value || '').trim().toLowerCase();
+        const stFilter = document.getElementById('status-filter')?.value || 'ALL';
+        return all.filter(it => {
+            if (categoryFilter !== 'ALL' && it.category !== categoryFilter) return false;
+            const st = (it.status || 'active').toLowerCase();
+            if (stFilter !== 'ALL' && st !== stFilter) return false;
+            if (q) {
+                const hay = `${it.id} ${it.name || ''} ${it.effect || ''} ${it.tier || ''}`.toLowerCase();
+                if (!hay.includes(q)) return false;
+            }
+            return true;
+        });
+    }
+
+    function updateBulkCatalogSelectionCount() {
+        const el = document.getElementById('cat-bulk-count');
+        if (el) el.textContent = `${selectedCatalogIds.size} dipilih`;
+    }
+
+    function toggleCatalogSelection(id, checked) {
+        if (!id) return;
+        if (checked) selectedCatalogIds.add(id);
+        else selectedCatalogIds.delete(id);
+        updateBulkCatalogSelectionCount();
+    }
+
+    function selectAllFilteredCatalog() {
+        const filtered = getFilteredCatalogItems();
+        filtered.forEach(it => { if (it && it.id) selectedCatalogIds.add(it.id); });
+        renderKvCatalogList();
+    }
+
+    function clearCatalogSelection() {
+        selectedCatalogIds.clear();
+        renderKvCatalogList();
+    }
+
+    function toggleEmptyCatalogPanel() {
+        const box = document.getElementById('cat-empty-box');
+        if (box) box.classList.toggle('hidden');
+        const inp = document.getElementById('cat-empty-confirm-input');
+        if (inp && box && !box.classList.contains('hidden')) inp.focus();
+    }
+
+    async function executeEmptyCatalogAntiRespawn() {
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Master');
+        if (isBusy) return;
+        const confirmText = String(document.getElementById('cat-empty-confirm-input')?.value || '').trim().toUpperCase();
+        if (confirmText !== 'KOSONGKAN') {
+            return setMsg('cat-msg', 'Konfirmasi ketik wajib persis "KOSONGKAN" untuk mengosongkan katalog ke 0.', true);
+        }
+        isBusy = true;
+        try {
+            setMsg('cat-msg', 'Mengosongkan katalog server ke 0 & mengaktifkan kunci anti-respawn...', false, true);
+            const res = await workerApiFetch('/api/catalog/empty', {
+                method: 'POST',
+                body: { confirmText: 'KOSONGKAN', antiRespawnAll: true }
+            });
+            if (res && res.vault) cachedEconomyVault = res.vault;
+            if (res && res.ecosystem) cachedEcosystem = res.ecosystem;
+            catalogAntiRespawnAll = true;
+            kvItemsMap = Object.create(null);
+            cachedKvShopItems = [];
+            gdMasterShopCache = [];
+            selectedCatalogIds.clear();
+
+            if (gdCatalogDrivePtr && gdCatalogDrivePtr.driveFileId && hasActiveDriveToken()) {
+                await pushMasterCatalogToDriveAndEdge(kvItemsMap, []).catch(() => {});
+            }
+
+            const inp = document.getElementById('cat-empty-confirm-input');
+            if (inp) inp.value = '';
+            const box = document.getElementById('cat-empty-box');
+            if (box) box.classList.add('hidden');
+            renderCatalogDriveStatusCard();
+            renderKvCatalogList();
+            if (typeof renderKvShopItemsList === 'function') renderKvShopItemsList();
+            broadcastAltaSync('CATALOG_EMPTIED', { antiRespawnAll: true, totalItems: 0 });
+            setMsg('cat-msg', '🧹 Katalog dikosongkan ke 0 (Anti-Respawn aktif)! Item yang sudah dimiliki pemain tetap aman di tas/save.');
+        } catch (err) {
+            setMsg('cat-msg', 'Gagal mengosongkan katalog: ' + err.message, true);
+        } finally {
+            isBusy = false;
+        }
+    }
+
+    async function bulkCatalogAction(mode) {
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Master');
+        if (isBusy) return;
+        const ids = Array.from(selectedCatalogIds);
+        if (!ids.length) {
+            return setMsg('cat-msg', 'Centang "Tandai" pada minimal 1 item katalog terlebih dahulu.', true);
+        }
+        if (mode === 'purge' && !window.confirm(`HAPUS PERMANEN ${ids.length} item terpilih dari katalog?`)) {
+            return;
+        }
+        isBusy = true;
+        try {
+            const nextMap = { ...kvItemsMap };
+            const nowIso = new Date().toISOString();
+            if (mode === 'active') catalogAntiRespawnAll = false;
+
+            if (mode === 'purge') {
+                ids.forEach(id => { delete nextMap[id]; });
+            } else {
+                const targetStatus = mode === 'deleted' ? 'deleted' : 'active';
+                ids.forEach(id => {
+                    const base = nextMap[id] || legacyById[id] || { id, name: id };
+                    nextMap[id] = { ...base, id, status: targetStatus, updatedAt: nowIso };
+                });
+            }
+
+            if (gdCatalogDrivePtr && gdCatalogDrivePtr.driveFileId) {
+                await ensureAdminDriveToken(true);
+                await pushMasterCatalogToDriveAndEdge(nextMap, gdMasterShopCache || cachedKvShopItems);
+                kvItemsMap = nextMap;
+            } else {
+                if (mode === 'purge') {
+                    await runPool(ids, 6, async (id) => {
+                        await workerKvDelete(`${CAT_PREFIX}${id}`).catch(() => {});
+                        delete kvItemsMap[id];
+                    });
+                } else {
+                    await runPool(ids, 6, async (id) => {
+                        await workerKvSet(`${CAT_PREFIX}${id}`, nextMap[id]);
+                        kvItemsMap[id] = nextMap[id];
+                    });
+                }
+            }
+            selectedCatalogIds.clear();
+            renderKvCatalogList();
+            broadcastAltaSync('CATALOG_BULK_UPDATED', { mode, count: ids.length });
+            const labelMap = { deleted: 'DIHAPUS 100%', active: 'PULIHKAN (ACTIVE)', purge: 'HAPUS PERMANEN' };
+            setMsg('cat-msg', `✓ Aksi massal "${labelMap[mode] || mode}" selesai untuk ${ids.length} item.`);
+        } catch (err) {
+            setMsg('cat-msg', 'Aksi massal gagal: ' + err.message, true);
+        } finally {
+            isBusy = false;
+        }
     }
 
     function setCategoryFilter(cat) {
@@ -7751,23 +8061,14 @@
         const shopCatPill = document.getElementById('shop-cat-total-pill');
         if (shopCatPill) shopCatPill.textContent = `${all.length} item`;
 
-        const q = String(document.getElementById('cat-search').value || '').trim().toLowerCase();
-        const stFilter = document.getElementById('status-filter').value || 'ALL';
-
-        const filtered = all.filter(it => {
-            if (categoryFilter !== 'ALL' && it.category !== categoryFilter) return false;
-            const st = (it.status || 'active').toLowerCase();
-            if (stFilter !== 'ALL' && st !== stFilter) return false;
-            if (q) {
-                const hay = `${it.id} ${it.name || ''} ${it.effect || ''} ${it.tier || ''}`.toLowerCase();
-                if (!hay.includes(q)) return false;
-            }
-            return true;
-        });
+        const filtered = getFilteredCatalogItems();
+        updateBulkCatalogSelectionCount();
 
         const box = document.getElementById('kv-catalog-list');
         if (!filtered.length) {
-            box.innerHTML = '<div class="card status-text">Tidak ada item yang cocok dengan pencarian/filter.</div>';
+            box.innerHTML = catalogAntiRespawnAll
+                ? '<div class="card status-text">🧹 Katalog dikosongkan ke 0 (Anti-Respawn aktif). Tekan "+ Item Baru" atau "Sync Item Lama" jika ingin mengisi ulang.</div>'
+                : '<div class="card status-text">Tidak ada item yang cocok dengan pencarian/filter.</div>';
             return;
         }
 
@@ -7775,6 +8076,7 @@
         box.innerHTML = filtered.map(it => {
             const st = (it.status || 'active').toLowerCase();
             const safeId = escapeHtml(it.id);
+            const isChecked = selectedCatalogIds.has(it.id);
             let badgeHtml = `<span class="pill pill-ok">ACTIVE</span>`;
             if (st === 'deleted') badgeHtml = `<span class="pill pill-err">DIHAPUS 100%</span>`;
             else if (st === 'disabled') badgeHtml = `<span class="pill pill-warn">NONAKTIF</span>`;
@@ -7795,9 +8097,13 @@
                 : '';
 
             return `
-                <div class="card" style="${st === 'deleted' ? 'opacity:0.65;' : ''}">
+                <div class="card" style="${st === 'deleted' ? 'opacity:0.65;' : ''}${isChecked ? 'border-color:rgba(34,211,238,0.65);' : ''}">
                     <div class="row" style="margin-bottom:4px;">
-                        <strong>${escapeHtml(it.icon || '📦')} ${escapeHtml(it.name || it.id)}</strong>
+                        <label style="display:flex;align-items:center;gap:7px;cursor:pointer;margin:0;">
+                            <input type="checkbox" data-cat-select="${safeId}" ${isChecked ? 'checked' : ''} style="width:16px;height:16px;margin:0;accent-color:#22d3ee;">
+                            <span style="font-size:0.72rem;color:#67e8f9;font-weight:700;">Tandai</span>
+                            <strong>${escapeHtml(it.icon || '📦')} ${escapeHtml(it.name || it.id)}</strong>
+                        </label>
                         <div class="row-wrap" style="gap:4px;">${seedTag}${badgeHtml}</div>
                     </div>
                     <div class="mono status-text" style="margin-bottom:4px;background:none;border:none;padding:0;">ID: ${safeId} · ${escapeHtml(it.category || 'ITEM')} · 🪙 ${Number(it.price || 0).toLocaleString('id-ID')}</div>
@@ -7813,6 +8119,7 @@
             `;
         }).join('');
 
+        box.querySelectorAll('[data-cat-select]').forEach(cb => cb.addEventListener('change', () => toggleCatalogSelection(cb.getAttribute('data-cat-select'), cb.checked)));
         box.querySelectorAll('[data-cat-edit]').forEach(b => b.addEventListener('click', () => openCatalogEditor(b.getAttribute('data-cat-edit'))));
         box.querySelectorAll('[data-cat-status]').forEach(b => b.addEventListener('click', () => quickSetCatalogStatus(b.getAttribute('data-cat-status'), b.getAttribute('data-next'))));
         box.querySelectorAll('[data-cat-del]').forEach(b => b.addEventListener('click', () => quickSetCatalogStatus(b.getAttribute('data-cat-del'), 'deleted')));
@@ -7901,6 +8208,7 @@
 
         isBusy = true;
         try {
+            catalogAntiRespawnAll = false;
             const nextMap = { ...kvItemsMap, [id]: payload };
             if (gdCatalogDrivePtr && gdCatalogDrivePtr.driveFileId) {
                 await ensureAdminDriveToken(true);
@@ -7914,6 +8222,7 @@
                 kvItemsMap[id] = payload;
                 closeCatalogEditor();
                 renderKvCatalogList();
+                broadcastAltaSync('CATALOG_UPDATED', { id });
                 setMsg('cat-msg', `Item "${payload.name}" (${id}) langsung dirilis & tersimpan di server!`);
             }
         } catch (err) {
@@ -7931,6 +8240,7 @@
 
         isBusy = true;
         try {
+            if (nextStatus === 'active') catalogAntiRespawnAll = false;
             const payload = { ...existing, id, status: nextStatus, updatedAt: new Date().toISOString() };
             const nextMap = { ...kvItemsMap, [id]: payload };
             if (gdCatalogDrivePtr && gdCatalogDrivePtr.driveFileId) {
@@ -7940,6 +8250,7 @@
             } else {
                 await workerKvSet(`${CAT_PREFIX}${id}`, payload);
                 kvItemsMap[id] = payload;
+                broadcastAltaSync('CATALOG_UPDATED', { id, status: nextStatus });
             }
             renderKvCatalogList();
             const label = nextStatus === 'deleted' ? 'DIHAPUS 100% (Anti-Respawn)' : nextStatus.toUpperCase();
@@ -7967,7 +8278,8 @@
                 await workerKvDelete(`${CAT_PREFIX}${id}`);
                 delete kvItemsMap[id];
                 renderKvCatalogList();
-                setMsg('cat-msg', `Key custom ${id} dihapus total dari KV.`);
+                broadcastAltaSync('CATALOG_UPDATED', { id, purged: true });
+                setMsg('cat-msg', `Item custom ${id} dihapus total dari cache server.`);
             }
         } catch (err) {
             setMsg('cat-msg', err.message, true);
@@ -7976,7 +8288,7 @@
         }
     }
 
-    // --- 4. KUNCI PLAYER 1:1 (OTOMATIS, LIHAT AKUN, EDIT 100%, & PEMULIHAN) ---
+    // --- 4. KUNCI PLAYER (OTOMATIS, LIHAT AKUN, EDIT 100%, & PEMULIHAN) ---
     let prLoadedDoc = null;
     let prLoadedBan = null;
     let prLoadedPkey = null;
@@ -8192,7 +8504,7 @@
                 <button type="button" class="btn btn-sm btn-primary" id="ov-rotate-key" data-kv-admin-btn ${ok ? '' : 'disabled'}>🔄 Ganti Kunci Otomatis</button>
                 ${activeKey ? `<button type="button" class="btn btn-sm ${keyActive ? 'btn-danger' : 'btn-emerald'}" id="ov-toggle-key" data-kv-admin-btn ${ok ? '' : 'disabled'}>${keyActive ? '🔒 Nonaktifkan Kunci' : '🔓 Aktifkan Kunci'}</button>` : ''}
                 ${banDoc ? `<button type="button" class="btn btn-sm btn-emerald" id="ov-unban-btn" data-kv-admin-btn ${ok ? '' : 'disabled'}>✅ Cabut Ban</button>` : ''}
-                <button type="button" class="btn btn-sm btn-danger" id="ov-punish-cheat" data-kv-admin-btn ${ok ? '' : 'disabled'}>🔥 Hancurkan Gold Asli (1:1)</button>
+                <button type="button" class="btn btn-sm btn-danger" id="ov-punish-cheat" data-kv-admin-btn ${ok ? '' : 'disabled'}>🔥 Hancurkan Gold Asli</button>
             </div>
             <div class="acc-grid">
                 <div class="acc-stat"><span class="lbl-sm">Job &amp; Elemen</span><span class="val-sm">${escapeHtml(pl.job || 'Adventurer')} · ${escapeHtml(pl.element || 'Api')}</span></div>
@@ -8436,7 +8748,7 @@
             const isBanned = Boolean(cachedBanSet[rawAid.toUpperCase()]);
             const isCheat = Boolean(p.cheatFlagged);
             const hasBackup = Boolean(p.previousSaveData && p.previousSaveData.player);
-            const autoBadge = rawKey ? (p.autoApplyNewKey === false ? '<span class="pill pill-warn">MANUAL</span>' : '<span class="pill pill-ok">AUTO 1:1</span>') : '';
+            const autoBadge = rawKey ? (p.autoApplyNewKey === false ? '<span class="pill pill-warn">MANUAL</span>' : '<span class="pill pill-ok">OTOMATIS</span>') : '';
             const banBadge = isBanned ? '<span class="pill pill-err">BANNED</span>' : '';
             const cheatBadge = isCheat ? '<span class="pill pill-err">🚨 TERINDIKASI CHEAT</span>' : '';
             const rankBadge = `<span class="pill pill-cyan">🎖️ ${rankTier} · ⭐ ${rankStars}</span>`;
@@ -8456,7 +8768,7 @@
                         <button type="button" class="btn btn-sm btn-emerald" data-pk-load="${aid}">👁️ Lihat / Edit 100%</button>
                         <button type="button" class="btn btn-sm btn-primary" data-kv-admin-btn ${ok ? '' : 'disabled'} data-pk-rotate="${aid}" data-pk-name="${pname}">🔄 Kunci Baru (Otomatis)</button>
                         ${hasBackup ? `<button type="button" class="btn btn-sm" data-kv-admin-btn ${ok ? '' : 'disabled'} data-pk-undo="${aid}">⏪ Kembalikan Backup</button>` : ''}
-                        <button type="button" class="btn btn-sm btn-danger" data-kv-admin-btn ${ok ? '' : 'disabled'} data-pk-punish="${aid}">🔥 Hancurkan Gold Asli (1:1)</button>
+                        <button type="button" class="btn btn-sm btn-danger" data-kv-admin-btn ${ok ? '' : 'disabled'} data-pk-punish="${aid}">🔥 Hancurkan Gold Asli</button>
                     </div>
                 </div>
             `;
@@ -8749,7 +9061,7 @@
             scheduleAutoDriveBackupIfConnected();
 
             try { await navigator.clipboard.writeText(newKey); } catch {}
-            setMsg('pk-msg', `Kunci Baru 1:1 untuk ${accountId} (${playerName}): ${newKey} — ${autoApply ? 'Langsung otomatis terganti di akun pemain tanpa input kunci manual!' : 'Kunci lama dicabut, pemain perlu input manual.'}`);
+            setMsg('pk-msg', `Kunci Baru untuk ${accountId} (${playerName}): ${newKey} — ${autoApply ? 'Langsung otomatis terganti di akun pemain tanpa input kunci manual!' : 'Kunci lama dicabut, pemain perlu input manual.'}`);
             await refreshPlayerKeys();
             if (String(document.getElementById('pr-acc-id').value || '').trim().toUpperCase() === accountId) {
                 await loadPlayerForRecovery(accountId);
@@ -8930,9 +9242,9 @@
                             <span class="pill ${r.settled ? '' : 'pill-ok'}">${escapeHtml(r.status)}</span>
                         </div>
                         <div style="font-size:0.74rem;color:#cbd5e1;margin:4px 0;">
-                            ${escapeHtml(r.hostName)} vs ${escapeHtml(r.guestName || '(Menunggu)')} · Escrow 1:1: 🪙 ${Number(r.escrowGold || 0).toLocaleString('id-ID')}
+                            ${escapeHtml(r.hostName)} vs ${escapeHtml(r.guestName || '(Menunggu)')} · Escrow: 🪙 ${Number(r.escrowGold || 0).toLocaleString('id-ID')}
                         </div>
-                        ${!r.settled ? `<button type="button" class="btn btn-sm btn-danger" data-kv-admin-btn ${ok ? '' : 'disabled'} onclick="adminForceRefundPvpRoom('${escapeHtml(r.roomId)}')">💸 Refund 1:1 &amp; Tutup Paksa</button>` : `<span style="font-size:0.7rem;color:#94a3b8;">Pemenang: ${escapeHtml(r.winnerId || 'Seri/Refund')} · ${escapeHtml(r.settleReason || '')}</span>`}
+                        ${!r.settled ? `<button type="button" class="btn btn-sm btn-danger" data-kv-admin-btn ${ok ? '' : 'disabled'} onclick="adminForceRefundPvpRoom('${escapeHtml(r.roomId)}')">💸 Refund &amp; Tutup Paksa</button>` : `<span style="font-size:0.7rem;color:#94a3b8;">Pemenang: ${escapeHtml(r.winnerId || 'Seri/Refund')} · ${escapeHtml(r.settleReason || '')}</span>`}
                     </div>
                 `).join('') : '<div class="status-text">Belum ada room PvP saat ini.</div>';
             }
@@ -8998,7 +9310,7 @@
                 method: 'POST',
                 body: { roomId, mode: 'admin_refund' }
             });
-            setMsg('pvp-cfg-msg', `✓ Room PvP ${roomId} ditutup & taruhan di-refund 1:1 ke pemain.`);
+            setMsg('pvp-cfg-msg', `✓ Room PvP ${roomId} ditutup & taruhan di-refund penuh ke pemain.`);
             refreshKvRooms();
         } catch (err) {
             setMsg('pvp-cfg-msg', err.message, true);
@@ -10021,7 +10333,7 @@
             if (!map.has(sid)) {
                 map.set(sid, {
                     id: sid,
-                    name: `${si.name || sid} (Toko Terbatas)`,
+                    name: `${si.name || sid} (Toko Resmi)`,
                     icon: si.icon || '🛒',
                     category: 'SHOP',
                     rawCategory: si.category || 'ITEM',
@@ -10030,7 +10342,7 @@
                     effectValue: Number(si.effectValue) || 0,
                     activeDurationSec: Number(si.activeDurationSec) || 0,
                     cooldownSec: Number(si.cooldownSec) || 0,
-                    effect: si.description || 'Item dari Toko Terbatas KV'
+                    effect: si.description || 'Item dari Toko Resmi ALTA'
                 });
             }
         });
@@ -10081,7 +10393,7 @@
             BUFF: { label: '🔥 Semua Buff (Admin, Batuan & 56 Bantuan)', items: [] },
             SHOWROOM: { label: '🚗 Showroom (Kendaraan & Mekanik)', items: [] },
             TITLE: { label: '🏆 Gelar (Title) Permanen', items: [] },
-            SHOP: { label: '🛒 Item Toko Terbatas (KV)', items: [] }
+            SHOP: { label: '🛒 Item Toko Resmi', items: [] }
         };
         filtered.forEach(it => {
             const cat = String(it.category || 'ITEM').toUpperCase();
@@ -10234,7 +10546,7 @@
                 const parts = [];
                 const displayGold = Math.max(0, Number(g.grantedGold || g.grantedGoldPerPlayer || g.gold || 0));
                 if (displayGold > 0) {
-                    parts.push(`🪙 +${displayGold.toLocaleString('id-ID')} Gold${g.grantedGold || g.grantedGoldPerPlayer ? ' (1:1 Brankas)' : ''}`);
+                    parts.push(`🪙 +${displayGold.toLocaleString('id-ID')} Gold${g.grantedGold || g.grantedGoldPerPlayer ? ' (Brankas Admin)' : ''}`);
                 }
                 if (Array.isArray(g.items) && g.items.length > 0) {
                     g.items.forEach(it => {
@@ -10316,7 +10628,7 @@
         }
 
         if (gold <= 0 && itemsToSend.length === 0) {
-            return setMsg('kv-gift-msg', 'Isi minimal satu hadiah: Gold (Brankas Admin 1:1) atau Item/Skill/Buff.', true);
+            return setMsg('kv-gift-msg', 'Isi minimal satu hadiah: Gold (Brankas Admin) atau Item/Skill/Buff.', true);
         }
 
         const firstItem = itemsToSend[0] || null;
@@ -10342,7 +10654,7 @@
                     if (availVault < totalNeeded) {
                         throw new Error(`Brankas Admin (${availVault.toLocaleString('id-ID')} Gold) tidak cukup untuk ${validAccounts.length} akun × ${gold.toLocaleString('id-ID')} = ${totalNeeded.toLocaleString('id-ID')} Gold.`);
                     }
-                    setMsg('kv-gift-msg', `Mentransfer ${gold.toLocaleString('id-ID')} Gold 1:1 ke ${validAccounts.length} akun...`, false, true);
+                    setMsg('kv-gift-msg', `Mentransfer ${gold.toLocaleString('id-ID')} Gold ke ${validAccounts.length} akun...`, false, true);
                     for (const aid of validAccounts) {
                         const grantRes = await adminWorkerFetch('/api/economy/grant', {
                             method: 'POST',
@@ -10389,7 +10701,7 @@
                 items: itemsToSend,
                 title,
                 message: goldGrantedSuccess > 0
-                    ? `${message} [🪙 +${goldGrantedSuccess.toLocaleString('id-ID')} Gold langsung dari Brankas Admin 1:1]`
+                    ? `${message} [🪙 +${goldGrantedSuccess.toLocaleString('id-ID')} Gold langsung dari Brankas Admin]`
                     : message,
                 claimed: false,
                 createdAt: Date.now(),
@@ -10397,7 +10709,8 @@
             };
 
             await workerKvSet(`gift:${targetId}:${giftId}`, payload);
-            setMsg('kv-gift-msg', `🎁 Hadiah "${title}" (${goldGrantedSuccess > 0 ? `+${goldGrantedSuccess.toLocaleString('id-ID')} Gold 1:1 · ` : ''}${itemsToSend.length} item) berhasil dikirim ke ${targetName}!`);
+            broadcastAltaSync('GIFT_SENT', { targetId, giftId });
+            setMsg('kv-gift-msg', `🎁 Hadiah "${title}" (${goldGrantedSuccess > 0 ? `+${goldGrantedSuccess.toLocaleString('id-ID')} Gold · ` : ''}${itemsToSend.length} item) berhasil dikirim ke ${targetName}!`);
             resetKvGiftForm();
             await refreshKvGiftsScreen();
             syncAdminBootstrap({ silent: true }).catch(() => {});
@@ -10643,11 +10956,11 @@
         }
     }
 
-    // --- 9. BRANKAS TIKET 1:1 ('artifacts:unique_tickets' · EXPIRE 24 JAM) ---
+    // --- 9. BRANKAS TIKET EKSKLUSIF ('artifacts:unique_tickets' · EXPIRE 24 JAM) ---
     const UNIQUE_TICKET_META = {
         EMAS: {
             icon: '🏆',
-            title: 'Tiket Legendaris EMAS (1:1)',
+            title: 'Tiket Legendaris EMAS',
             color: '#facc15',
             border: 'rgba(250, 204, 21, 0.45)',
             bg: 'rgba(113, 63, 18, 0.22)',
@@ -10655,7 +10968,7 @@
         },
         PERAK: {
             icon: '🥈',
-            title: 'Tiket Legendaris PERAK (1:1)',
+            title: 'Tiket Legendaris PERAK',
             color: '#e2e8f0',
             border: 'rgba(203, 213, 225, 0.45)',
             bg: 'rgba(51, 65, 85, 0.30)',
@@ -10663,7 +10976,7 @@
         },
         KAYU: {
             icon: '🪵',
-            title: 'Tiket Artefak KAYU (1:1)',
+            title: 'Tiket Artefak KAYU',
             color: '#fb923c',
             border: 'rgba(251, 146, 60, 0.45)',
             bg: 'rgba(124, 45, 18, 0.22)',
@@ -10677,11 +10990,11 @@
     async function refreshUniqueTicketsAdmin(forcePlayers = false) {
         const listEl = document.getElementById('utk-cards-list');
         if (!isAuthorized()) {
-            if (listEl) listEl.innerHTML = '<div class="card status-text">Buka Kunci Master terlebih dahulu untuk mengelola Brankas Tiket 1:1.</div>';
+            if (listEl) listEl.innerHTML = '<div class="card status-text">Buka Kunci Master terlebih dahulu untuk mengelola Brankas Tiket Eksklusif.</div>';
             return;
         }
         if (listEl && !cachedUniqueTicketsList.length) {
-            listEl.innerHTML = '<div class="status-text">Memuat Brankas Tiket 1:1 dari Cloudflare KV...</div>';
+            listEl.innerHTML = '<div class="status-text">Memuat Brankas Tiket Eksklusif dari server...</div>';
         }
         try {
             const [res] = await Promise.all([
@@ -10695,7 +11008,7 @@
                 setMsg('utk-msg', `⏱️ ${cachedTicketsExpiredReturned} tiket kedaluwarsa (>24 jam) otomatis ditarik kembali ke Brankas Admin.`);
             }
         } catch (err) {
-            if (listEl) listEl.innerHTML = `<div class="card status-text status-err">Gagal memuat Brankas Tiket 1:1: ${escapeHtml(err.message)}</div>`;
+            if (listEl) listEl.innerHTML = `<div class="card status-text status-err">Gagal memuat Brankas Tiket Eksklusif: ${escapeHtml(err.message)}</div>`;
         }
     }
 
@@ -10728,7 +11041,7 @@
         const createCardHtml = `
             <div class="card" style="border-color:rgba(245,158,11,0.45);">
                 <div class="row" style="margin-bottom:8px;">
-                    <strong style="color:#fbbf24;">➕ Cetak Tiket 1:1 Baru (Expire 24 Jam Saat Terkunci)</strong>
+                    <strong style="color:#fbbf24;">➕ Cetak Tiket Eksklusif Baru (Expire 24 Jam Saat Terkunci)</strong>
                     <span class="pill pill-cyan">${cachedUniqueTicketsList.length} Total Tiket</span>
                 </div>
                 <div class="stat-grid-2">
@@ -10744,14 +11057,14 @@
                         <label class="lbl" for="utk-create-rtype">Jenis Hadiah</label>
                         <select id="utk-create-rtype">
                             <option value="item">🎒 Paket Tiket / Item</option>
-                            <option value="gold">🪙 Gold (Brankas Admin 1:1)</option>
+                            <option value="gold">🪙 Gold (Brankas Admin)</option>
                             <option value="vip_music">🎵 Buka VIP Musik MP3</option>
                         </select>
                     </div>
                 </div>
                 <div class="stat-grid-2">
                     <div>
-                        <label class="lbl" for="utk-create-gold">Bonus Gold (Opsional · 1:1 Brankas)</label>
+                        <label class="lbl" for="utk-create-gold">Bonus Gold (Opsional · Brankas Admin)</label>
                         <input type="number" id="utk-create-gold" min="0" value="0">
                     </div>
                     <div>
@@ -10772,7 +11085,7 @@
                         <input type="text" id="utk-create-acc" class="mono" placeholder="Kosongkan jika AVAILABLE" style="text-transform:uppercase;">
                     </div>
                 </div>
-                <button type="button" class="btn btn-primary btn-full" data-kv-admin-btn ${ok ? '' : 'disabled'} onclick="createUniqueTicketAdmin()">🏆 Terbitkan Tiket 1:1 Sekarang</button>
+                <button type="button" class="btn btn-primary btn-full" data-kv-admin-btn ${ok ? '' : 'disabled'} onclick="createUniqueTicketAdmin()">🏆 Terbitkan Tiket Eksklusif Sekarang</button>
             </div>
         `;
 
@@ -10844,8 +11157,8 @@
                             ${historyTickets.slice(0, 20).map(h => {
                                 const isRedeemed = h.status === 'REDEEMED';
                                 const ts = isRedeemed && h.redeemedAt
-                                    ? new Date(h.redeemedAt).toLocaleString('id-ID')
-                                    : (h.returnedToAdminAt ? new Date(h.returnedToAdminAt).toLocaleString('id-ID') : '-');
+                                    ? (typeof formatWitaDateTime === 'function' ? formatWitaDateTime(h.redeemedAt) : new Date(h.redeemedAt).toLocaleString('id-ID'))
+                                    : (h.returnedToAdminAt ? (typeof formatWitaDateTime === 'function' ? formatWitaDateTime(h.returnedToAdminAt) : new Date(h.returnedToAdminAt).toLocaleString('id-ID')) : '-');
                                 return `
                                     <div class="row" style="padding:7px 0;border-bottom:1px solid rgba(148,163,184,0.14);">
                                         <div>
@@ -10901,7 +11214,7 @@
             if (goldEl) goldEl.value = '0';
             await refreshUniqueTicketsAdmin(false);
         } catch (err) {
-            setMsg('utk-msg', 'Gagal membuat tiket 1:1: ' + err.message, true);
+            setMsg('utk-msg', 'Gagal membuat tiket eksklusif: ' + err.message, true);
         } finally {
             isBusy = false;
         }
@@ -10927,9 +11240,146 @@
             setMsg('utk-msg', `✅ Tiket ${(res.ticket && res.ticket.code) || ticketId} dikunci ke ${assignedAccountId} selama 24 jam!`);
             await refreshUniqueTicketsAdmin(false);
         } catch (err) {
-            setMsg('utk-msg', 'Gagal mengunci tiket 1:1: ' + err.message, true);
+            setMsg('utk-msg', 'Gagal mengunci tiket eksklusif: ' + err.message, true);
         } finally {
             isBusy = false;
+        }
+    }
+
+    // --- 9B. LAYAR BLOCKCHAIN "RATA KANAN" v16 (AES-256-GCM + HMAC-SHA256 + WITA) ---
+    let cachedChainLedger = null;
+
+    async function refreshBlockchainAdminScreen() {
+        const listEl = document.getElementById('chain-ledger-list');
+        const pillEl = document.getElementById('chain-integrity-pill');
+        if (!isAuthorized()) {
+            if (pillEl) {
+                pillEl.textContent = 'BUTUH KUNCI MASTER';
+                pillEl.className = 'pill pill-warn mono';
+            }
+            if (listEl) listEl.innerHTML = '<div class="card status-text" style="text-align:right;">Buka Kunci Master terlebih dahulu untuk mengakses ledger Blockchain lengkap &amp; dekripsi payload.</div>';
+            return;
+        }
+        if (listEl && !cachedChainLedger) {
+            listEl.innerHTML = '<div class="card status-text" style="text-align:right;">Memuat ledger Blockchain v16...</div>';
+        }
+        try {
+            const res = await workerApiFetch('/api/chain/ledger?full=1', { method: 'GET' });
+            cachedChainLedger = res && res.ledger ? res.ledger : { blocks: [] };
+            renderChainLedgerList(cachedChainLedger);
+            await verifyChainIntegrityAdmin(true);
+        } catch (err) {
+            if (listEl) listEl.innerHTML = `<div class="card status-text status-err" style="text-align:right;">Gagal memuat Blockchain: ${escapeHtml(err.message)}</div>`;
+        }
+    }
+
+    function renderChainLedgerList(ledger) {
+        const listEl = document.getElementById('chain-ledger-list');
+        const totalEl = document.getElementById('chain-total-blocks');
+        const hashEl = document.getElementById('chain-latest-hash');
+        const witaEl = document.getElementById('chain-updated-wita');
+        const blocks = Array.isArray(ledger && ledger.blocks) ? ledger.blocks : [];
+        const latest = blocks.length ? blocks[blocks.length - 1] : null;
+        if (totalEl) totalEl.textContent = String(blocks.length);
+        if (hashEl) hashEl.textContent = latest && latest.hash ? `${String(latest.hash).slice(0, 14)}...` : 'GENESIS';
+        if (witaEl) witaEl.textContent = (ledger && ledger.updatedAtWita) || (latest && latest.witaTime) || (typeof formatWitaDateTime === 'function' ? formatWitaDateTime(Date.now()) : '-');
+
+        if (!listEl) return;
+        if (!blocks.length) {
+            listEl.innerHTML = '<div class="card status-text" style="text-align:right;">Belum ada blok tercatat. Klik "🔐 Segel Blok Baru" untuk mencetak blok pertama.</div>';
+            return;
+        }
+        const ok = isAuthorized();
+        const reversed = blocks.slice().reverse();
+        listEl.innerHTML = reversed.slice(0, 40).map(b => {
+            const idx = Number(b.index ?? 0);
+            const hShort = b.hash ? String(b.hash).slice(0, 18) : '-';
+            const pShort = b.prevHash ? String(b.prevHash).slice(0, 14) : 'GENESIS';
+            const witaStr = b.witaTime || (b.timestamp ? (typeof formatWitaDateTime === 'function' ? formatWitaDateTime(b.timestamp) : new Date(b.timestamp).toLocaleString('id-ID')) : '-');
+            return `
+                <div class="card" style="text-align:right;border-right:3px solid #22d3ee;">
+                    <div class="row" style="flex-direction:row-reverse;margin-bottom:5px;">
+                        <strong class="mono" style="color:#fde047;">BLOK #${idx} · ${escapeHtml(b.actionType || b.type || 'SEAL')}</strong>
+                        <span class="pill pill-cyan mono">${escapeHtml(b.protocol || 'v16')}</span>
+                    </div>
+                    <div class="mono" style="font-size:0.72rem;color:#67e8f9;margin-bottom:3px;">HASH: ${escapeHtml(hShort)}... · PREV: ${escapeHtml(pShort)}...</div>
+                    <div style="font-size:0.72rem;color:#94a3b8;margin-bottom:8px;">🕒 ${escapeHtml(witaStr)}</div>
+                    <div class="row-wrap" style="justify-content:flex-end;">
+                        <button type="button" class="btn btn-sm btn-cyan" data-kv-admin-btn ${ok ? '' : 'disabled'} onclick="decryptChainBlockAdmin(${idx})">🔓 Dekripsi Blok #${idx}</button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    async function verifyChainIntegrityAdmin(silent = false) {
+        const pillEl = document.getElementById('chain-integrity-pill');
+        try {
+            const res = await workerApiFetch('/api/chain/verify', { method: 'GET' });
+            const intact = Boolean(res && res.intact !== false);
+            if (pillEl) {
+                pillEl.textContent = intact ? `UTUH (${Number(res.totalBlocks) || 0} BLOK)` : `RUSAK BLOK #${res.brokenIndex ?? '?'}`;
+                pillEl.className = `pill mono ${intact ? 'pill-ok' : 'pill-err'}`;
+            }
+            if (!silent) {
+                setMsg('chain-msg', intact
+                    ? `✅ Integritas Blockchain v16 terverifikasi utuh (${Number(res.totalBlocks) || 0} blok).`
+                    : `⚠️ Terdeteksi inkonsistensi chain di blok #${res.brokenIndex ?? '?'}!`, !intact);
+            }
+        } catch (err) {
+            if (pillEl) {
+                pillEl.textContent = 'GAGAL CEK';
+                pillEl.className = 'pill pill-err mono';
+            }
+            if (!silent) setMsg('chain-msg', 'Gagal verifikasi chain: ' + err.message, true);
+        }
+    }
+
+    async function sealNewChainBlockAdmin() {
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Master');
+        try {
+            setMsg('chain-msg', 'Menyegel blok baru AES-256-GCM + HMAC-SHA256...', false, true);
+            const res = await workerApiFetch('/api/chain/seal', {
+                method: 'POST',
+                body: {
+                    actionType: 'ADMIN_MANUAL_SEAL',
+                    details: {
+                        sealedBy: 'ADMIN_PANEL',
+                        witaTime: typeof formatWitaDateTime === 'function' ? formatWitaDateTime(Date.now()) : new Date().toISOString()
+                    }
+                }
+            });
+            if (res && res.ledger) cachedChainLedger = res.ledger;
+            await refreshBlockchainAdminScreen();
+            broadcastAltaSync('CHAIN_SEALED', { index: res && res.block ? res.block.index : null });
+            setMsg('chain-msg', `🔐 Blok baru #${res && res.block ? res.block.index : '?'} berhasil disegel ke Blockchain v16!`);
+        } catch (err) {
+            setMsg('chain-msg', 'Gagal menyegel blok: ' + err.message, true);
+        }
+    }
+
+    async function decryptChainBlockAdmin(index) {
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Master');
+        const viewer = document.getElementById('chain-decrypt-viewer');
+        const titleEl = document.getElementById('chain-dec-title');
+        const hmacEl = document.getElementById('chain-dec-hmac');
+        const jsonEl = document.getElementById('chain-dec-json');
+        try {
+            const res = await workerApiFetch('/api/chain/decrypt', {
+                method: 'POST',
+                body: { index }
+            });
+            if (viewer) viewer.classList.remove('hidden');
+            if (titleEl) titleEl.textContent = `🔓 Payload Blok #${res.index ?? index} (${String(res.hash || '').slice(0, 14)}...)`;
+            if (hmacEl) {
+                const valid = res.hmacValid !== false;
+                hmacEl.textContent = valid ? 'HMAC VALID' : 'HMAC INVALID';
+                hmacEl.className = `pill mono ${valid ? 'pill-ok' : 'pill-err'}`;
+            }
+            if (jsonEl) jsonEl.textContent = JSON.stringify(res.decrypted || res, null, 2);
+            setMsg('chain-msg', `🔓 Payload Blok #${res.index ?? index} berhasil didekripsi.`, false, true);
+        } catch (err) {
+            setMsg('chain-msg', 'Gagal dekripsi blok: ' + err.message, true);
         }
     }
 
@@ -11312,6 +11762,11 @@
             gdOriginEl.textContent = window.location.origin;
         }
         const gdInp = document.getElementById('gd-client-id');
+        try {
+            if (!localStorage.getItem(GD_CLIENT_STORAGE_KEY)) {
+                localStorage.setItem(GD_CLIENT_STORAGE_KEY, DEFAULT_GD_CLIENT_ID);
+            }
+        } catch (_) {}
         if (gdInp && !gdInp.value.trim()) {
             gdInp.value = getActiveGdClientId();
         }

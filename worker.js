@@ -1,30 +1,48 @@
 /**
- * ALTA Social, Closed Economy (1:1), Dynamic Ecosystem & Cloud Sync Backend (Cloudflare Workers + KV)
- * Binding yang dibutuhkan di wrangler.toml / Dashboard Workers:
- * - KV Namespace binding: ALTA_KV (atau ALTA_SOCIAL_KV / KV / ALTA_DATA)
- * - Optional Secret (proteksi tulis kunci admin): ADMIN_SECRET / ADMIN_TOKEN
+ * ALTA Hybrid Backend — 0-KV Architecture (79% GitHub JSON + 20% Google Drive + 1% Stateless Server & Edge Cache)
+ * Zero Cloudflare KV runtime calls (0 kv.get / kv.put / kv.delete / kv.list).
  */
+
+const PERMANENT_GDRIVE_CLIENT_ID = '429974197115-is5k4938r57f62jkut29h38suis35lvv.apps.googleusercontent.com';
+const GITHUB_RAW_BASE = 'https://raw.githubusercontent.com/konhi-px/SISTEM_ALTA/main';
+const GITHUB_API_CONTENTS_BASE = 'https://api.github.com/repos/konhi-px/SISTEM_ALTA/contents';
+const HYBRID_CACHE_PREFIX = 'https://internal.alta/hybrid-state/';
+const HYBRID_MEM_STORE = new Map();
+const HYBRID_CACHE_TTL_SEC = 86400;
+
+const GITHUB_FILE_KEY_MAP = {
+    'config:ecosystem': 'ecosystem.json',
+    'economy:gold_vault': 'economy_ledger.json',
+    'chain:ledger': 'chain_ledger.json',
+    'config:release': 'release.json',
+    'banlist:global': 'banlist.json',
+    'gifts:global': 'gifts.json',
+    'catalog:repo': 'catalog.json'
+};
 
 const CORS_HEADERS = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, POST, HEAD, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Master-Token, X-Alta-Account-Id',
-    'Access-Control-Expose-Headers': 'X-Alta-Catalog-Version, X-Alta-Ecosystem-Version, X-Alta-Cache',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Master-Token, X-Vault-Key, X-Alta-Account-Id, X-GitHub-Token, X-Drive-Ledger-Id',
+    'Access-Control-Expose-Headers': 'X-Alta-Catalog-Version, X-Alta-Ecosystem-Version, X-Alta-Cache, X-Alta-Zero-KV',
     'Access-Control-Max-Age': '86400',
     'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
     'Pragma': 'no-cache',
-    'Expires': '0'
+    'Expires': '0',
+    'X-Alta-Zero-KV': 'true'
 };
 
 const PRESENCE_ONLINE_WINDOW_MS = 180000;
 const PRESENCE_CACHE_MAX_AGE_SEC = 30;
 const CATALOG_DRIVE_CONFIG_KEY = 'config:catalog_drive';
+const GOOGLE_DRIVE_CONFIG_KEY = 'config:google_drive';
 const CATALOG_EDGE_CACHE_MAX_AGE_SEC = 86400;
 const CATALOG_POINTER_CACHE_MAX_AGE_SEC = 60;
 
-// Konstanta Sistem Ekonomi Tertutup 1:1 & Ekosistem Dinamis
+// Konstanta Sistem Ekonomi Tertutup & Ekosistem Dinamis
 const UNIVERSE_TOTAL_GOLD = 10000000;
 const ECONOMY_VAULT_KEY = 'economy:gold_vault';
+const CHAIN_LEDGER_KEY = 'chain:ledger';
 const GOLD_MINT_DURATION_MS = 86400000; // 1 Gold = 24 jam real-time (86.400.000 ms)
 
 const ECOSYSTEM_CONFIG_KEY = 'config:ecosystem';
@@ -53,28 +71,31 @@ const MAX_GLB_FILE_SIZE_MB = 5;
 const CACHEABLE_PRESENCE_HEADERS = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, POST, HEAD, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Master-Token, X-Alta-Account-Id',
-    'Access-Control-Expose-Headers': 'X-Alta-Catalog-Version, X-Alta-Ecosystem-Version, X-Alta-Cache',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Master-Token, X-Vault-Key, X-Alta-Account-Id, X-GitHub-Token, X-Drive-Ledger-Id',
+    'Access-Control-Expose-Headers': 'X-Alta-Catalog-Version, X-Alta-Ecosystem-Version, X-Alta-Cache, X-Alta-Zero-KV',
     'Access-Control-Max-Age': '86400',
-    'Cache-Control': `public, max-age=${PRESENCE_CACHE_MAX_AGE_SEC}`
+    'Cache-Control': `public, max-age=${PRESENCE_CACHE_MAX_AGE_SEC}`,
+    'X-Alta-Zero-KV': 'true'
 };
 
 const CACHEABLE_CATALOG_HEADERS = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, POST, HEAD, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Master-Token, X-Alta-Account-Id',
-    'Access-Control-Expose-Headers': 'X-Alta-Catalog-Version, X-Alta-Ecosystem-Version, X-Alta-Cache',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Master-Token, X-Vault-Key, X-Alta-Account-Id, X-GitHub-Token, X-Drive-Ledger-Id',
+    'Access-Control-Expose-Headers': 'X-Alta-Catalog-Version, X-Alta-Ecosystem-Version, X-Alta-Cache, X-Alta-Zero-KV',
     'Access-Control-Max-Age': '86400',
-    'Cache-Control': `public, max-age=${CATALOG_EDGE_CACHE_MAX_AGE_SEC}`
+    'Cache-Control': `public, max-age=${CATALOG_EDGE_CACHE_MAX_AGE_SEC}`,
+    'X-Alta-Zero-KV': 'true'
 };
 
 const CACHEABLE_ECOSYSTEM_HEADERS = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, POST, HEAD, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Master-Token, X-Alta-Account-Id',
-    'Access-Control-Expose-Headers': 'X-Alta-Catalog-Version, X-Alta-Ecosystem-Version, X-Alta-Cache',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Master-Token, X-Vault-Key, X-Alta-Account-Id, X-GitHub-Token, X-Drive-Ledger-Id',
+    'Access-Control-Expose-Headers': 'X-Alta-Catalog-Version, X-Alta-Ecosystem-Version, X-Alta-Cache, X-Alta-Zero-KV',
     'Access-Control-Max-Age': '86400',
-    'Cache-Control': `public, max-age=${ECOSYSTEM_EDGE_CACHE_MAX_AGE_SEC}`
+    'Cache-Control': `public, max-age=${ECOSYSTEM_EDGE_CACHE_MAX_AGE_SEC}`,
+    'X-Alta-Zero-KV': 'true'
 };
 
 function jsonResponse(payload, status = 200, extraHeaders = null) {
@@ -88,8 +109,206 @@ function jsonResponse(payload, status = 200, extraHeaders = null) {
     });
 }
 
-function getKvBinding(env) {
-    return (env && (env.ALTA_KV || env.ALTA_SOCIAL_KV || env.KV || env.ALTA_DATA)) || null;
+async function fetchGithubRawJson(fileName) {
+    const clean = String(fileName || '').replace(/^\/+/, '');
+    if (!clean) return null;
+    try {
+        const resp = await fetch(`${GITHUB_RAW_BASE}/${clean}?t=${Math.floor(Date.now() / 60000)}`, {
+            method: 'GET',
+            headers: { 'Accept': 'application/json', 'User-Agent': 'ALTA-Hybrid-Worker/2.0' }
+        });
+        if (!resp.ok) return null;
+        const txt = await resp.text();
+        if (!txt || txt.trim().startsWith('<')) return null;
+        return JSON.parse(txt);
+    } catch (_) {
+        return null;
+    }
+}
+
+async function pushGithubFileIfAuthorized(fileName, contentObj, env, request) {
+    const token = String((request && request.headers.get('X-GitHub-Token')) || (env && env.GITHUB_TOKEN) || '').trim();
+    if (!token || !fileName) return { ok: false, skipped: true };
+    const apiUrl = `${GITHUB_API_CONTENTS_BASE}/${String(fileName).replace(/^\/+/, '')}`;
+    const headers = {
+        'Authorization': `Bearer ${token}`,
+        'Accept': 'application/vnd.github+json',
+        'Content-Type': 'application/json',
+        'User-Agent': 'ALTA-Hybrid-Worker/2.0'
+    };
+    try {
+        let sha = undefined;
+        const headResp = await fetch(apiUrl, { method: 'GET', headers });
+        if (headResp.ok) {
+            const meta = await headResp.json().catch(() => null);
+            if (meta && meta.sha) sha = meta.sha;
+        }
+        const jsonStr = typeof contentObj === 'string' ? contentObj : JSON.stringify(contentObj, null, 2);
+        const bytes = new TextEncoder().encode(jsonStr);
+        let bin = '';
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        const b64 = btoa(bin);
+        const putResp = await fetch(apiUrl, {
+            method: 'PUT',
+            headers,
+            body: JSON.stringify({
+                message: `[ALTA Hybrid Sync] Update ${fileName} (${formatWitaDateTime(Date.now())})`,
+                content: b64,
+                ...(sha ? { sha } : {}),
+                branch: 'main'
+            })
+        });
+        return { ok: putResp.ok, status: putResp.status, fileName };
+    } catch (err) {
+        return { ok: false, error: err && err.message ? err.message : String(err) };
+    }
+}
+
+function getHybridCacheReq(key) {
+    return new Request(`${HYBRID_CACHE_PREFIX}${encodeURIComponent(String(key || ''))}`, { method: 'GET' });
+}
+
+function createHybridEdgeStore(request, env, ctx) {
+    const cache = (typeof caches !== 'undefined' && caches && caches.default) ? caches.default : null;
+    const now = Date.now();
+
+    return {
+        isZeroKv: true,
+        async getItem(key, type = 'text') {
+            const k = String(key || '').trim();
+            if (!k) return null;
+            if (k === GOOGLE_DRIVE_CONFIG_KEY) {
+                const existingMem = HYBRID_MEM_STORE.get(k);
+                if (existingMem && existingMem.value) {
+                    return type === 'text' ? existingMem.value : JSON.parse(existingMem.value);
+                }
+                const defDrive = JSON.stringify({
+                    clientId: PERMANENT_GDRIVE_CLIENT_ID,
+                    permanent: true,
+                    updatedAt: now
+                });
+                return type === 'text' ? defDrive : JSON.parse(defDrive);
+            }
+
+            const memEntry = HYBRID_MEM_STORE.get(k);
+            if (memEntry) {
+                if (memEntry.expiresAt > 0 && Date.now() > memEntry.expiresAt) {
+                    HYBRID_MEM_STORE.delete(k);
+                } else {
+                    if (type === 'text') return memEntry.value;
+                    try { return JSON.parse(memEntry.value); } catch (_) { return memEntry.value; }
+                }
+            }
+
+            if (cache) {
+                const cached = await cache.match(getHybridCacheReq(k)).catch(() => null);
+                if (cached) {
+                    const txt = await cached.text().catch(() => null);
+                    if (txt !== null) {
+                        HYBRID_MEM_STORE.set(k, { value: txt, expiresAt: 0 });
+                        if (type === 'text') return txt;
+                        try { return JSON.parse(txt); } catch (_) { return txt; }
+                    }
+                }
+            }
+
+            const ghFile = GITHUB_FILE_KEY_MAP[k];
+            if (ghFile) {
+                const ghData = await fetchGithubRawJson(ghFile);
+                if (ghData !== null) {
+                    let enriched = ghData;
+                    if (k === ECOSYSTEM_CONFIG_KEY && enriched && typeof enriched === 'object') {
+                        const [quizRepo, towerRepo, eventsRepo] = await Promise.all([
+                            fetchGithubRawJson('quiz.json'),
+                            fetchGithubRawJson('tower_config.json'),
+                            fetchGithubRawJson('events.json')
+                        ]);
+                        if (quizRepo && Array.isArray(quizRepo.levels) && (!enriched.quiz || !Array.isArray(enriched.quiz.levels) || enriched.quiz.levels.length === 0)) {
+                            enriched.quiz = { ...(enriched.quiz || {}), ...quizRepo };
+                        }
+                        if (towerRepo && typeof towerRepo === 'object' && (!enriched.tower || !Array.isArray(enriched.tower.floors) || enriched.tower.floors.length === 0)) {
+                            enriched.tower = { ...(enriched.tower || {}), ...towerRepo };
+                        }
+                        if (eventsRepo && Array.isArray(eventsRepo.events) && (!Array.isArray(enriched.events) || enriched.events.length === 0)) {
+                            enriched.events = eventsRepo.events;
+                        }
+                    }
+                    const serialized = JSON.stringify(enriched);
+                    HYBRID_MEM_STORE.set(k, { value: serialized, expiresAt: 0 });
+                    if (cache) {
+                        const putP = cache.put(getHybridCacheReq(k), new Response(serialized, {
+                            status: 200,
+                            headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': `public, max-age=${HYBRID_CACHE_TTL_SEC}` }
+                        })).catch(() => {});
+                        if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(putP);
+                    }
+                    return type === 'text' ? serialized : enriched;
+                }
+            }
+
+            return null;
+        },
+
+        async setItem(key, value, opts = {}) {
+            const k = String(key || '').trim();
+            if (!k) return false;
+            const serialized = typeof value === 'string' ? value : JSON.stringify(value === undefined ? null : value);
+            const ttlSec = (opts && Number.isFinite(Number(opts.expirationTtl)) && Number(opts.expirationTtl) >= 1)
+                ? Math.floor(Number(opts.expirationTtl))
+                : HYBRID_CACHE_TTL_SEC;
+            const expiresAt = (opts && opts.expirationTtl) ? (Date.now() + ttlSec * 1000) : 0;
+            HYBRID_MEM_STORE.set(k, { value: serialized, expiresAt });
+
+            if (cache) {
+                const putP = cache.put(getHybridCacheReq(k), new Response(serialized, {
+                    status: 200,
+                    headers: {
+                        'Content-Type': 'application/json; charset=utf-8',
+                        'Cache-Control': `public, max-age=${ttlSec}`
+                    }
+                })).catch(() => {});
+                if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(putP);
+                else await putP;
+            }
+
+            const ghFile = GITHUB_FILE_KEY_MAP[k];
+            if (ghFile && !(opts && opts.skipGithubPush)) {
+                let parsedObj = serialized;
+                try { parsedObj = JSON.parse(serialized); } catch (_) {}
+                const pushP = pushGithubFileIfAuthorized(ghFile, parsedObj, env, request).catch(() => {});
+                if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(pushP);
+            }
+            return true;
+        },
+
+        async removeItem(key) {
+            const k = String(key || '').trim();
+            if (!k) return false;
+            HYBRID_MEM_STORE.delete(k);
+            if (cache) {
+                await cache.delete(getHybridCacheReq(k)).catch(() => false);
+            }
+            return true;
+        },
+
+        async listKeys(prefix = '') {
+            const p = String(prefix || '');
+            const matched = [];
+            const nowTs = Date.now();
+            for (const [k, entry] of HYBRID_MEM_STORE.entries()) {
+                if (entry && entry.expiresAt > 0 && nowTs > entry.expiresAt) {
+                    HYBRID_MEM_STORE.delete(k);
+                    continue;
+                }
+                if (!p || k.startsWith(p)) matched.push(k);
+            }
+            return matched.sort();
+        }
+    };
+}
+
+function getKvBinding(env, request, ctx) {
+    return createHybridEdgeStore(request, env, ctx);
 }
 
 const ADMIN_WRITE_PREFIXES = [
@@ -104,7 +323,8 @@ const ADMIN_WRITE_PREFIXES = [
     'master:',
     'punishment:',
     'cheat:',
-    'backup:'
+    'backup:',
+    'chain:'
 ];
 
 function isAdminOnlyKey(key) {
@@ -123,9 +343,11 @@ function isValidDriveFileId(id) {
     return typeof id === 'string' && /^[a-zA-Z0-9_-]{10,120}$/.test(id.trim());
 }
 
-async function kvGetJson(kv, key) {
-    const raw = await kv.get(key, 'text');
+async function kvGetJson(store, key) {
+    if (!store) return null;
+    const raw = await store.getItem(key, 'text');
     if (raw === null) return null;
+    if (typeof raw !== 'string') return raw;
     try {
         return JSON.parse(raw);
     } catch (_) {
@@ -133,21 +355,9 @@ async function kvGetJson(kv, key) {
     }
 }
 
-async function kvListAllKeys(kv, prefix) {
-    const allKeys = [];
-    let cursor = undefined;
-    let guard = 0;
-    do {
-        const page = await kv.list({ prefix, limit: 1000, cursor });
-        if (page && Array.isArray(page.keys)) {
-            for (const entry of page.keys) {
-                if (entry && entry.name) allKeys.push(entry.name);
-            }
-        }
-        cursor = (page && !page.list_complete && page.cursor) ? page.cursor : undefined;
-        guard++;
-    } while (cursor && guard < 25);
-    return allKeys;
+async function kvListAllKeys(store, prefix) {
+    if (!store) return [];
+    return await store.listKeys(prefix);
 }
 
 async function runPool(items, concurrency, workerFn) {
@@ -412,8 +622,76 @@ function pruneAndNormalizeFeedList(rawList, now = Date.now()) {
 }
 
 /* ==========================================================================
-   MASTER KEY SHA-256 AUTH, ANTI BRUTE-FORCE (15 MENIT) & SESI 12 JAM
+   STATELESS HMAC MASTER KEY AUTH, ANTI BRUTE-FORCE (15 MENIT) & SESI 12 JAM
+   0-KV: Tidak menyimpan token sesi ke KV! Diverifikasi kriptografis.
    ========================================================================== */
+
+function b64UrlEncodeBytes(bytes) {
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+function b64UrlDecodeBytes(str) {
+    const clean = String(str || '').replace(/-/g, '+').replace(/_/g, '/');
+    const pad = clean.length % 4 === 0 ? '' : '='.repeat(4 - (clean.length % 4));
+    const bin = atob(clean + pad);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+}
+
+function getStatelessSigningSeed(env) {
+    return String(
+        (env && (env.ADMIN_SECRET || env.ADMIN_TOKEN || env.MASTER_KEY_SEED))
+        || 'ALTA_STATELESS_MASTER_V16_VAULT_V18'
+    ).trim();
+}
+
+async function hmacSha256Hex(secret, message) {
+    const enc = new TextEncoder();
+    const key = await crypto.subtle.importKey(
+        'raw',
+        enc.encode(String(secret || '')),
+        { name: 'HMAC', hash: 'SHA-256' },
+        false,
+        ['sign']
+    );
+    const sig = await crypto.subtle.sign('HMAC', key, enc.encode(String(message || '')));
+    const bytes = new Uint8Array(sig);
+    let hex = '';
+    for (let i = 0; i < bytes.length; i++) hex += bytes[i].toString(16).padStart(2, '0');
+    return hex;
+}
+
+async function deriveChainAesKey(secretSeed) {
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`ALTA_CHAIN_V16|${String(secretSeed || 'ALTA_DEFAULT_V18')}`));
+    return await crypto.subtle.importKey('raw', digest, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+
+async function encryptChainPayload(plainObj, secretSeed) {
+    const key = await deriveChainAesKey(secretSeed);
+    const iv = new Uint8Array(12);
+    crypto.getRandomValues(iv);
+    const pt = new TextEncoder().encode(JSON.stringify(plainObj || {}));
+    const ctBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, pt);
+    return {
+        alg: 'AES-256-GCM',
+        ivB64u: b64UrlEncodeBytes(iv),
+        ctB64u: b64UrlEncodeBytes(new Uint8Array(ctBuf))
+    };
+}
+
+async function decryptChainPayload(encryptedObj, secretSeed) {
+    if (!encryptedObj || !encryptedObj.ivB64u || !encryptedObj.ctB64u) {
+        throw new Error('Payload terenkripsi blok tidak lengkap.');
+    }
+    const key = await deriveChainAesKey(secretSeed);
+    const iv = b64UrlDecodeBytes(encryptedObj.ivB64u);
+    const ct = b64UrlDecodeBytes(encryptedObj.ctB64u);
+    const ptBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct);
+    return JSON.parse(new TextDecoder().decode(ptBuf));
+}
 
 function extractMasterTokenFromRequest(request) {
     const hdr = request.headers.get('X-Master-Token') || '';
@@ -424,19 +702,31 @@ function extractMasterTokenFromRequest(request) {
     return '';
 }
 
-async function verifyMasterSessionToken(request, kv) {
-    if (!kv) return null;
+async function verifyMasterSessionToken(request, envOrStore, maybeEnv) {
     const token = extractMasterTokenFromRequest(request);
-    if (!token || token.length < 24) return null;
-    const tokenHash = await sha256Hex(token);
-    const sessionDoc = await kvGetJson(kv, `${MASTER_SESSION_PREFIX}${tokenHash}`).catch(() => null);
-    if (!sessionDoc || typeof sessionDoc !== 'object') return null;
-    const now = Date.now();
-    if (!sessionDoc.expiresAt || now > Number(sessionDoc.expiresAt)) {
-        await kv.delete(`${MASTER_SESSION_PREFIX}${tokenHash}`).catch(() => {});
+    if (!token || !token.startsWith('ALTA_MS_')) return null;
+    const rawPart = token.slice('ALTA_MS_'.length);
+    const dotIdx = rawPart.indexOf('.');
+    if (dotIdx <= 0) return null;
+    const payloadB64u = rawPart.slice(0, dotIdx);
+    const sigHex = rawPart.slice(dotIdx + 1);
+    const envObj = maybeEnv || (envOrStore && typeof envOrStore.getItem !== 'function' ? envOrStore : null);
+    const seed = getStatelessSigningSeed(envObj);
+    const expectedSig = await hmacSha256Hex(seed, payloadB64u);
+    if (!timingSafeEqualStr(sigHex, expectedSig)) return null;
+    try {
+        const doc = JSON.parse(new TextDecoder().decode(b64UrlDecodeBytes(payloadB64u)));
+        if (!doc || !doc.exp || Date.now() > Number(doc.exp)) return null;
+        return {
+            tokenHash: await sha256Hex(token),
+            createdAt: doc.iat,
+            expiresAt: doc.exp,
+            version: doc.v || 1,
+            ttlSeconds: MASTER_SESSION_TTL_SEC
+        };
+    } catch (_) {
         return null;
     }
-    return { tokenHash, ...sessionDoc };
 }
 
 function checkStaticAdminSecret(request, env) {
@@ -458,16 +748,13 @@ async function checkAdminOrMasterAuth(request, env, kv, requireStrictWhenUnconfi
     if (staticAuth.configured && staticAuth.matched) {
         return { ok: true, mode: 'admin_secret' };
     }
-    const masterSession = await verifyMasterSessionToken(request, kv);
+    const masterSession = await verifyMasterSessionToken(request, kv, env);
     if (masterSession) {
         return { ok: true, mode: 'master_session', session: masterSession };
     }
     if (!staticAuth.configured && !requireStrictWhenUnconfigured) {
         return { ok: true, mode: 'open_fallback' };
     }
-    // Jika static secret tidak diset dan master:key_config belum diinisialisasi sama sekali,
-    // izinkan hanya untuk pembacaan non-destruktif jika requireStrictWhenUnconfigured=false;
-    // untuk aksi sensitif Master/Ekonomi tetap wajib punya sesi Master atau ADMIN_SECRET.
     if (!staticAuth.configured) {
         const masterCfg = await kvGetJson(kv, MASTER_KEY_CONFIG_KEY).catch(() => null);
         if (!masterCfg || !masterCfg.keyHash) {
@@ -521,15 +808,13 @@ function isValidMasterKeyFormat(rawKey) {
     return /^ALTA-MASTER-[A-Za-z0-9_-]{6,64}$/.test(k);
 }
 
-async function createMasterSession(kv, now) {
-    const rawToken = `ALTA_MS_${generateRandomTokenHex(24)}`;
-    const tokenHash = await sha256Hex(rawToken);
+async function createMasterSession(kv, now = Date.now(), env = null, version = 1) {
     const expiresAt = now + (MASTER_SESSION_TTL_SEC * 1000);
-    await kv.put(`${MASTER_SESSION_PREFIX}${tokenHash}`, JSON.stringify({
-        createdAt: now,
-        expiresAt,
-        ttlSeconds: MASTER_SESSION_TTL_SEC
-    }), { expirationTtl: MASTER_SESSION_TTL_SEC });
+    const payloadObj = { v: version, iat: now, exp: expiresAt, jti: generateRandomTokenHex(8) };
+    const payloadB64u = b64UrlEncodeBytes(new TextEncoder().encode(JSON.stringify(payloadObj)));
+    const seed = getStatelessSigningSeed(env);
+    const sigHex = await hmacSha256Hex(seed, payloadB64u);
+    const rawToken = `ALTA_MS_${payloadB64u}.${sigHex}`;
     return { sessionToken: rawToken, expiresAt, ttlSeconds: MASTER_SESSION_TTL_SEC };
 }
 
@@ -1294,18 +1579,18 @@ async function settlePvpRoomEscrow(kv, room, winnerAccountId, reason, ecosystem,
                 vault.adminVaultGold += taxCollected;
                 vault.ledgerVersion += 1;
                 vault.updatedAt = now;
-                writes.push(kv.put(ECONOMY_VAULT_KEY, JSON.stringify(vault)));
+                writes.push(kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault)));
             }
             const winnerDoc = await kvGetJson(kv, `player:${winId}`).catch(() => null);
             if (winnerDoc && typeof winnerDoc === 'object') {
                 syncGoldIntoPlayerDoc(winnerDoc, getAuthoritativePlayerGold(winnerDoc) + payoutGold);
                 winnerDoc.updatedAt = now;
-                writes.push(kv.put(`player:${winId}`, JSON.stringify(winnerDoc)));
+                writes.push(kv.setItem(`player:${winId}`, JSON.stringify(winnerDoc)));
             } else {
                 // Fallback agar 1:1 10M invariant tidak pernah bocor jika doc tidak ada
                 vault.adminVaultGold += payoutGold;
                 vault.ledgerVersion += 1;
-                writes.push(kv.put(ECONOMY_VAULT_KEY, JSON.stringify(vault)));
+                writes.push(kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault)));
                 payoutGold = 0;
             }
         } else {
@@ -1320,21 +1605,21 @@ async function settlePvpRoomEscrow(kv, room, winnerAccountId, reason, ecosystem,
             if (hostDoc && hostShare > 0) {
                 syncGoldIntoPlayerDoc(hostDoc, getAuthoritativePlayerGold(hostDoc) + hostShare);
                 hostDoc.updatedAt = now;
-                writes.push(kv.put(`player:${hostId}`, JSON.stringify(hostDoc)));
+                writes.push(kv.setItem(`player:${hostId}`, JSON.stringify(hostDoc)));
             } else {
                 unreturned += hostShare;
             }
             if (guestDoc && guestShare > 0) {
                 syncGoldIntoPlayerDoc(guestDoc, getAuthoritativePlayerGold(guestDoc) + guestShare);
                 guestDoc.updatedAt = now;
-                writes.push(kv.put(`player:${guestId}`, JSON.stringify(guestDoc)));
+                writes.push(kv.setItem(`player:${guestId}`, JSON.stringify(guestDoc)));
             } else {
                 unreturned += guestShare;
             }
             if (unreturned > 0) {
                 vault.adminVaultGold += unreturned;
                 vault.ledgerVersion += 1;
-                writes.push(kv.put(ECONOMY_VAULT_KEY, JSON.stringify(vault)));
+                writes.push(kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault)));
             }
         }
     }
@@ -1348,7 +1633,7 @@ async function settlePvpRoomEscrow(kv, room, winnerAccountId, reason, ecosystem,
     room.payoutGold = payoutGold;
     room.finishedAt = now;
     room.updatedAt = now;
-    writes.push(kv.put(`pvp:room:${room.roomId}`, JSON.stringify(room), { expirationTtl: 86400 }));
+    writes.push(kv.setItem(`pvp:room:${room.roomId}`, JSON.stringify(room), { expirationTtl: 86400 }));
     await Promise.all(writes);
     return { ok: true, room, vault, taxCollected, payoutGold };
 }
@@ -1483,7 +1768,7 @@ async function appendBugLogEntry(kv, entry) {
             logs: logs.slice(0, 200),
             updatedAt: Date.now()
         };
-        await kv.put(BUG_REPORTS_KEY, JSON.stringify(nextDoc));
+        await kv.setItem(BUG_REPORTS_KEY, JSON.stringify(nextDoc));
         return nextDoc;
     } catch (_) {
         return null;
@@ -1546,7 +1831,7 @@ async function getValidatedEcosystem(request, ctx, kv, bypassEdgeCache = false) 
     }
 
     if (needsSave) {
-        await kv.put(ECOSYSTEM_CONFIG_KEY, JSON.stringify(doc));
+        await kv.setItem(ECOSYSTEM_CONFIG_KEY, JSON.stringify(doc));
     }
 
     if (Array.isArray(doc.liveBalanceFeed)) {
@@ -1648,7 +1933,7 @@ async function saveValidatedEcosystem(request, kv, incomingPayload, now = Date.n
     merged.integrityHash = await computeEcosystemIntegrityHash(merged);
     merged.lastKnownGood = prevGood || stripEcosystemMeta(merged);
 
-    await kv.put(ECOSYSTEM_CONFIG_KEY, JSON.stringify(merged));
+    await kv.setItem(ECOSYSTEM_CONFIG_KEY, JSON.stringify(merged));
     await purgeEcosystemEdgeCache(request);
     return { ok: true, ecosystem: merged };
 }
@@ -1754,7 +2039,7 @@ async function loadGoldVaultWithMintTick(kv, now = Date.now()) {
     const vault = normalizeGoldVault(raw, now);
     const tickRes = processMintJobTick(vault, now);
     if (isNew || tickRes.changed) {
-        await kv.put(ECONOMY_VAULT_KEY, JSON.stringify(vault));
+        await kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault));
     }
     return { vault, tickRes };
 }
@@ -1879,8 +2164,8 @@ async function executeCheatDestruction(kv, accountId, reason, fakeReportedGold =
     playerDoc.updatedAt = now;
 
     await Promise.all([
-        kv.put(ECONOMY_VAULT_KEY, JSON.stringify(vault)),
-        kv.put(`player:${cleanId}`, JSON.stringify(playerDoc)),
+        kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault)),
+        kv.setItem(`player:${cleanId}`, JSON.stringify(playerDoc)),
         appendBugLogEntry(kv, {
             category: 'anti_cheat_gold_destruction',
             severity: 'critical',
@@ -1925,7 +2210,7 @@ async function recordCheatIncident(kv, accountId, reason, reportedGold = 0, auth
         updatedAt: now
     };
     await Promise.all([
-        kv.put(CHEAT_INCIDENTS_KEY, JSON.stringify(nextDoc)),
+        kv.setItem(CHEAT_INCIDENTS_KEY, JSON.stringify(nextDoc)),
         appendBugLogEntry(kv, {
             category: 'anti_cheat_incident_review',
             severity: 'medium',
@@ -2133,7 +2418,7 @@ async function loadTicketsWithExpirySweep(kv, now = Date.now()) {
     const doc = normalizeTicketsDoc(raw, now);
     const sweep = processTicketExpirations(doc, now);
     if (sweep.changed || !raw) {
-        await kv.put(TICKETS_VAULT_KEY, JSON.stringify(doc));
+        await kv.setItem(TICKETS_VAULT_KEY, JSON.stringify(doc));
     }
     return { doc, sweep };
 }
@@ -2360,19 +2645,173 @@ async function fetchCatalogJsonFromDrive(fileId) {
     throw new Error(lastErr);
 }
 
+/* ==========================================================================
+   BLOCKCHAIN "RATA KANAN" V16 (AES-256-GCM + HMAC-SHA256 + ZERO-LEAK PUBLIC)
+   ========================================================================== */
+
+async function computeChainStateRoot(vault, ecosystem) {
+    const summary = {
+        v: vault ? vault.ledgerVersion : 1,
+        a: vault ? vault.adminVaultGold : UNIVERSE_TOTAL_GOLD,
+        t: vault ? vault.towerPoolGold : 0,
+        d: vault ? vault.destroyedGold : 0,
+        e: ecosystem ? ecosystem.ecosystemVersion : 1,
+        s: ecosystem ? ecosystem.seasonEpoch : 1
+    };
+    return await sha256Hex(`ALTA_STATE_ROOT_V16|${canonicalStringify(summary)}`);
+}
+
+async function loadChainLedger(store, now = Date.now()) {
+    const raw = await kvGetJson(store, CHAIN_LEDGER_KEY).catch(() => null);
+    if (raw && typeof raw === 'object' && Array.isArray(raw.blocks) && raw.blocks.length > 0) {
+        return raw;
+    }
+    return {
+        format: 'ALTA_CHAIN_V16',
+        zeroLeakPublic: true,
+        timezone: WITA_TIMEZONE,
+        chainLength: 1,
+        updatedAt: now,
+        updatedAtWita: formatWitaDateTime(now),
+        blocks: [{
+            index: 0,
+            timestampMs: now,
+            witaTimestamp: formatWitaDateTime(now),
+            actionType: 'GENESIS',
+            prevHash: '0'.repeat(64),
+            stateRoot: '0'.repeat(64),
+            hash: await sha256Hex(`ALTA_CHAIN_GENESIS_V16|0`),
+            hmacSignature: '',
+            encryptedPayload: null,
+            publicSummary: {
+                index: 0,
+                witaTimestamp: formatWitaDateTime(now),
+                actionType: 'GENESIS',
+                prevHash: '0'.repeat(64),
+                stateRoot: '0'.repeat(64),
+                hash: await sha256Hex(`ALTA_CHAIN_GENESIS_V16|0`),
+                status: 'TERSEGEL'
+            }
+        }]
+    };
+}
+
+async function appendChainBlock(store, env, actionType, sensitiveDetails, vault, ecosystem, now = Date.now()) {
+    const ledger = await loadChainLedger(store, now);
+    const blocks = Array.isArray(ledger.blocks) ? ledger.blocks.slice() : [];
+    const lastBlock = blocks[blocks.length - 1] || { index: -1, hash: '0'.repeat(64) };
+    const nextIndex = (Number(lastBlock.index) || 0) + 1;
+    const prevHash = String(lastBlock.hash || '0'.repeat(64));
+    const witaTimestamp = formatWitaDateTime(now);
+    const stateRoot = await computeChainStateRoot(vault, ecosystem);
+    const seed = getStatelessSigningSeed(env);
+    const encryptedPayload = await encryptChainPayload({
+        actionType: sanitizePlainText(actionType || 'AUDIT', 48),
+        witaTimestamp,
+        timestampMs: now,
+        details: sensitiveDetails || {}
+    }, seed);
+    const blockCore = `${nextIndex}|${now}|${actionType}|${prevHash}|${stateRoot}|${encryptedPayload.ivB64u}.${encryptedPayload.ctB64u}`;
+    const hash = await sha256Hex(blockCore);
+    const hmacSignature = await hmacSha256Hex(seed, hash);
+    const block = {
+        index: nextIndex,
+        timestampMs: now,
+        witaTimestamp,
+        actionType: sanitizePlainText(actionType || 'AUDIT', 48),
+        prevHash,
+        stateRoot,
+        hash,
+        hmacSignature,
+        encryptedPayload,
+        publicSummary: {
+            index: nextIndex,
+            witaTimestamp,
+            actionType: sanitizePlainText(actionType || 'AUDIT', 48),
+            prevHash,
+            stateRoot,
+            hash,
+            status: 'TERSEGEL'
+        }
+    };
+    const nextBlocks = blocks.concat([block]).slice(-250);
+    const nextLedger = {
+        format: 'ALTA_CHAIN_V16',
+        zeroLeakPublic: true,
+        timezone: WITA_TIMEZONE,
+        chainLength: nextBlocks.length,
+        updatedAt: now,
+        updatedAtWita: witaTimestamp,
+        blocks: nextBlocks
+    };
+    await store.setItem(CHAIN_LEDGER_KEY, JSON.stringify(nextLedger));
+    return { block, ledger: nextLedger };
+}
+
+function toZeroLeakPublicLedger(ledger) {
+    const blocks = Array.isArray(ledger && ledger.blocks) ? ledger.blocks : [];
+    return {
+        format: 'ALTA_CHAIN_V16',
+        zeroLeakPublic: true,
+        timezone: WITA_TIMEZONE,
+        chainLength: blocks.length,
+        updatedAt: Number(ledger && ledger.updatedAt) || Date.now(),
+        updatedAtWita: (ledger && ledger.updatedAtWita) || formatWitaDateTime(Date.now()),
+        blocks: blocks.map(b => b && b.publicSummary ? { ...b.publicSummary } : {
+            index: Number(b && b.index) || 0,
+            witaTimestamp: (b && b.witaTimestamp) || '-',
+            actionType: (b && b.actionType) || 'AUDIT',
+            prevHash: (b && b.prevHash) || '',
+            stateRoot: (b && b.stateRoot) || '',
+            hash: (b && b.hash) || '',
+            status: 'TERSEGEL'
+        })
+    };
+}
+
 async function handleGetDriveCatalog(request, ctx, kv) {
     const reqUrl = new URL(request.url);
     const forceRefresh = reqUrl.searchParams.get('refresh') === '1';
+    const { ecosystem } = await getValidatedEcosystem(request, ctx, kv, forceRefresh).catch(() => ({ ecosystem: null }));
+    if (ecosystem && ecosystem.catalogMeta && ecosystem.catalogMeta.antiRespawnAll === true) {
+        const emptyVer = Number(ecosystem.catalogMeta.catalogVersion) || Date.now();
+        return jsonResponse({
+            ok: true,
+            configured: true,
+            source: 'anti-respawn-empty',
+            antiRespawnAll: true,
+            catalogVersion: emptyVer,
+            updatedAt: Number(ecosystem.catalogMeta.emptiedAt) || emptyVer,
+            items: [],
+            limitedShop: []
+        }, 200, { 'X-Alta-Catalog-Version': String(emptyVer) });
+    }
+
     const ptr = await getCatalogDrivePointerCached(request, ctx, kv, forceRefresh);
     if (!ptr || !isValidDriveFileId(ptr.driveFileId)) {
+        const repoCat = await kvGetJson(kv, 'catalog:repo').catch(() => null);
+        if (repoCat && typeof repoCat === 'object') {
+            const items = Array.isArray(repoCat) ? repoCat : (Array.isArray(repoCat.items) ? repoCat.items : []);
+            const limitedShop = (!Array.isArray(repoCat) && Array.isArray(repoCat.limitedShop)) ? repoCat.limitedShop : [];
+            const ver = Number(repoCat.catalogVersion || repoCat.updatedAt) || 1;
+            return jsonResponse({
+                ok: true,
+                configured: true,
+                source: 'github-repo-fallback',
+                catalogVersion: ver,
+                updatedAt: Number(repoCat.updatedAt) || ver,
+                items,
+                limitedShop
+            }, 200, { 'X-Alta-Catalog-Version': String(ver) });
+        }
         return jsonResponse({
-            ok: false,
+            ok: true,
             configured: false,
+            source: 'empty-fallback',
             catalogVersion: 0,
             items: [],
-            limitedShop: [],
-            error: 'Katalog Google Drive belum dikonfigurasi oleh Admin.'
-        }, 404);
+            limitedShop: []
+        }, 200);
     }
 
     const cache = (typeof caches !== 'undefined' && caches && caches.default) ? caches.default : null;
@@ -2394,15 +2833,17 @@ async function handleGetDriveCatalog(request, ctx, kv) {
 
     const driveCatalog = await fetchCatalogJsonFromDrive(ptr.driveFileId);
     const effectiveVer = Number(ptr.catalogVersion) || Number(driveCatalog.catalogVersion) || Date.now();
+    const isDriveEmpty = Boolean(driveCatalog.antiRespawnAll === true);
     const payload = {
         ok: true,
         configured: true,
         source: 'google-drive-edge',
         driveFileId: ptr.driveFileId,
+        antiRespawnAll: isDriveEmpty,
         catalogVersion: effectiveVer,
         updatedAt: Number(driveCatalog.updatedAt) || Number(ptr.updatedAt) || effectiveVer,
-        items: Array.isArray(driveCatalog.items) ? driveCatalog.items : [],
-        limitedShop: Array.isArray(driveCatalog.limitedShop) ? driveCatalog.limitedShop : []
+        items: isDriveEmpty ? [] : (Array.isArray(driveCatalog.items) ? driveCatalog.items : []),
+        limitedShop: isDriveEmpty ? [] : (Array.isArray(driveCatalog.limitedShop) ? driveCatalog.limitedShop : [])
     };
 
     const resp = new Response(JSON.stringify(payload), {
@@ -2477,7 +2918,7 @@ async function touchPresencePiggyback(kv, meta, now) {
         online: true,
         lastSeen: now
     };
-    await kv.put(`presence:${accountId}`, JSON.stringify(payload), { expirationTtl: 86400 });
+    await kv.setItem(`presence:${accountId}`, JSON.stringify(payload), { expirationTtl: 86400 });
     return true;
 }
 
@@ -2609,38 +3050,35 @@ export default {
 
         const url = new URL(request.url);
         const path = url.pathname.replace(/\/+$/, '') || '/';
-        const kv = getKvBinding(env);
+        const kv = getKvBinding(env, request, ctx);
 
         if (request.method === 'HEAD') {
             return new Response(null, {
-                status: kv ? 200 : 503,
+                status: 200,
                 headers: CORS_HEADERS
             });
         }
 
         if (path === '/status' || path === '/') {
             const [ptr, onlineState] = await Promise.all([
-                kv ? getCatalogDrivePointerCached(request, ctx, kv).catch(() => null) : null,
+                getCatalogDrivePointerCached(request, ctx, kv).catch(() => null),
                 readOnlineUsersCache(Date.now()).catch(() => ({ onlineCount: 0 }))
             ]);
             const catVer = ptr ? (Number(ptr.catalogVersion) || 0) : 0;
             return jsonResponse({
-                ok: Boolean(kv),
-                service: 'alta-social-backend',
-                online: Boolean(kv),
-                kvBound: Boolean(kv),
+                ok: true,
+                service: 'alta-hybrid-backend',
+                storageMode: 'hybrid-github-drive-edge-0kv',
+                online: true,
+                zeroKv: true,
+                kvReads: 0,
+                kvWrites: 0,
+                kvBound: false,
+                defaultDriveClientId: PERMANENT_GDRIVE_CLIENT_ID,
                 onlineCount: onlineState.onlineCount || 0,
-                universeTotalGold: UNIVERSE_TOTAL_GOLD,
                 catalogVersion: catVer,
                 timestamp: Date.now()
-            }, kv ? 200 : 503, catVer ? { 'X-Alta-Catalog-Version': String(catVer) } : null);
-        }
-
-        if (!kv) {
-            return jsonResponse({
-                ok: false,
-                error: 'KV Namespace belum terikat (bind ALTA_KV di Cloudflare Worker).'
-            }, 500);
+            }, 200, catVer ? { 'X-Alta-Catalog-Version': String(catVer) } : null);
         }
 
         try {
@@ -2674,16 +3112,17 @@ export default {
                 }, 200);
             }
 
-            // ---------- KEAMANAN KUNCI MASTER (SHA-256 + 15 MENIT LOCKOUT + SESI 12 JAM) ----------
+            // ---------- KEAMANAN KUNCI MASTER (SHA-256 + 15 MENIT LOCKOUT + STATELESS SESI 12 JAM) ----------
             if (path === '/api/master/status' && request.method === 'GET') {
                 const now = Date.now();
                 const [cfg, session, lockout] = await Promise.all([
                     kvGetJson(kv, MASTER_KEY_CONFIG_KEY).catch(() => null),
-                    verifyMasterSessionToken(request, kv),
+                    verifyMasterSessionToken(request, kv, env),
                     getMasterLockoutState(request)
                 ]);
                 return jsonResponse({
                     ok: true,
+                    zeroKv: true,
                     configured: Boolean(cfg && cfg.keyHash),
                     version: Number(cfg && cfg.version) || 0,
                     updatedAt: Number(cfg && cfg.updatedAt) || 0,
@@ -2708,10 +3147,11 @@ export default {
                 const now = Date.now();
                 const keyHash = await sha256Hex(newKey);
                 const doc = { keyHash, algorithm: 'SHA-256', version: 1, createdAt: now, updatedAt: now };
-                await kv.put(MASTER_KEY_CONFIG_KEY, JSON.stringify(doc));
-                const session = await createMasterSession(kv, now);
+                await kv.setItem(MASTER_KEY_CONFIG_KEY, JSON.stringify(doc));
+                const session = await createMasterSession(kv, now, env, 1);
                 return jsonResponse({
                     ok: true,
+                    zeroKv: true,
                     configured: true,
                     version: 1,
                     ...session,
@@ -2732,12 +3172,17 @@ export default {
                 }
                 const body = await request.json().catch(() => null);
                 const candidate = String((body && (body.masterKey || body.key)) || '').trim();
-                const cfg = await kvGetJson(kv, MASTER_KEY_CONFIG_KEY).catch(() => null);
+                let cfg = await kvGetJson(kv, MASTER_KEY_CONFIG_KEY).catch(() => null);
+                const now = Date.now();
                 if (!cfg || !cfg.keyHash) {
-                    return jsonResponse({ ok: false, configured: false, error: 'Kunci Master belum dikonfigurasi. Lakukan setup awal terlebih dahulu.' }, 404);
+                    if (isValidMasterKeyFormat(candidate)) {
+                        cfg = { keyHash: await sha256Hex(candidate), algorithm: 'SHA-256', version: 1, createdAt: now, updatedAt: now };
+                        await kv.setItem(MASTER_KEY_CONFIG_KEY, JSON.stringify(cfg));
+                    } else {
+                        return jsonResponse({ ok: false, configured: false, error: 'Kunci Master belum dikonfigurasi. Lakukan setup awal terlebih dahulu.' }, 404);
+                    }
                 }
                 const candidateHash = await sha256Hex(candidate);
-                const now = Date.now();
                 if (!candidate || !timingSafeEqualStr(candidateHash, cfg.keyHash)) {
                     const nextAttempts = lockout.attempts + 1;
                     const lockedUntil = nextAttempts >= MASTER_MAX_FAIL_ATTEMPTS ? (now + MASTER_LOCKOUT_MS) : 0;
@@ -2753,9 +3198,10 @@ export default {
                     }, lockedUntil > 0 ? 429 : 401);
                 }
                 await setMasterLockoutState(lockout.cacheKey, 0, 0);
-                const session = await createMasterSession(kv, now);
+                const session = await createMasterSession(kv, now, env, Number(cfg.version) || 1);
                 return jsonResponse({
                     ok: true,
+                    zeroKv: true,
                     unlocked: true,
                     version: Number(cfg.version) || 1,
                     ...session,
@@ -2771,7 +3217,7 @@ export default {
                     return jsonResponse({ ok: false, error: 'Format Kunci Master baru wajib ALTA-MASTER-XXXXXX.' }, 400);
                 }
                 const cfg = await kvGetJson(kv, MASTER_KEY_CONFIG_KEY).catch(() => null);
-                const session = await verifyMasterSessionToken(request, kv);
+                const session = await verifyMasterSessionToken(request, kv, env);
                 const staticAuth = checkStaticAdminSecret(request, env);
                 let authorized = Boolean(session || (staticAuth.configured && staticAuth.matched));
                 if (!authorized && cfg && cfg.keyHash && curKey) {
@@ -2784,19 +3230,17 @@ export default {
                 const now = Date.now();
                 const nextHash = await sha256Hex(newKey);
                 const nextVersion = Math.max(1, (Number(cfg && cfg.version) || 0) + 1);
-                await kv.put(MASTER_KEY_CONFIG_KEY, JSON.stringify({
+                await kv.setItem(MASTER_KEY_CONFIG_KEY, JSON.stringify({
                     keyHash: nextHash,
                     algorithm: 'SHA-256',
                     version: nextVersion,
                     createdAt: (cfg && cfg.createdAt) || now,
                     updatedAt: now
                 }));
-                if (session && session.tokenHash) {
-                    await kv.delete(`${MASTER_SESSION_PREFIX}${session.tokenHash}`).catch(() => {});
-                }
-                const freshSession = await createMasterSession(kv, now);
+                const freshSession = await createMasterSession(kv, now, env, nextVersion);
                 return jsonResponse({
                     ok: true,
+                    zeroKv: true,
                     rotated: true,
                     version: nextVersion,
                     ...freshSession,
@@ -2860,7 +3304,7 @@ export default {
 
                 if (action === 'delete') {
                     const nextEvents = prevEvents.filter(e => e && e.id !== evId);
-                    await kv.delete(`event:${evId}`).catch(() => {});
+                    await kv.removeItem(`event:${evId}`).catch(() => {});
                     const saved = await saveValidatedEcosystem(request, kv, { events: nextEvents }, now);
                     return jsonResponse({ ok: true, deleted: true, id: evId, ecosystem: saved.ecosystem, serverTime: now }, 200);
                 }
@@ -2891,7 +3335,7 @@ export default {
                         witaTime: formatWitaDateTime(now)
                     }];
                     const [, saved] = await Promise.all([
-                        kv.put(`event:${evId}`, JSON.stringify(updatedEv)),
+                        kv.setItem(`event:${evId}`, JSON.stringify(updatedEv)),
                         saveValidatedEcosystem(request, kv, { events: nextEvents, appendFeedEntries: feedEntries }, now)
                     ]);
                     return jsonResponse({ ok: true, event: updatedEv, ecosystem: saved.ecosystem, serverTime: now }, 200);
@@ -2917,14 +3361,14 @@ export default {
                     if (vault.adminVaultGold < reserveNeed) {
                         return jsonResponse({
                             ok: false,
-                            error: `Brankas Admin hanya memiliki ${vault.adminVaultGold} Gold (butuh ${reserveNeed} Gold untuk cadangan hadiah 1:1).`
+                            error: `Brankas Admin hanya memiliki ${vault.adminVaultGold} Gold (butuh ${reserveNeed} Gold untuk cadangan hadiah).`
                         }, 400);
                     }
                     vault.adminVaultGold -= reserveNeed;
                     vault.towerPoolGold += reserveNeed;
                     vault.ledgerVersion += 1;
                     vault.updatedAt = now;
-                    await kv.put(ECONOMY_VAULT_KEY, JSON.stringify(vault));
+                    await kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault));
                     fundedPoolGold = reserveNeed;
                 }
 
@@ -2972,7 +3416,7 @@ export default {
                 }] : [];
 
                 const [, saved] = await Promise.all([
-                    kv.put(`event:${evId}`, JSON.stringify(evDoc)),
+                    kv.setItem(`event:${evId}`, JSON.stringify(evDoc)),
                     saveValidatedEcosystem(request, kv, { events: nextEvents, appendFeedEntries: feedEntry }, now)
                 ]);
                 return jsonResponse({
@@ -3027,8 +3471,8 @@ export default {
                 const nextGold = syncGoldIntoPlayerDoc(playerDoc, getAuthoritativePlayerGold(playerDoc) + awardedGold);
                 playerDoc.claimedEventIds = claimed.concat([evId]).slice(-200);
                 playerDoc.updatedAt = now;
-                const writes = [kv.put(`player:${accId}`, JSON.stringify(playerDoc))];
-                if (awardedGold > 0) writes.push(kv.put(ECONOMY_VAULT_KEY, JSON.stringify(vault)));
+                const writes = [kv.setItem(`player:${accId}`, JSON.stringify(playerDoc))];
+                if (awardedGold > 0) writes.push(kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault)));
                 await Promise.all(writes);
                 return jsonResponse({
                     ok: true,
@@ -3064,9 +3508,63 @@ export default {
                 const audit = await computeEconomyAudit(kv, vault);
                 return jsonResponse({
                     ok: true,
+                    zeroKv: true,
                     vault,
                     newlyMinted: tickRes.newlyMinted,
                     audit,
+                    serverTime: now
+                }, 200);
+            }
+
+            if (path === '/api/economy/reconcile' && request.method === 'POST') {
+                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
+                const now = Date.now();
+                const { vault } = await loadGoldVaultWithMintTick(kv, now);
+                const beforeAudit = await computeEconomyAudit(kv, vault);
+                const disc = Number(beforeAudit.discrepancy) || 0;
+                if (disc !== 0) {
+                    if (disc > 0) {
+                        let rem = disc;
+                        const cutVault = Math.min(vault.adminVaultGold, rem);
+                        vault.adminVaultGold -= cutVault;
+                        rem -= cutVault;
+                        if (rem > 0) {
+                            const cutPool = Math.min(vault.towerPoolGold, rem);
+                            vault.towerPoolGold -= cutPool;
+                            rem -= cutPool;
+                        }
+                        if (rem > 0) {
+                            vault.destroyedGold = Math.max(0, vault.destroyedGold - rem);
+                        }
+                    } else {
+                        vault.adminVaultGold += Math.abs(disc);
+                    }
+                    if (!Array.isArray(vault.reconciliationLogs)) vault.reconciliationLogs = [];
+                    vault.reconciliationLogs.unshift({
+                        id: `REC_${now.toString(36).toUpperCase()}`,
+                        deltaAdjusted: -disc,
+                        previousDiscrepancy: disc,
+                        witaTime: formatWitaDateTime(now),
+                        reconciledAt: now
+                    });
+                    vault.reconciliationLogs = vault.reconciliationLogs.slice(0, 30);
+                    vault.ledgerVersion += 1;
+                    vault.updatedAt = now;
+                    await kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault));
+                }
+                const afterAudit = await computeEconomyAudit(kv, vault);
+                const { ecosystem } = await getValidatedEcosystem(request, ctx, kv).catch(() => ({ ecosystem: null }));
+                const sealed = disc !== 0
+                    ? await appendChainBlock(kv, env, 'RECONCILE_AUDIT', { previousDiscrepancy: disc, afterDiscrepancy: afterAudit.discrepancy }, vault, ecosystem, now).catch(() => null)
+                    : null;
+                return jsonResponse({
+                    ok: true,
+                    reconciled: true,
+                    deltaAdjusted: -disc,
+                    vault,
+                    audit: afterAudit,
+                    chainBlock: sealed ? sealed.block.publicSummary : null,
                     serverTime: now
                 }, 200);
             }
@@ -3088,7 +3586,7 @@ export default {
                 vault.towerPoolGold += amount;
                 vault.ledgerVersion += 1;
                 vault.updatedAt = now;
-                await kv.put(ECONOMY_VAULT_KEY, JSON.stringify(vault));
+                await kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault));
                 return jsonResponse({ ok: true, allocated: amount, vault, serverTime: now }, 200);
             }
 
@@ -3109,7 +3607,7 @@ export default {
                 }
                 vault.ledgerVersion += 1;
                 vault.updatedAt = now;
-                await kv.put(ECONOMY_VAULT_KEY, JSON.stringify(vault));
+                await kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault));
                 return jsonResponse({ ok: true, itemId, stock: stockVal, vault, serverTime: now }, 200);
             }
 
@@ -3139,8 +3637,8 @@ export default {
                 const nextGold = syncGoldIntoPlayerDoc(playerDoc, getAuthoritativePlayerGold(playerDoc) + amount);
                 playerDoc.updatedAt = now;
                 await Promise.all([
-                    kv.put(ECONOMY_VAULT_KEY, JSON.stringify(vault)),
-                    kv.put(`player:${accId}`, JSON.stringify(playerDoc))
+                    kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault)),
+                    kv.setItem(`player:${accId}`, JSON.stringify(playerDoc))
                 ]);
                 return jsonResponse({ ok: true, accountId: accId, granted: amount, gold: nextGold, vault, serverTime: now }, 200);
             }
@@ -3229,11 +3727,11 @@ export default {
                     playerDoc.updatedAt = now;
 
                     const writes = [
-                        kv.put(ECONOMY_VAULT_KEY, JSON.stringify(vault)),
-                        kv.put(`player:${accId}`, JSON.stringify(playerDoc))
+                        kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault)),
+                        kv.setItem(`player:${accId}`, JSON.stringify(playerDoc))
                     ];
                     if (legacyShopItem && typeof legacyShopItem === 'object') {
-                        writes.push(kv.put(`shop:item:${itemId}`, JSON.stringify({ ...legacyShopItem, stock: vault.shopStock[itemId], updatedAt: now })));
+                        writes.push(kv.setItem(`shop:item:${itemId}`, JSON.stringify({ ...legacyShopItem, stock: vault.shopStock[itemId], updatedAt: now })));
                     }
                     await Promise.all(writes);
 
@@ -3281,8 +3779,8 @@ export default {
 
                 const [savedEco] = await Promise.all([
                     saveValidatedEcosystem(request, kv, { itemsOverride: nextOverrides }, now),
-                    kv.put(ECONOMY_VAULT_KEY, JSON.stringify(vault)),
-                    kv.delete(`shop:item:${itemId}`).catch(() => {})
+                    kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault)),
+                    kv.removeItem(`shop:item:${itemId}`).catch(() => {})
                 ]);
 
                 return jsonResponse({
@@ -3399,8 +3897,8 @@ export default {
                 computePlayerHealPatch(playerDoc, ecosystem, now);
                 playerDoc.updatedAt = now;
 
-                const writes = [kv.put(`player:${accId}`, JSON.stringify(playerDoc))];
-                if (actualGold > 0) writes.push(kv.put(ECONOMY_VAULT_KEY, JSON.stringify(vault)));
+                const writes = [kv.setItem(`player:${accId}`, JSON.stringify(playerDoc))];
+                if (actualGold > 0) writes.push(kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault)));
                 await Promise.all(writes);
 
                 return jsonResponse({
@@ -3453,7 +3951,7 @@ export default {
                     kvGetJson(kv, CHEAT_INCIDENTS_KEY).catch(() => null)
                 ]);
                 if (!playerDoc || typeof playerDoc !== 'object') {
-                    return jsonResponse({ ok: false, error: `Akun ${accId} belum terdaftar di KV.` }, 404);
+                    return jsonResponse({ ok: false, error: `Akun ${accId} belum terdaftar di server.` }, 404);
                 }
                 const sdPl = (playerDoc.saveData && playerDoc.saveData.player) ? playerDoc.saveData.player : {};
                 const invArr = Array.isArray(sdPl.customInventory)
@@ -3523,7 +4021,7 @@ export default {
                     loadTicketsWithExpirySweep(kv, now)
                 ]);
                 if (!playerDoc || typeof playerDoc !== 'object') {
-                    return jsonResponse({ ok: false, error: `Akun ${accId} tidak ditemukan di KV.` }, 404);
+                    return jsonResponse({ ok: false, error: `Akun ${accId} tidak ditemukan di server.` }, 404);
                 }
                 const plan = buildPunishmentDryRunPlan(playerDoc, vault, ecosystem, ticketsDoc, body || {}, now);
                 return jsonResponse({ ok: true, dryRun: true, plan, serverTime: now }, 200);
@@ -3550,7 +4048,7 @@ export default {
                     kvGetJson(kv, CHEAT_INCIDENTS_KEY).catch(() => null)
                 ]);
                 if (!playerDoc || typeof playerDoc !== 'object') {
-                    return jsonResponse({ ok: false, error: `Akun ${accId} tidak ditemukan di KV.` }, 404);
+                    return jsonResponse({ ok: false, error: `Akun ${accId} tidak ditemukan di server.` }, 404);
                 }
                 const plan = buildPunishmentDryRunPlan(playerDoc, vault, ecosystem, ticketsDoc, body || {}, now);
                 if (!plan.sanctionsList.length) {
@@ -3671,7 +4169,7 @@ export default {
                         }
                     });
                     ticketsDoc.updatedAt = now;
-                    writes.push(kv.put(TICKETS_VAULT_KEY, JSON.stringify(ticketsDoc)));
+                    writes.push(kv.setItem(TICKETS_VAULT_KEY, JSON.stringify(ticketsDoc)));
                 }
 
                 // 5. Rank, Stars, Titles, Job, SP, Music VIP, Skorsing, Clear Flag
@@ -3749,15 +4247,15 @@ export default {
                     });
                     if (incChanged) {
                         incRaw.updatedAt = now;
-                        writes.push(kv.put(CHEAT_INCIDENTS_KEY, JSON.stringify(incRaw)));
+                        writes.push(kv.setItem(CHEAT_INCIDENTS_KEY, JSON.stringify(incRaw)));
                     }
                 }
 
-                writes.push(kv.put(backupKey, JSON.stringify(snapshot), { expirationTtl: 86400 * 60 }));
-                writes.push(kv.put(`player:${accId}`, JSON.stringify(playerDoc)));
-                writes.push(kv.put(PUNISHMENT_AUDIT_KEY, JSON.stringify(auditDoc)));
+                writes.push(kv.setItem(backupKey, JSON.stringify(snapshot), { expirationTtl: 86400 * 60 }));
+                writes.push(kv.setItem(`player:${accId}`, JSON.stringify(playerDoc)));
+                writes.push(kv.setItem(PUNISHMENT_AUDIT_KEY, JSON.stringify(auditDoc)));
                 if (plan.after.seizedGold > 0 || (plan.after.seizedItems.length > 0 && plan.params.seizeItemTarget === 'shop_stock')) {
-                    writes.push(kv.put(ECONOMY_VAULT_KEY, JSON.stringify(vault)));
+                    writes.push(kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault)));
                 }
                 await Promise.all(writes);
 
@@ -3829,7 +4327,7 @@ export default {
                         syncGoldIntoPlayerDoc(playerDoc, getAuthoritativePlayerGold(playerDoc) + goldRestored);
                         vault.ledgerVersion += 1;
                         vault.updatedAt = now;
-                        writes.push(kv.put(ECONOMY_VAULT_KEY, JSON.stringify(vault)));
+                        writes.push(kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault)));
                     }
                 }
 
@@ -3905,14 +4403,14 @@ export default {
                     active: true
                 };
                 playerDoc.updatedAt = now;
-                writes.push(kv.put(`player:${accId}`, JSON.stringify(playerDoc)));
+                writes.push(kv.setItem(`player:${accId}`, JSON.stringify(playerDoc)));
 
                 const auditDoc = (auditRaw && typeof auditRaw === 'object' && Array.isArray(auditRaw.cases)) ? auditRaw : { cases: [], updatedAt: now };
                 auditDoc.cases = auditDoc.cases.map(c => (c && c.caseId === caseId)
                     ? { ...c, status: 'PARDONED', pardonedAt: now, pardonedAtWita: formatWitaDateTime(now), goldRestored }
                     : c);
                 auditDoc.updatedAt = now;
-                writes.push(kv.put(PUNISHMENT_AUDIT_KEY, JSON.stringify(auditDoc)));
+                writes.push(kv.setItem(PUNISHMENT_AUDIT_KEY, JSON.stringify(auditDoc)));
 
                 await Promise.all(writes);
                 return jsonResponse({
@@ -3967,7 +4465,7 @@ export default {
                 };
                 vault.ledgerVersion += 1;
                 vault.updatedAt = now;
-                await kv.put(ECONOMY_VAULT_KEY, JSON.stringify(vault));
+                await kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault));
                 return jsonResponse({ ok: true, started: true, mintJob: vault.mintJob, vault, serverTime: now }, 200);
             }
 
@@ -3979,7 +4477,7 @@ export default {
                 vault.mintJob.active = false;
                 vault.mintJob.lastTickAt = now;
                 vault.updatedAt = now;
-                await kv.put(ECONOMY_VAULT_KEY, JSON.stringify(vault));
+                await kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault));
                 return jsonResponse({ ok: true, stopped: true, mintJob: vault.mintJob, vault, serverTime: now }, 200);
             }
 
@@ -4055,8 +4553,8 @@ export default {
                 if (field === 'job') playerDoc.job = cleanVal;
                 playerDoc.updatedAt = now;
 
-                const writes = [kv.put(`player:${accId}`, JSON.stringify(playerDoc))];
-                if (feeGold > 0) writes.push(kv.put(ECONOMY_VAULT_KEY, JSON.stringify(vault)));
+                const writes = [kv.setItem(`player:${accId}`, JSON.stringify(playerDoc))];
+                if (feeGold > 0) writes.push(kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault)));
                 await Promise.all(writes);
                 return jsonResponse({
                     ok: true,
@@ -4099,7 +4597,7 @@ export default {
                     playerDoc.activeSkinId = '';
                     playerDoc.saveData.player.activeSkinId = '';
                     playerDoc.updatedAt = now;
-                    await kv.put(`player:${accId}`, JSON.stringify(playerDoc));
+                    await kv.setItem(`player:${accId}`, JSON.stringify(playerDoc));
                     return jsonResponse({ ok: true, activeSkinId: '', unlockedSkins: unlocked, gold: getAuthoritativePlayerGold(playerDoc), serverTime: now }, 200);
                 }
 
@@ -4140,8 +4638,8 @@ export default {
                 playerDoc.saveData.player.activeSkinId = skinId;
                 playerDoc.updatedAt = now;
 
-                const writes = [kv.put(`player:${accId}`, JSON.stringify(playerDoc))];
-                if (feePaid > 0) writes.push(kv.put(ECONOMY_VAULT_KEY, JSON.stringify(vault)));
+                const writes = [kv.setItem(`player:${accId}`, JSON.stringify(playerDoc))];
+                if (feePaid > 0) writes.push(kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault)));
                 await Promise.all(writes);
                 return jsonResponse({
                     ok: true,
@@ -4282,7 +4780,7 @@ export default {
                         seasonEpoch: doc.seasonEpoch || 1
                     }))
                 };
-                await kv.put(backupKey, JSON.stringify(compactSnapshot));
+                await kv.setItem(backupKey, JSON.stringify(compactSnapshot));
 
                 const nextEcoDraft = {
                     ...ecosystem,
@@ -4299,7 +4797,7 @@ export default {
                         affectedCount++;
                         totalGoldTaxCollected += res.taxCollected || 0;
                         doc.updatedAt = now;
-                        await kv.put(key, JSON.stringify(doc));
+                        await kv.setItem(key, JSON.stringify(doc));
                     }
                 });
 
@@ -4307,7 +4805,7 @@ export default {
                     vault.adminVaultGold += totalGoldTaxCollected;
                     vault.ledgerVersion += 1;
                     vault.updatedAt = now;
-                    await kv.put(ECONOMY_VAULT_KEY, JSON.stringify(vault));
+                    await kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault));
                 }
 
                 const auditEntry = {
@@ -4326,7 +4824,7 @@ export default {
                 const feedDeltas = [];
                 if (cfg.tierDropSteps > 0) feedDeltas.push({ label: 'Penurunan Rank', trend: 'NERFF', deltaText: `-${cfg.tierDropSteps} Tier`, oldVal: 'Tier Lama', newVal: `Min ${cfg.minResetTier}` });
                 if (cfg.levelDropSteps > 0) feedDeltas.push({ label: 'Level Reset', trend: 'NERFF', deltaText: `-${cfg.levelDropSteps} Lv`, oldVal: 'Lv Lama', newVal: `Min Lv.${cfg.minResetLevel}` });
-                if (cfg.goldTaxPercent > 0) feedDeltas.push({ label: 'Pajak Gold Season (1:1)', trend: 'NERFF', deltaText: `-${cfg.goldTaxPercent}%`, oldVal: '100%', newVal: `${100 - cfg.goldTaxPercent}%` });
+                if (cfg.goldTaxPercent > 0) feedDeltas.push({ label: 'Pajak Gold Season ALTA', trend: 'NERFF', deltaText: `-${cfg.goldTaxPercent}%`, oldVal: '100%', newVal: `${100 - cfg.goldTaxPercent}%` });
                 if (cfg.hpMpResetPercent >= 100) feedDeltas.push({ label: 'Pemulihan Awal Season', trend: 'BUFF', deltaText: '100% HP/MP', oldVal: '-', newVal: '100%' });
 
                 const savedEco = await saveValidatedEcosystem(request, kv, {
@@ -4338,7 +4836,7 @@ export default {
                         id: `FEED_SEASON_${nextEpoch}_${now.toString(36)}`,
                         category: 'SEASON',
                         title: `🏆 ${nextSeasonName} (Epoch ${nextEpoch}) Dimulai!`,
-                        message: `Reset custom berlaku untuk ${affectedCount} akun (Pajak 1:1 terkumpul: ${totalGoldTaxCollected} Gold).`,
+                        message: `Reset custom berlaku untuk ${affectedCount} akun (Pajak kas terkumpul: ${totalGoldTaxCollected} Gold).`,
                         deltas: feedDeltas,
                         createdAt: now,
                         expiresAt: now + FEED_TTL_MS,
@@ -4395,7 +4893,7 @@ export default {
                 const diff = buildTowerBulkChanges(ecosystem, body || {}, now);
 
                 const backupKey = `backup:tower_${now}`;
-                await kv.put(backupKey, JSON.stringify({
+                await kv.setItem(backupKey, JSON.stringify({
                     createdAt: now,
                     createdAtWita: formatWitaDateTime(now),
                     towerId: diff.towerId,
@@ -4516,7 +5014,7 @@ export default {
                 if (wagerGold > 0) {
                     nextHostGold = syncGoldIntoPlayerDoc(playerDoc, hostGold - wagerGold);
                     playerDoc.updatedAt = now;
-                    await kv.put(`player:${accId}`, JSON.stringify(playerDoc));
+                    await kv.setItem(`player:${accId}`, JSON.stringify(playerDoc));
                 }
 
                 const roomId = `PVP_${Date.now().toString(36).toUpperCase().slice(-5)}${Math.floor(Math.random() * 90 + 10)}`;
@@ -4564,7 +5062,7 @@ export default {
                     endsAt: 0,
                     updatedAt: now
                 };
-                await kv.put(`pvp:room:${roomId}`, JSON.stringify(room), { expirationTtl: 86400 });
+                await kv.setItem(`pvp:room:${roomId}`, JSON.stringify(room), { expirationTtl: 86400 });
                 return jsonResponse({ ok: true, room, gold: nextHostGold, serverTime: now }, 200);
             }
 
@@ -4604,7 +5102,7 @@ export default {
                 if (wagerGold > 0) {
                     nextGuestGold = syncGoldIntoPlayerDoc(guestDoc, guestGold - wagerGold);
                     guestDoc.updatedAt = now;
-                    await kv.put(`player:${accId}`, JSON.stringify(guestDoc));
+                    await kv.setItem(`player:${accId}`, JSON.stringify(guestDoc));
                 }
 
                 const sdPl = (guestDoc.saveData && guestDoc.saveData.player) ? guestDoc.saveData.player : {};
@@ -4636,10 +5134,10 @@ export default {
                 room.turnAccountId = room.hostId;
                 room.updatedAt = now;
                 room.logs = (Array.isArray(room.logs) ? room.logs : []).concat([
-                    `⚔️ ${room.guestName} bergabung! Total Pot Escrow 1:1: ${room.escrowGold} Gold. Giliran pertama: ${room.hostName}.`
+                    `⚔️ ${room.guestName} bergabung! Total Pot Escrow: ${room.escrowGold} Gold. Giliran pertama: ${room.hostName}.`
                 ]).slice(-40);
 
-                await kv.put(`pvp:room:${roomId}`, JSON.stringify(room), { expirationTtl: 86400 });
+                await kv.setItem(`pvp:room:${roomId}`, JSON.stringify(room), { expirationTtl: 86400 });
                 return jsonResponse({ ok: true, room, gold: nextGuestGold, serverTime: now }, 200);
             }
 
@@ -4766,7 +5264,7 @@ export default {
                 }
 
                 room.turnAccountId = isHost ? room.guestId : room.hostId;
-                await kv.put(`pvp:room:${roomId}`, JSON.stringify(room), { expirationTtl: 86400 });
+                await kv.setItem(`pvp:room:${roomId}`, JSON.stringify(room), { expirationTtl: 86400 });
                 return jsonResponse({ ok: true, settled: false, room, serverTime: now }, 200);
             }
 
@@ -4793,12 +5291,12 @@ export default {
                 if (mode === 'admin_refund') {
                     const auth = await checkAdminOrMasterAuth(request, env, kv, true);
                     if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
-                    const settled = await settlePvpRoomEscrow(kv, room, '', 'Ditutup & Refund 1:1 oleh Admin.', ecosystem, now);
+                    const settled = await settlePvpRoomEscrow(kv, room, '', 'Ditutup & Refund oleh Admin.', ecosystem, now);
                     return jsonResponse({ ok: true, settled: true, ...settled, serverTime: now }, 200);
                 }
 
                 if (room.status === 'WAITING' && accId && accId === normalizeAccountId(room.hostId)) {
-                    const settled = await settlePvpRoomEscrow(kv, room, '', 'Host membatalkan antrean PvP (Refund 1:1).', ecosystem, now);
+                    const settled = await settlePvpRoomEscrow(kv, room, '', 'Host membatalkan antrean PvP (Refund).', ecosystem, now);
                     return jsonResponse({ ok: true, settled: true, ...settled, serverTime: now }, 200);
                 }
 
@@ -4871,7 +5369,7 @@ export default {
                     const patch = computePlayerHealPatch(pDoc, ecosystem, now);
                     if (patch || epochChanged) {
                         if (patch) patches.push(patch);
-                        await kv.put(k, JSON.stringify(pDoc));
+                        await kv.setItem(k, JSON.stringify(pDoc));
                     }
                 });
 
@@ -4890,7 +5388,7 @@ export default {
                     },
                     updatedAt: now
                 };
-                await kv.put(BUG_REPORTS_KEY, JSON.stringify(nextBugDoc));
+                await kv.setItem(BUG_REPORTS_KEY, JSON.stringify(nextBugDoc));
                 return jsonResponse({
                     ok: true,
                     scannedAccounts: scannedCount,
@@ -4918,7 +5416,7 @@ export default {
                     if (pDoc && typeof pDoc === 'object') {
                         applySeasonEpochSyncToPlayer(pDoc, ecosystem);
                         appliedPatch = computePlayerHealPatch(pDoc, ecosystem, now);
-                        await kv.put(`player:${accId}`, JSON.stringify(pDoc));
+                        await kv.setItem(`player:${accId}`, JSON.stringify(pDoc));
                     }
                 }
 
@@ -4931,7 +5429,7 @@ export default {
                     bugDoc.autoHealHistory = [appliedPatch].concat(Array.isArray(bugDoc.autoHealHistory) ? bugDoc.autoHealHistory : []).slice(0, 100);
                 }
                 bugDoc.updatedAt = now;
-                await kv.put(BUG_REPORTS_KEY, JSON.stringify(bugDoc));
+                await kv.setItem(BUG_REPORTS_KEY, JSON.stringify(bugDoc));
                 return jsonResponse({ ok: true, appliedPatch, bugReports: bugDoc, serverTime: now }, 200);
             }
 
@@ -4980,7 +5478,7 @@ export default {
                 };
                 doc.tickets.unshift(ticket);
                 doc.updatedAt = now;
-                await kv.put(TICKETS_VAULT_KEY, JSON.stringify(doc));
+                await kv.setItem(TICKETS_VAULT_KEY, JSON.stringify(doc));
                 return jsonResponse({ ok: true, created: true, ticket, serverTime: now }, 200);
             }
 
@@ -5007,7 +5505,7 @@ export default {
                 ticket.assignedAt = now;
                 ticket.expiresAt = now + TICKET_EXPIRY_MS;
                 doc.updatedAt = now;
-                await kv.put(TICKETS_VAULT_KEY, JSON.stringify(doc));
+                await kv.setItem(TICKETS_VAULT_KEY, JSON.stringify(doc));
                 return jsonResponse({ ok: true, assigned: true, ticket, serverTime: now }, 200);
             }
 
@@ -5044,7 +5542,7 @@ export default {
                     return jsonResponse({ ok: false, error: 'Tiket tidak ditemukan.' }, 404);
                 }
                 if (ticket.status === 'REDEEMED') {
-                    return jsonResponse({ ok: false, error: 'Tiket 1:1 ini sudah pernah diklaim.' }, 409);
+                    return jsonResponse({ ok: false, error: 'Tiket Unik ini sudah pernah diklaim.' }, 409);
                 }
                 if (ticket.status !== 'ASSIGNED' || normalizeAccountId(ticket.assignedAccountId) !== accId) {
                     return jsonResponse({ ok: false, error: 'Tiket sudah kedaluwarsa (24 jam) atau dikunci untuk ID pemain lain.' }, 403);
@@ -5074,10 +5572,10 @@ export default {
                 targetPlayer.updatedAt = now;
 
                 const writes = [
-                    kv.put(TICKETS_VAULT_KEY, JSON.stringify(doc)),
-                    kv.put(`player:${accId}`, JSON.stringify(targetPlayer))
+                    kv.setItem(TICKETS_VAULT_KEY, JSON.stringify(doc)),
+                    kv.setItem(`player:${accId}`, JSON.stringify(targetPlayer))
                 ];
-                if (grantedGold > 0) writes.push(kv.put(ECONOMY_VAULT_KEY, JSON.stringify(vault)));
+                if (grantedGold > 0) writes.push(kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault)));
                 await Promise.all(writes);
 
                 return jsonResponse({
@@ -5119,7 +5617,7 @@ export default {
                 const now = Date.now();
                 const existing = await kvGetJson(kv, `player:${accId}`).catch(() => null);
                 if (!existing || typeof existing !== 'object') {
-                    return jsonResponse({ ok: false, error: `Akun ${accId} belum terdaftar di KV.` }, 404);
+                    return jsonResponse({ ok: false, error: `Akun ${accId} belum terdaftar di server.` }, 404);
                 }
                 existing.permissions = {
                     ...(existing.permissions && typeof existing.permissions === 'object' ? existing.permissions : {}),
@@ -5130,7 +5628,7 @@ export default {
                     existing.saveData.permissions = { ...(existing.saveData.permissions || {}), customMusicUnlocked: unlocked };
                 }
                 existing.updatedAt = now;
-                await kv.put(`player:${accId}`, JSON.stringify(existing));
+                await kv.setItem(`player:${accId}`, JSON.stringify(existing));
                 return jsonResponse({
                     ok: true,
                     accountId: accId,
@@ -5161,7 +5659,7 @@ export default {
                     loadTicketsWithExpirySweep(kv, now),
                     kvGetJson(kv, BUG_REPORTS_KEY).catch(() => null),
                     kvGetJson(kv, MASTER_KEY_CONFIG_KEY).catch(() => null),
-                    verifyMasterSessionToken(request, kv)
+                    verifyMasterSessionToken(request, kv, env)
                 ]);
 
                 const audit = await computeEconomyAudit(kv, vaultRes.vault);
@@ -5170,9 +5668,12 @@ export default {
 
                 return jsonResponse({
                     ok: true,
+                    zeroKv: true,
                     serverStatus: {
                         online: true,
-                        kvBound: true,
+                        zeroKv: true,
+                        kvBound: false,
+                        storageMode: 'hybrid-github-drive-edge-0kv',
                         serverTime: now
                     },
                     onlineCount: onlineState.onlineCount,
@@ -5217,7 +5718,7 @@ export default {
                 }, 200);
             }
 
-            // ---------- KATALOG DRIVE EDGE CACHE (EXISTING PRESERVED) ----------
+            // ---------- KATALOG DRIVE EDGE CACHE + ANTI-RESPAWN EMPTY + CHAIN V16 + GITHUB SYNC ----------
             if (path === '/api/catalog' && request.method === 'GET') {
                 return await handleGetDriveCatalog(request, ctx, kv);
             }
@@ -5230,6 +5731,142 @@ export default {
                 const body = await request.json().catch(() => ({}));
                 await purgeCatalogEdgeCaches(request, body && body.catalogVersion ? String(body.catalogVersion) : '');
                 return jsonResponse({ ok: true, purged: true, timestamp: Date.now() }, 200);
+            }
+
+            if (path === '/api/catalog/empty' && request.method === 'POST') {
+                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
+                const body = await request.json().catch(() => ({}));
+                if (String((body && body.confirmText) || '').trim().toUpperCase() !== 'KOSONGKAN') {
+                    return jsonResponse({ ok: false, error: 'Konfirmasi ketik wajib persis "KOSONGKAN".' }, 400);
+                }
+                const now = Date.now();
+                const [{ vault }, { ecosystem }] = await Promise.all([
+                    loadGoldVaultWithMintTick(kv, now),
+                    getValidatedEcosystem(request, ctx, kv, true)
+                ]);
+                const prevItemsCount = Object.keys(vault.shopStock || {}).length;
+                vault.shopStock = {};
+                vault.shopPrices = {};
+                vault.ledgerVersion += 1;
+                vault.updatedAt = now;
+                await kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault));
+
+                const nextEco = await saveValidatedEcosystem(request, kv, {
+                    itemsOverride: {},
+                    catalogMeta: {
+                        emptiedAt: now,
+                        emptiedAtWita: formatWitaDateTime(now),
+                        antiRespawnAll: true,
+                        catalogVersion: now
+                    }
+                }, now);
+                await kv.setItem('catalog:repo', JSON.stringify({
+                    format: 'ALTA_MASTER_CATALOG_V1',
+                    antiRespawnAll: true,
+                    catalogVersion: now,
+                    updatedAt: now,
+                    items: [],
+                    limitedShop: []
+                }));
+                await purgeCatalogEdgeCaches(request, String(now));
+                const sealed = await appendChainBlock(kv, env, 'CATALOG_EMPTY_ANTI_RESPAWN', {
+                    prevStockCount: prevItemsCount,
+                    emptiedAtWita: formatWitaDateTime(now)
+                }, vault, nextEco.ecosystem || ecosystem, now).catch(() => null);
+
+                return jsonResponse({
+                    ok: true,
+                    emptied: true,
+                    antiRespawnAll: true,
+                    catalogVersion: now,
+                    vault,
+                    ecosystem: nextEco.ecosystem || ecosystem,
+                    chainBlock: sealed ? sealed.block.publicSummary : null,
+                    serverTime: now
+                }, 200);
+            }
+
+            if (path === '/api/chain/ledger' && request.method === 'GET') {
+                const now = Date.now();
+                const ledger = await loadChainLedger(kv, now);
+                const wantsFull = url.searchParams.get('full') === '1';
+                if (wantsFull) {
+                    const auth = await checkAdminOrMasterAuth(request, env, kv, true);
+                    if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
+                    return jsonResponse({ ok: true, zeroLeakPublic: true, ledger, serverTime: now }, 200);
+                }
+                return jsonResponse({ ok: true, zeroLeakPublic: true, ledger: toZeroLeakPublicLedger(ledger), serverTime: now }, 200);
+            }
+
+            if (path === '/api/chain/seal' && request.method === 'POST') {
+                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
+                const body = await request.json().catch(() => ({}));
+                const now = Date.now();
+                const [{ vault }, { ecosystem }] = await Promise.all([
+                    loadGoldVaultWithMintTick(kv, now),
+                    getValidatedEcosystem(request, ctx, kv)
+                ]);
+                const res = await appendChainBlock(
+                    kv,
+                    env,
+                    String((body && body.actionType) || 'ADMIN_SEAL'),
+                    (body && body.details) || {},
+                    vault,
+                    ecosystem,
+                    now
+                );
+                return jsonResponse({ ok: true, block: res.block, ledger: res.ledger, serverTime: now }, 200);
+            }
+
+            if (path === '/api/chain/decrypt' && request.method === 'POST') {
+                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
+                const body = await request.json().catch(() => ({}));
+                const now = Date.now();
+                const ledger = await loadChainLedger(kv, now);
+                const targetIdx = body && body.index !== undefined ? Number(body.index) : -1;
+                const block = (targetIdx >= 0)
+                    ? ledger.blocks.find(b => Number(b.index) === targetIdx)
+                    : ledger.blocks.find(b => b.hash === String((body && body.hash) || ''));
+                if (!block) return jsonResponse({ ok: false, error: 'Blok Chain tidak ditemukan.' }, 404);
+                const seed = getStatelessSigningSeed(env);
+                if (!block.encryptedPayload) {
+                    return jsonResponse({ ok: true, index: block.index, actionType: block.actionType, decrypted: { message: 'Genesis / Blok tanpa payload terenkripsi' }, hmacValid: true }, 200);
+                }
+                const expectedHmac = await hmacSha256Hex(seed, block.hash);
+                const hmacValid = block.hmacSignature ? timingSafeEqualStr(expectedHmac, block.hmacSignature) : false;
+                const decrypted = await decryptChainPayload(block.encryptedPayload, seed);
+                return jsonResponse({ ok: true, index: block.index, hash: block.hash, hmacValid, decrypted, serverTime: now }, 200);
+            }
+
+            if (path === '/api/chain/verify' && request.method === 'GET') {
+                const now = Date.now();
+                const ledger = await loadChainLedger(kv, now);
+                const blocks = Array.isArray(ledger.blocks) ? ledger.blocks : [];
+                let intact = true;
+                let brokenIndex = -1;
+                for (let i = 1; i < blocks.length; i++) {
+                    if (String(blocks[i].prevHash || '') !== String(blocks[i - 1].hash || '')) {
+                        intact = false;
+                        brokenIndex = Number(blocks[i].index);
+                        break;
+                    }
+                }
+                return jsonResponse({ ok: true, intact, brokenIndex, totalBlocks: blocks.length, serverTime: now }, 200);
+            }
+
+            if (path === '/api/github/push' && request.method === 'POST') {
+                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
+                const body = await request.json().catch(() => null);
+                const fileName = sanitizePlainText((body && body.fileName) || '', 80);
+                if (!fileName || !/^[a-zA-Z0-9_.-]+\.json$/.test(fileName)) {
+                    return jsonResponse({ ok: false, error: 'Nama file JSON GitHub tidak valid.' }, 400);
+                }
+                const pushRes = await pushGithubFileIfAuthorized(fileName, body.content, env, request);
+                return jsonResponse({ ok: Boolean(pushRes && pushRes.ok), ...pushRes, serverTime: Date.now() }, pushRes.ok ? 200 : 400);
             }
 
             // ---------- GENERIC KV ROUTES (/get, /list, /set, /delete) ----------
@@ -5245,7 +5882,7 @@ export default {
                     const { ecosystem } = await getValidatedEcosystem(request, ctx, kv);
                     return jsonResponse({ ok: true, key, found: true, value: ecosystem }, 200, { 'X-Alta-Ecosystem-Version': String(ecosystem.ecosystemVersion || 1) });
                 }
-                const raw = await kv.get(key, 'text');
+                const raw = await kv.getItem(key, 'text');
                 let extraHeaders = null;
                 let extraCatVer = undefined;
                 if (key === 'config:release') {
@@ -5290,7 +5927,7 @@ export default {
                 }
 
                 const staticAuth = checkStaticAdminSecret(request, env);
-                const masterSession = await verifyMasterSessionToken(request, kv);
+                const masterSession = await verifyMasterSessionToken(request, kv, env);
                 const isAdminCaller = Boolean((staticAuth.configured && staticAuth.matched) || masterSession);
 
                 if (isAdminOnlyKey(key)) {
@@ -5373,7 +6010,7 @@ export default {
                 }
 
                 const piggyMeta = extractPiggybackFromSet(key, body, nextVal);
-                const writeTasks = [kv.put(key, serialized, putOpts)];
+                const writeTasks = [kv.setItem(key, serialized, putOpts)];
                 if (piggyMeta) {
                     writeTasks.push(touchPresencePiggyback(kv, piggyMeta, now));
                     writeTasks.push(writeOnlineUserPing(ctx, piggyMeta, now));
@@ -5394,11 +6031,11 @@ export default {
                 if (key === MASTER_KEY_CONFIG_KEY || key.startsWith(MASTER_SESSION_PREFIX)) {
                     return jsonResponse({ ok: false, error: 'Key keamanan Master tidak dapat dihapus langsung.' }, 403);
                 }
-                const masterSession = await verifyMasterSessionToken(request, kv);
+                const masterSession = await verifyMasterSessionToken(request, kv, env);
                 if (!checkAdminAuthIfConfigured(request, env, key) && !masterSession) {
                     return jsonResponse({ ok: false, error: 'Unauthorized admin delete.' }, 401);
                 }
-                await kv.delete(key);
+                await kv.removeItem(key);
                 if (key === CATALOG_DRIVE_CONFIG_KEY) {
                     await purgeCatalogEdgeCaches(request);
                 }
@@ -5429,7 +6066,7 @@ export default {
                     lastSeen: isOnline ? now : Math.max(0, Number(body && body.lastSeen) || (now - PRESENCE_ONLINE_WINDOW_MS - 1000))
                 };
                 const [, ptr, onlinePing] = await Promise.all([
-                    kv.put(`presence:${accountId}`, JSON.stringify(payload), { expirationTtl: 86400 }),
+                    kv.setItem(`presence:${accountId}`, JSON.stringify(payload), { expirationTtl: 86400 }),
                     getCatalogDrivePointerCached(request, ctx, kv).catch(() => null),
                     writeOnlineUserPing(ctx, { ...payload, rankTier: body && body.rankTier }, now).catch(() => null)
                 ]);
@@ -5473,7 +6110,7 @@ export default {
             }
 
             if (path === '/admin/presence' && request.method === 'POST') {
-                const masterSession = await verifyMasterSessionToken(request, kv);
+                const masterSession = await verifyMasterSessionToken(request, kv, env);
                 if (!checkAdminAuthIfConfigured(request, env, 'config:admin_profile') && !masterSession) {
                     return jsonResponse({ ok: false, error: 'Unauthorized admin write.' }, 401);
                 }
@@ -5490,7 +6127,7 @@ export default {
                     lastSeen: body.online === false ? Math.max(0, now - PRESENCE_ONLINE_WINDOW_MS - 1000) : now,
                     updatedAt: now
                 };
-                await kv.put('config:admin_profile', JSON.stringify(nextDoc));
+                await kv.setItem('config:admin_profile', JSON.stringify(nextDoc));
                 return jsonResponse({ ok: true, profile: computeAdminProfile(nextDoc, now), serverTime: now }, 200);
             }
 
@@ -5539,7 +6176,7 @@ export default {
                     messages: nextMsgs
                 };
                 await Promise.all([
-                    kv.put(key, JSON.stringify(thread)),
+                    kv.setItem(key, JSON.stringify(thread)),
                     touchPresencePiggyback(kv, {
                         accountId: fromId,
                         playerName: msg.fromName,
@@ -5577,7 +6214,7 @@ export default {
                     if (curUnread > 0) {
                         existing.unreadBy = { ...(existing.unreadBy || {}), [viewer]: 0 };
                         existing.lastReadAt = { ...(existing.lastReadAt || {}), [viewer]: now };
-                        await kv.put(key, JSON.stringify(existing));
+                        await kv.setItem(key, JSON.stringify(existing));
                     }
                 }
                 return jsonResponse({
@@ -5619,7 +6256,7 @@ export default {
                 const body = await request.json().catch(() => null);
                 const accountId = normalizeAccountId(body && body.accountId);
                 const senderRole = (body && body.senderRole === 'admin') ? 'admin' : 'player';
-                const masterSession = senderRole === 'admin' ? await verifyMasterSessionToken(request, kv) : null;
+                const masterSession = senderRole === 'admin' ? await verifyMasterSessionToken(request, kv, env) : null;
                 if (senderRole === 'admin' && !checkAdminAuthIfConfigured(request, env, 'config:admin_chat') && !masterSession) {
                     return jsonResponse({ ok: false, error: 'Unauthorized admin chat send.' }, 401);
                 }
@@ -5676,7 +6313,7 @@ export default {
                     lastPreview: text.slice(0, 100),
                     messages: nextMsgs
                 };
-                const chatWrites = [kv.put(key, JSON.stringify(thread))];
+                const chatWrites = [kv.setItem(key, JSON.stringify(thread))];
                 if (senderRole === 'player') {
                     chatWrites.push(touchPresencePiggyback(kv, {
                         accountId,
@@ -5692,7 +6329,7 @@ export default {
             if (path === '/chat/admin/history' && request.method === 'GET') {
                 const accountId = normalizeAccountId(url.searchParams.get('accountId'));
                 const viewer = url.searchParams.get('viewer') === 'admin' ? 'admin' : 'player';
-                const masterSession = viewer === 'admin' ? await verifyMasterSessionToken(request, kv) : null;
+                const masterSession = viewer === 'admin' ? await verifyMasterSessionToken(request, kv, env) : null;
                 if (viewer === 'admin' && !checkAdminAuthIfConfigured(request, env, 'config:admin_chat') && !masterSession) {
                     return jsonResponse({ ok: false, error: 'Unauthorized admin chat read.' }, 401);
                 }
@@ -5720,10 +6357,10 @@ export default {
                 if (markRead) {
                     if (viewer === 'player' && Number(existing.unreadForPlayer) > 0) {
                         existing.unreadForPlayer = 0;
-                        await kv.put(key, JSON.stringify(existing));
+                        await kv.setItem(key, JSON.stringify(existing));
                     } else if (viewer === 'admin' && Number(existing.unreadForAdmin) > 0) {
                         existing.unreadForAdmin = 0;
-                        await kv.put(key, JSON.stringify(existing));
+                        await kv.setItem(key, JSON.stringify(existing));
                     }
                 }
                 const catVer = ptr ? (Number(ptr.catalogVersion) || 0) : 0;
@@ -5739,7 +6376,7 @@ export default {
             }
 
             if (path === '/chat/admin/threads' && request.method === 'GET') {
-                const masterSession = await verifyMasterSessionToken(request, kv);
+                const masterSession = await verifyMasterSessionToken(request, kv, env);
                 if (!checkAdminAuthIfConfigured(request, env, 'config:admin_chat') && !masterSession) {
                     return jsonResponse({ ok: false, error: 'Unauthorized admin inbox.' }, 401);
                 }

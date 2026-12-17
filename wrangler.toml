@@ -1,7 +1,3 @@
 name = "alta-social-backend"
 main = "worker.js"
 compatibility_date = "2026-12-11"
-
-[[kv_namespaces]]
-binding = "ALTA_KV"
-id = "a678a1335f24475a87dc02fd98fddb73"

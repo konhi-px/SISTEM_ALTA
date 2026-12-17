@@ -1,0 +1,24 @@
+{
+  "format": "ALTA_ECONOMY_LEDGER_V1",
+  "timezone": "Asia/Makassar",
+  "universeTotalGold": 10000000,
+  "adminVaultGold": 10000000,
+  "towerPoolGold": 0,
+  "destroyedGold": 0,
+  "totalPlayerGold": 0,
+  "totalPvpEscrowGold": 0,
+  "shopStock": {},
+  "shopPrices": {},
+  "mintJob": {
+    "active": false,
+    "targetAmount": 0,
+    "mintedCount": 0,
+    "startedAt": 0,
+    "lastTickAt": 0,
+    "intervalMs": 86400000
+  },
+  "reconciliationLogs": [],
+  "ledgerVersion": 1,
+  "updatedAt": 1797000000000,
+  "updatedAtWita": "2026-12-16 16:00:00 WITA"
+}

@@ -1,0 +1,21 @@
+{
+  "format": "ALTA_TOWER_REPO_V1",
+  "timezone": "Asia/Makassar",
+  "updatedAt": 1797000000000,
+  "updatedAtWita": "2026-12-16 16:00:00 WITA",
+  "activeTowerId": "main",
+  "towers": [
+    {
+      "id": "main",
+      "name": "Menara Ujian ALTA",
+      "subtitle": "Taklukkan 100 Lantai dengan strategi elemen.",
+      "maxFloors": 100,
+      "theme": "obsidian-gold",
+      "accentColor": "#38bdf8",
+      "autoAttackMinHpPct": 35,
+      "open": true
+    }
+  ],
+  "floors": [],
+  "towerAuditLogs": []
+}

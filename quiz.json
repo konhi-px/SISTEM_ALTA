@@ -1,0 +1,94 @@
+{
+  "format": "ALTA_QUIZ_REPO_V1",
+  "timezone": "Asia/Makassar",
+  "oneWayMode": true,
+  "updatedAt": 1797000000000,
+  "updatedAtWita": "2026-12-16 16:00:00 WITA",
+  "levels": [
+    {
+      "id": "quiz_default_1",
+      "level": 1,
+      "question": "Apa nama halaman resmi tempat pemain menaklukkan Ujian Lantai Menara di SISTEM - ALTA?",
+      "options": [
+        "Menara Ujian ALTA",
+        "Gudang Artefak",
+        "Pelabuhan Selatan",
+        "Lembah Senyap"
+      ],
+      "correctIndex": 0,
+      "rewardGold": 150,
+      "rewardExp": 50,
+      "starReward": 1,
+      "requiredRank": "F",
+      "active": true
+    },
+    {
+      "id": "quiz_default_2",
+      "level": 2,
+      "question": "Berapa batas minimum persentase HP agar Gerbang Menara ALTA tidak tersegel?",
+      "options": [
+        "15%",
+        "25%",
+        "35%",
+        "50%"
+      ],
+      "correctIndex": 2,
+      "rewardGold": 200,
+      "rewardExp": 75,
+      "starReward": 1,
+      "requiredRank": "F",
+      "active": true
+    },
+    {
+      "id": "quiz_default_3",
+      "level": 3,
+      "question": "Apa konsekuensi pada Bintang Rank jika tumbang (KO Darurat) melawan Boss Menara?",
+      "options": [
+        "Tidak ada perubahan",
+        "Berkurang 1 Bintang",
+        "Berkurang 2 Bintang",
+        "Naik Rank otomatis"
+      ],
+      "correctIndex": 2,
+      "rewardGold": 250,
+      "rewardExp": 100,
+      "starReward": 1,
+      "requiredRank": "F",
+      "active": true
+    },
+    {
+      "id": "quiz_default_4",
+      "level": 4,
+      "question": "Bagaimana alur progres KUIS ALTA berjalan setelah pemain menjawab benar?",
+      "options": [
+        "Bisa diulang tanpa batas",
+        "Bertahap satu arah & level lama terkunci selesai",
+        "Kembali ke Level 1 tiap hari",
+        "Acak tanpa urutan"
+      ],
+      "correctIndex": 1,
+      "rewardGold": 300,
+      "rewardExp": 120,
+      "starReward": 1,
+      "requiredRank": "F",
+      "active": true
+    },
+    {
+      "id": "quiz_default_5",
+      "level": 5,
+      "question": "Ketika Kolam Hadiah Menara & Kuis sedang 0 Gold, apa yang tetap diterima pemain saat menaklukkan Menara/Kuis?",
+      "options": [
+        "Tidak dapat apa-apa",
+        "EXP & Bintang Rank tetap cair",
+        "Gold dicetak bebas dari client",
+        "Akun langsung direset"
+      ],
+      "correctIndex": 1,
+      "rewardGold": 400,
+      "rewardExp": 150,
+      "starReward": 2,
+      "requiredRank": "F",
+      "active": true
+    }
+  ]
+}

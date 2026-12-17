@@ -1,0 +1,136 @@
+{
+  "format": "ALTA_ECOSYSTEM_REPO_V1",
+  "timezone": "Asia/Makassar",
+  "gameVersion": "15.0.0",
+  "ecosystemVersion": 2,
+  "updatedAt": 1797000000000,
+  "updatedAtWita": "2026-12-16 16:00:00 WITA",
+  "season": {
+    "number": 1,
+    "name": "Season 1: Genesis",
+    "startedAt": 1797000000000
+  },
+  "seasonEpoch": 1,
+  "seasonResetConfig": {
+    "enabled": true,
+    "tierDropSteps": 1,
+    "minResetTier": "F",
+    "statResetPercent": 0,
+    "resetStarsToZero": true,
+    "levelDropSteps": 0,
+    "minResetLevel": 1,
+    "resetExpToZero": false,
+    "titleResetMode": "keep",
+    "jobResetMode": "keep",
+    "hpMpResetPercent": 100,
+    "statEqualizePct": 0,
+    "goldTaxPercent": 0
+  },
+  "seasonAuditLogs": [],
+  "updateLogs": [
+    {
+      "id": "LOG_V15_HYBRID",
+      "version": "15.0.0",
+      "tag": "MAJOR",
+      "title": "Arsitektur Hybrid GitHub + Google Drive & KUIS ALTA",
+      "bullets": [
+        "Pemisahan modul Kuis Berjenjang ke halaman khusus KUIS ALTA",
+        "Penyatuan Toko Resmi ke Pasar -> Toko langsung dari Drive & GitHub",
+        "Perlindungan item simpanan pemain & enkripsi penuh ALTA-Chain"
+      ],
+      "note": "Arsitektur hybrid aktif tanpa reset progres pemain.",
+      "witaDate": "2026-12-16",
+      "releasedAt": 1797000000000
+    }
+  ],
+  "liveBalanceFeed": [],
+  "gameCustomization": {
+    "allowNameChange": true,
+    "allowAgeChange": true,
+    "allowTitleChange": true,
+    "allowAvatarChange": true,
+    "allowJobChange": true,
+    "canonSingleJobLock": true,
+    "nameFeeGold": 0,
+    "ageFeeGold": 0,
+    "titleFeeGold": 0,
+    "avatarFeeGold": 0,
+    "jobFeeGold": 0
+  },
+  "skinsCatalog": [],
+  "themeConfig": {
+    "presetId": "alta_classic",
+    "bgMain": "#090704",
+    "cardBg": "#0c121e",
+    "accent1": "#f5c542",
+    "accent2": "#38bdf8",
+    "textMain": "#f3ecd8",
+    "glowColor": "#f5c542",
+    "borderRadius": 12,
+    "glowIntensity": 1,
+    "fontFamily": "Rajdhani",
+    "headerTitle": "SISTEM - ALTA",
+    "headerSubtitle": "Jendela Jiwa & Statistik Karakter"
+  },
+  "rankConfig": {
+    "tiers": [
+      { "id": "F", "name": "Rank F", "order": 0, "starsRequired": 4, "icon": "🪨", "color": "#94a3b8" },
+      { "id": "E", "name": "Rank E", "order": 1, "starsRequired": 5, "icon": "🥉", "color": "#cd7f32" },
+      { "id": "D", "name": "Rank D", "order": 2, "starsRequired": 6, "icon": "🛡️", "color": "#38bdf8" },
+      { "id": "C", "name": "Rank C", "order": 3, "starsRequired": 7, "icon": "⚔️", "color": "#34d399" },
+      { "id": "B", "name": "Rank B", "order": 4, "starsRequired": 8, "icon": "💎", "color": "#a78bfa" },
+      { "id": "A", "name": "Rank A", "order": 5, "starsRequired": 10, "icon": "🔥", "color": "#f97316" },
+      { "id": "S", "name": "Rank S", "order": 6, "starsRequired": 0, "icon": "👑", "color": "#facc15" }
+    ],
+    "allowDynamicTiersAboveS": true,
+    "shopRankGateEnabled": true,
+    "towerRankGateEnabled": true
+  },
+  "events": [],
+  "shopAppearance": {
+    "title": "PASAR // TOKO RESMI",
+    "subtitle": "Katalog resmi terkelola langsung oleh Admin ALTA",
+    "bannerText": "",
+    "accentColor": "#facc15",
+    "layout": "grid_2",
+    "open": true
+  },
+  "towerAppearance": {
+    "title": "MENARA UJIAN ALTA",
+    "subtitle": "Taklukkan lantai tertinggi dengan strategi elemen",
+    "lore": "Hadiah Gold berasal langsung dari Kolam Hadiah Menara.",
+    "accentColor": "#38bdf8",
+    "theme": "obsidian-gold",
+    "open": true
+  },
+  "pvpConfig": {
+    "enabled": true,
+    "modeTitle": "Arena Duel ALTA",
+    "openHourWita": 0,
+    "closeHourWita": 24,
+    "allowPotions": true,
+    "allowBuffs": true,
+    "allowSkins": true,
+    "equalizeStats": false,
+    "minDurationSec": 900,
+    "maxWagerGold": 50000,
+    "taxPercent": 5
+  },
+  "itemsOverride": {},
+  "antiRespawnAll": false,
+  "catalogVersion": 6,
+  "buffs": {},
+  "jobs": [],
+  "titles": [],
+  "worldRates": {
+    "expMultiplier": 1,
+    "dropMultiplier": 1,
+    "goldEventBonus": 0
+  },
+  "glbAllowedHosts": [
+    "konhi-px.github.io",
+    "raw.githubusercontent.com",
+    "cdn.jsdelivr.net"
+  ],
+  "glbMaxSizeMb": 5
+}

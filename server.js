@@ -83,14 +83,12 @@ let kvWriteInFlight = false;
 let kvPendingSync = false;
 
 function getCfKvConfig() {
-  const accountId = String(process.env.CF_ACCOUNT_ID || '').trim();
-  const namespaceId = String(process.env.CF_KV_NAMESPACE_ID || '').trim();
-  const apiToken = String(process.env.CF_API_TOKEN || '').trim();
+  // 0-KV Hard-Cut Total: never hit Cloudflare KV REST API
   return {
-    configured: Boolean(accountId && namespaceId && apiToken),
-    accountId,
-    namespaceId,
-    apiToken
+    configured: false,
+    accountId: '',
+    namespaceId: '',
+    apiToken: ''
   };
 }
 
@@ -1711,50 +1709,18 @@ app.post('/api/v1/admin/moderation', (req, res) => {
   res.json({ ok: true, target, social_ban: socialBan, reason });
 });
 
-// ---------- CLOUDFLARE KV SAVE / LOAD ENDPOINTS ----------
+// ---------- 0-KV LOCAL / MEMORY SOCIAL SAVE ENDPOINTS ----------
 
 app.get('/api/v1/social/cloud-save', async (req, res) => {
   const ctx = requireSocialAuth(req, res);
   if (!ctx) return;
-  const { player } = ctx;
-  const { configured } = getCfKvConfig();
-  if (!configured) {
-    return res.json({ ok: true, kv_enabled: false, data: null });
-  }
-  try {
-    const saved = await kvGet(`alta_player_save:${player.player_uid}`);
-    return res.json({ ok: true, kv_enabled: true, data: saved });
-  } catch (err) {
-    console.error('[CF-KV] Error memuat cloud-save:', err.message);
-    return res.status(502).json({ ok: false, code: 'KV_READ_ERROR', message: 'Gagal membaca data dari Cloudflare KV.' });
-  }
+  return res.json({ ok: true, zeroKv: true, kv_enabled: false, data: null });
 });
 
 app.post('/api/v1/social/cloud-save', async (req, res) => {
   const ctx = requireSocialAuth(req, res, { checkBan: true });
   if (!ctx) return;
-  const { player } = ctx;
-  const { configured } = getCfKvConfig();
-  if (!configured) {
-    return res.status(503).json({ ok: false, code: 'KV_NOT_CONFIGURED', message: 'Cloudflare KV belum dikonfigurasi pada environment server.' });
-  }
-  const body = req.body && typeof req.body === 'object' ? req.body : null;
-  if (!body || !body.data || typeof body.data !== 'object' || Array.isArray(body.data)) {
-    return res.status(400).json({ ok: false, code: 'INVALID_SAVE_PAYLOAD', message: 'Payload data save harus berupa objek JSON.' });
-  }
-  try {
-    const record = {
-      player_uid: player.player_uid,
-      friend_code: player.friend_code,
-      updatedAt: Date.now(),
-      data: body.data
-    };
-    await kvPut(`alta_player_save:${player.player_uid}`, record);
-    return res.json({ ok: true, kv_enabled: true, saved: true, updatedAt: record.updatedAt });
-  } catch (err) {
-    console.error('[CF-KV] Error menyimpan cloud-save:', err.message);
-    return res.status(502).json({ ok: false, code: 'KV_WRITE_ERROR', message: 'Gagal menyimpan data ke Cloudflare KV.' });
-  }
+  return res.json({ ok: true, zeroKv: true, kv_enabled: false, saved: false, message: '0-KV Mode aktif (gunakan Cloud Drive / Local Vault).' });
 });
 
 // Unknown /api routes must return JSON 404

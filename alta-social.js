@@ -20,11 +20,11 @@
     const ACTIVE_ROOM_SESSION_KEY = 'ALTA_SOCIAL_ACTIVE_ROOM_V1';
 
     const SCREEN_META = {
-        goldreq: { id: 'goldreq', label: 'Teman & Gold 1:1', icon: '🤝', subtitle: 'Daftar Teman, Chat 1:1 & Gold 1:1' },
+        goldreq: { id: 'goldreq', label: 'Teman & Gold', icon: '🤝', subtitle: 'Daftar Teman, Chat & Kirim Gold' },
         adminchat: { id: 'adminchat', label: 'Chat Admin', icon: '💬', subtitle: 'Pesan Langsung 2-Arah ke Admin ALTA' },
-        room: { id: 'room', label: 'Room Live & Mabar', icon: '🚪', subtitle: 'Undangan mabar & sinkronisasi 1 detik' },
-        market: { id: 'market', label: 'Marketplace 1:1', icon: '🏛️', subtitle: 'Jual beli item antar pemain 1:1' },
-        shop: { id: 'shop', label: 'Toko Terbatas', icon: '🛒', subtitle: 'Stok global terbatas real-time' },
+        room: { id: 'room', label: 'Room Live & Mabar', icon: '🚪', subtitle: 'Undangan mabar & sinkronisasi real-time' },
+        market: { id: 'market', label: 'Marketplace', icon: '🏛️', subtitle: 'Jual beli item antar pemain' },
+        shop: { id: 'shop', label: 'Pasar Resmi', icon: '🛒', subtitle: 'Disatukan di tab Pasar -> Toko' },
         events: { id: 'events', label: 'Pesan & Event', icon: '✉️', subtitle: 'Pesan Live Server, Balance 24 Jam WITA & Event' }
     };
 
@@ -616,7 +616,7 @@
             return { ok: false, message: `Gold kurang! Dibutuhkan ${formatNumber(amt)} Gold.` };
         }
         ws.player.gold = curGold - amt;
-        const saveRes = await sealAndSaveStrict('gold', reason || `Debit 1:1 (-${amt} Gold)`);
+        const saveRes = await sealAndSaveStrict('gold', reason || `Debit (-${amt} Gold)`);
         if (!saveRes || !saveRes.ok) {
             ws.player.gold = curGold;
             return { ok: false, message: (saveRes && saveRes.reason) || 'Gagal mengunci transaksi Gold.' };
@@ -641,7 +641,7 @@
             };
         }
         ws.player.gold = curGold + amt;
-        const saveRes = await sealAndSaveStrict('gold', reason || `Kredit 1:1 (+${amt} Gold)`);
+        const saveRes = await sealAndSaveStrict('gold', reason || `Kredit (+${amt} Gold)`);
         if (!saveRes || !saveRes.ok) {
             ws.player.gold = curGold;
             return { ok: false, message: (saveRes && saveRes.reason) || 'Gagal menyimpan Gold masuk.' };
@@ -656,7 +656,7 @@
         if (!Number.isSafeInteger(amt) || amt <= 0) return false;
         const curGold = Math.max(0, Math.floor(Number(ws.player.gold) || 0));
         ws.player.gold = Math.min(getGoldCap(), curGold + amt);
-        await sealAndSaveStrict('gold', reason || `Refund 1:1 (+${amt} Gold)`);
+        await sealAndSaveStrict('gold', reason || `Pengembalian (+${amt} Gold)`);
         return true;
     }
 
@@ -1046,7 +1046,7 @@
                     continue;
                 }
 
-                const creditRes = await creditGoldExact(amount, `Inbox 1:1 (${val.kind || 'TRANSFER'} • ${txId})`);
+                const creditRes = await creditGoldExact(amount, `Inbox (${val.kind || 'TRANSFER'} • ${txId})`);
                 if (!creditRes.ok) {
                     // Restore inbox entry if Gold cap prevented claim
                     try { await kvSet(rec.key, val); } catch (e) {}
@@ -1067,13 +1067,13 @@
                     : `+${formatNumber(amount)} Gold dikirim oleh ${val.fromName || val.fromId}`;
                 state.recentTxNotes.unshift({ text: desc, at: Date.now() });
                 if (state.recentTxNotes.length > 12) state.recentTxNotes.length = 12;
-                safeLog(`[SOSIAL 1:1] ${desc}`);
+                safeLog(`[SOSIAL] ${desc}`);
             }
 
             state.inboxEntries = remaining;
             if (claimedCount > 0) {
                 safeSfx('unlock');
-                safeToast(`🪙 Klaim otomatis 1:1 berhasil: +${formatNumber(claimedGold)} Gold!`);
+                safeToast(`🪙 Klaim otomatis berhasil: +${formatNumber(claimedGold)} Gold!`);
                 updateBadgeIndicators();
                 if (state.modalOpen && !isChatInputLocked()) renderPortalBody();
             } else if (showSummaryToast && !capBlocked) {
@@ -1757,31 +1757,31 @@
                 return;
             }
 
-            // Deduct Gold 1:1 strictly
-            const debit = await debitGoldExact(price, `Beli Toko Terbatas: ${latest.name || latest.id}`);
+            // Potong Gold sesuai harga resmi
+            const debit = await debitGoldExact(price, `Beli Toko Resmi: ${latest.name || latest.id}`);
             if (!debit.ok) {
                 safeSfx('error');
                 safeToast(debit.message, true);
                 return;
             }
 
-            // Decrement KV global stock permanently
+            // Kurangi stok global di server
             const nextStock = Math.max(0, curStock - 1);
             const nextPayload = { ...latest, stock: nextStock, updatedAt: Date.now() };
             try {
                 await kvSet(itemKey, nextPayload);
             } catch (kvErr) {
-                await refundGoldExact(price, 'Rollback gagal update stok Toko Terbatas');
+                await refundGoldExact(price, 'Rollback gagal update stok Toko');
                 safeSfx('error');
-                safeToast('Gagal memperbarui stok server. Gold dikembalikan 1:1.', true);
+                safeToast('Gagal memperbarui stok server. Gold dikembalikan utuh.', true);
                 return;
             }
 
-            // Grant item to player & seal item pillar
+            // Berikan item ke pemain & segel pilar item
             const granted = grantItemToPlayer(latest, 1);
-            await sealAndSaveStrict('item', `Item Toko Terbatas: ${latest.name || latest.id}`);
+            await sealAndSaveStrict('item', `Item Toko Resmi: ${latest.name || latest.id}`);
             safeSfx('unlock');
-            safeLog(`[TOKO TERBATAS] Membeli ${latest.name} (-${formatNumber(price)} Gold). Sisa stok global: ${nextStock}.`);
+            safeLog(`[TOKO RESMI] Membeli ${latest.name} (-${formatNumber(price)} Gold). Sisa stok global: ${nextStock}.`);
             safeToast(`✓ ${granted.label || latest.name} dibeli! (-${formatNumber(price)} Gold)`);
             await loadLimitedShop();
         } catch (err) {
@@ -2554,7 +2554,7 @@
         if (state.busyAction) return;
         const pol = getSocialPolicy();
         if (!pol.enabled) return safeToast('Fitur Sosial sedang dinonaktifkan Admin.', true);
-        if (!pol.friend_requests_enabled) return safeToast('Permintaan Gold 1:1 sedang dinonaktifkan oleh Admin.', true);
+        if (!pol.friend_requests_enabled) return safeToast('Permintaan Gold sedang dinonaktifkan oleh Admin.', true);
         const snap = getPlayerSnapshot();
         if (!snap.ready) return safeToast('Save karakter belum siap.', true);
         if (snap.locked) return safeToast('Akun sedang terkunci atau dibekukan sosial.', true);
@@ -2627,15 +2627,15 @@
                 return;
             }
 
-            // 1. Deduct sender gold 1:1
-            const debit = await debitGoldExact(amount, `Kirim Gold 1:1 ke ${requesterId}`);
+            // 1. Potong Gold pengirim
+            const debit = await debitGoldExact(amount, `Kirim Gold ke ${requesterId}`);
             if (!debit.ok) {
                 safeSfx('error');
                 safeToast(debit.message, true);
                 return;
             }
 
-            // 2. Write exact 1:1 gold credit to requester's inbox
+            // 2. Kirim saldo ke inbox penerima
             const txId = generateShortId('TX');
             const inboxKey = `inbox:${requesterId}:${txId}`;
             try {
@@ -2652,15 +2652,15 @@
             } catch (kvErr) {
                 await refundGoldExact(amount, 'Rollback gagal tulis inbox teman');
                 safeSfx('error');
-                safeToast('Gagal mengirim ke server. Gold dikembalikan 1:1.', true);
+                safeToast('Gagal mengirim ke server. Gold dikembalikan utuh.', true);
                 return;
             }
 
             // 3. Delete request key
             try { await kvDelete(reqKey); } catch (e) {}
             safeSfx('unlock');
-            safeLog(`[MINTA GOLD 1:1] ${snap.name} mengirim ${formatNumber(amount)} Gold ke ${req.fromName || requesterId}.`);
-            safeToast(`✓ Terkirim ${formatNumber(amount)} Gold (1:1) ke ${req.fromName || requesterId}!`);
+            safeLog(`[KIRIM GOLD] ${snap.name} mengirim ${formatNumber(amount)} Gold ke ${req.fromName || requesterId}.`);
+            safeToast(`✓ Terkirim ${formatNumber(amount)} Gold ke ${req.fromName || requesterId}!`);
             await loadGoldRequests();
         } catch (err) {
             safeToast((err && err.message) || 'Gagal memproses pengiriman Gold.', true);
@@ -2843,7 +2843,7 @@
                 return;
             }
 
-            // 1. Deduct buyer gold 1:1 strictly
+            // 1. Potong Gold pembeli
             const debit = await debitGoldExact(price, `Beli Marketplace: ${listing.name}`);
             if (!debit.ok) {
                 safeSfx('error');
@@ -2857,11 +2857,11 @@
             } catch (delErr) {
                 await refundGoldExact(price, 'Rollback gagal hapus listing Marketplace');
                 safeSfx('error');
-                safeToast('Gagal mengunci pembelian di server. Gold dikembalikan 1:1.', true);
+                safeToast('Gagal mengunci pembelian di server. Gold dikembalikan utuh.', true);
                 return;
             }
 
-            // 3. Deliver Gold 1:1 to seller's inbox
+            // 3. Kirim Gold ke inbox penjual
             const txId = generateShortId('MKTX');
             const inboxKey = `inbox:${sellerId}:${txId}`;
             try {
@@ -2881,7 +2881,7 @@
                 try { await kvSet(listingKey, listing); } catch (e) {}
                 await refundGoldExact(price, 'Rollback gagal kirim Gold penjual');
                 safeSfx('error');
-                safeToast('Gagal mengirim pembayaran ke penjual. Transaksi dibatalkan 1:1.', true);
+                safeToast('Gagal mengirim pembayaran ke penjual. Transaksi dibatalkan.', true);
                 return;
             }
 
@@ -2889,7 +2889,7 @@
             const granted = grantItemToPlayer(listing, listing.qty || 1);
             await sealAndSaveStrict('item', `Terima Item Marketplace: ${listing.name}`);
             safeSfx('unlock');
-            safeLog(`[MARKETPLACE 1:1] Membeli ${listing.name} dari ${listing.sellerName || sellerId} (-${formatNumber(price)} Gold).`);
+            safeLog(`[MARKETPLACE] Membeli ${listing.name} dari ${listing.sellerName || sellerId} (-${formatNumber(price)} Gold).`);
             safeToast(`✓ ${granted.label || listing.name} dibeli! (-${formatNumber(price)} Gold)`);
             await loadMarketplace();
         } catch (err) {
@@ -3880,7 +3880,7 @@
             <div class="akv-shell" id="akv-shell">
                 <header class="akv-header">
                     <div class="akv-title-wrap">
-                        <div class="akv-title" id="akv-hdr-title">🛒 Toko Terbatas</div>
+                        <div class="akv-title" id="akv-hdr-title">🤝 Sosial ALTA</div>
                         <div class="akv-sub" id="akv-hdr-sub">ID: -</div>
                     </div>
                     <div class="akv-header-actions">
@@ -3949,7 +3949,7 @@
             ? `<span style="background:#f59e0b;color:#090d16;border-radius:999px;padding:1px 7px;font-size:10px;font-weight:900;">${state.adminUnreadCount}</span>`
             : '';
 
-        const navOrder = ['shop', 'goldreq', 'adminchat', 'market', 'room', 'events'];
+        const navOrder = ['goldreq', 'adminchat', 'market', 'room', 'events'];
         const navHtml = navOrder.map(k => {
             const m = SCREEN_META[k];
             const active = state.activeScreen === k ? ' is-active' : '';
@@ -4024,46 +4024,28 @@
     }
 
     function renderShopScreen(body) {
-        if (state.shopItems.length === 0) {
-            body.innerHTML = `
-                <div class="akv-card akv-empty">
-                    <div>Belum ada item di Toko Terbatas saat ini.</div>
-                    <button type="button" id="akv-shop-refresh" class="akv-btn" style="margin-top:8px;">🔄 Muat Ulang</button>
-                </div>
-            `;
-            const refBtn = document.getElementById('akv-shop-refresh');
-            if (refBtn) refBtn.addEventListener('click', () => loadScreenData('shop'));
-            return;
-        }
-        const snap = getPlayerSnapshot();
-        body.innerHTML = state.shopItems.map(item => {
-            const stock = Math.max(0, parseInt(item.stock, 10) || 0);
-            const price = Math.max(0, Math.floor(Number(item.price) || 0));
-            const soldOut = stock <= 0;
-            const cantAfford = snap.gold < price;
-            const disabled = state.busyAction || soldOut || cantAfford;
-            const btnLabel = soldOut ? 'Habis' : (cantAfford ? 'Gold Kurang' : `Beli • ${formatNumber(price)} 🪙`);
-            return `
-                <div class="akv-card">
-                    <div class="akv-row-between">
-                        <div style="font-weight:800;font-size:13px;color:#fef3c7;">${escapeHtml(item.icon || '🎁')} ${escapeHtml(item.name || item.id)}</div>
-                        <span class="akv-num" style="font-size:11px;font-weight:700;color:${soldOut ? '#fda4af' : '#6ee7b7'};">Stok: ${formatNumber(stock)}</span>
-                    </div>
-                    ${item.description ? `<div style="font-size:11px;color:#cbd5e1;line-height:1.45;">${escapeHtml(item.description)}</div>` : ''}
-                    <div class="akv-row-between" style="padding-top:4px;">
-                        <span style="font-size:11px;color:#94a3b8;">${escapeHtml(item.category || 'ITEM')}${item.rarity ? ` · ${escapeHtml(item.rarity)}` : ''}</span>
-                        <button type="button" class="akv-btn ${soldOut ? '' : 'akv-btn-gold'}" data-buy-shop="${escapeHtml(item.key)}" ${disabled ? 'disabled' : ''}>${btnLabel}</button>
-                    </div>
-                </div>
-            `;
-        }).join('');
-
-        body.querySelectorAll('[data-buy-shop]').forEach(btn => {
-            btn.addEventListener('click', () => {
-                buyLimitedShopItem(btn.getAttribute('data-buy-shop'));
+        body.innerHTML = `
+            <div class="akv-card akv-empty" style="gap:10px;">
+                <div style="font-size:13px;font-weight:800;color:#fde68a;">🛒 Toko Resmi Kini Terpadu di Pasar &rarr; Toko</div>
+                <div style="font-size:11px;color:#cbd5e1;">Semua item katalog resmi dan item terbatas kini ditampilkan langsung dalam satu etalase di Pasar &rarr; Toko.</div>
+                <button type="button" id="akv-go-main-toko" class="akv-btn akv-btn-gold">🛒 Buka Pasar &rarr; Toko</button>
+            </div>
+        `;
+        const goBtn = document.getElementById('akv-go-main-toko');
+        if (goBtn) {
+            goBtn.addEventListener('click', () => {
+                closePortal();
+                if (typeof globalScope.selectScreenFromDropdown === 'function') {
+                    globalScope.selectScreenFromDropdown('menara:toko:shop');
+                } else if (typeof globalScope.switchView === 'function') {
+                    globalScope.switchView('toko');
+                }
             });
-        });
+        }
+        return;
     }
+
+    function __unusedShopTail() {}
 
     function buildAdminSummaryCardHtml() {
         const adm = getAdminPresenceMeta();
@@ -4523,7 +4505,7 @@
         `;
 
         const disabledBanner = !pol.friend_requests_enabled
-            ? `<div class="akv-card" style="border-color:rgba(244,63,94,0.45);color:#fecdd3;font-size:11px;">⛔ Permintaan Pertemanan &amp; Gold 1:1 sedang dinonaktifkan oleh Admin.</div>`
+            ? `<div class="akv-card" style="border-color:rgba(244,63,94,0.45);color:#fecdd3;font-size:11px;">⛔ Permintaan Pertemanan &amp; Gold sedang dinonaktifkan oleh Admin.</div>`
             : '';
 
         if (state.goldReqSubTab === 'friends') {
@@ -4577,7 +4559,7 @@
                             <div>Lv.${pv.level} · ${escapeHtml(pv.job)} · Lantai ${pv.unlockedFloor} · <span style="display:inline-flex;align-items:center;gap:4px;color:${pvPres.color};font-weight:700;"><span class="akv-status-dot" style="background:${pvPres.dotColor};"></span>${escapeHtml(pvPres.label)}</span></div>
                         </div>`;
                     })()
-                    : `<div style="padding:8px 10px;border-radius:8px;background:#020617;border:1px solid rgba(251,191,36,0.35);font-size:11px;color:#fcd34d;">ID ${escapeHtml(pv.id)} belum tercatat aktif di server KV (masih bisa ditambahkan jika benar).</div>`)
+                    : `<div style="padding:8px 10px;border-radius:8px;background:#020617;border:1px solid rgba(251,191,36,0.35);font-size:11px;color:#fcd34d;">ID ${escapeHtml(pv.id)} belum tercatat aktif di server ALTA (masih bisa ditambahkan jika benar).</div>`)
                 : '';
 
             body.innerHTML = adminCardHtml + segHtml + disabledBanner + friendRows + `
@@ -4612,7 +4594,7 @@
                 : '';
             body.innerHTML = adminCardHtml + segHtml + disabledBanner + `
                 <div class="akv-card">
-                    <div style="font-size:12px;font-weight:800;color:#67e8f9;">Minta Gold 1:1 ke Teman</div>
+                    <div style="font-size:12px;font-weight:800;color:#67e8f9;">Minta Gold ke Teman</div>
                     <div style="font-size:11px;color:#94a3b8;">ID Anda: <strong style="color:#fcd34d;">${escapeHtml(snap.accountId)}</strong></div>
                     ${friendQuickChips}
                     <div>
@@ -4620,7 +4602,7 @@
                         <input id="akv-req-friend-id" type="text" class="akv-input" placeholder="ALTA-XXXXXX" autocomplete="off">
                     </div>
                     <div>
-                        <label class="akv-label" for="akv-req-amount">Nominal Gold (1:1)</label>
+                        <label class="akv-label" for="akv-req-amount">Nominal Gold</label>
                         <input id="akv-req-amount" type="number" min="1" max="${getGoldCap()}" class="akv-input" placeholder="Contoh: 150">
                     </div>
                     <div>
@@ -4647,7 +4629,7 @@
                             </div>
                             ${req.note ? `<div style="font-size:11px;color:#cbd5e1;">"${escapeHtml(req.note)}"</div>` : ''}
                             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:4px;">
-                                <button type="button" class="akv-btn akv-btn-emerald" data-accept-req="${escapeHtml(req.key)}" ${canSend ? '' : 'disabled'}>${snap.gold < amt ? 'Gold Kurang' : 'Kirim 1:1'}</button>
+                                <button type="button" class="akv-btn akv-btn-emerald" data-accept-req="${escapeHtml(req.key)}" ${canSend ? '' : 'disabled'}>${snap.gold < amt ? 'Gold Kurang' : 'Kirim Gold'}</button>
                                 <button type="button" class="akv-btn akv-btn-rose" data-reject-req="${escapeHtml(req.key)}" ${state.busyAction ? 'disabled' : ''}>Tolak</button>
                             </div>
                         </div>
@@ -4754,7 +4736,7 @@
                 ).join('');
                 body.innerHTML = segHtml + `
                     <div class="akv-card">
-                        <div style="font-size:12px;font-weight:800;color:#fcd34d;">Pasang Item ke Marketplace (1:1)</div>
+                        <div style="font-size:12px;font-weight:800;color:#fcd34d;">Pasang Item ke Marketplace</div>
                         <div style="font-size:11px;color:#94a3b8;">Item akan dititipkan di bursa hingga terjual atau Anda batalkan.</div>
                         <div>
                             <label class="akv-label" for="akv-mk-sell-item">Pilih Item dari Inventori</label>
@@ -4792,7 +4774,7 @@
                             <div style="padding-top:4px;display:flex;justify-content:flex-end;">
                                 ${isMine
                                     ? `<button type="button" class="akv-btn akv-btn-rose" data-cancel-market="${escapeHtml(item.key)}" ${state.busyAction ? 'disabled' : ''}>Batalkan &amp; Tarik Item</button>`
-                                    : `<button type="button" class="akv-btn akv-btn-emerald" data-buy-market="${escapeHtml(item.key)}" ${canBuy ? '' : 'disabled'}>${snap.gold < price ? 'Gold Kurang' : 'Beli 1:1'}</button>`
+                                    : `<button type="button" class="akv-btn akv-btn-emerald" data-buy-market="${escapeHtml(item.key)}" ${canBuy ? '' : 'disabled'}>${snap.gold < price ? 'Gold Kurang' : 'Beli Sekarang'}</button>`
                                 }
                             </div>
                         </div>
@@ -5207,6 +5189,15 @@
 
     // ---------- PUBLIC NAVIGATION ----------
     function switchScreen(screenId) {
+        if (screenId === 'shop') {
+            closePortal();
+            if (typeof globalScope.selectScreenFromDropdown === 'function') {
+                globalScope.selectScreenFromDropdown('menara:toko:shop');
+            } else if (typeof globalScope.switchView === 'function') {
+                globalScope.switchView('toko');
+            }
+            return;
+        }
         if (!SCREEN_META[screenId]) return;
         saveActiveChatDraft();
         state.activeScreen = screenId;
@@ -5237,6 +5228,10 @@
     }
 
     function openPortal(screenId) {
+        if (screenId === 'shop') {
+            switchScreen('shop');
+            return;
+        }
         ensureModalMounted();
         const root = document.getElementById('alta-kv-portal');
         if (screenId && SCREEN_META[screenId]) {
