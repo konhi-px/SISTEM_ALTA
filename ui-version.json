@@ -1,11 +1,11 @@
 {
-  "version": "v2.6.0",
-  "uiVersion": "v2.6.0",
-  "buildId": "20261219-1",
-  "note": "Hapus total akun template & sistem akun baru unik terisolasi per pemain",
+  "version": "v2.6.1",
+  "uiVersion": "v2.6.1",
+  "buildId": "20261219-2",
+  "note": "Fix ALTA-Chain scoping per playerId, guard anti-rollback lintas akun & Genesis Block #0 akun baru",
   "forceReload": true,
-  "updatedAt": 1797636900000,
-  "updatedAtWita": "2026-12-19 07:35:00 WITA",
+  "updatedAt": 1797637600000,
+  "updatedAtWita": "2026-12-19 07:46:40 WITA",
   "minCompatible": "15.0.0",
-  "swCache": "alta-pwa-v2.6.0"
+  "swCache": "alta-pwa-v2.6.1"
 }

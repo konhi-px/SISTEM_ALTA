@@ -9,6 +9,14 @@
     const ACTIVE_ID_KEY = 'ALTA_ACTIVE_ACCOUNT_ID';
     const SECRET_KEY_PREFIX = 'ALTA_PLAYER_SECRET_';
     const SCOPED_SAVE_PREFIX = 'SISTEM_ALTA_SAVE_';
+    const SCOPED_BACKUP_PREFIX = 'SISTEM_ALTA_BACKUP_';
+    const SCOPED_RECOVERY_PREFIX = 'SISTEM_ALTA_RECOVERY_';
+    const SCOPED_IDB_SAVE_PREFIX = 'save:';
+    const SCOPED_IDB_SNAP_PREFIX = '__alta_verified_snapshot__:';
+    const PENDING_GENESIS_PREFIX = 'ALTA_PENDING_GENESIS_';
+    const IDB_NAME = 'SISTEM_ALTA_IDB_V1';
+    const IDB_STORE = 'saves';
+    const LEGACY_IDB_KEYS = ['__alta_verified_snapshot__', 'primary', '__alta_account_id__', 'save:' + ('ALTA-' + 'TN7XK9'), '__alta_verified_snapshot__:' + ('ALTA-' + 'TN7XK9')];
     const BACKUP_FORMAT = 'ALTA_ACCOUNT_KEY_V1';
     const ACCOUNT_CHARSET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     const STARTER_JOBS = [
@@ -81,6 +89,116 @@
         return isValidAccountId(id) ? (SCOPED_SAVE_PREFIX + id) : '';
     }
 
+    function getScopedBackupKey(accId) {
+        const id = normalizeAccountId(accId || getActiveAccountId());
+        return isValidAccountId(id) ? (SCOPED_BACKUP_PREFIX + id) : '';
+    }
+
+    function getScopedRecoveryKey(accId) {
+        const id = normalizeAccountId(accId || getActiveAccountId());
+        return isValidAccountId(id) ? (SCOPED_RECOVERY_PREFIX + id) : '';
+    }
+
+    function getScopedIdbSaveKey(accId) {
+        const id = normalizeAccountId(accId || getActiveAccountId());
+        return isValidAccountId(id) ? (SCOPED_IDB_SAVE_PREFIX + id) : '';
+    }
+
+    function getScopedIdbSnapshotKey(accId) {
+        const id = normalizeAccountId(accId || getActiveAccountId());
+        return isValidAccountId(id) ? (SCOPED_IDB_SNAP_PREFIX + id) : '';
+    }
+
+    function hasPendingGenesis(accId) {
+        const id = normalizeAccountId(accId || getActiveAccountId());
+        return isValidAccountId(id) && lsGet(PENDING_GENESIS_PREFIX + id) === '1';
+    }
+
+    function setPendingGenesis(accId) {
+        const id = normalizeAccountId(accId || getActiveAccountId());
+        if (isValidAccountId(id)) lsSet(PENDING_GENESIS_PREFIX + id, '1');
+    }
+
+    function clearPendingGenesis(accId) {
+        const id = normalizeAccountId(accId || getActiveAccountId());
+        if (isValidAccountId(id)) lsDel(PENDING_GENESIS_PREFIX + id);
+    }
+
+    function deleteIdbKeysSafe(keysToDelete) {
+        return new Promise((resolve) => {
+            try {
+                if (typeof indexedDB === 'undefined' || !Array.isArray(keysToDelete) || keysToDelete.length === 0) {
+                    resolve(false);
+                    return;
+                }
+                const req = indexedDB.open(IDB_NAME, 1);
+                req.onupgradeneeded = (ev) => {
+                    try {
+                        const db = ev.target.result;
+                        if (!db.objectStoreNames.contains(IDB_STORE)) {
+                            db.createObjectStore(IDB_STORE, { keyPath: 'id' });
+                        }
+                    } catch (_) {}
+                };
+                req.onerror = () => resolve(false);
+                req.onsuccess = () => {
+                    try {
+                        const db = req.result;
+                        if (!db.objectStoreNames.contains(IDB_STORE)) {
+                            try { db.close(); } catch (_) {}
+                            resolve(false);
+                            return;
+                        }
+                        const tx = db.transaction(IDB_STORE, 'readwrite');
+                        const store = tx.objectStore(IDB_STORE);
+                        for (let i = 0; i < keysToDelete.length; i++) {
+                            try { store.delete(keysToDelete[i]); } catch (_) {}
+                        }
+                        tx.oncomplete = () => {
+                            try { db.close(); } catch (_) {}
+                            resolve(true);
+                        };
+                        tx.onerror = () => {
+                            try { db.close(); } catch (_) {}
+                            resolve(false);
+                        };
+                    } catch (_) {
+                        resolve(false);
+                    }
+                };
+            } catch (_) {
+                resolve(false);
+            }
+        });
+    }
+
+    function clearLegacyGlobalChainStorage(targetAccId) {
+        const activeId = normalizeAccountId(targetAccId || getActiveAccountId());
+        // Hapus slot backup/recovery global agar blok lama (mis. #3 ALTA-TN7XK9) tidak pernah bocor ke akun baru
+        lsDel('SISTEM_ALTA_CANON_BACKUP');
+        lsDel('SISTEM_ALTA_CANON_RECOVERY');
+        lsDel('SISTEM_ALTA_CANON_V5');
+        lsDel('SISTEM_ALTA_CANON_V4');
+        lsDel(SCOPED_SAVE_PREFIX + REMOVED_TEMPLATE_ID);
+        lsDel(SCOPED_BACKUP_PREFIX + REMOVED_TEMPLATE_ID);
+        lsDel(SCOPED_RECOVERY_PREFIX + REMOVED_TEMPLATE_ID);
+        lsDel(SECRET_KEY_PREFIX + REMOVED_TEMPLATE_ID);
+        lsDel(PENDING_GENESIS_PREFIX + REMOVED_TEMPLATE_ID);
+        const canonRaw = lsGet('SISTEM_ALTA_CANON_V6');
+        if (canonRaw) {
+            try {
+                const parsed = JSON.parse(canonRaw);
+                const saveId = normalizeAccountId(parsed && parsed.accountId);
+                if (!saveId || saveId === REMOVED_TEMPLATE_ID || (activeId && saveId !== activeId)) {
+                    lsDel('SISTEM_ALTA_CANON_V6');
+                }
+            } catch (_) {
+                lsDel('SISTEM_ALTA_CANON_V6');
+            }
+        }
+        return deleteIdbKeysSafe(LEGACY_IDB_KEYS);
+    }
+
     function getDriveScopedKey(baseKey, accId) {
         const id = normalizeAccountId(accId || getActiveAccountId());
         return isValidAccountId(id) ? (String(baseKey) + '_' + id) : String(baseKey);
@@ -131,23 +249,45 @@
         }
         lsDel(SECRET_KEY_PREFIX + REMOVED_TEMPLATE_ID);
         lsDel(SCOPED_SAVE_PREFIX + REMOVED_TEMPLATE_ID);
+        lsDel(SCOPED_BACKUP_PREFIX + REMOVED_TEMPLATE_ID);
+        lsDel(SCOPED_RECOVERY_PREFIX + REMOVED_TEMPLATE_ID);
+        lsDel(PENDING_GENESIS_PREFIX + REMOVED_TEMPLATE_ID);
+        if (foundLegacy) {
+            clearLegacyGlobalChainStorage('');
+        } else {
+            // Tetap bersihkan sisa slot global ALTA-TN7XK9 jika pernah tertulis di IndexedDB tanpa localStorage
+            deleteIdbKeysSafe(['save:' + REMOVED_TEMPLATE_ID, '__alta_verified_snapshot__:' + REMOVED_TEMPLATE_ID]);
+        }
         return foundLegacy;
     }
 
-    function persistAuthenticatedAccount(accountId, playerSecret, saveObj) {
+    function persistAuthenticatedAccount(accountId, playerSecret, saveObj, opts) {
         const id = normalizeAccountId(accountId);
         const sec = String(playerSecret || '').trim();
+        const isNewReg = Boolean(opts && opts.isNewRegistration);
+        const isAccountSwitch = Boolean(opts && opts.isAccountSwitch);
         if (!isValidAccountId(id) || id === REMOVED_TEMPLATE_ID || !isValidSecret(sec)) {
             return false;
         }
         lsSet(ACTIVE_ID_KEY, id);
         lsSet(SECRET_KEY_PREFIX + id, sec);
+        if (isNewReg || isAccountSwitch) {
+            // Lepas slot backup/recovery global lama & tandai transisi Genesis atomik agar ALTA-Chain tidak rollback ke blok lama
+            lsDel('SISTEM_ALTA_CANON_BACKUP');
+            lsDel('SISTEM_ALTA_CANON_RECOVERY');
+            lsDel(SCOPED_BACKUP_PREFIX + id);
+            lsDel(SCOPED_RECOVERY_PREFIX + id);
+            setPendingGenesis(id);
+        }
         if (saveObj && typeof saveObj === 'object') {
             const copy = JSON.parse(JSON.stringify(saveObj));
             copy.accountId = id;
             delete copy.playerSecret;
             delete copy.secretHash;
             delete copy.secretSalt;
+            if (isNewReg || isAccountSwitch) {
+                copy.altaChainSeal = null;
+            }
             const jsonStr = JSON.stringify(copy);
             lsSet(SCOPED_SAVE_PREFIX + id, jsonStr);
             lsSet('SISTEM_ALTA_CANON_V6', jsonStr);
@@ -268,8 +408,10 @@
         }
         const finalId = normalizeAccountId(data.accountId || preferredAccountId);
         const finalSecret = (data.playerSecret && isValidSecret(data.playerSecret)) ? data.playerSecret.trim() : playerSecret;
-        const starterSave = buildCleanStarterWorldSave(finalId, cleanName, job, element, data.player && data.player.saveData);
-        persistAuthenticatedAccount(finalId, finalSecret, starterSave);
+        const starterSave = buildCleanStarterWorldSave(finalId, cleanName, job, element, null);
+        persistAuthenticatedAccount(finalId, finalSecret, starterSave, { isNewRegistration: true });
+        await clearLegacyGlobalChainStorage(finalId);
+        await deleteIdbKeysSafe([getScopedIdbSaveKey(finalId), getScopedIdbSnapshotKey(finalId)]);
         return { ok: true, accountId: finalId, playerSecret: finalSecret, saveData: starterSave, player: data.player };
     }
 
@@ -308,7 +450,8 @@
         restoredSave.player.level = Math.max(1, parseInt(srvPlayer.level || restoredSave.player.level, 10) || 1);
         restoredSave.quizCurrentLevel = Math.max(1, parseInt(srvPlayer.quizCurrentLevel || restoredSave.quizCurrentLevel, 10) || 1);
         restoredSave.solvedQuizIds = Array.isArray(srvPlayer.solvedQuizIds) ? srvPlayer.solvedQuizIds.slice() : [];
-        persistAuthenticatedAccount(id, sec, restoredSave);
+        persistAuthenticatedAccount(id, sec, restoredSave, { isAccountSwitch: true });
+        await clearLegacyGlobalChainStorage(id);
         return { ok: true, accountId: id, playerSecret: sec, saveData: restoredSave, player: srvPlayer };
     }
 
@@ -730,9 +873,17 @@
         getActiveAccountId,
         getAccountSecret,
         getScopedSaveKey,
+        getScopedBackupKey,
+        getScopedRecoveryKey,
+        getScopedIdbSaveKey,
+        getScopedIdbSnapshotKey,
         getDriveScopedKey,
         getAuthHeaders,
         hasValidLocalSession,
+        hasPendingGenesis,
+        setPendingGenesis,
+        clearPendingGenesis,
+        clearLegacyGlobalChainStorage,
         clearTemplateOrUnauthLocalState,
         persistAuthenticatedAccount,
         syncActiveSaveSnapshot,

@@ -16058,12 +16058,61 @@
             });
         }
 
-        async function idbPutSave(id, raw) {
+        function getActiveVaultAccountId() {
+            try {
+                if (typeof window !== 'undefined' && window.ALTA_ACCOUNT && typeof window.ALTA_ACCOUNT.getActiveAccountId === 'function') {
+                    const aId = normalizeAltaAccountId(window.ALTA_ACCOUNT.getActiveAccountId() || '');
+                    if (isValidAltaAccountId(aId) && aId !== 'ALTA-TN7XK9') return aId;
+                }
+            } catch (e) {}
+            const wId = (typeof worldState !== 'undefined' && worldState && worldState.accountId)
+                ? normalizeAltaAccountId(worldState.accountId)
+                : '';
+            return (isValidAltaAccountId(wId) && wId !== 'ALTA-TN7XK9') ? wId : '';
+        }
+
+        function getScopedIdbSaveId(accId) {
+            const id = normalizeAltaAccountId(accId || getActiveVaultAccountId());
+            return (isValidAltaAccountId(id) && id !== 'ALTA-TN7XK9') ? `save:${id}` : 'primary';
+        }
+
+        function getScopedIdbSnapshotId(accId) {
+            const id = normalizeAltaAccountId(accId || getActiveVaultAccountId());
+            return (isValidAltaAccountId(id) && id !== 'ALTA-TN7XK9')
+                ? `__alta_verified_snapshot__:${id}`
+                : '__alta_verified_snapshot__';
+        }
+
+        function getScopedLocalBackupKey(accId) {
+            const id = normalizeAltaAccountId(accId || getActiveVaultAccountId());
+            return (isValidAltaAccountId(id) && id !== 'ALTA-TN7XK9') ? `SISTEM_ALTA_BACKUP_${id}` : STORAGE_BACKUP_KEY;
+        }
+
+        function getScopedLocalRecoveryKey(accId) {
+            const id = normalizeAltaAccountId(accId || getActiveVaultAccountId());
+            return (isValidAltaAccountId(id) && id !== 'ALTA-TN7XK9') ? `SISTEM_ALTA_RECOVERY_${id}` : STORAGE_RECOVERY_KEY;
+        }
+
+        function doesSnapshotBelongToAccount(parsedObj, expectedAccId) {
+            if (!parsedObj || typeof parsedObj !== 'object') return false;
+            const snapId = normalizeAltaAccountId(parsedObj.accountId || (parsedObj.player && parsedObj.player.accountId) || '');
+            if (snapId === 'ALTA-TN7XK9') return false;
+            const targetId = normalizeAltaAccountId(expectedAccId || getActiveVaultAccountId());
+            if (targetId && isValidAltaAccountId(targetId)) {
+                return Boolean(snapId) && snapId === targetId;
+            }
+            return true;
+        }
+
+        async function idbPutSave(id, raw, accountId) {
             try {
                 const db = await idbOpen();
+                const accMeta = normalizeAltaAccountId(accountId || getActiveVaultAccountId());
                 return await new Promise((resolve) => {
                     const tx = db.transaction(IDB_STORE, 'readwrite');
-                    tx.objectStore(IDB_STORE).put({ id, raw, updatedAt: Date.now() });
+                    const rec = { id, raw, updatedAt: Date.now() };
+                    if (isValidAltaAccountId(accMeta)) rec.accountId = accMeta;
+                    tx.objectStore(IDB_STORE).put(rec);
                     tx.oncomplete = () => resolve(true);
                     tx.onerror = () => resolve(false);
                 });
@@ -16081,7 +16130,7 @@
                     const req = store.getAll();
                     req.onsuccess = () => {
                         const rows = Array.isArray(req.result) ? req.result : [];
-                        resolve(rows.filter(r => r && r.raw && !String(r.id).startsWith('__alta_')).map(r => ({ key: `idb:${r.id}`, raw: r.raw })));
+                        resolve(rows.filter(r => r && r.raw && !String(r.id).startsWith('__alta_')).map(r => ({ key: `idb:${r.id}`, raw: r.raw, accountId: r.accountId || '' })));
                     };
                     req.onerror = () => resolve([]);
                 });
@@ -16490,8 +16539,9 @@
                 if (actual.itemHash !== seal.itemHash) mismatched.push('Item');
 
                 const merkleOk = (actual.merkleRoot === seal.merkleRoot);
+                const txNumForHash = Number.isFinite(Number(seal.txCount)) ? Number(seal.txCount) : 0;
                 const expectedBlockHash = await sha256HexAsync(
-                    `${String(seal.prevBlockHash || '')}|${String(seal.merkleRoot || '')}|${Number(seal.txCount) || 1}|${Number(seal.timestamp) || 0}`
+                    `${String(seal.prevBlockHash || '')}|${String(seal.merkleRoot || '')}|${txNumForHash}|${Number(seal.timestamp) || 0}`
                 );
                 const blockOk = (expectedBlockHash === seal.blockHash);
                 const sigOk = await verifyBlockSignature(seal.blockHash, seal.hmacSignature);
@@ -16550,14 +16600,17 @@
                         ? snapshot.altaChainSeal
                         : null;
                     const isGenesis = Boolean(opts.forceGenesis) || !prevSeal || !prevSeal.blockHash;
-                    const txCount = isGenesis ? 1 : (Math.max(1, parseInt(prevSeal.txCount, 10) || 1) + 1);
+                    const prevTxNum = prevSeal && Number.isFinite(Number(prevSeal.txCount)) ? Math.max(0, Number(prevSeal.txCount)) : 0;
+                    const txCount = isGenesis ? 0 : (prevTxNum + 1);
                     const prevBlockHash = isGenesis ? 'GENESIS_ALTA_V13' : String(prevSeal.blockHash);
                     const timestamp = Date.now();
                     const blockHash = await sha256HexAsync(`${prevBlockHash}|${merkleRoot}|${txCount}|${timestamp}`);
                     const hmacSignature = await signBlockHash(blockHash);
+                    const snapshotAccId = normalizeAltaAccountId(snapshot.accountId || getActiveVaultAccountId());
 
                     const newSeal = {
                         version: 1,
+                        accountId: isValidAltaAccountId(snapshotAccId) ? snapshotAccId : '',
                         txCount,
                         prevBlockHash,
                         userHash,
@@ -16576,7 +16629,7 @@
                     const serialized = JSON.stringify(snapshot);
 
                     // Tulis localStorage TERLEBIH DAHULU secara sinkron sebelum IndexedDB
-                    // agar __alta_verified_snapshot__ di IDB tidak pernah mendahului localStorage saat refresh manual.
+                    // agar snapshot terverifikasi di IDB tidak pernah mendahului localStorage saat refresh manual.
                     const wroteLocal = writePersistentRaw(serialized, {
                         ...opts,
                         forceOverwrite: true,
@@ -16588,8 +16641,10 @@
 
                     worldState.altaChainSeal = JSON.parse(JSON.stringify(newSeal));
 
+                    const scopedSnapId = getScopedIdbSnapshotId(snapshotAccId);
                     await idbPutRecord({
-                        id: IDB_VERIFIED_SNAPSHOT_ID,
+                        id: scopedSnapId,
+                        accountId: isValidAltaAccountId(snapshotAccId) ? snapshotAccId : '',
                         raw: serialized,
                         userHash,
                         goldHash,
@@ -16599,6 +16654,10 @@
                         blockHash,
                         txCount
                     });
+
+                    if (isGenesis && isValidAltaAccountId(snapshotAccId) && typeof window !== 'undefined' && window.ALTA_ACCOUNT && typeof window.ALTA_ACCOUNT.clearPendingGenesis === 'function') {
+                        window.ALTA_ACCOUNT.clearPendingGenesis(snapshotAccId);
+                    }
 
                     if (typeof document !== 'undefined') {
                         setText('sys-storage-status', idbReady ? 'Memori v13 + IndexedDB • ALTA-Chain' : 'Memori v13 + ALTA-Chain');
@@ -16648,31 +16707,48 @@
                 } catch (e) {}
             }
 
-            async function findVerifiedRecoveryState(verifiedRec) {
+            async function findVerifiedRecoveryState(verifiedRec, targetAccId) {
+                const scopedAccId = normalizeAltaAccountId(targetAccId || getActiveVaultAccountId());
                 const rawCandidates = [];
-                if (verifiedRec && typeof verifiedRec.raw === 'string') rawCandidates.push(verifiedRec.raw);
+                if (verifiedRec && typeof verifiedRec.raw === 'string') {
+                    const recAccId = normalizeAltaAccountId(verifiedRec.accountId || '');
+                    if (!recAccId || !scopedAccId || recAccId === scopedAccId) {
+                        rawCandidates.push(verifiedRec.raw);
+                    }
+                }
                 try {
                     if (typeof window !== 'undefined' && window.localStorage) {
-                        const bak = window.localStorage.getItem(STORAGE_BACKUP_KEY);
+                        const bakKey = getScopedLocalBackupKey(scopedAccId);
+                        const recKey = getScopedLocalRecoveryKey(scopedAccId);
+                        const bak = window.localStorage.getItem(bakKey);
                         if (bak) rawCandidates.push(bak);
-                        const rec = window.localStorage.getItem(STORAGE_RECOVERY_KEY);
+                        const rec = window.localStorage.getItem(recKey);
                         if (rec) rawCandidates.push(rec);
                     }
                 } catch (e) {}
                 try {
                     const idbSaves = await idbReadAllSaves();
-                    idbSaves.forEach(s => { if (s && s.raw) rawCandidates.push(s.raw); });
+                    idbSaves.forEach(s => {
+                        if (!s || !s.raw) return;
+                        const rowAcc = normalizeAltaAccountId(s.accountId || '');
+                        if (scopedAccId && rowAcc && rowAcc !== scopedAccId) return;
+                        if (String(s.key || '').includes('ALTA-TN7XK9')) return;
+                        rawCandidates.push(s.raw);
+                    });
                 } catch (e) {}
 
                 for (const raw of rawCandidates) {
                     try {
                         const parsed = JSON.parse(raw);
                         if (!parsed || typeof parsed !== 'object' || !parsed.player) continue;
+                        // GUARD WAJIB: Dilarang keras memulihkan snapshot/blok milik akun lain!
+                        if (!doesSnapshotBelongToAccount(parsed, scopedAccId)) continue;
                         const directCheck = await verifyStateIntegrity(parsed);
                         if (directCheck.ok) {
                             return { state: sanitizeState(parsed), raw };
                         }
                         const sanitized = sanitizeState(parsed);
+                        if (!doesSnapshotBelongToAccount(sanitized, scopedAccId)) continue;
                         const check = await verifyStateIntegrity(sanitized);
                         if (check.ok) return { state: sanitized, raw };
                     } catch (e) {}
@@ -16688,20 +16764,66 @@
                         return { ok: true, status: 'blocked_schema' };
                     }
                     await getOrCreateDeviceKey();
-                    const verifiedRec = await idbGetRecord(IDB_VERIFIED_SNAPSHOT_ID);
+                    const activeAccId = getActiveVaultAccountId();
+                    const scopedSnapId = getScopedIdbSnapshotId(activeAccId);
+                    let verifiedRec = await idbGetRecord(scopedSnapId);
+                    if (verifiedRec && verifiedRec.raw) {
+                        try {
+                            const vrParsed = JSON.parse(verifiedRec.raw);
+                            if (!doesSnapshotBelongToAccount(vrParsed, activeAccId)) {
+                                verifiedRec = null;
+                            }
+                        } catch (_) {
+                            verifiedRec = null;
+                        }
+                    }
+
+                    // Jalur resmi Genesis Block (#0) saat registrasi akun baru atau ganti akun sah (tanpa race condition / rollback!)
+                    const isPendingNewGenesis = Boolean(
+                        activeAccId
+                        && typeof window !== 'undefined'
+                        && window.ALTA_ACCOUNT
+                        && typeof window.ALTA_ACCOUNT.hasPendingGenesis === 'function'
+                        && window.ALTA_ACCOUNT.hasPendingGenesis(activeAccId)
+                    );
+                    if (isPendingNewGenesis) {
+                        if (worldState) {
+                            worldState.accountId = activeAccId;
+                            worldState.altaChainSeal = null;
+                        }
+                        await idbPutRecord({ id: IDB_ACCOUNT_KEY_ID, accountId: activeAccId });
+                        bootVerified = true;
+                        await sealCommit('genesis', 'Genesis Block #0 Akun Baru', {
+                            isBootSeal: true,
+                            forceGenesis: true,
+                            forceBackup: true,
+                            skipCloudSync: true
+                        });
+                        if (window.ALTA_ACCOUNT && typeof window.ALTA_ACCOUNT.clearPendingGenesis === 'function') {
+                            window.ALTA_ACCOUNT.clearPendingGenesis(activeAccId);
+                        }
+                        if (typeof document !== 'undefined') {
+                            setText('sys-storage-status', idbReady ? 'Memori v13 + IndexedDB • ALTA-Chain' : 'Memori v13 + ALTA-Chain');
+                        }
+                        return { ok: true, status: 'fresh_genesis' };
+                    }
 
                     let rawCandidate = null;
                     let preState = null;
                     try {
                         if (preLifecycleRaw) {
                             rawCandidate = JSON.parse(preLifecycleRaw);
-                            preState = sanitizeState(rawCandidate);
+                            if (activeAccId && !doesSnapshotBelongToAccount(rawCandidate, activeAccId)) {
+                                rawCandidate = null;
+                            } else {
+                                preState = sanitizeState(rawCandidate);
+                            }
                         }
                     } catch (e) {}
 
                     if (!bootContext.hadCandidate || !rawCandidate) {
                         if (verifiedRec && verifiedRec.raw) {
-                            const idbRecovery = await findVerifiedRecoveryState(verifiedRec);
+                            const idbRecovery = await findVerifiedRecoveryState(verifiedRec, activeAccId);
                             if (idbRecovery && idbRecovery.state) {
                                 worldState = idbRecovery.state;
                                 const now = Date.now();
@@ -16724,7 +16846,7 @@
                             }
                         }
                         bootVerified = true;
-                        await sealCommit('genesis', 'Inisialisasi Awal ALTA-Chain v13', { isBootSeal: true, forceGenesis: true });
+                        await sealCommit('genesis', 'Inisialisasi Genesis Block #0 ALTA-Chain', { isBootSeal: true, forceGenesis: true });
                         return { ok: true, status: 'fresh_genesis' };
                     }
 
@@ -16737,8 +16859,8 @@
                         }
                         : null;
 
-                    const rawTxCount = (rawCandidate && rawCandidate.altaChainSeal && Number(rawCandidate.altaChainSeal.txCount)) || 0;
-                    const refTxCount = (verifiedRec && Number(verifiedRec.txCount)) || 0;
+                    const rawTxCount = (rawCandidate && rawCandidate.altaChainSeal && Number.isFinite(Number(rawCandidate.altaChainSeal.txCount))) ? Number(rawCandidate.altaChainSeal.txCount) : -1;
+                    const refTxCount = (verifiedRec && Number.isFinite(Number(verifiedRec.txCount))) ? Number(verifiedRec.txCount) : -1;
                     const directNoRefCheck = await verifyStateIntegrity(rawCandidate);
                     const canSkipStaleRef = Boolean(directNoRefCheck.ok && (!verifiedRec || rawTxCount >= refTxCount));
 
@@ -16749,7 +16871,7 @@
                     let verifiedObjForIdb = rawCandidate;
                     if (check.status !== 'valid' && check.status !== 'unsealed' && preState) {
                         const sanNoRef = await verifyStateIntegrity(preState);
-                        const sanTxCount = (preState.altaChainSeal && Number(preState.altaChainSeal.txCount)) || 0;
+                        const sanTxCount = (preState.altaChainSeal && Number.isFinite(Number(preState.altaChainSeal.txCount))) ? Number(preState.altaChainSeal.txCount) : -1;
                         const sanCheck = (sanNoRef.ok && (!verifiedRec || sanTxCount >= refTxCount))
                             ? sanNoRef
                             : await verifyStateIntegrity(preState, { referenceHashes });
@@ -16763,7 +16885,8 @@
                         bootVerified = true;
                         if (!verifiedRec || verifiedRec.blockHash !== check.seal.blockHash) {
                             await idbPutRecord({
-                                id: IDB_VERIFIED_SNAPSHOT_ID,
+                                id: scopedSnapId,
+                                accountId: activeAccId || '',
                                 raw: JSON.stringify(verifiedObjForIdb),
                                 userHash: check.actual.userHash,
                                 goldHash: check.actual.goldHash,
@@ -16792,14 +16915,14 @@
                     );
 
                     if (check.status === 'unsealed' && !strippedSealAttack) {
-                        // Migrasi legal 1x untuk save Memori v13 lama sebelum ALTA-Chain (tanpa reset progres!)
+                        // Migrasi legal 1x atau Genesis Block #0 untuk akun baru tanpa reset progres
                         bootVerified = true;
-                        await sealCommit('genesis', 'Migrasi Segel ALTA-Chain v13 (Save Lama)', {
+                        await sealCommit('genesis', 'Segel Genesis Block #0 ALTA-Chain', {
                             isBootSeal: true,
                             forceGenesis: true,
                             forceBackup: true
                         });
-                        addLog('[ALTA-CHAIN] Memori Sistem v13 berhasil disegel pertama kali ke Merkle Vault 4-Pilar tanpa reset data.', 'system');
+                        addLog('[ALTA-CHAIN] Akun berhasil disegel dengan Genesis Block #0 ke Merkle Vault 4-Pilar.', 'system');
                         return { ok: true, status: 'migrated_genesis' };
                     }
 
@@ -16815,7 +16938,7 @@
                         compromisedPillars.push('Segel ALTA-Chain Dihapus');
                     }
 
-                    const recovery = await findVerifiedRecoveryState(verifiedRec);
+                    const recovery = await findVerifiedRecoveryState(verifiedRec, activeAccId);
                     if (recovery && recovery.state) {
                         worldState = recovery.state;
                         const now = Date.now();
@@ -16836,13 +16959,18 @@
                             const restoredRaw = JSON.stringify(worldState);
                             writePersistentRaw(restoredRaw, { forceOverwrite: true, forceBackup: true, fromVaultCommit: true });
                         }
+                        const rbTx = (worldState.altaChainSeal && Number.isFinite(Number(worldState.altaChainSeal.txCount)))
+                            ? Number(worldState.altaChainSeal.txCount)
+                            : 0;
                         showTamperSecurityNotice(
                             compromisedPillars,
-                            `Rollback berhasil ke blok terverifikasi #${worldState.altaChainSeal ? worldState.altaChainSeal.txCount : 1} (Merkle ${(worldState.altaChainSeal && worldState.altaChainSeal.merkleRoot || '').slice(0, 12)}...).`
+                            `Rollback berhasil ke blok terverifikasi #${rbTx} (Merkle ${(worldState.altaChainSeal && worldState.altaChainSeal.merkleRoot || '').slice(0, 12)}...).`
                         );
                     } else {
-                        // Tidak ada snapshot terverifikasi yang tersisa — amankan ulang dengan state awal tersegel
+                        // Tidak ada snapshot terverifikasi milik akun ini — amankan ulang dengan state awal tersegel akun ini
+                        const keptAccId = activeAccId;
                         worldState = createDefaultState();
+                        if (keptAccId) worldState.accountId = keptAccId;
                         bootVerified = true;
                         await sealCommit('security_reset', 'Reset Keamanan (Tidak Ada Snapshot Terverifikasi)', {
                             isBootSeal: true,
@@ -16851,7 +16979,7 @@
                         });
                         showTamperSecurityNotice(
                             compromisedPillars,
-                            'Tidak ditemukan snapshot cadangan terverifikasi yang utuh. State diamankan ulang.'
+                            'Tidak ditemukan snapshot cadangan terverifikasi milik akun ini. State diamankan ulang.'
                         );
                     }
 
@@ -17029,27 +17157,56 @@
         function readPersistentCandidates() {
             const out = [];
             const seenKeys = new Set();
-            const priorityKeys = [STORAGE_KEY, STORAGE_BACKUP_KEY, STORAGE_RECOVERY_KEY, PRE_V20_BACKUP_KEY, PRE_V19_BACKUP_KEY, ...LEGACY_KEYS];
+            const activeAccId = getActiveVaultAccountId();
+            const scopedKeys = activeAccId
+                ? [
+                    `SISTEM_ALTA_SAVE_${activeAccId}`,
+                    getScopedLocalBackupKey(activeAccId),
+                    getScopedLocalRecoveryKey(activeAccId)
+                ]
+                : [];
+            const priorityKeys = [...scopedKeys, STORAGE_KEY, STORAGE_BACKUP_KEY, STORAGE_RECOVERY_KEY, PRE_V20_BACKUP_KEY, PRE_V19_BACKUP_KEY, ...LEGACY_KEYS];
+            const pushIfSameAccount = (k, rawVal) => {
+                if (!rawVal || rawVal.length < 2 || rawVal.charAt(0) !== '{') return;
+                if (activeAccId) {
+                    try {
+                        const parsed = JSON.parse(rawVal);
+                        if (!doesSnapshotBelongToAccount(parsed, activeAccId)) return;
+                    } catch (_) {
+                        return;
+                    }
+                } else {
+                    try {
+                        const parsed = JSON.parse(rawVal);
+                        if (normalizeAltaAccountId(parsed && parsed.accountId) === 'ALTA-TN7XK9') return;
+                    } catch (_) {}
+                }
+                out.push({ key: k, raw: rawVal });
+            };
             try {
                 if (typeof window !== 'undefined' && window.localStorage) {
                     priorityKeys.forEach(k => {
                         if (!k || seenKeys.has(k)) return;
                         seenKeys.add(k);
                         const v = window.localStorage.getItem(k);
-                        if (v) out.push({ key: k, raw: v });
+                        if (v) pushIfSameAccount(k, v);
                     });
-                    // Pindai seluruh key penyimpanan lokal lain milik ALTA yang mungkin tersisa dari versi lama
+                    // Pindai key lokal lain hanya bila cocok dengan activeAccId (cegah bocor lintas-akun)
                     for (let i = 0; i < window.localStorage.length; i++) {
                         const k = window.localStorage.key(i);
                         if (!k || seenKeys.has(k)) continue;
                         if (!/^(SISTEM_ALTA|ALTA_)/i.test(k)) continue;
-                        if (/^(ALTA_VAULT_|ALTA_KV_|ALTA_PLAYER_KEY$|ALTA_SOCIAL_|ALTA_CLOUD_|ALTA_DISMISSED_|ALTA_APPLIED_|SISTEM_ALTA_MEMORY_VER|SISTEM_ALTA_COUPON_LOCK|SISTEM_ALTA_SHOP_COUPON)/i.test(k)) {
+                        if (/^(ALTA_VAULT_|ALTA_KV_|ALTA_PLAYER_KEY$|ALTA_PLAYER_SECRET_|ALTA_PENDING_GENESIS_|ALTA_ACTIVE_ACCOUNT_ID$|ALTA_SOCIAL_|ALTA_CLOUD_|ALTA_DISMISSED_|ALTA_APPLIED_|SISTEM_ALTA_MEMORY_VER|SISTEM_ALTA_COUPON_LOCK|SISTEM_ALTA_SHOP_COUPON)/i.test(k)) {
                             continue;
                         }
+                        if (activeAccId && /^SISTEM_ALTA_(SAVE|BACKUP|RECOVERY)_/i.test(k) && !k.toUpperCase().endsWith('_' + activeAccId)) {
+                            continue;
+                        }
+                        if (k.toUpperCase().includes('ALTA-TN7XK9')) continue;
                         seenKeys.add(k);
                         const v = window.localStorage.getItem(k);
                         if (v && v.length > 40 && v.charAt(0) === '{') {
-                            out.push({ key: k, raw: v });
+                            pushIfSameAccount(k, v);
                         }
                     }
                 }
@@ -17203,10 +17360,23 @@
                         } catch (guardErr) {}
                     }
 
+                    const activeAccId = getActiveVaultAccountId();
+                    const scopedBakKey = getScopedLocalBackupKey(activeAccId);
                     const now = Date.now();
                     if (opts.forceBackup || (now - lastBackupAt > BACKUP_INTERVAL_MS)) {
                         const prev = window.localStorage.getItem(STORAGE_KEY);
-                        if (prev && prev !== serialized) safeLocalStorageSet(STORAGE_BACKUP_KEY, prev);
+                        if (prev && prev !== serialized) {
+                            let sameOwner = true;
+                            try {
+                                sameOwner = doesSnapshotBelongToAccount(JSON.parse(prev), activeAccId);
+                            } catch (_) {
+                                sameOwner = false;
+                            }
+                            if (sameOwner) {
+                                safeLocalStorageSet(scopedBakKey, prev);
+                                if (scopedBakKey !== STORAGE_BACKUP_KEY) safeLocalStorageSet(STORAGE_BACKUP_KEY, prev);
+                            }
+                        }
                         lastBackupAt = now;
                     }
                     if (safeLocalStorageSet(STORAGE_KEY, serialized)) {
@@ -17226,7 +17396,8 @@
                 memoryFallbackStorage = prevMemFallback;
                 return false;
             }
-            idbPutSave('primary', serialized);
+            const writeAccId = getActiveVaultAccountId();
+            idbPutSave(getScopedIdbSaveId(writeAccId), serialized, writeAccId);
             try {
                 if (window.ALTA_ACCOUNT && typeof window.ALTA_ACCOUNT.syncActiveSaveSnapshot === 'function') {
                     window.ALTA_ACCOUNT.syncActiveSaveSnapshot(JSON.parse(serialized));
@@ -18786,7 +18957,8 @@
             const altaChainSeal = (acsRaw && typeof acsRaw.merkleRoot === 'string' && typeof acsRaw.blockHash === 'string' && typeof acsRaw.hmacSignature === 'string')
                 ? {
                     version: Number(acsRaw.version) || 1,
-                    txCount: Math.max(1, parseInt(acsRaw.txCount, 10) || 1),
+                    accountId: typeof acsRaw.accountId === 'string' ? normalizeAltaAccountId(acsRaw.accountId) : '',
+                    txCount: Number.isFinite(Number(acsRaw.txCount)) ? Math.max(0, Math.floor(Number(acsRaw.txCount))) : 0,
                     prevBlockHash: String(acsRaw.prevBlockHash || 'GENESIS_ALTA_V13'),
                     userHash: String(acsRaw.userHash || ''),
                     goldHash: String(acsRaw.goldHash || ''),
@@ -19067,6 +19239,7 @@
 
         async function hydrateFromIndexedDB() {
             if (migrationAborted || higherSchemaBlocked) return false;
+            const activeAccId = getActiveVaultAccountId();
             const rows = await idbReadAllSaves();
             if (!rows || rows.length === 0) return false;
 
@@ -19075,8 +19248,13 @@
 
             for (const row of rows) {
                 try {
+                    const rowAcc = normalizeAltaAccountId(row.accountId || '');
+                    if (activeAccId && rowAcc && rowAcc !== activeAccId) continue;
+                    if (String(row.key || '').includes('ALTA-TN7XK9')) continue;
                     const parsed = JSON.parse(row.raw);
                     if (!parsed || typeof parsed !== 'object' || !parsed.player) continue;
+                    // GUARD LINTAS-AKUN: Dilarang memuat save IndexedDB milik akun lain!
+                    if (!doesSnapshotBelongToAccount(parsed, activeAccId)) continue;
                     const parsedVer = Number(parsed.schemaVersion) || 0;
                     if (parsedVer > SAVE_SCHEMA) continue;
                     const stObj = sanitizeState(parsed);
@@ -19128,21 +19306,36 @@
 
         async function ensureAccountIdInitialized() {
             if (!worldState || migrationAborted || higherSchemaBlocked) return null;
+            const sessionAccId = (typeof window !== 'undefined' && window.ALTA_ACCOUNT && typeof window.ALTA_ACCOUNT.getActiveAccountId === 'function')
+                ? normalizeAltaAccountId(window.ALTA_ACCOUNT.getActiveAccountId() || '')
+                : '';
+            if (isValidAltaAccountId(sessionAccId) && sessionAccId !== 'ALTA-TN7XK9') {
+                const changed = worldState.accountId !== sessionAccId;
+                worldState.accountId = sessionAccId;
+                await idbPutRecord({ id: IDB_ACCOUNT_KEY_ID, accountId: sessionAccId });
+                if (changed) {
+                    if (typeof ALTA_VAULT !== 'undefined' && ALTA_VAULT.isBootVerified()) {
+                        await ALTA_VAULT.sealCommit('account_id', 'Sinkronisasi ID Akun Sesi Aktif', { forceOverwrite: true, forceBackup: true });
+                    } else {
+                        flushSave({ forceOverwrite: true, allowPreReady: true });
+                    }
+                }
+                if (typeof syncHelpRedeemUIs === 'function') syncHelpRedeemUIs();
+                return worldState.accountId;
+            }
             let idbRec = null;
             try {
                 idbRec = await idbGetRecord(IDB_ACCOUNT_KEY_ID);
             } catch (e) {}
-            const idbAccId = (idbRec && isValidAltaAccountId(idbRec.accountId))
+            const rawIdbId = (idbRec && isValidAltaAccountId(idbRec.accountId))
                 ? normalizeAltaAccountId(idbRec.accountId)
                 : null;
+            const idbAccId = (rawIdbId && rawIdbId !== 'ALTA-TN7XK9') ? rawIdbId : null;
 
             let changed = false;
-            if (isValidAltaAccountId(worldState.accountId)) {
+            if (isValidAltaAccountId(worldState.accountId) && normalizeAltaAccountId(worldState.accountId) !== 'ALTA-TN7XK9') {
                 worldState.accountId = normalizeAltaAccountId(worldState.accountId);
-                if (idbAccId && isUntouchedDefaultStarter(worldState) && worldState.accountId !== idbAccId) {
-                    worldState.accountId = idbAccId;
-                    changed = true;
-                } else if (!idbAccId) {
+                if (!idbAccId) {
                     await idbPutRecord({ id: IDB_ACCOUNT_KEY_ID, accountId: worldState.accountId });
                 }
             } else {
