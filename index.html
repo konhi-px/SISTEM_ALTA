@@ -5,11 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="SISTEM ALTA">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="theme-color" content="#090d16">
     <link rel="manifest" href="./manifest.json">
-    <link rel="icon" type="image/svg+xml" href="./public/icon.svg">
-    <link rel="apple-touch-icon" href="./public/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
     <title>SISTEM - ALTA</title>
     <meta name="description" content="SISTEM - ALTA interactive character status, tower dungeon, and RPG progression web application.">
     <meta property="og:title" content="SISTEM - ALTA">
@@ -36,9 +37,13 @@
         html, body {
             margin: 0;
             padding: 0;
-            min-height: 100vh;
             min-height: 100dvh;
-            overscroll-behavior-y: none;
+            background-color: #090d16;
+            overscroll-behavior-y: contain;
+            touch-action: manipulation;
+        }
+        button, a, select, input, textarea {
+            touch-action: manipulation;
         }
         body {
             background-color: var(--bg-main);
@@ -51,7 +56,20 @@
             font-family: 'Rajdhani', -apple-system, BlinkMacSystemFont, sans-serif;
             transition: background-color 0.35s ease;
             padding-top: max(14px, env(safe-area-inset-top));
+            padding-right: max(10px, env(safe-area-inset-right));
             padding-bottom: calc(84px + env(safe-area-inset-bottom));
+            padding-left: max(10px, env(safe-area-inset-left));
+        }
+        @media (max-width: 640px) {
+            input, select, textarea { font-size: 16px !important; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+                scroll-behavior: auto !important;
+            }
         }
 
         /* EVOLUSI EMAS MENYALA (LEVEL 50+) */
@@ -1895,8 +1913,22 @@
         <div class="dual-mode-switch-group shrink-0 ml-auto">
             <button type="button" id="btn-mode-menara" onclick="switchAppMode('menara')" class="dual-mode-btn is-active">[ ⚔️ MENARA ]</button>
             <button type="button" id="btn-mode-quiz" onclick="switchAppMode('quiz')" class="dual-mode-btn">[ 🧠 KUIS ]</button>
+            <button type="button" id="btn-pwa-install-top" onclick="triggerAltaPwaInstall()" title="Pasang SISTEM ALTA ke Layar Utama" class="dual-mode-btn hidden px-2 border-emerald-400/60 text-emerald-200">📲 Pasang App</button>
             <button type="button" id="btn-open-master-key" onclick="openMasterKeyModal()" title="Kunci Master Admin" class="dual-mode-btn px-2">🔑</button>
             <button type="button" id="btn-open-bug-report" onclick="openBugReportModal()" title="Lapor Bug" class="dual-mode-btn px-2">🐞</button>
+        </div>
+    </div>
+    <style>
+        #pwa-ios-guide-modal.hidden { display: none !important; }
+    </style>
+    <div id="pwa-ios-guide-modal" class="hidden fixed inset-0 z-[120] flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true" aria-labelledby="pwa-ios-guide-title">
+        <div class="w-full max-w-[340px] rounded-xl bg-[#0f1624] border border-cyan-500/45 p-4 space-y-2.5 text-slate-100 shadow-2xl">
+            <div id="pwa-ios-guide-title" class="font-bold text-sm text-cyan-300">📲 Pasang di iPhone / iPad</div>
+            <ol class="text-xs text-slate-300 space-y-1.5 list-decimal list-inside leading-relaxed">
+                <li>Ketuk tombol <strong class="text-white">Bagikan (Share)</strong> di toolbar Safari.</li>
+                <li>Pilih <strong class="text-white">Tambah ke Layar Utama</strong>, lalu ketuk <strong class="text-white">Tambah</strong>.</li>
+            </ol>
+            <button type="button" onclick="document.getElementById('pwa-ios-guide-modal').classList.add('hidden')" class="w-full py-2 rounded-lg bg-cyan-500/20 border border-cyan-400/60 text-cyan-100 text-xs font-bold">Mengerti</button>
         </div>
     </div>
     <nav id="alta-screen-nav-bar" aria-label="Navigasi Layar 1 Fitur" class="alta-screen-nav-bar">
@@ -2311,10 +2343,10 @@
             <div class="corner c-br"></div>
 
             <div class="flex items-center justify-between gap-2 pb-2 border-b border-cyan-500/30">
-                <div class="min-w-0">
-                    <div class="flex items-center gap-2 min-w-0">
-                        <span id="dg-header-title" class="sys-title font-bold text-base sm:text-lg tracking-wider truncate">MENARA ALTA</span>
-                        <span id="dg-header-badge" class="font-mono text-[10px] px-2 py-0.5 rounded bg-cyan-950 border border-cyan-500/40 text-cyan-300 shrink-0">LT. 1/100</span>
+                <div class="min-w-0 flex-1">
+                    <div class="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+                        <span id="dg-header-title" class="sys-title font-bold text-sm sm:text-lg tracking-wide whitespace-nowrap">MENARA ALTA</span>
+                        <span id="dg-header-badge" class="font-mono text-[10px] px-2 py-0.5 rounded bg-cyan-950 border border-cyan-500/40 text-cyan-300 shrink-0 whitespace-nowrap">LT. 1/100</span>
                     </div>
                     <div id="dg-appearance-sub" class="hidden font-mono text-[10px] text-cyan-200 truncate"></div>
                 </div>
@@ -23322,12 +23354,16 @@
             selectedFloor = Math.min(maxFloors, Math.max(1, selectedFloor || unlocked));
 
             const headerBadge = document.getElementById('dg-header-badge');
-            if (st.isDungeonSealed) {
+            if (typeof dungeonSubTab !== 'undefined' && dungeonSubTab === 'arena') {
+                if (window.ALTA_SURVIVAL_ARENA && typeof window.ALTA_SURVIVAL_ARENA.syncHeader === 'function') {
+                    window.ALTA_SURVIVAL_ARENA.syncHeader();
+                }
+            } else if (st.isDungeonSealed) {
                 headerBadge.textContent = '🔒 TERSEGEL';
-                headerBadge.className = 'font-mono text-[10px] px-2 py-0.5 rounded bg-rose-950 border border-rose-500 text-rose-200 animate-pulse';
+                headerBadge.className = 'font-mono text-[10px] px-2 py-0.5 rounded bg-rose-950 border border-rose-500 text-rose-200 animate-pulse whitespace-nowrap';
             } else {
                 headerBadge.textContent = `LT. ${unlocked}/${maxFloors}`;
-                headerBadge.className = 'font-mono text-[10px] px-2 py-0.5 rounded bg-cyan-950 border border-cyan-500/40 text-cyan-300';
+                headerBadge.className = 'font-mono text-[10px] px-2 py-0.5 rounded bg-cyan-950 border border-cyan-500/40 text-cyan-300 whitespace-nowrap';
             }
 
             if (worldState.activeBattle && !worldState.activeBattle.finished) {
@@ -29464,17 +29500,17 @@
                         const rnd = activeRoom.round || 1;
                         if (activeRoom.settled) {
                             dgBadge.textContent = `SELESAI • R${rnd}`;
-                            dgBadge.className = 'font-mono text-[10px] px-2 py-0.5 rounded bg-amber-950 border border-amber-400/70 text-amber-200 shrink-0';
+                            dgBadge.className = 'font-mono text-[10px] px-2 py-0.5 rounded bg-amber-950 border border-amber-400/70 text-amber-200 shrink-0 whitespace-nowrap';
                         } else {
                             const isHot = alive <= 3 || (Number(activeRoom.stormDamagePct) || 0) >= 22;
-                            dgBadge.textContent = `${alive}/${tot} HIDUP • R${rnd}`;
+                            dgBadge.textContent = `R${rnd} • ${alive}/${tot}`;
                             dgBadge.className = isHot
-                                ? 'font-mono text-[10px] px-2 py-0.5 rounded bg-rose-950 border border-rose-400/75 text-rose-200 shrink-0'
-                                : 'font-mono text-[10px] px-2 py-0.5 rounded bg-amber-950 border border-amber-400/65 text-amber-200 shrink-0';
+                                ? 'font-mono text-[10px] px-2 py-0.5 rounded bg-rose-950 border border-rose-400/75 text-rose-200 shrink-0 whitespace-nowrap'
+                                : 'font-mono text-[10px] px-2 py-0.5 rounded bg-amber-950 border border-amber-400/65 text-amber-200 shrink-0 whitespace-nowrap';
                         }
                     } else {
-                        dgBadge.textContent = `LOBI • ${selectedSlots} SLOT`;
-                        dgBadge.className = 'font-mono text-[10px] px-2 py-0.5 rounded bg-cyan-950 border border-cyan-500/45 text-cyan-200 shrink-0';
+                        dgBadge.textContent = 'HYBRID';
+                        dgBadge.className = 'font-mono text-[10px] px-2 py-0.5 rounded bg-cyan-950 border border-cyan-500/45 text-cyan-200 shrink-0 whitespace-nowrap';
                     }
                 }
             }
@@ -29877,15 +29913,15 @@
                                 </div>
                                 <button type="button" onclick="ALTA_SURVIVAL_ARENA.refreshLobby(false)" class="sys-btn px-2.5 py-1 rounded text-[10px] font-bold shrink-0">🔄 Segarkan</button>
                             </div>
-                            <div class="grid grid-cols-2 gap-2 text-[11px]">
+                            <div class="grid grid-cols-2 gap-2 items-end text-[11px]">
                                 <div>
-                                    <label class="text-[10px] text-slate-400 block mb-1">Kapasitas Arena (10–16)</label>
+                                    <label class="text-[10px] text-slate-400 block mb-1 leading-tight whitespace-nowrap">Kapasitas (10–16)</label>
                                     <select onchange="ALTA_SURVIVAL_ARENA.setSlots(this.value)" class="sys-input w-full rounded px-2 py-1.5 text-xs">
                                         ${[10, 12, 14, 16].map(n => `<option value="${n}" ${selectedSlots === n ? 'selected' : ''}>${n} Petarung</option>`).join('')}
                                     </select>
                                 </div>
                                 <div>
-                                    <label class="text-[10px] text-slate-400 block mb-1">Tiket Escrow (0 G Gratis)</label>
+                                    <label class="text-[10px] text-slate-400 block mb-1 leading-tight whitespace-nowrap">Tiket (0 = Gratis)</label>
                                     <input type="number" min="0" max="50000" value="${selectedFeeGold}" oninput="ALTA_SURVIVAL_ARENA.setFee(this.value)" class="sys-input w-full rounded px-2 py-1.5 text-xs" placeholder="0 Gold">
                                 </div>
                             </div>
@@ -30800,6 +30836,26 @@
         if (typeof window !== 'undefined') window.ALTA_CHAIN_PUBLIC_SUMMARY = ALTA_CHAIN_PUBLIC_SUMMARY;
 
         let deferredPwaPrompt = null;
+        function isAltaStandaloneMode() {
+            if (typeof window === 'undefined') return false;
+            return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+                window.navigator.standalone === true;
+        }
+        function isAltaIosDevice() {
+            if (typeof navigator === 'undefined') return false;
+            return /iphone|ipad|ipod/i.test(navigator.userAgent || '');
+        }
+        function syncAltaPwaButtons() {
+            const topBtn = document.getElementById('btn-pwa-install-top');
+            const badge = document.getElementById('sys-pwa-badge');
+            const installed = isAltaStandaloneMode();
+            if (installed) {
+                if (topBtn) topBtn.classList.add('hidden');
+                if (badge) badge.textContent = 'TERPASANG';
+                return;
+            }
+            if (topBtn) topBtn.classList.toggle('hidden', !(deferredPwaPrompt || isAltaIosDevice()));
+        }
         if (typeof window !== 'undefined') {
             window.addEventListener('beforeinstallprompt', (e) => {
                 e.preventDefault();
@@ -30808,6 +30864,7 @@
                 const st = document.getElementById('pwa-install-status');
                 if (badge) badge.textContent = 'SIAP PASANG';
                 if (st) st.textContent = 'Ketuk tombol di bawah untuk memasang SISTEM ALTA ke layar utama.';
+                syncAltaPwaButtons();
             });
             window.addEventListener('appinstalled', () => {
                 deferredPwaPrompt = null;
@@ -30815,7 +30872,13 @@
                 const st = document.getElementById('pwa-install-status');
                 if (badge) badge.textContent = 'TERPASANG';
                 if (st) st.textContent = 'Aplikasi SISTEM ALTA sudah terpasang di perangkat Anda.';
+                syncAltaPwaButtons();
             });
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', syncAltaPwaButtons);
+            } else {
+                syncAltaPwaButtons();
+            }
         }
 
         async function triggerAltaPwaInstall() {
@@ -30824,10 +30887,16 @@
                 deferredPwaPrompt.prompt();
                 const choice = await deferredPwaPrompt.userChoice.catch(() => null);
                 deferredPwaPrompt = null;
+                syncAltaPwaButtons();
                 if (choice && choice.outcome === 'accepted') {
                     showToast('📱 SISTEM ALTA sedang dipasang ke layar utama...');
                     return true;
                 }
+            }
+            if (isAltaIosDevice() && !isAltaStandaloneMode()) {
+                const modal = document.getElementById('pwa-ios-guide-modal');
+                if (modal) modal.classList.remove('hidden');
+                return false;
             }
             if (st) st.textContent = 'Gunakan menu browser ("Tambahkan ke Layar Utama" / "Install App") untuk memasang SISTEM ALTA.';
             showToast('Gunakan menu "Install App / Tambah ke Layar Utama" di browser Anda.');
