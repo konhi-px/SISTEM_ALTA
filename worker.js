@@ -22,6 +22,8 @@ const GITHUB_FILE_KEY_MAP = {
 
 const ALLOWED_ADMIN_ORIGINS = new Set([
     'https://konhi-px.github.io',
+    'https://localhost',
+    'capacitor://localhost',
     'http://localhost:3000',
     'http://127.0.0.1:3000',
     'http://localhost:5173',
@@ -1073,8 +1075,8 @@ function createDefaultEcosystemConfig(now = Date.now()) {
         updateLogs: [],
         liveBalanceFeed: [],
         season: {
-            number: 1,
-            name: 'Season 1: Genesis',
+            number: 2,
+            name: 'Season 2',
             startedAt: now
         },
         seasonEpoch: 1,
@@ -3292,6 +3294,15 @@ function toZeroLeakPublicLedger(ledger) {
 async function handleGetDriveCatalog(request, ctx, kv) {
     const reqUrl = new URL(request.url);
     const forceRefresh = reqUrl.searchParams.get('refresh') === '1';
+    const allowedOrigin = getAllowedCorsOrigin(request);
+    const catalogCorsHeaders = allowedOrigin
+        ? {
+            ...CACHEABLE_CATALOG_HEADERS,
+            'Access-Control-Allow-Origin': allowedOrigin,
+            'Access-Control-Allow-Credentials': 'true',
+            'Vary': 'Origin'
+        }
+        : CACHEABLE_CATALOG_HEADERS;
     const { ecosystem } = await getValidatedEcosystem(request, ctx, kv, forceRefresh).catch(() => ({ ecosystem: null }));
     if (ecosystem && ecosystem.catalogMeta && ecosystem.catalogMeta.antiRespawnAll === true) {
         const emptyVer = Number(ecosystem.catalogMeta.catalogVersion) || Date.now();
@@ -3304,7 +3315,7 @@ async function handleGetDriveCatalog(request, ctx, kv) {
             updatedAt: Number(ecosystem.catalogMeta.emptiedAt) || emptyVer,
             items: [],
             limitedShop: []
-        }, 200, { 'X-Alta-Catalog-Version': String(emptyVer) });
+        }, 200, { 'X-Alta-Catalog-Version': String(emptyVer) }, request);
     }
 
     const ptr = await getCatalogDrivePointerCached(request, ctx, kv, forceRefresh);
@@ -3322,7 +3333,7 @@ async function handleGetDriveCatalog(request, ctx, kv) {
                 updatedAt: Number(repoCat.updatedAt) || ver,
                 items,
                 limitedShop
-            }, 200, { 'X-Alta-Catalog-Version': String(ver) });
+            }, 200, { 'X-Alta-Catalog-Version': String(ver) }, request);
         }
         return jsonResponse({
             ok: true,
@@ -3331,7 +3342,7 @@ async function handleGetDriveCatalog(request, ctx, kv) {
             catalogVersion: 0,
             items: [],
             limitedShop: []
-        }, 200);
+        }, 200, null, request);
     }
 
     const cache = (typeof caches !== 'undefined' && caches && caches.default) ? caches.default : null;
@@ -3342,7 +3353,7 @@ async function handleGetDriveCatalog(request, ctx, kv) {
             const cachedVer = Number(cachedResp.headers.get('X-Alta-Catalog-Version') || 0);
             if (!ptr.catalogVersion || cachedVer === ptr.catalogVersion) {
                 const headers = new Headers(cachedResp.headers);
-                Object.entries(CACHEABLE_CATALOG_HEADERS).forEach(([k, v]) => headers.set(k, v));
+                Object.entries(catalogCorsHeaders).forEach(([k, v]) => headers.set(k, v));
                 headers.set('Content-Type', 'application/json; charset=utf-8');
                 headers.set('X-Alta-Cache', 'HIT');
                 headers.set('X-Alta-Catalog-Version', String(ptr.catalogVersion));
@@ -3370,7 +3381,7 @@ async function handleGetDriveCatalog(request, ctx, kv) {
         status: 200,
         headers: {
             'Content-Type': 'application/json; charset=utf-8',
-            ...CACHEABLE_CATALOG_HEADERS,
+            ...catalogCorsHeaders,
             'X-Alta-Cache': 'MISS',
             'X-Alta-Catalog-Version': String(effectiveVer)
         }
@@ -3630,7 +3641,7 @@ export default {
                 }, 200);
             }
 
-            if (path === '/api/online/count' && request.method === 'GET') {
+            if ((path === '/api/online/count' || path === '/online-count') && request.method === 'GET') {
                 const now = Date.now();
                 const state = await readOnlineUsersCache(now);
                 return jsonResponse({
@@ -4008,6 +4019,15 @@ export default {
                 const bypass = url.searchParams.get('refresh') === '1';
                 const { ecosystem, cacheHit, rolledBack } = await getValidatedEcosystem(request, ctx, kv, bypass);
                 const ecoVer = Number(ecosystem.ecosystemVersion) || 1;
+                const allowedOrigin = getAllowedCorsOrigin(request);
+                const ecoCors = allowedOrigin
+                    ? {
+                        ...CACHEABLE_ECOSYSTEM_HEADERS,
+                        'Access-Control-Allow-Origin': allowedOrigin,
+                        'Access-Control-Allow-Credentials': 'true',
+                        'Vary': 'Origin'
+                    }
+                    : CACHEABLE_ECOSYSTEM_HEADERS;
                 return new Response(JSON.stringify({
                     ok: true,
                     ecosystem,
@@ -4017,7 +4037,7 @@ export default {
                     status: 200,
                     headers: {
                         'Content-Type': 'application/json; charset=utf-8',
-                        ...CACHEABLE_ECOSYSTEM_HEADERS,
+                        ...ecoCors,
                         'X-Alta-Cache': cacheHit ? 'HIT' : 'MISS',
                         'X-Alta-Ecosystem-Version': String(ecoVer)
                     }
@@ -4244,7 +4264,7 @@ export default {
             }
 
             // ---------- EKONOMI TERTUTUP 1:1, TOKO ATOMIK, MENARA/KUIS & MESIN MINT 24 JAM ----------
-            if (path === '/api/economy/status' && request.method === 'GET') {
+            if ((path === '/api/economy/status' || path === '/economy/vault') && request.method === 'GET') {
                 const now = Date.now();
                 const { vault, tickRes } = await loadGoldVaultWithMintTick(kv, now);
                 return jsonResponse({
@@ -7330,7 +7350,7 @@ export default {
             }
 
             // ---------- KATALOG DRIVE EDGE CACHE + ANTI-RESPAWN EMPTY + CHAIN V16 + GITHUB SYNC ----------
-            if (path === '/api/catalog' && request.method === 'GET') {
+            if ((path === '/api/catalog' || path === '/catalog/edge-cache') && request.method === 'GET') {
                 return await handleGetDriveCatalog(request, ctx, kv);
             }
 

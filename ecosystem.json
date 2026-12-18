@@ -2,12 +2,12 @@
   "format": "ALTA_ECOSYSTEM_REPO_V1",
   "timezone": "Asia/Makassar",
   "gameVersion": "15.0.0",
-  "ecosystemVersion": 2,
+  "ecosystemVersion": 3,
   "updatedAt": 1797000000000,
   "updatedAtWita": "2026-12-16 16:00:00 WITA",
   "season": {
-    "number": 1,
-    "name": "Season 1: Genesis",
+    "number": 2,
+    "name": "Season 2",
     "startedAt": 1797000000000
   },
   "seasonEpoch": 1,
@@ -74,13 +74,62 @@
   },
   "rankConfig": {
     "tiers": [
-      { "id": "F", "name": "Rank F", "order": 0, "starsRequired": 4, "icon": "🪨", "color": "#94a3b8" },
-      { "id": "E", "name": "Rank E", "order": 1, "starsRequired": 5, "icon": "🥉", "color": "#cd7f32" },
-      { "id": "D", "name": "Rank D", "order": 2, "starsRequired": 6, "icon": "🛡️", "color": "#38bdf8" },
-      { "id": "C", "name": "Rank C", "order": 3, "starsRequired": 7, "icon": "⚔️", "color": "#34d399" },
-      { "id": "B", "name": "Rank B", "order": 4, "starsRequired": 8, "icon": "💎", "color": "#a78bfa" },
-      { "id": "A", "name": "Rank A", "order": 5, "starsRequired": 10, "icon": "🔥", "color": "#f97316" },
-      { "id": "S", "name": "Rank S", "order": 6, "starsRequired": 0, "icon": "👑", "color": "#facc15" }
+      {
+        "id": "F",
+        "name": "Rank F",
+        "order": 0,
+        "starsRequired": 4,
+        "icon": "🪨",
+        "color": "#94a3b8"
+      },
+      {
+        "id": "E",
+        "name": "Rank E",
+        "order": 1,
+        "starsRequired": 5,
+        "icon": "🥉",
+        "color": "#cd7f32"
+      },
+      {
+        "id": "D",
+        "name": "Rank D",
+        "order": 2,
+        "starsRequired": 6,
+        "icon": "🛡️",
+        "color": "#38bdf8"
+      },
+      {
+        "id": "C",
+        "name": "Rank C",
+        "order": 3,
+        "starsRequired": 7,
+        "icon": "⚔️",
+        "color": "#34d399"
+      },
+      {
+        "id": "B",
+        "name": "Rank B",
+        "order": 4,
+        "starsRequired": 8,
+        "icon": "💎",
+        "color": "#a78bfa"
+      },
+      {
+        "id": "A",
+        "name": "Rank A",
+        "order": 5,
+        "starsRequired": 10,
+        "icon": "🔥",
+        "color": "#f97316"
+      },
+      {
+        "id": "S",
+        "name": "Rank S",
+        "order": 6,
+        "starsRequired": 0,
+        "icon": "👑",
+        "color": "#facc15"
+      }
     ],
     "allowDynamicTiersAboveS": true,
     "shopRankGateEnabled": true,
@@ -132,8 +181,8 @@
     "hpRegenIntervalSec": 35,
     "mpBaseRatePerSec": 0.4,
     "mpExhaustRatePerSec": 0.04,
-    "criticalRegenMultiplier": 1.0,
-    "exhaustedRegenMultiplier": 1.0
+    "criticalRegenMultiplier": 1,
+    "exhaustedRegenMultiplier": 1
   },
   "spConfig": {
     "spTier1Gain": 1,
@@ -150,5 +199,5 @@
     "cdn.jsdelivr.net"
   ],
   "glbMaxSizeMb": 5,
-  "integrityHash": "f26d52bd7508db66b48ce5abe384ab7ec153583f07ab080c9ef9377e7028c5df"
+  "integrityHash": "0c45b5d63c093031d8ecf1f432cf5305dcd27dcef1362e82ebaee425c8800982"
 }

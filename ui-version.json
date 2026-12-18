@@ -1,7 +1,8 @@
 {
-  "version": "2026.12.18-v2.4",
-  "updatedAt": 1797667200000,
-  "updatedAtWita": "2026-12-18 16:00:00 WITA",
+  "version": "2026.12.18-v2.5.3",
+  "uiVersion": "2026.12.18-v2.5.3",
+  "updatedAt": 1797670800000,
+  "updatedAtWita": "2026-12-18 17:00:00 WITA",
   "minCompatible": "15.0.0",
-  "swCache": "alta-pwa-v2.4"
+  "swCache": "alta-pwa-v2.5.3"
 }

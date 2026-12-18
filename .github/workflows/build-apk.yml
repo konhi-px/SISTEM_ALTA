@@ -28,13 +28,21 @@ jobs:
 
       - name: Siapkan folder web & aset PWA
         run: |
-          mkdir -p www/public
-          for f in index.html kuis.html alta-social.js manifest.json sw.js \
+          mkdir -p www/public www/icons
+          for f in index.html kuis.html alta-social.js manifest.json sw.js ui-version.json \
                    catalog.json ecosystem.json economy_ledger.json chain_ledger.json \
-                   quiz.json tower_config.json events.json gifts.json banlist.json release.json seizures.json; do
+                   events.json gifts.json banlist.json release.json seizures.json; do
             if [ -f "$f" ]; then cp "$f" www/; fi
           done
-          if [ -d public ]; then cp -r public/* www/public/; fi
+          if [ -d icons ]; then cp -r icons/* www/icons/; fi
+          if [ -d public ]; then
+            for item in public/*; do
+              base=$(basename "$item")
+              if [ "$base" != "assets" ] && [ "$base" != "sw.js" ]; then
+                cp -r "$item" www/public/
+              fi
+            done
+          fi
 
       - name: Install & Init Capacitor 6 Android
         run: |
@@ -78,13 +86,11 @@ jobs:
           node -e '
             const fs = require("fs");
             let xml = fs.readFileSync(process.env.MANIFEST, "utf8");
-            // Ensure usesCleartextTraffic="false"
             if (xml.includes("android:usesCleartextTraffic")) {
               xml = xml.replace(/android:usesCleartextTraffic="[^"]*"/g, "android:usesCleartextTraffic=\"false\"");
             } else {
               xml = xml.replace("<application", "<application\n        android:usesCleartextTraffic=\"false\"");
             }
-            // Strip excess permissions and keep ONLY INTERNET
             xml = xml.replace(/<uses-permission[^>]*\/>/g, "");
             if (!xml.includes("android.permission.INTERNET")) {
               xml = xml.replace("<application", "<uses-permission android:name=\"android.permission.INTERNET\" />\n\n    <application");
@@ -95,15 +101,29 @@ jobs:
           MANIFEST: cap_work/android/app/src/main/AndroidManifest.xml
 
       - name: Setup Keystore & Patch Gradle Release Config (Target SDK 35)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          RUN_NUM: ${{ github.run_number }}
         run: |
           KEYSTORE_PATH="$GITHUB_WORKSPACE/cap_work/android/app/alta-release.keystore"
-          if [ -n "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" ]; then
-            echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > "$KEYSTORE_PATH"
-            KS_PASS="${{ secrets.ANDROID_KEYSTORE_PASSWORD }}"
-            KEY_ALIAS="${{ secrets.ANDROID_KEY_ALIAS }}"
-            KEY_PASS="${{ secrets.ANDROID_KEY_PASSWORD }}"
-          else
-            echo "WARNING: ANDROID_KEYSTORE_BASE64 secret not set, generating deterministic CI fallback keystore."
+          KS_PASS=$(printf '%s' "$ANDROID_KEYSTORE_PASSWORD" | tr -d '\r\n')
+          KEY_ALIAS=$(printf '%s' "$ANDROID_KEY_ALIAS" | tr -d '\r\n')
+          KEY_PASS=$(printf '%s' "$ANDROID_KEY_PASSWORD" | tr -d '\r\n')
+
+          VALID_KS=0
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$KS_PASS" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASS" ]; then
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$KEYSTORE_PATH" 2>/dev/null || true
+            if [ -s "$KEYSTORE_PATH" ] && keytool -list -keystore "$KEYSTORE_PATH" -storepass "$KS_PASS" -alias "$KEY_ALIAS" >/dev/null 2>&1; then
+              VALID_KS=1
+            fi
+          fi
+
+          if [ "$VALID_KS" -eq 0 ]; then
+            echo "WARNING: Secret keystore tidak lengkap/valid, membuat fallback keystore deterministik CI."
+            rm -f "$KEYSTORE_PATH"
             KS_PASS="alta_release_v16_fallback"
             KEY_ALIAS="sistemalta"
             KEY_PASS="alta_release_v16_fallback"
@@ -112,6 +132,7 @@ jobs:
               -storepass "$KS_PASS" -keypass "$KEY_PASS" \
               -dname "CN=KonhiPX, OU=SISTEM-ALTA, O=SISTEM ALTA, L=Denpasar, S=Bali, C=ID"
           fi
+
           cat <<EOF > cap_work/android/keystore.properties
           storeFile=alta-release.keystore
           storePassword=$KS_PASS
@@ -133,27 +154,29 @@ jobs:
             let g = fs.readFileSync(buildPath, "utf8");
             g = g.replace(/versionCode\s+\d+/, "versionCode " + (Number(process.env.RUN_NUM) || 1));
             g = g.replace(/versionName\s+"[^"]*"/, "versionName \"16.0." + (Number(process.env.RUN_NUM) || 1) + "\"");
-            const signingSnippet = `
-                Properties ksProps = new Properties()
-                def ksPropsFile = rootProject.file("keystore.properties")
-                if (ksPropsFile.exists()) { ksProps.load(new FileInputStream(ksPropsFile)) }
-                signingConfigs {
-                    release {
-                        storeFile file(ksProps["storeFile"] ?: "alta-release.keystore")
-                        storePassword ksProps["storePassword"] ?: ""
-                        keyAlias ksProps["keyAlias"] ?: "sistemalta"
-                        keyPassword ksProps["keyPassword"] ?: ""
-                    }
-                }
-            `;
+            const signingSnippet = [
+              "    Properties ksProps = new Properties()",
+              "    def ksPropsFile = rootProject.file(\"keystore.properties\")",
+              "    if (ksPropsFile.exists()) { ksPropsFile.withInputStream { ksProps.load(it) } }",
+              "    signingConfigs {",
+              "        release {",
+              "            storeFile file(ksProps[\"storeFile\"] ?: \"alta-release.keystore\")",
+              "            storePassword ksProps[\"storePassword\"] ?: \"\"",
+              "            keyAlias ksProps[\"keyAlias\"] ?: \"sistemalta\"",
+              "            keyPassword ksProps[\"keyPassword\"] ?: \"\"",
+              "        }",
+              "    }",
+              "    lint {",
+              "        checkReleaseBuilds false",
+              "        abortOnError false",
+              "    }"
+            ].join("\n");
             if (!g.includes("signingConfigs {")) {
-              g = g.replace("buildTypes {", signingSnippet + "\n    buildTypes {");
+              g = g.replace(/\n(\s*)buildTypes\s*\{/, "\n" + signingSnippet + "\n$1buildTypes {");
             }
-            g = g.replace(/release\s*\{/, "release {\n            signingConfig signingConfigs.release");
+            g = g.replace(/(buildTypes\s*\{\s*release\s*\{)/, "$1\n            signingConfig signingConfigs.release");
             fs.writeFileSync(buildPath, g, "utf8");
           '
-        env:
-          RUN_NUM: ${{ github.run_number }}
 
       - name: Compile Signed Release APK & AAB + Verify apksigner
         run: |

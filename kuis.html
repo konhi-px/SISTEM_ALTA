@@ -52,9 +52,7 @@
         }
         .topbar {
             display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: space-between;
+            flex-direction: column;
             gap: 8px;
             padding: 10px 12px;
             border-radius: 14px;
@@ -62,11 +60,29 @@
             border: 1px solid var(--border);
             box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
         }
+        .topbar-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            width: 100%;
+        }
+        .topbar-status-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            width: 100%;
+            padding-top: 6px;
+            border-top: 1px solid rgba(56, 189, 248, 0.16);
+        }
         .btn-back-main {
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            padding: 9px 13px;
+            padding: 8px 12px;
             border-radius: 10px;
             border: 1px solid rgba(56, 189, 248, 0.55);
             background: linear-gradient(135deg, rgba(14, 116, 144, 0.42), rgba(15, 23, 42, 0.95));
@@ -79,7 +95,7 @@
         }
         .btn-back-main:active { transform: scale(0.98); }
         .btn-back-main:hover { border-color: #38bdf8; }
-        .topbar-right {
+        .topbar-actions {
             display: flex;
             align-items: center;
             gap: 6px;
@@ -153,6 +169,40 @@
             gap: 10px;
             padding-bottom: 12px;
             border-bottom: 1px solid rgba(56, 189, 248, 0.22);
+        }
+        .frame-head-title {
+            min-width: 0;
+            flex: 1;
+        }
+        .frame-head-meta {
+            text-align: right;
+            flex-shrink: 0;
+        }
+        @media (max-width: 640px) {
+            .frame-head {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 8px;
+            }
+            .frame-head-title,
+            .frame-head-meta {
+                width: 100%;
+                min-width: 0;
+            }
+            .frame-head-meta {
+                text-align: left;
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                justify-content: space-between;
+                gap: 6px;
+                padding-top: 6px;
+                border-top: 1px dashed rgba(56, 189, 248, 0.22);
+            }
+            .frame-head-meta .pool-line {
+                margin-top: 0;
+                text-align: left;
+            }
         }
         .title-main {
             margin: 0;
@@ -365,24 +415,28 @@
             <button type="button" id="qz-btn-apply-update" class="update-banner-btn">🔄 Perbarui UI</button>
         </div>
         <header class="topbar">
-            <a href="./index.html" class="btn-back-main" id="btn-back-main">
-                <span>⬅️ Kembali ke Game Utama</span>
-            </a>
-            <div class="topbar-right mono">
-                <span class="badge-chip ver" id="qz-version-pill">v2026.12.18-v2.4</span>
+            <div class="topbar-row">
+                <a href="./index.html" class="btn-back-main" id="btn-back-main">
+                    <span>⬅️ Kembali ke Game Utama</span>
+                </a>
+                <div class="topbar-actions mono">
+                    <button type="button" id="btn-pwa-install" class="badge-chip pwa hidden">📲 Pasang</button>
+                    <button type="button" id="btn-refresh-quiz" class="btn-refresh" title="Muat ulang soal &amp; status kas">🔄 Segarkan</button>
+                </div>
+            </div>
+            <div class="topbar-status-row mono">
+                <span class="badge-chip ver" id="qz-version-pill">v2026.12.18-v2.5.3</span>
                 <span class="badge-chip live" id="qz-live-pill">🟢 <span id="qz-online-count">0</span> Online Live</span>
-                <button type="button" id="btn-pwa-install" class="badge-chip pwa hidden">📲 Pasang</button>
-                <button type="button" id="btn-refresh-quiz" class="btn-refresh" title="Muat ulang soal & status kas">🔄 Segarkan</button>
             </div>
         </header>
 
         <section class="frame">
             <div class="frame-head">
-                <div>
+                <div class="frame-head-title">
                     <h1 class="title-main">🧠 KUIS ALTA</h1>
                     <div class="sub-main">Ujian Pengetahuan Berjenjang Satu Arah — Jawab benar untuk klaim hadiah &amp; lanjut permanen ke level berikutnya.</div>
                 </div>
-                <div class="mono" style="text-align:right; flex-shrink:0;">
+                <div class="frame-head-meta mono">
                     <span id="qz-progress-badge" class="level-pill">LEVEL 1</span>
                     <div id="qz-pool-badge" class="pool-line">Kas Menara &amp; Kuis: 🪙 0</div>
                 </div>
@@ -422,7 +476,7 @@
             'use strict';
 
             const API_BASE = 'https://alta-social-backend.opguwehmc.workers.dev';
-            const UI_VERSION_CODE = '2026.12.18-v2.4';
+            const UI_VERSION_CODE = '2026.12.18-v2.5.3';
             const GITHUB_RAW_BASE = 'https://raw.githubusercontent.com/konhi-px/SISTEM_ALTA/main';
             const STORAGE_KEY = 'SISTEM_ALTA_CANON_V6';
             const STORAGE_BACKUP_KEY = 'SISTEM_ALTA_CANON_BACKUP';
@@ -511,6 +565,8 @@
             let towerPoolGold = 0;
             let onlineCount = 0;
             let isServerOnline = (typeof navigator === 'undefined') ? true : (navigator.onLine !== false);
+            let connStatus = isServerOnline ? 'online' : 'offline';
+            let lastErrorCode = '';
             let submitInProgress = false;
             let toastTimer = null;
             let syncChannel = null;
@@ -1039,37 +1095,79 @@
                 if (onlineRes && onlineRes.ok && Number.isFinite(Number(onlineRes.onlineCount))) {
                     onlineCount = Math.max(0, parseInt(onlineRes.onlineCount, 10) || 0);
                     isServerOnline = (typeof navigator === 'undefined') ? true : (navigator.onLine !== false);
-                } else if ((typeof navigator !== 'undefined' && navigator.onLine === false) || (!ecoSrv && !vaultRes && !onlineRes)) {
+                    connStatus = isServerOnline ? 'online' : 'offline';
+                    lastErrorCode = '';
+                } else if (typeof navigator !== 'undefined' && navigator.onLine === false) {
                     isServerOnline = false;
+                    connStatus = 'offline';
+                    lastErrorCode = '';
+                } else if (!ecoSrv && !vaultRes && !onlineRes && connStatus === 'online') {
+                    isServerOnline = false;
+                    connStatus = 'worker';
+                    lastErrorCode = 'ERR: WORKER';
                 }
             }
 
             function updateConnectivityPill() {
                 const pill = document.getElementById('qz-live-pill');
                 if (!pill) return;
-                const onlineNow = isServerOnline && (typeof navigator === 'undefined' || navigator.onLine !== false);
-                if (onlineNow) {
+                const navOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+                if (isServerOnline && connStatus === 'online' && !navOffline) {
                     pill.className = 'badge-chip live';
+                    pill.style.borderColor = '';
+                    pill.style.color = '';
+                    pill.style.background = '';
+                    pill.removeAttribute('title');
                     pill.innerHTML = `🟢 <span id="qz-online-count">${onlineCount}</span> Online Live`;
-                } else {
+                } else if (navOffline || connStatus === 'offline') {
                     pill.className = 'badge-chip';
                     pill.style.borderColor = 'rgba(251, 191, 36, 0.55)';
                     pill.style.color = '#fde68a';
                     pill.style.background = 'rgba(120, 53, 15, 0.32)';
+                    pill.title = 'Perangkat sedang tidak terhubung ke internet.';
                     pill.textContent = '🟡 OFFLINE (Mode Lokal)';
+                } else {
+                    pill.className = 'badge-chip';
+                    pill.style.borderColor = 'rgba(251, 113, 133, 0.65)';
+                    pill.style.color = '#fecdd3';
+                    pill.style.background = 'rgba(136, 19, 55, 0.45)';
+                    pill.title = `Koneksi internet aktif, namun API Worker bermasalah (${lastErrorCode || 'ERR: WORKER'}).`;
+                    pill.textContent = `⚠️ ${lastErrorCode || 'ERR: WORKER'}`;
+                }
+            }
+
+            async function probeCorsVsWorker() {
+                try {
+                    const ctrl = new AbortController();
+                    const timer = setTimeout(() => ctrl.abort(), 3500);
+                    await fetch(`${API_BASE}/status?ping=1&t=${Date.now()}`, { mode: 'no-cors', cache: 'no-store', signal: ctrl.signal });
+                    clearTimeout(timer);
+                    return 'ERR: CORS';
+                } catch (_) {
+                    return 'ERR: WORKER';
                 }
             }
 
             async function checkServerConnectivity() {
                 if (typeof navigator !== 'undefined' && navigator.onLine === false) {
                     isServerOnline = false;
+                    connStatus = 'offline';
+                    lastErrorCode = '';
                     updateConnectivityPill();
                     return false;
                 }
                 try {
-                    const res = await fetch(`${API_BASE}/api/online/count?ping=1&t=${Date.now()}`, { cache: 'no-store' });
+                    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+                    const timer = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
+                    const res = await fetch(`${API_BASE}/api/online/count?ping=1&t=${Date.now()}`, {
+                        cache: 'no-store',
+                        ...(ctrl ? { signal: ctrl.signal } : {})
+                    });
+                    if (timer) clearTimeout(timer);
                     if (!res.ok) {
                         isServerOnline = false;
+                        connStatus = 'http_error';
+                        lastErrorCode = `ERR: HTTP ${res.status}`;
                         updateConnectivityPill();
                         return false;
                     }
@@ -1078,10 +1176,22 @@
                         onlineCount = Math.max(0, parseInt(data.onlineCount, 10) || 0);
                     }
                     isServerOnline = true;
+                    connStatus = 'online';
+                    lastErrorCode = '';
                     updateConnectivityPill();
                     return true;
-                } catch (_) {
+                } catch (err) {
                     isServerOnline = false;
+                    if (err && err.name === 'AbortError') {
+                        connStatus = 'timeout';
+                        lastErrorCode = 'ERR: TIMEOUT';
+                    } else if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+                        connStatus = 'offline';
+                        lastErrorCode = '';
+                    } else {
+                        lastErrorCode = await probeCorsVsWorker();
+                        connStatus = lastErrorCode === 'ERR: CORS' ? 'cors' : 'worker';
+                    }
                     updateConnectivityPill();
                     return false;
                 }
@@ -1114,10 +1224,15 @@
                 updateConnectivityPill();
                 const poolEl = document.getElementById('qz-pool-badge');
                 if (poolEl) {
-                    const onlineNow = isServerOnline && (typeof navigator === 'undefined' || navigator.onLine !== false);
-                    poolEl.textContent = onlineNow
-                        ? `Kas Menara & Kuis: 🪙 ${formatNumber(towerPoolGold)}`
-                        : 'Mode Offline: EXP & ⭐ tetap cair (0 Gold)';
+                    const navOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+                    const onlineNow = isServerOnline && connStatus === 'online' && !navOffline;
+                    if (onlineNow) {
+                        poolEl.textContent = `Kas Menara & Kuis: 🪙 ${formatNumber(towerPoolGold)}`;
+                    } else if (navOffline || connStatus === 'offline') {
+                        poolEl.textContent = 'Mode Offline: EXP & ⭐ tetap cair (0 Gold)';
+                    } else {
+                        poolEl.textContent = `API Bermasalah (${lastErrorCode || 'ERR: WORKER'}): EXP & ⭐ lokal`;
+                    }
                 }
 
                 const stage = document.getElementById('qz-stage-container');
@@ -1390,14 +1505,25 @@
             }
 
             let waitingSwWorker = null;
-            let remoteUiVer = '';
+            let remoteUiVer = UI_VERSION_CODE;
             let lastUiVerCheckAt = 0;
 
+            function formatUiVersionBadge(ver) {
+                const clean = String(ver || UI_VERSION_CODE).trim().replace(/^v/i, '');
+                return clean ? `v${clean}` : `v${UI_VERSION_CODE}`;
+            }
+
+            function syncVersionPill(ver) {
+                const pill = document.getElementById('qz-version-pill');
+                if (pill) pill.textContent = formatUiVersionBadge(ver);
+            }
+
             function showUiUpdateBanner(ver) {
-                remoteUiVer = String(ver || '');
+                remoteUiVer = String(ver || UI_VERSION_CODE).trim().replace(/^v/i, '');
+                syncVersionPill(remoteUiVer);
                 const banner = document.getElementById('qz-update-banner');
                 const verEl = document.getElementById('qz-remote-ver');
-                if (verEl) verEl.textContent = remoteUiVer || 'terbaru';
+                if (verEl) verEl.textContent = formatUiVersionBadge(remoteUiVer);
                 if (banner) banner.classList.remove('hidden');
             }
 
@@ -1410,21 +1536,34 @@
                     const res = await fetch(`./ui-version.json?t=${now}`, { cache: 'no-store' });
                     if (!res.ok) return false;
                     const data = await res.json().catch(() => null);
-                    const rVer = data && data.version ? String(data.version).trim() : '';
-                    if (rVer && rVer !== UI_VERSION_CODE) {
-                        showUiUpdateBanner(rVer);
-                        return true;
+                    const rawVer = data && (data.version || data.uiVersion) ? String(data.version || data.uiVersion).trim() : '';
+                    const rVer = rawVer.replace(/^v/i, '');
+                    if (rVer) {
+                        remoteUiVer = rVer;
+                        syncVersionPill(rVer);
+                        if (rVer !== UI_VERSION_CODE) {
+                            showUiUpdateBanner(rVer);
+                            return true;
+                        }
                     }
                 } catch (_) {}
                 return false;
             }
 
             function initPwa() {
+                syncVersionPill(UI_VERSION_CODE);
                 if ('serviceWorker' in navigator && window.location && window.location.protocol !== 'file:') {
                     navigator.serviceWorker.addEventListener('controllerchange', () => {
                         if (window.__altaQuizSwReloading) return;
                         window.__altaQuizSwReloading = true;
                         window.location.reload();
+                    });
+                    navigator.serviceWorker.addEventListener('message', (ev) => {
+                        const d = ev && ev.data;
+                        if (d && d.type === 'ALTA_SW_UPDATED' && d.version) {
+                            const rVer = String(d.version).trim().replace(/^v/i, '');
+                            if (rVer && rVer !== UI_VERSION_CODE) showUiUpdateBanner(rVer);
+                        }
                     });
                     navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
                         if (!reg) return;
@@ -1447,7 +1586,13 @@
                 }
                 const applyBtn = document.getElementById('qz-btn-apply-update');
                 if (applyBtn) {
-                    applyBtn.addEventListener('click', () => {
+                    applyBtn.addEventListener('click', async () => {
+                        try {
+                            if (typeof caches !== 'undefined' && caches.keys) {
+                                const keys = await caches.keys();
+                                await Promise.all(keys.map(k => caches.delete(k).catch(() => false)));
+                            }
+                        } catch (_) {}
                         if (waitingSwWorker) {
                             try { waitingSwWorker.postMessage({ type: 'SKIP_WAITING' }); } catch (_) {}
                         }

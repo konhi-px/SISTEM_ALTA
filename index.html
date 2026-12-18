@@ -1455,7 +1455,7 @@
     <div id="alta-dual-mode-bar" class="dual-mode-bar flex-wrap">
         <div class="flex items-center gap-1.5 min-w-0">
             <div class="dual-mode-brand truncate">SISTEM // ALTA</div>
-            <button type="button" id="ui-build-version-btn" onclick="openUpdateLogsModal()" title="Klik untuk melihat catatan pembaruan" class="px-1.5 py-0.5 rounded bg-slate-900 border border-cyan-500/40 font-mono text-[9px] font-bold text-cyan-300 hover:border-cyan-300 shrink-0"><span id="ui-build-version-top">v2026.12.18-v2.4</span></button>
+            <button type="button" id="ui-build-version-btn" onclick="openUpdateLogsModal()" title="Klik untuk melihat catatan pembaruan" class="px-1.5 py-0.5 rounded bg-slate-900 border border-cyan-500/40 font-mono text-[9px] font-bold text-cyan-300 hover:border-cyan-300 shrink-0"><span id="ui-build-version-top">v2026.12.18-v2.5.3</span></button>
             <span id="ui-online-pill" class="px-1.5 py-0.5 rounded bg-emerald-950/80 border border-emerald-500/40 font-mono text-[9px] font-bold text-emerald-300 shrink-0">🟢 <span id="ui-online-count">0</span> Player Online</span>
         </div>
         <div class="dual-mode-switch-group shrink-0 ml-auto">
@@ -1478,7 +1478,7 @@
                 <option value="menara:dungeon:tower">🗼 Menara 100 Lantai</option>
                 <option value="menara:dungeon:pvp">⚔️ Arena PvP (15+ Mnt)</option>
                 <option value="menara:dungeon:arena">👑 ALTA Survival Arena (10-16)</option>
-                <option value="menara:dungeon:bantuan">🔮 Bantuan &amp; Batuan</option>
+                <option value="menara:dungeon:bantuan">🔮 Bantuan &amp; Buff</option>
             </optgroup>
             <optgroup label="Pasar &amp; Kuis">
                 <option value="menara:toko:shop">🛒 Toko Resmi</option>
@@ -1541,7 +1541,7 @@
                     <div class="flex items-center gap-2 flex-wrap">
                         <span id="ui-avatar-badge" class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-900 border border-amber-400/50 text-base shrink-0">⚔️</span>
                         <h1 id="ui-header-title" class="sys-title font-black text-lg sm:text-xl tracking-[0.2em] truncate">SISTEM - ALTA</h1>
-                        <span id="ui-season-badge" class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-amber-950/80 border border-amber-400/50 text-amber-200 tracking-wider shrink-0">Season 1</span>
+                        <span id="ui-season-badge" class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-amber-950/80 border border-amber-400/50 text-amber-200 tracking-wider shrink-0">Season 2</span>
                         <span id="ui-rank-header-pill" class="rank-pill shrink-0">🪨 RANK F • ⭐ 0/4</span>
                         <span id="ui-level-50-badge" class="hidden font-mono text-[10px] font-extrabold px-2 py-0.5 rounded bg-amber-500/25 border border-amber-400 text-amber-200 tracking-wider shrink-0">👑 EMAS MENYALA</span>
                     </div>
@@ -1550,7 +1550,7 @@
                 <div class="flex items-center gap-1.5 shrink-0">
                     <button type="button" id="btn-audio-toggle" onclick="toggleAudioMute()" title="Suara Sistem ALTA" class="v13-audio-btn">
                         <span id="btn-audio-icon">🔊</span>
-                        <span id="btn-audio-label" class="hidden sm:inline">SFX</span>
+                        <span id="btn-audio-label">SFX</span>
                     </button>
                     <button type="button" onclick="openEventModal()" class="event-header-btn shrink-0">
                         <span>✉️ PESAN</span>
@@ -2949,7 +2949,7 @@
             <div class="flex items-center justify-between gap-2 pb-2 border-b border-cyan-500/30">
                 <div class="flex items-center gap-2 flex-wrap">
                     <span class="sys-title font-bold text-sm tracking-wider text-cyan-300">🗓️ SEASON BARU DIMULAI</span>
-                    <span id="sr-season-badge" class="px-2 py-0.5 rounded bg-cyan-950/90 border border-cyan-400/60 text-cyan-200 text-[10px] font-bold">Season 1</span>
+                    <span id="sr-season-badge" class="px-2 py-0.5 rounded bg-cyan-950/90 border border-cyan-400/60 text-cyan-200 text-[10px] font-bold">Season 2</span>
                 </div>
                 <span id="sr-month-key" class="text-[10px] text-slate-400">0000-00</span>
             </div>
@@ -3210,8 +3210,8 @@
         }
         const IDB_NAME = 'SISTEM_ALTA_IDB_V1';
         const IDB_STORE = 'saves';
-        const BUILD_VERSION = 'v2026.12.18-v2.4';
-        const UI_VERSION_CODE = '2026.12.18-v2.4';
+        const BUILD_VERSION = 'v2026.12.18-v2.5.3';
+        const UI_VERSION_CODE = '2026.12.18-v2.5.3';
         const MEMORY_SYSTEM_VERSION = 13;
         const SAVE_SCHEMA = 20;
         const PRE_V19_BACKUP_KEY = 'ALTA_SAVE_BACKUP_PRE_V19';
@@ -3248,8 +3248,11 @@
         const MP_EXHAUST_RATE_PER_SEC = 0.04; // Saat Kelelahan: +0.04 MP/s hingga pulih 25% Max MP
 
         const ALTA_NETWORK = (() => {
-            const PING_URL = 'https://alta-social-backend.opguwehmc.workers.dev/api/online/count';
+            const WORKER_ORIGIN = 'https://alta-social-backend.opguwehmc.workers.dev';
+            const PING_URL = `${WORKER_ORIGIN}/api/online/count`;
             let online = (typeof navigator === 'undefined') ? true : (navigator.onLine !== false);
+            let connStatus = online ? 'online' : 'offline';
+            let lastErrorCode = '';
             let knownOnlineCount = 0;
             let checking = false;
 
@@ -3257,12 +3260,19 @@
                 if (typeof document === 'undefined') return;
                 const pill = document.getElementById('ui-online-pill');
                 if (!pill) return;
-                if (online && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+                const navOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+                if (online && connStatus === 'online' && !navOffline) {
                     pill.className = 'px-1.5 py-0.5 rounded bg-emerald-950/80 border border-emerald-500/40 font-mono text-[9px] font-bold text-emerald-300 shrink-0';
+                    pill.removeAttribute('title');
                     pill.innerHTML = `🟢 <span id="ui-online-count">${knownOnlineCount}</span> Player Online`;
-                } else {
+                } else if (navOffline || connStatus === 'offline') {
                     pill.className = 'px-1.5 py-0.5 rounded bg-rose-950/85 border border-rose-500/50 font-mono text-[9px] font-bold text-rose-200 shrink-0';
+                    pill.title = 'Perangkat sedang tidak terhubung ke internet.';
                     pill.textContent = '🔴 OFFLINE (Mode Lokal)';
+                } else {
+                    pill.className = 'px-1.5 py-0.5 rounded bg-amber-950/90 border border-amber-500/60 font-mono text-[9px] font-bold text-amber-200 shrink-0';
+                    pill.title = `Koneksi internet aktif, namun API Worker bermasalah (${lastErrorCode || 'ERR: WORKER'}).`;
+                    pill.textContent = `⚠️ ${lastErrorCode || 'ERR: WORKER'}`;
                 }
             }
 
@@ -3278,19 +3288,41 @@
                 } catch (_) {}
             }
 
-            function setOnline(nextState, countOpt) {
-                const prev = online;
-                online = Boolean(nextState) && (typeof navigator === 'undefined' || navigator.onLine !== false);
+            function applyState(nextOnline, nextStatus, countOpt, errCode = '') {
+                const prevOnline = online;
+                const prevStatus = connStatus;
+                const prevErr = lastErrorCode;
+                const navOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+                if (navOffline) {
+                    online = false;
+                    connStatus = 'offline';
+                    lastErrorCode = '';
+                } else {
+                    online = Boolean(nextOnline);
+                    connStatus = online ? 'online' : (nextStatus || 'worker');
+                    lastErrorCode = online ? '' : String(errCode || '');
+                }
                 if (Number.isFinite(Number(countOpt))) {
                     knownOnlineCount = Math.max(0, parseInt(countOpt, 10) || 0);
                 }
-                if (prev !== online) notifyUiChanged();
-                else updateBadge();
+                if (prevOnline !== online || prevStatus !== connStatus || prevErr !== lastErrorCode) {
+                    notifyUiChanged();
+                } else {
+                    updateBadge();
+                }
+            }
+
+            function setOnline(nextState, countOpt) {
+                applyState(Boolean(nextState), nextState ? 'online' : 'offline', countOpt, '');
             }
 
             function isOnline() {
                 if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
-                return online;
+                return online && connStatus === 'online';
+            }
+
+            function getStatus() {
+                return { online: isOnline(), connStatus, lastErrorCode, knownOnlineCount };
             }
 
             function requireOnline(featureLabel = 'Fitur ini') {
@@ -3298,31 +3330,59 @@
                 try { if (typeof ALTA_SFX !== 'undefined') ALTA_SFX.playUi('error'); } catch (_) {}
                 try {
                     if (typeof showToast === 'function') {
-                        showToast(`🔴 Mode Offline: ${featureLabel} dikunci hingga koneksi internet aktif.`, true);
+                        const msg = (typeof navigator !== 'undefined' && navigator.onLine === false) || connStatus === 'offline'
+                            ? `🔴 Mode Offline: ${featureLabel} dikunci hingga koneksi internet aktif.`
+                            : `⚠️ ${lastErrorCode || 'ERR: WORKER'}: ${featureLabel} menunggu server Worker pulih.`;
+                        showToast(msg, true);
                     }
                 } catch (_) {}
                 return false;
             }
 
+            async function probeCorsVsWorker() {
+                try {
+                    const ctrl = new AbortController();
+                    const timer = setTimeout(() => ctrl.abort(), 3500);
+                    await fetch(`${WORKER_ORIGIN}/status?ping=1&t=${Date.now()}`, { mode: 'no-cors', cache: 'no-store', signal: ctrl.signal });
+                    clearTimeout(timer);
+                    return 'ERR: CORS';
+                } catch (_) {
+                    return 'ERR: WORKER';
+                }
+            }
+
             async function checkNow() {
                 if (checking) return isOnline();
                 if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-                    setOnline(false);
+                    applyState(false, 'offline', undefined, '');
                     return false;
                 }
                 checking = true;
                 try {
-                    const res = await fetch(`${PING_URL}?ping=1&t=${Date.now()}`, { cache: 'no-store' });
+                    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+                    const timer = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
+                    const res = await fetch(`${PING_URL}?ping=1&t=${Date.now()}`, {
+                        cache: 'no-store',
+                        ...(ctrl ? { signal: ctrl.signal } : {})
+                    });
+                    if (timer) clearTimeout(timer);
                     if (!res.ok) {
-                        setOnline(false);
+                        applyState(false, 'http_error', undefined, `ERR: HTTP ${res.status}`);
                         return false;
                     }
                     const data = await res.json().catch(() => null);
                     const cnt = (data && data.ok && Number.isFinite(Number(data.onlineCount))) ? Number(data.onlineCount) : knownOnlineCount;
-                    setOnline(true, cnt);
+                    applyState(true, 'online', cnt, '');
                     return true;
-                } catch (_) {
-                    setOnline(false);
+                } catch (err) {
+                    if (err && err.name === 'AbortError') {
+                        applyState(false, 'timeout', undefined, 'ERR: TIMEOUT');
+                    } else if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+                        applyState(false, 'offline', undefined, '');
+                    } else {
+                        const diag = await probeCorsVsWorker();
+                        applyState(false, diag === 'ERR: CORS' ? 'cors' : 'worker', undefined, diag);
+                    }
                     return false;
                 } finally {
                     checking = false;
@@ -3331,7 +3391,7 @@
 
             if (typeof window !== 'undefined') {
                 window.addEventListener('online', () => { checkNow(); });
-                window.addEventListener('offline', () => { setOnline(false); });
+                window.addEventListener('offline', () => { applyState(false, 'offline', undefined, ''); });
                 setInterval(() => {
                     if (typeof document !== 'undefined' && document.hidden) return;
                     checkNow();
@@ -3339,7 +3399,7 @@
                 setTimeout(() => { checkNow(); }, 400);
             }
 
-            return { isOnline, setOnline, checkNow, requireOnline, updateBadge };
+            return { isOnline, setOnline, checkNow, requireOnline, updateBadge, getStatus };
         })();
         if (typeof window !== 'undefined') window.ALTA_NETWORK = ALTA_NETWORK;
 
@@ -7337,8 +7397,10 @@
                 applyLiveThemeConfig(eco);
                 syncDynamicWorldRules(eco);
 
-                // Game Version clickable
-                const verStr = eco.gameVersion ? (String(eco.gameVersion).startsWith('v') ? String(eco.gameVersion) : `v${eco.gameVersion}`) : BUILD_VERSION;
+                // UI Version selalu berasal dari satu sumber: ui-version.json (ALTA_VERSION_SYNC)
+                const verStr = (typeof ALTA_VERSION_SYNC !== 'undefined' && ALTA_VERSION_SYNC.getVersionLabel)
+                    ? ALTA_VERSION_SYNC.getVersionLabel()
+                    : BUILD_VERSION;
                 setText('ui-build-version-top', verStr);
                 setText('ui-build-version', verStr);
                 setText('sys-save-version-badge', verStr);
@@ -7454,7 +7516,7 @@
                         openModal('modal-season-recap');
                         saveState();
                     }
-                    setText('ui-season-badge', (eco.season && eco.season.name) || `Season ${worldState.seasonNumber || 1}`);
+                    setText('ui-season-badge', (eco.season && eco.season.name) || `Season ${Math.max(2, worldState.seasonNumber || 2)}`);
                 }
 
                 renderRankBadges();
@@ -7521,13 +7583,17 @@
                         else setText('ui-online-count', String(onlineCount));
                     }
                 } catch (e) {
-                    if (e && e.name === 'TypeError' && typeof ALTA_NETWORK !== 'undefined') ALTA_NETWORK.setOnline(false);
+                    if (e && e.name === 'TypeError' && typeof ALTA_NETWORK !== 'undefined') ALTA_NETWORK.checkNow();
                 }
             }
 
             async function fetchOnlineCount() {
                 try {
                     const res = await fetch(`${API_BASE}/api/online/count?t=${Date.now()}`, { cache: 'no-store' });
+                    if (!res.ok) {
+                        if (typeof ALTA_NETWORK !== 'undefined') ALTA_NETWORK.checkNow();
+                        return;
+                    }
                     const data = await res.json().catch(() => null);
                     if (data && data.ok && Number.isFinite(Number(data.onlineCount))) {
                         onlineCount = Math.max(0, parseInt(data.onlineCount, 10) || 0);
@@ -7535,7 +7601,7 @@
                         else setText('ui-online-count', String(onlineCount));
                     }
                 } catch (e) {
-                    if (e && e.name === 'TypeError' && typeof ALTA_NETWORK !== 'undefined') ALTA_NETWORK.setOnline(false);
+                    if (e && e.name === 'TypeError' && typeof ALTA_NETWORK !== 'undefined') ALTA_NETWORK.checkNow();
                 }
             }
 
@@ -21121,13 +21187,17 @@
 
             syncLockNotificationState();
             syncEventNotifDot();
-            const ecoVer = (typeof ALTA_ECOSYSTEM !== 'undefined' && ALTA_ECOSYSTEM.getEcosystem() && ALTA_ECOSYSTEM.getEcosystem().gameVersion)
-                ? (String(ALTA_ECOSYSTEM.getEcosystem().gameVersion).startsWith('v') ? String(ALTA_ECOSYSTEM.getEcosystem().gameVersion) : `v${ALTA_ECOSYSTEM.getEcosystem().gameVersion}`)
+            const ecoObj = (typeof ALTA_ECOSYSTEM !== 'undefined' && ALTA_ECOSYSTEM.getEcosystem) ? ALTA_ECOSYSTEM.getEcosystem() : null;
+            const uiVer = (typeof ALTA_VERSION_SYNC !== 'undefined' && ALTA_VERSION_SYNC.getVersionLabel)
+                ? ALTA_VERSION_SYNC.getVersionLabel()
                 : BUILD_VERSION;
-            setText('ui-season-badge', `Season ${worldState.seasonNumber || 1}`);
-            setText('ui-build-version', ecoVer);
-            setText('ui-build-version-top', ecoVer);
-            setText('sys-save-version-badge', ecoVer);
+            const seasonName = (ecoObj && ecoObj.season && ecoObj.season.name)
+                ? String(ecoObj.season.name)
+                : `Season ${Math.max(2, parseInt(worldState.seasonNumber, 10) || 2)}`;
+            setText('ui-season-badge', seasonName);
+            setText('ui-build-version', uiVer);
+            setText('ui-build-version-top', uiVer);
+            setText('sys-save-version-badge', uiVer);
             if (typeof ALTA_ECOSYSTEM !== 'undefined' && typeof ALTA_ECOSYSTEM.renderRankBadges === 'function') ALTA_ECOSYSTEM.renderRankBadges();
             if (typeof syncHelpRedeemUIs === 'function') syncHelpRedeemUIs();
             if (typeof ALTA_CLOUD_KEY !== 'undefined' && typeof ALTA_CLOUD_KEY.renderUi === 'function') ALTA_CLOUD_KEY.renderUi();
@@ -21329,7 +21399,9 @@
             const stStone = st.activeStone;
             const stScrolls = Array.isArray(st.activeScrollBuffs) ? st.activeScrollBuffs : [];
             if (stStone || stBuffs.length > 0 || stScrolls.length > 0 || stAdminBuffs.length > 0) {
-                const pausePrefix = isBantuanTimeRunning() ? '' : '⏸ ';
+                const timeRunning = isBantuanTimeRunning();
+                const pausePrefix = timeRunning ? '' : '⏸ ';
+                const timerHint = timeRunning ? '' : ' (Jeda Lobby)';
                 const adminSummary = stAdminBuffs.map(ab => {
                     const u = String(ab.buffType || '').toUpperCase();
                     const isInv = u === 'INVULNERABLE' || u === 'BANTUAN:DIVINE_SHIELD';
@@ -21338,6 +21410,12 @@
                     return `${ab.icon || '⚡'} ${ab.title || ab.buffLabel || ab.buffType} (${valTxt} • ${formatAdminBuffRemaining(ab.remainingSec)})`;
                 }).join(' • ');
                 const adminSuffix = adminSummary ? ` • Admin: ${adminSummary}` : '';
+                const bannerTimerEl = document.getElementById('status-buff-timer');
+                if (bannerTimerEl) {
+                    bannerTimerEl.title = timeRunning
+                        ? 'Durasi buff sedang berjalan aktif selama pertempuran.'
+                        : 'Durasi buff dijeda di Lobby (otomatis lanjut berkurang saat bertarung di Menara/Arena).';
+                }
                 statusBuffBanner.classList.remove('hidden');
                 if (!stStone && stBuffs.length === 0 && stScrolls.length === 0 && stAdminBuffs.length > 0) {
                     const primaryAb = stAdminBuffs[0];
@@ -21350,20 +21428,20 @@
                     const sc = stScrolls[0];
                     const scRem = Math.ceil(sc.remainingMs / 1000);
                     setText('status-buff-title', `${sc.icon} ${sc.name.toUpperCase()} (+${sc.atkFlat} ATK)${stAdminBuffs.length > 0 ? ' + BUFF ADMIN' : ''}`);
-                    setText('status-buff-timer', pausePrefix + formatHms(scRem));
+                    setText('status-buff-timer', pausePrefix + formatHms(scRem) + timerHint);
                     setText('status-buff-desc', sc.shortDesc + adminSuffix);
                 } else if (stStone && stBuffs.length > 0) {
                     const stoneRem = Math.ceil(stStone.remainingMs / 1000);
                     const stonePct = Math.round((stStone.statMultAll || 0) * 100);
                     const scNote = stScrolls.length > 0 ? ` • Scroll: ${stScrolls.map(s => `${s.icon} ${s.name} +${s.atkFlat} ATK (${pausePrefix}${formatHms(Math.ceil(s.remainingMs / 1000))})`).join(', ')}` : '';
                     setText('status-buff-title', `${stStone.icon} ${stStone.name.toUpperCase()} + ${stBuffs.length} BANTUAN${stScrolls.length > 0 ? ' + SCROLL' : ''}${stAdminBuffs.length > 0 ? ' + ADMIN' : ''}`);
-                    setText('status-buff-timer', pausePrefix + formatHms(stoneRem));
-                    setText('status-buff-desc', `Batuan (+${stonePct}%, Lemah ${stStone.weaknessLabel}) • Bantuan: ${stBuffs.map(b => `${b.name} (${pausePrefix}${formatHms(Math.ceil(b.remainingMs / 1000))})`).join(', ')}${scNote}${adminSuffix}`);
+                    setText('status-buff-timer', pausePrefix + formatHms(stoneRem) + timerHint);
+                    setText('status-buff-desc', `Bantuan (+${stonePct}%, Lemah ${stStone.weaknessLabel}) • Bantuan: ${stBuffs.map(b => `${b.name} (${pausePrefix}${formatHms(Math.ceil(b.remainingMs / 1000))})`).join(', ')}${scNote}${adminSuffix}`);
                 } else if (stStone) {
                     const stoneRem = Math.ceil(stStone.remainingMs / 1000);
                     const scNote = stScrolls.length > 0 ? ` • Scroll: ${stScrolls.map(s => `${s.icon} ${s.name} +${s.atkFlat} ATK (${pausePrefix}${formatHms(Math.ceil(s.remainingMs / 1000))})`).join(', ')}` : '';
-                    setText('status-buff-title', `${stStone.icon} BATUAN: ${stStone.name.toUpperCase()}${stScrolls.length > 0 ? ' + SCROLL' : ''}${stAdminBuffs.length > 0 ? ' + ADMIN' : ''}`);
-                    setText('status-buff-timer', pausePrefix + formatHms(stoneRem));
+                    setText('status-buff-title', `${stStone.icon} BANTUAN: ${stStone.name.toUpperCase()}${stScrolls.length > 0 ? ' + SCROLL' : ''}${stAdminBuffs.length > 0 ? ' + ADMIN' : ''}`);
+                    setText('status-buff-timer', pausePrefix + formatHms(stoneRem) + timerHint);
                     setText('status-buff-desc', stStone.shortDesc + scNote + adminSuffix);
                 } else {
                     const primary = st.activeBuff || stBuffs[0];
@@ -21372,7 +21450,7 @@
                     setText('status-buff-title', stBuffs.length > 1
                         ? `✨ ${stBuffs.length} BANTUAN DITUMPUK AKTIF${stScrolls.length > 0 ? ' + SCROLL' : ''}${stAdminBuffs.length > 0 ? ' + ADMIN' : ''}`
                         : `✨ BANTUAN AKTIF: ${primary.name.toUpperCase()}${stScrolls.length > 0 ? ' + SCROLL' : ''}${stAdminBuffs.length > 0 ? ' + ADMIN' : ''}`);
-                    setText('status-buff-timer', pausePrefix + formatHms(remSec));
+                    setText('status-buff-timer', pausePrefix + formatHms(remSec) + timerHint);
                     setText('status-buff-desc', (stBuffs.length > 1
                         ? stBuffs.map(b => `${b.name} (${pausePrefix}${formatHms(Math.ceil(b.remainingMs / 1000))})`).join(' • ')
                         : primary.shortDesc) + scNote + adminSuffix);
@@ -21780,8 +21858,8 @@
             if (!box) return;
             const eco = (typeof ALTA_ECOSYSTEM !== 'undefined' && ALTA_ECOSYSTEM.getEcosystem) ? ALTA_ECOSYSTEM.getEcosystem() : null;
             const srvLogs = (eco && Array.isArray(eco.updateLogs) && eco.updateLogs.length > 0) ? eco.updateLogs : null;
-            const ecoVer = (eco && eco.gameVersion)
-                ? (String(eco.gameVersion).startsWith('v') ? String(eco.gameVersion) : `v${eco.gameVersion}`)
+            const ecoVer = (typeof ALTA_VERSION_SYNC !== 'undefined' && ALTA_VERSION_SYNC.getVersionLabel)
+                ? ALTA_VERSION_SYNC.getVersionLabel()
                 : BUILD_VERSION;
 
             if (srvLogs) {
@@ -29798,16 +29876,36 @@
         if (typeof window !== 'undefined') window.triggerAltaPwaInstall = triggerAltaPwaInstall;
 
         const ALTA_VERSION_SYNC = (() => {
-            const LOCAL_VER = typeof UI_VERSION_CODE !== 'undefined' ? UI_VERSION_CODE : '2026.12.18-v2.4';
+            const LOCAL_VER = typeof UI_VERSION_CODE !== 'undefined' ? String(UI_VERSION_CODE).replace(/^v/i, '') : '2026.12.18-v2.5.3';
             let waitingWorker = null;
-            let remoteVersion = '';
+            let remoteVersion = LOCAL_VER;
             let lastCheckAt = 0;
 
+            function formatLabel(ver) {
+                const clean = String(ver || LOCAL_VER).trim().replace(/^v/i, '');
+                return clean ? `v${clean}` : BUILD_VERSION;
+            }
+
+            function getVersionLabel() {
+                return formatLabel(remoteVersion || LOCAL_VER);
+            }
+
+            function applyVersionBadges(ver) {
+                const lbl = formatLabel(ver);
+                if (typeof setText === 'function') {
+                    setText('ui-build-version-top', lbl);
+                    setText('ui-build-version', lbl);
+                    setText('sys-save-version-badge', lbl);
+                    setText('modal-update-ver-label', lbl);
+                }
+            }
+
             function showBanner(ver) {
-                remoteVersion = String(ver || '');
+                remoteVersion = String(ver || LOCAL_VER).replace(/^v/i, '');
+                applyVersionBadges(remoteVersion);
                 const banner = document.getElementById('alta-ui-update-banner');
                 const verEl = document.getElementById('alta-ui-remote-ver');
-                if (verEl) verEl.textContent = remoteVersion || 'terbaru';
+                if (verEl) verEl.textContent = formatLabel(remoteVersion);
                 if (banner) banner.classList.remove('hidden');
             }
 
@@ -29820,10 +29918,15 @@
                     const res = await fetch(`./ui-version.json?t=${now}`, { cache: 'no-store' });
                     if (!res.ok) return false;
                     const data = await res.json().catch(() => null);
-                    const rVer = data && data.version ? String(data.version).trim() : '';
-                    if (rVer && rVer !== LOCAL_VER) {
-                        showBanner(rVer);
-                        return true;
+                    const rawVer = data && (data.version || data.uiVersion) ? String(data.version || data.uiVersion).trim() : '';
+                    const rVer = rawVer.replace(/^v/i, '');
+                    if (rVer) {
+                        remoteVersion = rVer;
+                        applyVersionBadges(rVer);
+                        if (rVer !== LOCAL_VER) {
+                            showBanner(rVer);
+                            return true;
+                        }
                     }
                 } catch (_) {}
                 return false;
@@ -29831,6 +29934,15 @@
 
             function bindSwUpdates(reg) {
                 if (!reg) return;
+                try {
+                    navigator.serviceWorker.addEventListener('message', (ev) => {
+                        const d = ev && ev.data;
+                        if (d && d.type === 'ALTA_SW_UPDATED' && d.version) {
+                            const rVer = String(d.version).trim().replace(/^v/i, '');
+                            if (rVer && rVer !== LOCAL_VER) showBanner(rVer);
+                        }
+                    });
+                } catch (_) {}
                 if (reg.waiting) {
                     waitingWorker = reg.waiting;
                     showBanner(remoteVersion || 'Baru');
@@ -29847,15 +29959,21 @@
                 });
             }
 
-            function applyUpdateNow() {
+            async function applyUpdateNow() {
                 try { flushSave({ beforeUnload: true }); } catch (_) {}
+                try {
+                    if (typeof caches !== 'undefined' && caches.keys) {
+                        const keys = await caches.keys();
+                        await Promise.all(keys.map(k => caches.delete(k).catch(() => false)));
+                    }
+                } catch (_) {}
                 if (waitingWorker) {
                     try { waitingWorker.postMessage({ type: 'SKIP_WAITING' }); } catch (_) {}
                 }
                 setTimeout(() => { window.location.reload(); }, 180);
             }
 
-            return { checkUiVersion, bindSwUpdates, applyUpdateNow };
+            return { checkUiVersion, bindSwUpdates, applyUpdateNow, getVersionLabel, applyVersionBadges };
         })();
         window.ALTA_VERSION_SYNC = ALTA_VERSION_SYNC;
 

@@ -5,21 +5,91 @@
   "updatedWita": "2026-12-16 17:27:00 WITA",
   "gameVersion": "v15.0.0",
   "season": {
-    "seasonNumber": 1,
-    "seasonName": "Season 1: Kebangkitan Menara",
+    "seasonNumber": 2,
+    "seasonName": "Season 2",
     "startedAt": "2026-12-11T00:00:00+08:00",
     "endsAt": "",
     "resetRule": "RANK_BASED"
   },
   "rankConfig": {
     "tiers": [
-      { "id": "F", "code": "F", "name": "Pemula", "icon": "🪨", "color": "#94a3b8", "order": 1, "starsRequired": 0, "bonusStatPct": 0, "seasonResetTo": "F" },
-      { "id": "E", "code": "E", "name": "Penjelajah", "icon": "🥉", "color": "#38bdf8", "order": 2, "starsRequired": 3, "bonusStatPct": 5, "seasonResetTo": "F" },
-      { "id": "D", "code": "D", "name": "Ksatria", "icon": "🥈", "color": "#34d399", "order": 3, "starsRequired": 6, "bonusStatPct": 12, "seasonResetTo": "E" },
-      { "id": "C", "code": "C", "name": "Elit", "icon": "⚔️", "color": "#a78bfa", "order": 4, "starsRequired": 10, "bonusStatPct": 22, "seasonResetTo": "E" },
-      { "id": "B", "code": "B", "name": "Komandan", "icon": "🛡️", "color": "#fbbf24", "order": 5, "starsRequired": 15, "bonusStatPct": 35, "seasonResetTo": "D" },
-      { "id": "A", "code": "A", "name": "Grandmaster", "icon": "🔥", "color": "#f97316", "order": 6, "starsRequired": 22, "bonusStatPct": 55, "seasonResetTo": "C" },
-      { "id": "S", "code": "S", "name": "Monarch ALTA", "icon": "👑", "color": "#f43f5e", "order": 7, "starsRequired": 30, "bonusStatPct": 85, "seasonResetTo": "B" }
+      {
+        "id": "F",
+        "code": "F",
+        "name": "Pemula",
+        "icon": "🪨",
+        "color": "#94a3b8",
+        "order": 1,
+        "starsRequired": 0,
+        "bonusStatPct": 0,
+        "seasonResetTo": "F"
+      },
+      {
+        "id": "E",
+        "code": "E",
+        "name": "Penjelajah",
+        "icon": "🥉",
+        "color": "#38bdf8",
+        "order": 2,
+        "starsRequired": 3,
+        "bonusStatPct": 5,
+        "seasonResetTo": "F"
+      },
+      {
+        "id": "D",
+        "code": "D",
+        "name": "Ksatria",
+        "icon": "🥈",
+        "color": "#34d399",
+        "order": 3,
+        "starsRequired": 6,
+        "bonusStatPct": 12,
+        "seasonResetTo": "E"
+      },
+      {
+        "id": "C",
+        "code": "C",
+        "name": "Elit",
+        "icon": "⚔️",
+        "color": "#a78bfa",
+        "order": 4,
+        "starsRequired": 10,
+        "bonusStatPct": 22,
+        "seasonResetTo": "E"
+      },
+      {
+        "id": "B",
+        "code": "B",
+        "name": "Komandan",
+        "icon": "🛡️",
+        "color": "#fbbf24",
+        "order": 5,
+        "starsRequired": 15,
+        "bonusStatPct": 35,
+        "seasonResetTo": "D"
+      },
+      {
+        "id": "A",
+        "code": "A",
+        "name": "Grandmaster",
+        "icon": "🔥",
+        "color": "#f97316",
+        "order": 6,
+        "starsRequired": 22,
+        "bonusStatPct": 55,
+        "seasonResetTo": "C"
+      },
+      {
+        "id": "S",
+        "code": "S",
+        "name": "Monarch ALTA",
+        "icon": "👑",
+        "color": "#f43f5e",
+        "order": 7,
+        "starsRequired": 30,
+        "bonusStatPct": 85,
+        "seasonResetTo": "B"
+      }
     ]
   },
   "shopAppearance": {
@@ -45,7 +115,12 @@
       "quizLevel": 1,
       "requiredRank": "F",
       "question": "Apa nama mata uang utama yang berlaku di Dunia ALTA?",
-      "options": ["Silver", "Gold", "Diamond", "Kristal"],
+      "options": [
+        "Silver",
+        "Gold",
+        "Diamond",
+        "Kristal"
+      ],
       "correctIndex": 1,
       "goldReward": 150,
       "status": "active"
@@ -55,7 +130,12 @@
       "quizLevel": 2,
       "requiredRank": "F",
       "question": "Zona waktu resmi yang digunakan sebagai patokan event dan log Dunia ALTA adalah?",
-      "options": ["WIB (UTC+7)", "WITA / Bali (UTC+8)", "WIT (UTC+9)", "UTC+0"],
+      "options": [
+        "WIB (UTC+7)",
+        "WITA / Bali (UTC+8)",
+        "WIT (UTC+9)",
+        "UTC+0"
+      ],
       "correctIndex": 1,
       "goldReward": 250,
       "status": "active"
@@ -65,7 +145,12 @@
       "quizLevel": 3,
       "requiredRank": "F",
       "question": "Berapa jumlah tier Rank standar Menara ALTA dari terendah hingga tertinggi (F sampai S)?",
-      "options": ["5 Rank", "6 Rank", "7 Rank", "8 Rank"],
+      "options": [
+        "5 Rank",
+        "6 Rank",
+        "7 Rank",
+        "8 Rank"
+      ],
       "correctIndex": 2,
       "goldReward": 350,
       "status": "active"
@@ -75,7 +160,12 @@
       "quizLevel": 4,
       "requiredRank": "E",
       "question": "Apa syarat utama untuk menaikkan Rank karakter di Menara ALTA?",
-      "options": ["Mengumpulkan Bintang Menara", "Membeli Skin", "Mengirim Pesan Chat", "Menunggu Season Berakhir"],
+      "options": [
+        "Mengumpulkan Bintang Menara",
+        "Membeli Skin",
+        "Mengirim Pesan Chat",
+        "Menunggu Season Berakhir"
+      ],
       "correctIndex": 0,
       "goldReward": 600,
       "status": "active"
@@ -85,16 +175,48 @@
       "quizLevel": 5,
       "requiredRank": "D",
       "question": "Artefak Tiket Legendaris yang paling langka di antara Emas, Perak, dan Kayu adalah?",
-      "options": ["Tiket Kayu", "Tiket Perak", "Tiket Emas", "Kupon Harian"],
+      "options": [
+        "Tiket Kayu",
+        "Tiket Perak",
+        "Tiket Emas",
+        "Kupon Harian"
+      ],
       "correctIndex": 2,
       "goldReward": 1200,
       "status": "active"
     }
   ],
   "uniqueTickets": {
-    "EMAS": { "rank": "EMAS", "holderId": null, "holderName": "Admin ALTA", "lockedToId": null, "assignedAt": null, "expiresAt": null, "lastUsedBy": null, "useCount": 0 },
-    "PERAK": { "rank": "PERAK", "holderId": null, "holderName": "Admin ALTA", "lockedToId": null, "assignedAt": null, "expiresAt": null, "lastUsedBy": null, "useCount": 0 },
-    "KAYU": { "rank": "KAYU", "holderId": null, "holderName": "Admin ALTA", "lockedToId": null, "assignedAt": null, "expiresAt": null, "lastUsedBy": null, "useCount": 0 }
+    "EMAS": {
+      "rank": "EMAS",
+      "holderId": null,
+      "holderName": "Admin ALTA",
+      "lockedToId": null,
+      "assignedAt": null,
+      "expiresAt": null,
+      "lastUsedBy": null,
+      "useCount": 0
+    },
+    "PERAK": {
+      "rank": "PERAK",
+      "holderId": null,
+      "holderName": "Admin ALTA",
+      "lockedToId": null,
+      "assignedAt": null,
+      "expiresAt": null,
+      "lastUsedBy": null,
+      "useCount": 0
+    },
+    "KAYU": {
+      "rank": "KAYU",
+      "holderId": null,
+      "holderName": "Admin ALTA",
+      "lockedToId": null,
+      "assignedAt": null,
+      "expiresAt": null,
+      "lastUsedBy": null,
+      "useCount": 0
+    }
   },
   "updateLogs": [
     {
