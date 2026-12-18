@@ -1,4 +1,4 @@
-/* SISTEM - ALTA Standalone PWA Install Prompt (100% Client-Side • 0 Worker Load) */
+/* SISTEM - ALTA Universal Cross-Browser PWA Install Prompt (100% Client-Side • 0 Worker Load) */
 (function (global) {
     'use strict';
 
@@ -20,29 +20,67 @@
     const RETRY_INTERVAL_MS = 4000;
     const MAX_RETRIES = 5;
 
-    let deferredPrompt = null;
+    let deferredPrompt = (global.__ALTA_DEFERRED_INSTALL_PROMPT && typeof global.__ALTA_DEFERRED_INSTALL_PROMPT.prompt === 'function')
+        ? global.__ALTA_DEFERRED_INSTALL_PROMPT
+        : null;
     let showTimer = null;
     let retryCount = 0;
-    let modalMode = 'prompt'; // 'prompt' | 'ios' | 'manual'
+    let modalMode = 'prompt'; // 'prompt' | 'webview' | 'ios' | 'firefox_android' | 'safari_mac' | 'manual'
     let hasShownThisLoad = false;
 
-    function isStandaloneMode() {
+    function getUserAgent() {
         try {
-            if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
+            return String((window.navigator && window.navigator.userAgent) || '');
+        } catch (_) {
+            return '';
+        }
+    }
+
+    function isStandaloneMode() {
+        const modes = ['standalone', 'fullscreen', 'minimal-ui', 'window-controls-overlay'];
+        try {
+            if (window.matchMedia) {
+                for (let i = 0; i < modes.length; i++) {
+                    if (window.matchMedia('(display-mode: ' + modes[i] + ')').matches) return true;
+                }
+            }
         } catch (_) {}
         try {
             if (window.navigator && window.navigator.standalone === true) return true;
         } catch (_) {}
+        try {
+            if (document.referrer && String(document.referrer).indexOf('android-app://') === 0) return true;
+        } catch (_) {}
         return false;
     }
 
-    function isIosDevice() {
-        try {
-            const ua = String(window.navigator.userAgent || '');
-            return /iphone|ipad|ipod/i.test(ua);
-        } catch (_) {
-            return false;
-        }
+    function detectPlatform() {
+        const ua = getUserAgent();
+        const uaLower = ua.toLowerCase();
+        const maxTouch = (function () {
+            try { return Number(window.navigator.maxTouchPoints) || 0; } catch (_) { return 0; }
+        })();
+
+        // 1) In-App Browser / WebView (WhatsApp, Instagram, TikTok, Facebook, Telegram, Line, Twitter/X)
+        const isWebView = /whatsapp|instagram|fbav|fban|fb_iab|fb4a|tiktok|bytedance|musical_ly|telegram|\bline\/|twitter|\bx\/[0-9]|snapchat|; wv\)/i.test(ua);
+        if (isWebView) return 'webview';
+
+        // 2) iOS / iPadOS (Safari, Chrome iOS, Edge iOS, Firefox iOS, Brave iOS, termasuk iPadOS mode desktop)
+        const isIos = /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && maxTouch > 1);
+        if (isIos) return 'ios';
+
+        // 3) Firefox Android
+        const isAndroid = /android/i.test(uaLower);
+        const isFirefox = /firefox|fennec|focus/i.test(uaLower);
+        if (isAndroid && isFirefox) return 'firefox_android';
+
+        // 4) Safari macOS (desktop)
+        const isMac = /macintosh|mac os x/i.test(uaLower) && maxTouch <= 1;
+        const isSafari = /safari/i.test(uaLower) && !/chrome|chromium|crios|edg|opr|opera|brave|vivaldi|firefox|fxios|duckduckgo/i.test(uaLower);
+        if (isMac && isSafari) return 'safari_mac';
+
+        // 5) Browser desktop / lainnya tanpa prompt otomatis
+        return 'manual';
     }
 
     function readChoice() {
@@ -79,14 +117,17 @@
     }
 
     function isElementActuallyVisible(el) {
-        if (!el || el.classList && el.classList.contains('hidden')) return false;
+        if (!el) return false;
         try {
-            const cs = window.getComputedStyle(el);
-            if (!cs || cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) {
+            if (el.classList && el.classList.contains('hidden')) return false;
+            const cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
+            if (cs && (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0)) {
                 return false;
             }
-            const rect = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
-            if (rect && rect.width === 0 && rect.height === 0) return false;
+            if (el.getBoundingClientRect) {
+                const rect = el.getBoundingClientRect();
+                if (rect && rect.width === 0 && rect.height === 0) return false;
+            }
         } catch (_) {
             return false;
         }
@@ -94,13 +135,11 @@
     }
 
     function isBlockedByUiOverlay() {
-        // Jangan menumpuk saat banner update alta-updater.js (atau banner legacy) aktif
         const updateIds = ['alta-updater-banner', 'alta-ui-update-banner', 'qz-update-banner'];
         for (let i = 0; i < updateIds.length; i++) {
             const banner = document.getElementById(updateIds[i]);
             if (isElementActuallyVisible(banner)) return true;
         }
-        // Jangan menumpuk saat modal dialog penting lain sedang terbuka
         try {
             const dialogs = document.querySelectorAll('[role="dialog"], [aria-modal="true"]');
             for (let i = 0; i < dialogs.length; i++) {
@@ -112,6 +151,64 @@
         return false;
     }
 
+    function getDeferredPrompt() {
+        if (deferredPrompt && typeof deferredPrompt.prompt === 'function') return deferredPrompt;
+        if (global.__ALTA_DEFERRED_INSTALL_PROMPT && typeof global.__ALTA_DEFERRED_INSTALL_PROMPT.prompt === 'function') {
+            deferredPrompt = global.__ALTA_DEFERRED_INSTALL_PROMPT;
+            return deferredPrompt;
+        }
+        return null;
+    }
+
+    function clearDeferredPrompt() {
+        deferredPrompt = null;
+        try { global.__ALTA_DEFERRED_INSTALL_PROMPT = null; } catch (_) {}
+    }
+
+    async function copyCurrentUrl(btnEl) {
+        const urlText = (function () {
+            try { return String(window.location.href || ''); } catch (_) { return 'https://konhi-px.github.io/SISTEM_ALTA/'; }
+        })();
+        let copied = false;
+        try {
+            if (window.navigator && window.navigator.clipboard && typeof window.navigator.clipboard.writeText === 'function') {
+                await window.navigator.clipboard.writeText(urlText);
+                copied = true;
+            }
+        } catch (_) {}
+
+        if (!copied) {
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = urlText;
+                ta.setAttribute('readonly', '');
+                ta.style.position = 'fixed';
+                ta.style.left = '-9999px';
+                ta.style.top = '0';
+                document.body.appendChild(ta);
+                ta.focus();
+                ta.select();
+                if (ta.setSelectionRange) ta.setSelectionRange(0, urlText.length);
+                copied = Boolean(document.execCommand && document.execCommand('copy'));
+                document.body.removeChild(ta);
+            } catch (_) {}
+        }
+
+        if (btnEl) {
+            btnEl.textContent = copied ? '✓ Link Tersalin!' : 'Salin Manual';
+            if (copied) {
+                btnEl.disabled = true;
+                setTimeout(() => {
+                    try {
+                        btnEl.disabled = false;
+                        btnEl.textContent = 'Salin Link';
+                    } catch (_) {}
+                }, 2200);
+            }
+        }
+        return copied;
+    }
+
     function injectStyles() {
         if (document.getElementById(STYLE_ID)) return;
         const style = document.createElement('style');
@@ -119,23 +216,36 @@
         style.textContent = [
             '.alta-ip-backdrop {',
             '  position: fixed;',
+            '  top: 0; right: 0; bottom: 0; left: 0;',
             '  inset: 0;',
             '  z-index: 160;',
+            '  display: -webkit-box;',
+            '  display: -webkit-flex;',
             '  display: flex;',
+            '  -webkit-box-align: center;',
+            '  -webkit-align-items: center;',
             '  align-items: center;',
+            '  -webkit-box-pack: center;',
+            '  -webkit-justify-content: center;',
             '  justify-content: center;',
-            '  background: rgba(5, 7, 12, 0.78);',
-            '  backdrop-filter: blur(4px);',
+            '  min-height: 100vh;',
+            '  min-height: 100dvh;',
+            '  background: rgba(5, 7, 12, 0.8);',
             '  -webkit-backdrop-filter: blur(4px);',
+            '  backdrop-filter: blur(4px);',
+            '  padding: 16px;',
             '  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));',
+            '  -webkit-box-sizing: border-box;',
             '  box-sizing: border-box;',
+            '  -webkit-animation: altaIpFadeIn 180ms ease-out;',
             '  animation: altaIpFadeIn 180ms ease-out;',
             '}',
             '.alta-ip-backdrop.hidden { display: none !important; }',
             '.alta-ip-card {',
             '  width: 100%;',
-            '  max-width: 360px;',
+            '  max-width: 372px;',
             '  border-radius: 18px;',
+            '  background: #121316;',
             '  background: linear-gradient(165deg, #171920 0%, #121316 55%, #0c0e13 100%);',
             '  border: 1px solid rgba(245, 197, 66, 0.42);',
             '  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.62), 0 0 0 1px rgba(245, 197, 66, 0.08) inset;',
@@ -143,7 +253,9 @@
             '  color: #f3ecd8;',
             '  text-align: center;',
             '  font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;',
+            '  -webkit-box-sizing: border-box;',
             '  box-sizing: border-box;',
+            '  -webkit-animation: altaIpPopIn 200ms cubic-bezier(0.2, 0.9, 0.3, 1);',
             '  animation: altaIpPopIn 200ms cubic-bezier(0.2, 0.9, 0.3, 1);',
             '}',
             '.alta-ip-icon {',
@@ -176,7 +288,7 @@
             '  padding: 12px;',
             '  border-radius: 12px;',
             '  background: rgba(255, 255, 255, 0.04);',
-            '  border: 1px solid rgba(148, 163, 184, 0.2);',
+            '  border: 1px solid rgba(148, 163, 184, 0.22);',
             '  font-size: 13px;',
             '  line-height: 1.55;',
             '  color: #e2e8f0;',
@@ -197,12 +309,17 @@
             '  font-weight: 800;',
             '  cursor: pointer;',
             '  padding: 10px 14px;',
+            '  -webkit-transition: -webkit-transform 120ms ease, filter 120ms ease, background 120ms ease;',
             '  transition: transform 120ms ease, filter 120ms ease, background 120ms ease;',
             '  touch-action: manipulation;',
             '  -webkit-tap-highlight-color: transparent;',
+            '  -webkit-appearance: none;',
+            '  appearance: none;',
             '}',
-            '.alta-ip-btn:active { transform: scale(0.97); }',
+            '.alta-ip-btn:active { -webkit-transform: scale(0.97); transform: scale(0.97); }',
+            '.alta-ip-btn:disabled { opacity: 0.78; cursor: default; }',
             '.alta-ip-btn-primary {',
+            '  background: #f5c542;',
             '  background: linear-gradient(135deg, #f5c542 0%, #d99b1e 100%);',
             '  color: #161103;',
             '  border: 1px solid rgba(254, 240, 138, 0.72);',
@@ -210,7 +327,7 @@
             '}',
             '.alta-ip-btn-primary:hover { filter: brightness(1.05); }',
             '.alta-ip-btn-secondary {',
-            '  background: rgba(30, 34, 43, 0.92);',
+            '  background: rgba(30, 34, 43, 0.94);',
             '  color: #cbd5e1;',
             '  border: 1px solid rgba(148, 163, 184, 0.28);',
             '}',
@@ -221,11 +338,13 @@
             '  .alta-ip-desc, .alta-ip-guide { font-size: 12.5px; }',
             '  .alta-ip-btn { min-height: 42px; font-size: 13px; }',
             '}',
+            '@-webkit-keyframes altaIpFadeIn { from { opacity: 0; } to { opacity: 1; } }',
             '@keyframes altaIpFadeIn { from { opacity: 0; } to { opacity: 1; } }',
+            '@-webkit-keyframes altaIpPopIn { from { opacity: 0; -webkit-transform: translateY(8px) scale(0.97); } to { opacity: 1; -webkit-transform: translateY(0) scale(1); } }',
             '@keyframes altaIpPopIn { from { opacity: 0; transform: translateY(8px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }',
             '@media (prefers-reduced-motion: reduce) {',
-            '  .alta-ip-backdrop, .alta-ip-card { animation: none; }',
-            '  .alta-ip-btn { transition: none; }',
+            '  .alta-ip-backdrop, .alta-ip-card { -webkit-animation: none; animation: none; }',
+            '  .alta-ip-btn { -webkit-transition: none; transition: none; }',
             '}'
         ].join('\n');
         document.head.appendChild(style);
@@ -273,13 +392,21 @@
         backdrop.appendChild(card);
 
         backdrop.addEventListener('click', (ev) => {
-            if (ev.target === backdrop) {
-                dismissModal();
-            }
+            if (ev && ev.target === backdrop) dismissModal();
         });
 
         document.body.appendChild(backdrop);
         return backdrop;
+    }
+
+    function appendOkButton(actions, label) {
+        const okBtn = document.createElement('button');
+        okBtn.type = 'button';
+        okBtn.id = 'alta-ip-btn-ok';
+        okBtn.className = 'alta-ip-btn alta-ip-btn-primary';
+        okBtn.textContent = label || 'Mengerti';
+        okBtn.addEventListener('click', dismissModal);
+        actions.appendChild(okBtn);
     }
 
     function renderModalContent(mode) {
@@ -292,41 +419,70 @@
 
         actions.innerHTML = '';
 
-        if (modalMode === 'ios') {
-            title.textContent = 'Pasang di iPhone / iPad';
+        if (modalMode === 'webview') {
+            title.textContent = 'Buka di Browser Utama';
             body.className = 'alta-ip-guide';
-            body.textContent = '1. Ketuk ikon Bagikan (Share) di browser Safari → 2. Pilih Tambah ke Layar Utama';
-            actions.className = 'alta-ip-actions single';
+            body.textContent = 'Untuk menginstal, buka link ini dulu di browser utama HP (Chrome / Safari).';
+            actions.className = 'alta-ip-actions';
+
+            const copyBtn = document.createElement('button');
+            copyBtn.type = 'button';
+            copyBtn.id = 'alta-ip-btn-copy';
+            copyBtn.className = 'alta-ip-btn alta-ip-btn-primary';
+            copyBtn.textContent = 'Salin Link';
+            copyBtn.addEventListener('click', () => { copyCurrentUrl(copyBtn); });
 
             const okBtn = document.createElement('button');
             okBtn.type = 'button';
             okBtn.id = 'alta-ip-btn-ok';
-            okBtn.className = 'alta-ip-btn alta-ip-btn-primary';
+            okBtn.className = 'alta-ip-btn alta-ip-btn-secondary';
             okBtn.textContent = 'Mengerti';
             okBtn.addEventListener('click', dismissModal);
+
             actions.appendChild(okBtn);
+            actions.appendChild(copyBtn);
+            return;
+        }
+
+        if (modalMode === 'ios') {
+            title.textContent = 'Pasang di iPhone / iPad';
+            body.className = 'alta-ip-guide';
+            body.textContent = 'Ketuk ikon Bagikan (Share) → pilih Tambah ke Layar Utama (Add to Home Screen).';
+            actions.className = 'alta-ip-actions single';
+            appendOkButton(actions, 'Mengerti');
+            return;
+        }
+
+        if (modalMode === 'firefox_android') {
+            title.textContent = 'Pasang di Firefox Android';
+            body.className = 'alta-ip-guide';
+            body.textContent = 'Ketuk menu ⋮ → pilih Instal / Tambahkan ke layar utama.';
+            actions.className = 'alta-ip-actions single';
+            appendOkButton(actions, 'Mengerti');
+            return;
+        }
+
+        if (modalMode === 'safari_mac') {
+            title.textContent = 'Pasang di Safari macOS';
+            body.className = 'alta-ip-guide';
+            body.textContent = 'Ketuk menu File / Bagikan → pilih Tambahkan ke Dock (Add to Dock).';
+            actions.className = 'alta-ip-actions single';
+            appendOkButton(actions, 'Mengerti');
             return;
         }
 
         if (modalMode === 'manual') {
             title.textContent = 'Instal Lewat Menu Browser';
             body.className = 'alta-ip-guide';
-            body.textContent = 'Ketuk menu ⋮ browser lalu pilih Instal aplikasi / Tambahkan ke layar utama.';
+            body.textContent = 'Ketuk menu ⋮ atau ≡ di browser lalu pilih Instal aplikasi / Tambahkan ke layar utama / Buat pintasan.';
             actions.className = 'alta-ip-actions single';
-
-            const okBtn = document.createElement('button');
-            okBtn.type = 'button';
-            okBtn.id = 'alta-ip-btn-ok';
-            okBtn.className = 'alta-ip-btn alta-ip-btn-primary';
-            okBtn.textContent = 'Mengerti';
-            okBtn.addEventListener('click', dismissModal);
-            actions.appendChild(okBtn);
+            appendOkButton(actions, 'Mengerti');
             return;
         }
 
         title.textContent = 'Instal Aplikasi SISTEM ALTA?';
         body.className = 'alta-ip-desc';
-        body.textContent = 'Main lebih cepat layar penuh langsung dari layar utama HP. Data & progres game tetap aman.';
+        body.textContent = 'Main lebih cepat layar penuh langsung dari layar utama. Data & progres game tetap aman.';
         actions.className = 'alta-ip-actions';
 
         const noBtn = document.createElement('button');
@@ -367,9 +523,10 @@
     }
 
     async function handleInstallClick() {
-        if (deferredPrompt && typeof deferredPrompt.prompt === 'function') {
-            const promptEvent = deferredPrompt;
-            deferredPrompt = null;
+        // 1) Browser pendukung prompt otomatis (Chrome, Brave, Edge, Samsung Internet, Opera, Vivaldi)
+        const promptEvent = getDeferredPrompt();
+        if (promptEvent) {
+            clearDeferredPrompt();
             try {
                 await promptEvent.prompt();
                 const choice = await (promptEvent.userChoice ? promptEvent.userChoice.catch(() => null) : null);
@@ -384,11 +541,9 @@
             closeModal();
             return;
         }
-        if (isIosDevice() && !isStandaloneMode()) {
-            renderModalContent('ios');
-            return;
-        }
-        renderModalContent('manual');
+
+        // 2–6) Panduan sesuai platform/browser
+        renderModalContent(detectPlatform());
     }
 
     function scheduleAutoShow(delayMs) {
@@ -410,14 +565,13 @@
     }
 
     window.addEventListener('beforeinstallprompt', (e) => {
-        if (e && typeof e.preventDefault === 'function') {
-            e.preventDefault();
-        }
+        if (e && typeof e.preventDefault === 'function') e.preventDefault();
         deferredPrompt = e;
+        try { global.__ALTA_DEFERRED_INSTALL_PROMPT = e; } catch (_) {}
     });
 
     window.addEventListener('appinstalled', () => {
-        deferredPrompt = null;
+        clearDeferredPrompt();
         if (showTimer) {
             clearTimeout(showTimer);
             showTimer = null;
@@ -445,15 +599,22 @@
         window.addEventListener('load', boot, { once: true });
     }
 
+    function openManual() {
+        return openModal('prompt');
+    }
+
+    global.ALTA_openInstallPrompt = openManual;
     global.ALTA_INSTALL_PROMPT = {
-        open: () => openModal('prompt'),
+        open: openManual,
         close: closeModal,
         dismiss: dismissModal,
         isStandalone: isStandaloneMode,
+        detectPlatform,
+        copyCurrentUrl,
         getState: () => ({
             standalone: isStandaloneMode(),
-            ios: isIosDevice(),
-            hasDeferredPrompt: Boolean(deferredPrompt),
+            platform: detectPlatform(),
+            hasDeferredPrompt: Boolean(getDeferredPrompt()),
             choice: readChoice(),
             mode: modalMode
         })

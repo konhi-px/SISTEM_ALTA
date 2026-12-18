@@ -1,6 +1,6 @@
 /* SISTEM - ALTA Canonical Service Worker (Single SW Source • 0-KV Hybrid Strategy) */
-const ALTA_SW_VERSION = 'v2.5.6';
-const ALTA_SW_CACHE = 'alta-pwa-v2.5.6';
+const ALTA_SW_VERSION = 'v2.5.7';
+const ALTA_SW_CACHE = 'alta-pwa-v2.5.7';
 const APP_SHELL_ASSETS = [
   './',
   './index.html',

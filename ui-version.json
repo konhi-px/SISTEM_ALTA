@@ -1,11 +1,11 @@
 {
-  "version": "v2.5.6",
-  "uiVersion": "v2.5.6",
-  "buildId": "20261218-3",
-  "note": "Pop-up Instal Aplikasi Web (alta-install-prompt.js)",
+  "version": "v2.5.7",
+  "uiVersion": "v2.5.7",
+  "buildId": "20261218-4",
+  "note": "Pop-up Instal Aplikasi lintas semua browser",
   "forceReload": false,
-  "updatedAt": 1797635700000,
-  "updatedAtWita": "2026-12-19 07:15:00 WITA",
+  "updatedAt": 1797635850000,
+  "updatedAtWita": "2026-12-19 07:17:30 WITA",
   "minCompatible": "15.0.0",
-  "swCache": "alta-pwa-v2.5.6"
+  "swCache": "alta-pwa-v2.5.7"
 }
