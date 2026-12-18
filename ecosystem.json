@@ -127,6 +127,23 @@
     "dropMultiplier": 1,
     "goldEventBonus": 0
   },
+  "vitalConfig": {
+    "hpRegenAmount": 1,
+    "hpRegenIntervalSec": 35,
+    "mpBaseRatePerSec": 0.4,
+    "mpExhaustRatePerSec": 0.04,
+    "criticalRegenMultiplier": 1.0,
+    "exhaustedRegenMultiplier": 1.0
+  },
+  "spConfig": {
+    "spTier1Gain": 1,
+    "spTier2Gain": 2,
+    "spTier3Gain": 3,
+    "spTier4Gain": 5,
+    "uniqueJobBonusSp": 1,
+    "milestoneEveryLevels": 0,
+    "milestoneBonusSp": 0
+  },
   "glbAllowedHosts": [
     "konhi-px.github.io",
     "raw.githubusercontent.com",

@@ -1,5 +1,5 @@
 {
-  "format": "ALTA_ECONOMY_LEDGER_V1",
+  "format": "ALTA_ECONOMY_LEDGER_V17",
   "timezone": "Asia/Makassar",
   "universeTotalGold": 10000000,
   "adminVaultGold": 10000000,
@@ -7,9 +7,9 @@
   "quizPoolGold": 0,
   "destroyedGold": 0,
   "totalPlayerGold": 0,
+  "pendingClaimsGold": 0,
   "totalPvpEscrowGold": 0,
-  "pendingClaimGold": 0,
-  "unreconciledArchiveGold": 0,
+  "reconciliationArchiveGold": 0,
   "shopStock": {},
   "shopPrices": {},
   "mintJob": {
@@ -21,9 +21,7 @@
     "intervalMs": 86400000
   },
   "reconciliationLogs": [],
-  "mutationLogs": [],
-  "recentTxIds": [],
-  "ledgerVersion": 2,
+  "ledgerVersion": 1,
   "updatedAt": 1797000000000,
   "updatedAtWita": "2026-12-16 16:00:00 WITA"
 }

@@ -3,1505 +3,1528 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <meta name="theme-color" content="#090704">
+    <title>KUIS ALTA // Ujian Pengetahuan Berjenjang</title>
+    <meta name="description" content="Halaman khusus KUIS ALTA — Ujian Pengetahuan Berjenjang satu arah terhubung langsung dengan akun SISTEM - ALTA.">
+    <meta name="theme-color" content="#090d16">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>KUIS ALTA</title>
-    <meta name="description" content="KUIS ALTA — Kuis Berjenjang Satu Arah & Bantuan Redeem Resmi SISTEM - ALTA.">
-    <meta property="og:title" content="KUIS ALTA">
-    <meta property="og:description" content="Kuis Berjenjang Satu Arah & Bantuan Redeem Resmi SISTEM - ALTA.">
+    <meta name="apple-mobile-web-app-title" content="KUIS ALTA">
     <link rel="manifest" href="./manifest.json">
-    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
-    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@700;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/svg+xml" href="./public/icon.svg">
+    <link rel="apple-touch-icon" href="./public/apple-touch-icon.png">
     <style>
         :root {
-            --accent: #f5c542;
-            --accent-rgb: 245, 197, 66;
             --bg-main: #090704;
-            --cyan: #22d3ee;
+            --card-bg: #0c121e;
+            --accent: #f5c542;
+            --accent-2: #38bdf8;
+            --text-main: #f3ecd8;
+            --border: rgba(56, 189, 248, 0.28);
+            --border-gold: rgba(245, 197, 66, 0.38);
+            --muted: #94a3b8;
             --emerald: #34d399;
             --rose: #fb7185;
         }
-        * {
-            box-sizing: border-box;
-            -webkit-tap-highlight-color: transparent;
-        }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         html, body {
             margin: 0;
             padding: 0;
-            min-height: 100vh;
             min-height: 100dvh;
-            overscroll-behavior-y: none;
+            background: radial-gradient(circle at top, #10192b 0%, #090b12 45%, #05070c 100%);
+            color: var(--text-main);
+            font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            -webkit-font-smoothing: antialiased;
         }
         body {
-            background-color: var(--bg-main);
-            background-image:
-                radial-gradient(circle at 50% 0%, rgba(34, 211, 238, 0.16) 0%, transparent 62%),
-                linear-gradient(rgba(34, 211, 238, 0.035) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(34, 211, 238, 0.035) 1px, transparent 1px);
-            background-size: 100% 100%, 28px 28px, 28px 28px;
-            color: #f3ecd8;
-            font-family: 'Rajdhani', -apple-system, BlinkMacSystemFont, sans-serif;
-            padding: max(14px, env(safe-area-inset-top)) 12px max(28px, env(safe-area-inset-bottom)) 12px;
             display: flex;
             flex-direction: column;
             align-items: center;
+            padding: 12px 12px 40px;
         }
-        .font-mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
-        .sys-title { font-family: 'Orbitron', sans-serif; }
-        .wrap { width: 100%; max-width: 560px; }
-        .hidden { display: none !important; }
-        .status-frame {
-            position: relative;
-            background: rgba(11, 15, 25, 0.92);
-            border: 1px solid rgba(34, 211, 238, 0.38);
-            border-radius: 14px;
-            box-shadow: 0 0 28px rgba(6, 182, 212, 0.14);
-            padding: 16px;
-        }
-        .topbar {
+        .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+        .shell {
             width: 100%;
             max-width: 560px;
             display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .topbar {
+            display: flex;
+            flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
-            gap: 10px;
-            background: rgba(8, 13, 24, 0.94);
-            border: 1px solid rgba(34, 211, 238, 0.35);
-            border-radius: 12px;
-            padding: 8px 12px;
-            margin-bottom: 12px;
+            gap: 8px;
+            padding: 10px 12px;
+            border-radius: 14px;
+            background: rgba(12, 18, 30, 0.94);
+            border: 1px solid var(--border);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
         }
-        .back-btn {
+        .btn-back-main {
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            padding: 8px 12px;
-            border-radius: 8px;
-            border: 1px solid rgba(251, 191, 36, 0.55);
-            background: rgba(245, 158, 11, 0.14);
+            padding: 9px 13px;
+            border-radius: 10px;
+            border: 1px solid rgba(56, 189, 248, 0.55);
+            background: linear-gradient(135deg, rgba(14, 116, 144, 0.42), rgba(15, 23, 42, 0.95));
+            color: #e0f2fe;
+            text-decoration: none;
+            font-weight: 800;
+            font-size: 12px;
+            letter-spacing: 0.03em;
+            transition: transform 0.14s ease, border-color 0.14s ease;
+        }
+        .btn-back-main:active { transform: scale(0.98); }
+        .btn-back-main:hover { border-color: #38bdf8; }
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-left: auto;
+        }
+        .badge-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 9px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            background: rgba(15, 23, 42, 0.9);
+            color: #e2e8f0;
+        }
+        .badge-chip.live {
+            border-color: rgba(52, 211, 153, 0.45);
+            background: rgba(6, 78, 59, 0.4);
+            color: #6ee7b7;
+        }
+        .badge-chip.pwa {
+            cursor: pointer;
+            border-color: rgba(245, 197, 66, 0.55);
+            background: rgba(120, 53, 15, 0.35);
             color: #fde68a;
-            font-family: 'JetBrains Mono', monospace;
+        }
+        .badge-chip.ver {
+            border-color: rgba(56, 189, 248, 0.45);
+            background: rgba(15, 23, 42, 0.92);
+            color: #7dd3fc;
+        }
+        .update-banner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 9px 12px;
+            border-radius: 12px;
+            border: 1px solid rgba(34, 211, 238, 0.65);
+            background: rgba(8, 51, 68, 0.94);
+            color: #e0f2fe;
+            font-size: 11px;
+            box-shadow: 0 8px 24px rgba(34, 211, 238, 0.2);
+        }
+        .update-banner-btn {
+            padding: 5px 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(251, 191, 36, 0.7);
+            background: rgba(120, 53, 15, 0.55);
+            color: #fde68a;
+            font-size: 10px;
+            font-weight: 900;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .frame {
+            position: relative;
+            border-radius: 16px;
+            padding: 16px;
+            background: linear-gradient(180deg, rgba(14, 21, 36, 0.96), rgba(9, 13, 22, 0.98));
+            border: 1px solid var(--border);
+            box-shadow: 0 18px 44px rgba(0, 0, 0, 0.52);
+        }
+        .frame-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid rgba(56, 189, 248, 0.22);
+        }
+        .title-main {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 900;
+            letter-spacing: 0.1em;
+            color: #67e8f9;
+        }
+        .sub-main {
+            margin-top: 4px;
+            font-size: 11px;
+            color: var(--muted);
+            line-height: 1.45;
+        }
+        .level-pill {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 8px;
+            background: rgba(8, 51, 68, 0.9);
+            border: 1px solid rgba(34, 211, 238, 0.55);
+            color: #a5f3fc;
+            font-size: 11px;
+            font-weight: 900;
+            white-space: nowrap;
+        }
+        .pool-line {
+            margin-top: 5px;
             font-size: 11px;
             font-weight: 800;
-            text-decoration: none;
-            cursor: pointer;
-            transition: filter 0.15s ease;
+            color: #fcd34d;
+            text-align: right;
         }
-        .back-btn:hover { filter: brightness(1.15); }
-        .hud-grid {
+        .stats-grid {
             display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 8px;
+            margin-top: 12px;
         }
-        @media (min-width: 500px) {
-            .hud-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-        }
-        .hud-tile {
+        .stat-box {
+            border-radius: 12px;
+            padding: 9px 8px;
+            text-align: center;
             background: rgba(2, 6, 23, 0.85);
             border: 1px solid rgba(51, 65, 85, 0.8);
-            border-radius: 8px;
+        }
+        .stat-label {
+            font-size: 10px;
+            color: var(--muted);
+            letter-spacing: 0.06em;
+        }
+        .stat-val {
+            margin-top: 3px;
+            font-size: 13px;
+            font-weight: 900;
+        }
+        .player-strip {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            margin-top: 10px;
             padding: 8px 10px;
-            min-width: 0;
-        }
-        .hud-label { font-size: 9px; color: #94a3b8; letter-spacing: 0.06em; }
-        .hud-val { font-size: 12px; font-weight: 800; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .subtab-bar {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 8px;
-            padding-top: 4px;
-        }
-        .subtab-btn {
-            padding: 9px 10px;
-            border-radius: 8px;
-            border: 1px solid rgba(71, 85, 105, 0.7);
-            background: rgba(15, 23, 42, 0.85);
+            border-radius: 10px;
+            background: rgba(15, 23, 42, 0.72);
+            border: 1px solid rgba(51, 65, 85, 0.7);
+            font-size: 11px;
             color: #cbd5e1;
-            font-family: 'JetBrains Mono', monospace;
+        }
+        .quiz-card {
+            margin-top: 14px;
+            border-radius: 14px;
+            padding: 14px;
+            background: rgba(5, 9, 18, 0.92);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .quiz-meta {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(56, 189, 248, 0.16);
+        }
+        .tag-mode {
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 10px;
+            font-weight: 900;
+            background: rgba(8, 51, 68, 0.85);
+            border: 1px solid rgba(34, 211, 238, 0.5);
+            color: #a5f3fc;
+        }
+        .tag-reward {
             font-size: 11px;
             font-weight: 800;
-            cursor: pointer;
-            transition: all 0.15s ease;
+            color: #fcd34d;
         }
-        .subtab-btn.active-subtab {
-            background: rgba(6, 182, 212, 0.22);
-            border-color: rgba(34, 211, 238, 0.75);
-            color: #a5f3fc;
-            box-shadow: 0 0 12px rgba(34, 211, 238, 0.2);
+        .question-text {
+            font-size: 15px;
+            font-weight: 800;
+            line-height: 1.55;
+            color: #ffffff;
         }
-        .qz-card {
-            background: rgba(8, 13, 24, 0.92);
-            border: 1px solid rgba(51, 65, 85, 0.85);
-            border-radius: 12px;
-            padding: 14px;
+        .options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
         }
-        .qz-opt-btn {
+        .quiz-opt-btn {
             width: 100%;
             text-align: left;
-            padding: 10px 12px;
-            border-radius: 8px;
+            padding: 12px 13px;
+            border-radius: 11px;
             border: 1px solid rgba(56, 189, 248, 0.35);
-            background: rgba(15, 23, 42, 0.88);
+            background: rgba(15, 23, 42, 0.92);
             color: #f8fafc;
-            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            font-weight: 700;
+            line-height: 1.4;
+            cursor: pointer;
+            transition: transform 0.12s ease, border-color 0.14s ease, background 0.14s ease;
+        }
+        .quiz-opt-btn:hover:not(:disabled) {
+            border-color: #38bdf8;
+            background: rgba(14, 116, 144, 0.25);
+        }
+        .quiz-opt-btn:active:not(:disabled) { transform: scale(0.99); }
+        .quiz-opt-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+        .opt-prefix {
+            color: #67e8f9;
+            font-weight: 900;
+            margin-right: 6px;
+        }
+        .gate-warn {
+            border-radius: 10px;
+            padding: 10px 12px;
+            background: rgba(136, 19, 55, 0.55);
+            border: 1px solid rgba(251, 113, 133, 0.65);
+            color: #fecdd3;
             font-size: 12px;
             font-weight: 700;
-            cursor: pointer;
-            transition: all 0.15s ease;
         }
-        .qz-opt-btn:hover:not(:disabled) {
-            background: rgba(8, 51, 68, 0.85);
-            border-color: rgba(34, 211, 238, 0.75);
+        .note-muted {
+            font-size: 11px;
+            color: var(--muted);
+            line-height: 1.45;
         }
-        .qz-opt-btn:disabled {
-            opacity: 0.52;
-            cursor: not-allowed;
-        }
-        .sys-input {
-            width: 100%;
-            background: rgba(2, 6, 23, 0.92);
-            border: 1px solid rgba(251, 191, 36, 0.4);
-            color: #fef3c7;
+        .btn-refresh {
+            padding: 6px 10px;
             border-radius: 8px;
-            padding: 9px 11px;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 12px;
-            outline: none;
-        }
-        .sys-input:focus { border-color: #fbbf24; }
-        .sys-btn {
-            padding: 8px 12px;
-            border-radius: 8px;
-            border: 1px solid rgba(251, 191, 36, 0.55);
-            background: rgba(245, 158, 11, 0.16);
-            color: #fde68a;
-            font-family: 'JetBrains Mono', monospace;
+            border: 1px solid rgba(56, 189, 248, 0.45);
+            background: rgba(15, 23, 42, 0.9);
+            color: #7dd3fc;
             font-size: 11px;
             font-weight: 800;
             cursor: pointer;
         }
-        .claim-btn {
-            width: 100%;
-            padding: 11px 14px;
-            border-radius: 8px;
-            border: 1px solid rgba(253, 230, 138, 0.85);
-            background: linear-gradient(90deg, #f59e0b, #facc15);
-            color: #090704;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 12px;
-            font-weight: 900;
-            letter-spacing: 0.06em;
-            cursor: pointer;
-        }
-        .claim-btn:disabled { opacity: 0.55; cursor: not-allowed; }
-        .toast-box {
+        .toast {
             position: fixed;
             top: 14px;
             left: 50%;
             transform: translateX(-50%);
-            z-index: 99;
-            pointer-events: none;
-            width: 92%;
+            z-index: 60;
+            width: calc(100% - 28px);
             max-width: 440px;
-            display: flex;
-            justify-content: center;
-        }
-        .toast-item {
-            padding: 9px 14px;
-            border-radius: 10px;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 11px;
+            padding: 11px 14px;
+            border-radius: 12px;
+            font-size: 12px;
             font-weight: 800;
-            border: 1px solid #22d3ee;
-            background: rgba(2, 6, 23, 0.96);
-            color: #a5f3fc;
-            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
             text-align: center;
+            border: 1px solid rgba(56, 189, 248, 0.55);
+            background: rgba(12, 18, 30, 0.96);
+            color: #e0f2fe;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+            display: none;
         }
-        .toast-item.err {
-            border-color: #f43f5e;
+        .toast.show { display: block; }
+        .toast.err {
+            border-color: rgba(251, 113, 133, 0.7);
             background: rgba(76, 5, 25, 0.96);
-            color: #ffe4e6;
+            color: #fecdd3;
         }
-        .pwa-install-bar {
-            width: 100%;
-            max-width: 560px;
-            margin-bottom: 10px;
-            padding: 8px 12px;
-            border-radius: 10px;
-            background: rgba(2, 44, 34, 0.88);
-            border: 1px solid rgba(52, 211, 153, 0.5);
+        .footer-meta {
             display: flex;
+            flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
             gap: 8px;
+            padding: 8px 12px;
+            border-radius: 12px;
+            background: rgba(12, 18, 30, 0.72);
+            border: 1px solid rgba(51, 65, 85, 0.65);
+            font-size: 10px;
+            color: var(--muted);
         }
-        .feedback-box {
-            border-radius: 10px;
-            padding: 9px 12px;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 11px;
-            margin-bottom: 10px;
-        }
-        .fb-success { background: rgba(2, 44, 34, 0.8); border: 1px solid rgba(52, 211, 153, 0.55); color: #a7f3d0; }
-        .fb-error { background: rgba(76, 5, 25, 0.82); border: 1px solid rgba(251, 113, 133, 0.55); color: #fecdd3; }
-        .fb-info { background: rgba(8, 51, 68, 0.82); border: 1px solid rgba(34, 211, 238, 0.55); color: #a5f3fc; }
+        .hidden { display: none !important; }
     </style>
 </head>
 <body>
-    <div id="toast-box" class="toast-box"></div>
+    <div id="qz-toast" class="toast mono" role="status" aria-live="polite"></div>
 
-    <div id="pwa-install-banner" class="pwa-install-bar hidden font-mono">
-        <span style="font-size:11px;color:#a7f3d0;font-weight:700;">Pasang aplikasi KUIS ALTA ke layar utama?</span>
-        <div style="display:flex;gap:6px;flex-shrink:0;">
-            <button type="button" id="btn-pwa-install" class="sys-btn" style="border-color:#34d399;color:#a7f3d0;background:rgba(16,185,129,0.2);">Pasang</button>
-            <button type="button" id="btn-pwa-dismiss" class="sys-btn" style="border-color:#475569;color:#cbd5e1;background:transparent;">Tutup</button>
+    <main class="shell">
+        <div id="qz-update-banner" class="update-banner mono hidden">
+            <span>✨ Versi UI baru tersedia (<strong id="qz-remote-ver">-</strong>).</span>
+            <button type="button" id="qz-btn-apply-update" class="update-banner-btn">🔄 Perbarui UI</button>
         </div>
-    </div>
-
-    <header class="topbar">
-        <a href="./index.html" id="btn-back-main" class="back-btn">⬅️ Kembali ke Game Utama</a>
-        <div style="display:flex;align-items:center;gap:8px;">
-            <span id="qz-sync-status" class="font-mono" style="font-size:10px;color:#6ee7b7;font-weight:700;">LIVE</span>
-            <button type="button" id="btn-qz-refresh" class="sys-btn" style="padding:6px 10px;border-color:rgba(34,211,238,0.5);color:#a5f3fc;background:rgba(8,51,68,0.45);" title="Segarkan Soal & Saldo">🔄</button>
-        </div>
-    </header>
-
-    <main class="wrap" style="display:flex;flex-direction:column;gap:12px;">
-        <section class="status-frame" style="display:flex;flex-direction:column;gap:12px;">
-            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding-bottom:10px;border-bottom:1px solid rgba(34,211,238,0.28);">
-                <div style="min-width:0;">
-                    <h1 class="sys-title" style="margin:0;font-size:17px;font-weight:900;letter-spacing:0.15em;color:#67e8f9;">KUIS BERJENJANG ALTA</h1>
-                    <div class="font-mono" style="font-size:10px;color:#6ee7b7;font-weight:700;margin-top:3px;">
-                        Progres Satu Arah • Tersinkron dengan Save Utama &amp; Waktu Bali (WITA)
-                    </div>
-                </div>
-                <span id="qz-hud-epoch" class="font-mono" style="padding:3px 8px;border-radius:6px;background:rgba(8,51,68,0.9);border:1px solid rgba(34,211,238,0.45);color:#a5f3fc;font-size:10px;font-weight:800;flex-shrink:0;">Epoch #1</span>
+        <header class="topbar">
+            <a href="./index.html" class="btn-back-main" id="btn-back-main">
+                <span>⬅️ Kembali ke Game Utama</span>
+            </a>
+            <div class="topbar-right mono">
+                <span class="badge-chip ver" id="qz-version-pill">v2026.12.18-v2.4</span>
+                <span class="badge-chip live" id="qz-live-pill">🟢 <span id="qz-online-count">0</span> Online Live</span>
+                <button type="button" id="btn-pwa-install" class="badge-chip pwa hidden">📲 Pasang</button>
+                <button type="button" id="btn-refresh-quiz" class="btn-refresh" title="Muat ulang soal & status kas">🔄 Segarkan</button>
             </div>
+        </header>
 
-            <div class="hud-grid font-mono">
-                <div class="hud-tile">
-                    <div class="hud-label">RANK SAAT INI</div>
-                    <div id="qz-hud-rank" class="hud-val" style="color:#a5f3fc;">🪨 F (0⭐)</div>
+        <section class="frame">
+            <div class="frame-head">
+                <div>
+                    <h1 class="title-main">🧠 KUIS ALTA</h1>
+                    <div class="sub-main">Ujian Pengetahuan Berjenjang Satu Arah — Jawab benar untuk klaim hadiah &amp; lanjut permanen ke level berikutnya.</div>
                 </div>
-                <div class="hud-tile">
-                    <div class="hud-label">PROGRES KUIS</div>
-                    <div id="qz-hud-progress" class="hud-val" style="color:#fde68a;">Lv. 0 / 0</div>
-                </div>
-                <div class="hud-tile">
-                    <div class="hud-label">KAS MENARA / KUIS</div>
-                    <div id="qz-hud-pool" class="hud-val" style="color:#6ee7b7;">🪙 0 Gold</div>
-                </div>
-                <div class="hud-tile">
-                    <div class="hud-label">GOLD KAMU</div>
-                    <div id="qz-hud-gold" class="hud-val" style="color:#fcd34d;">🪙 0</div>
+                <div class="mono" style="text-align:right; flex-shrink:0;">
+                    <span id="qz-progress-badge" class="level-pill">LEVEL 1</span>
+                    <div id="qz-pool-badge" class="pool-line">Kas Menara &amp; Kuis: 🪙 0</div>
                 </div>
             </div>
 
-            <div class="subtab-bar" role="tablist" aria-label="Sub-menu Kuis ALTA">
-                <button type="button" id="qz-sub-btn-quiz" onclick="setQuizSubTab('quiz')" class="subtab-btn active-subtab">🧠 Kuis Berjenjang</button>
-                <button type="button" id="qz-sub-btn-bantuan" onclick="setQuizSubTab('bantuan')" class="subtab-btn">🎁 Bantuan &amp; Redeem</button>
+            <div class="player-strip mono">
+                <span>👤 <strong id="qz-player-name" style="color:#fff;">-</strong> • <span id="qz-account-id" style="color:#7dd3fc;">ALTA------</span></span>
+                <span id="qz-wita-clock" style="color:#cbd5e1;">--:-- WITA</span>
             </div>
+
+            <div class="stats-grid mono">
+                <div class="stat-box">
+                    <div class="stat-label">GOLD ANDA</div>
+                    <div id="qz-player-gold" class="stat-val" style="color:#fcd34d;">🪙 0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">RANK SAAT INI</div>
+                    <div id="qz-player-rank" class="stat-val" style="color:#67e8f9;">🪨 F</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">BINTANG</div>
+                    <div id="qz-player-stars" class="stat-val" style="color:#fde68a;">⭐ 0</div>
+                </div>
+            </div>
+
+            <div id="qz-stage-container"></div>
         </section>
 
-        <section id="qz-pane-quiz" style="display:flex;flex-direction:column;gap:10px;"></section>
-
-        <section id="qz-pane-bantuan" class="hidden">
-            <div class="qz-card font-mono" style="border-color:rgba(251,191,36,0.42);display:flex;flex-direction:column;gap:12px;">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(2,6,23,0.8);border:1px solid rgba(251,191,36,0.28);border-radius:8px;padding:8px 10px;font-size:11px;">
-                    <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#cbd5e1;">
-                        ID Akun: <strong id="sr-help-account-id" style="color:#fcd34d;user-select:all;">-</strong>
-                    </div>
-                    <button type="button" onclick="copyAltaAccountId()" class="sys-btn" style="padding:4px 9px;font-size:10px;flex-shrink:0;">Salin</button>
-                </div>
-                <div style="border-bottom:1px solid rgba(251,191,36,0.28);padding-bottom:6px;">
-                    <h2 style="margin:0;font-size:12px;font-weight:800;color:#fcd34d;letter-spacing:0.12em;">REDEEM KODE BANTUAN RESMI</h2>
-                </div>
-                <div style="display:flex;align-items:center;gap:8px;">
-                    <input type="text" id="sr-help-code-input" spellcheck="false" autocomplete="off" autocapitalize="none" autocorrect="off"
-                        oninput="this.value=this.value.replace(/\s+/g,'')"
-                        onkeydown="if(event.key==='Enter'){event.preventDefault();submitHelpRedeem();}"
-                        class="sys-input" placeholder="Tempel kode ALTA-...">
-                    <button type="button" onclick="pasteHelpRedeemCode()" class="sys-btn" style="flex-shrink:0;">Tempel</button>
-                </div>
-                <button type="button" id="sr-help-claim-btn" onclick="submitHelpRedeem()" class="claim-btn">Klaim Kode</button>
-                <div id="sr-help-status-msg" style="font-size:11px;color:#94a3b8;min-height:16px;line-height:1.4;"></div>
-            </div>
-        </section>
+        <footer class="footer-meta mono">
+            <span id="qz-chain-summary">⛓️ ALTA-Chain v17 · Segel Akun: Menunggu verifikasi</span>
+            <span id="qz-source-summary">Sumber: Hybrid JSON &amp; Server</span>
+        </footer>
     </main>
 
     <script>
-    (() => {
-        'use strict';
+        (function () {
+            'use strict';
 
-        const CFG = Object.freeze({
-            WORKER_BASE_URL: 'https://alta-social-backend.opguwehmc.workers.dev',
-            STORAGE_KEY: 'SISTEM_ALTA_CANON_V6',
-            STORAGE_BACKUP_KEY: 'SISTEM_ALTA_CANON_BACKUP',
-            STORAGE_RECOVERY_KEY: 'SISTEM_ALTA_CANON_RECOVERY',
-            LEGACY_KEYS: Object.freeze(['SISTEM_ALTA_CANON_V5', 'SISTEM_ALTA_CANON_V4']),
-            IDB_NAME: 'SISTEM_ALTA_IDB_V1',
-            IDB_STORE: 'saves',
-            IDB_DEVICE_KEY_ID: '__alta_device_key__',
-            IDB_VERIFIED_SNAPSHOT_ID: '__alta_verified_snapshot__',
-            IDB_ACCOUNT_KEY_ID: '__alta_account_id__',
-            BACKUP_INTERVAL_MS: 30000,
-            SAVE_SCHEMA: 20,
-            MEMORY_SYSTEM_VERSION: 13,
-            GOLD_CAP: 999999,
-            POTION_CAP: 99,
-            STAT_KEYS: Object.freeze(['atk', 'def', 'agi', 'int', 'vit', 'luk']),
-            ACCOUNT_ID_CHARSET: 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789',
-            ADMIN_PUBLIC_KEY_SPKI: 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEAKsNkeGYgcsJDVZ1vFiTtofHhYZMFtoBjqp9Zbc+EGJ7cp/u/hGfw1JUqa+8xH0avqI3/+nZ09pF1EikHAvU5w==',
-            SYNC_CHANNEL_NAME: 'alta-sync-channel'
-        });
+            const API_BASE = 'https://alta-social-backend.opguwehmc.workers.dev';
+            const UI_VERSION_CODE = '2026.12.18-v2.4';
+            const GITHUB_RAW_BASE = 'https://raw.githubusercontent.com/konhi-px/SISTEM_ALTA/main';
+            const STORAGE_KEY = 'SISTEM_ALTA_CANON_V6';
+            const STORAGE_BACKUP_KEY = 'SISTEM_ALTA_CANON_BACKUP';
+            const STORAGE_RECOVERY_KEY = 'SISTEM_ALTA_CANON_RECOVERY';
+            const IDB_NAME = 'SISTEM_ALTA_IDB_V1';
+            const IDB_STORE = 'saves';
+            const IDB_DEVICE_KEY_ID = '__alta_device_key__';
+            const IDB_VERIFIED_SNAPSHOT_ID = '__alta_verified_snapshot__';
+            const SAVE_SCHEMA = 20;
+            const MEMORY_SYSTEM_VERSION = 13;
+            const MAX_LEVEL = 120;
+            const EXCLUSIVE_JOBS = ['Hero', 'Raja Iblis', 'Saint'];
+            const SYNC_CHANNEL_NAME = 'alta_realtime_sync_v1';
 
-        const BASE_EXCLUSIVE_SCROLL_CATALOG = Object.freeze([
-            Object.freeze({
-                id: 'scroll_badai_petir',
-                name: 'Sihir Scroll - Badai Petir',
-                icon: '⚡',
-                element: 'Petir',
-                atkFlat: 500,
-                durationSec: 120
-            })
-        ]);
+            const DEFAULT_TIERS = [
+                { id: 'F', name: 'Rank F', order: 0, starsRequired: 4, icon: '🪨', color: '#94a3b8' },
+                { id: 'E', name: 'Rank E', order: 1, starsRequired: 5, icon: '🥉', color: '#cd7f32' },
+                { id: 'D', name: 'Rank D', order: 2, starsRequired: 6, icon: '🛡️', color: '#38bdf8' },
+                { id: 'C', name: 'Rank C', order: 3, starsRequired: 7, icon: '⚔️', color: '#34d399' },
+                { id: 'B', name: 'Rank B', order: 4, starsRequired: 8, icon: '💎', color: '#a78bfa' },
+                { id: 'A', name: 'Rank A', order: 5, starsRequired: 10, icon: '🔥', color: '#f97316' },
+                { id: 'S', name: 'Rank S', order: 6, starsRequired: 0, icon: '👑', color: '#facc15' }
+            ];
 
-        const DEFAULT_RANK_TIERS = Object.freeze([
-            { id: 'F', code: 'F', name: 'Petualang Baru', icon: '🪨', color: '#94a3b8', order: 1, starsRequired: 4, bonusStatPct: 0, seasonResetTo: 'F', status: 'active' },
-            { id: 'E', code: 'E', name: 'Pencari Jejak', icon: '🥉', color: '#22c55e', order: 2, starsRequired: 5, bonusStatPct: 4, seasonResetTo: 'F', status: 'active' },
-            { id: 'D', code: 'D', name: 'Penjelajah', icon: '🥈', color: '#38bdf8', order: 3, starsRequired: 6, bonusStatPct: 8, seasonResetTo: 'E', status: 'active' },
-            { id: 'C', code: 'C', name: 'Ksatria Menara', icon: '🥇', color: '#a855f7', order: 4, starsRequired: 7, bonusStatPct: 14, seasonResetTo: 'D', status: 'active' },
-            { id: 'B', code: 'B', name: 'Komandan', icon: '💎', color: '#f59e0b', order: 5, starsRequired: 8, bonusStatPct: 22, seasonResetTo: 'C', status: 'active' },
-            { id: 'A', code: 'A', name: 'Grandmaster', icon: '🔥', color: '#ef4444', order: 6, starsRequired: 10, bonusStatPct: 32, seasonResetTo: 'B', status: 'active' },
-            { id: 'S', code: 'S', name: 'Legenda Alta', icon: '👑', color: '#facc15', order: 7, starsRequired: 0, bonusStatPct: 45, seasonResetTo: 'A', status: 'active' }
-        ]);
-
-        const DEFAULT_QUIZ = Object.freeze([
-            { id: 'QZ_1', quizLevel: 1, requiredRank: 'F', question: 'Apa Tier Rank awal bagi petualang baru di Sistem ALTA?', options: ['Rank F', 'Rank C', 'Rank A', 'Rank S'], correctIndex: 0, goldReward: 150, status: 'active' },
-            { id: 'QZ_2', quizLevel: 2, requiredRank: 'F', question: 'Elemen apa yang berlawanan langsung dengan Api di Dunia ALTA?', options: ['Tanah', 'Air', 'Petir', 'Cahaya'], correctIndex: 1, goldReward: 250, status: 'active' },
-            { id: 'QZ_3', quizLevel: 3, requiredRank: 'F', question: 'Zona waktu resmi untuk pencatatan sistem Dunia ALTA adalah?', options: ['WIB (UTC+7)', 'WITA / Waktu Bali (UTC+8)', 'WIT (UTC+9)', 'UTC+0'], correctIndex: 1, goldReward: 350, status: 'active' }
-        ]);
-
-        let worldState = null;
-        let isStateReady = false;
-        let lastBackupAt = 0;
-        let cachedDeviceKey = null;
-        let keyInitPromise = null;
-        let commitQueue = Promise.resolve();
-        let cachedAdminPublicKey = null;
-        let srHelpClaimInProgress = false;
-        let quizAnswering = false;
-        let quizSubTab = 'quiz';
-        let quizLastFeedback = null;
-        let ecosystem = {
-            quizEpoch: 1,
-            rankConfig: { tiers: DEFAULT_RANK_TIERS.slice() },
-            quiz: { questions: DEFAULT_QUIZ.slice() }
-        };
-        let towerPoolGold = 0;
-        let catalogRecords = [];
-        let deferredInstallPrompt = null;
-        let syncChannel = null;
-
-        function escapeHtml(str) {
-            return String(str == null ? '' : str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
-        }
-
-        function formatWitaClock(ms = Date.now()) {
-            try {
-                return new Intl.DateTimeFormat('id-ID', {
-                    timeZone: 'Asia/Makassar',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    second: '2-digit',
-                    hour12: false
-                }).format(new Date(ms));
-            } catch (e) {
-                return new Date(ms).toTimeString().slice(0, 8);
-            }
-        }
-
-        function showToast(msg, isError = false) {
-            const box = document.getElementById('toast-box');
-            if (!box) return;
-            const el = document.createElement('div');
-            el.className = `toast-item${isError ? ' err' : ''}`;
-            el.textContent = String(msg || '');
-            box.innerHTML = '';
-            box.appendChild(el);
-            setTimeout(() => { el.remove(); }, 2700);
-        }
-
-        function isValidAltaAccountId(val) {
-            return typeof val === 'string' && /^ALTA-[A-Z0-9]{6}$/.test(val.trim().toUpperCase());
-        }
-
-        function normalizeAltaAccountId(val) {
-            return String(val == null ? '' : val).trim().toUpperCase();
-        }
-
-        function generateAltaAccountId() {
-            let suffix = '';
-            try {
-                const arr = new Uint8Array(6);
-                crypto.getRandomValues(arr);
-                for (let i = 0; i < 6; i++) {
-                    suffix += CFG.ACCOUNT_ID_CHARSET[arr[i] % CFG.ACCOUNT_ID_CHARSET.length];
+            const FALLBACK_LEVELS = [
+                {
+                    id: 'quiz_default_1',
+                    level: 1,
+                    question: 'Apa nama halaman resmi tempat pemain menaklukkan Ujian Lantai Menara di SISTEM - ALTA?',
+                    options: ['Menara Ujian ALTA', 'Gudang Artefak', 'Pelabuhan Selatan', 'Lembah Senyap'],
+                    correctIndex: 0,
+                    rewardGold: 150,
+                    rewardExp: 50,
+                    starReward: 1,
+                    requiredRank: 'F'
+                },
+                {
+                    id: 'quiz_default_2',
+                    level: 2,
+                    question: 'Berapa batas minimum persentase HP agar Gerbang Menara ALTA tidak tersegel?',
+                    options: ['15%', '25%', '35%', '50%'],
+                    correctIndex: 2,
+                    rewardGold: 200,
+                    rewardExp: 75,
+                    starReward: 1,
+                    requiredRank: 'F'
+                },
+                {
+                    id: 'quiz_default_3',
+                    level: 3,
+                    question: 'Apa konsekuensi pada Bintang Rank jika tumbang (KO Darurat) melawan Boss Menara?',
+                    options: ['Tidak ada perubahan', 'Berkurang 1 Bintang', 'Berkurang 2 Bintang', 'Naik Rank otomatis'],
+                    correctIndex: 2,
+                    rewardGold: 250,
+                    rewardExp: 100,
+                    starReward: 1,
+                    requiredRank: 'F'
+                },
+                {
+                    id: 'quiz_default_4',
+                    level: 4,
+                    question: 'Bagaimana alur progres KUIS ALTA berjalan setelah pemain menjawab benar?',
+                    options: ['Bisa diulang tanpa batas', 'Bertahap satu arah & level lama terkunci selesai', 'Kembali ke Level 1 tiap hari', 'Acak tanpa urutan'],
+                    correctIndex: 1,
+                    rewardGold: 300,
+                    rewardExp: 120,
+                    starReward: 1,
+                    requiredRank: 'F'
+                },
+                {
+                    id: 'quiz_default_5',
+                    level: 5,
+                    question: 'Ketika Kolam Hadiah Menara & Kuis sedang 0 Gold, apa yang tetap diterima pemain saat menaklukkan Menara/Kuis?',
+                    options: ['Tidak dapat apa-apa', 'EXP & Bintang Rank tetap cair', 'Gold dicetak bebas dari client', 'Akun langsung direset'],
+                    correctIndex: 1,
+                    rewardGold: 400,
+                    rewardExp: 150,
+                    starReward: 2,
+                    requiredRank: 'F'
                 }
-                return `ALTA-${suffix}`;
-            } catch (e) {
-                for (let i = 0; i < 6; i++) {
-                    suffix += CFG.ACCOUNT_ID_CHARSET[Math.floor(Math.random() * CFG.ACCOUNT_ID_CHARSET.length)];
-                }
-                return `ALTA-${suffix}`;
-            }
-        }
+            ];
 
-        function idbOpen() {
-            return new Promise((resolve, reject) => {
-                if (typeof indexedDB === 'undefined') return reject(new Error('IndexedDB tidak tersedia'));
-                const req = indexedDB.open(CFG.IDB_NAME, 1);
-                req.onupgradeneeded = (ev) => {
-                    const db = ev.target.result;
-                    if (!db.objectStoreNames.contains(CFG.IDB_STORE)) {
-                        db.createObjectStore(CFG.IDB_STORE, { keyPath: 'id' });
+            let worldState = null;
+            let ecosystemData = null;
+            let quizLevelsData = null;
+            let towerPoolGold = 0;
+            let onlineCount = 0;
+            let isServerOnline = (typeof navigator === 'undefined') ? true : (navigator.onLine !== false);
+            let submitInProgress = false;
+            let toastTimer = null;
+            let syncChannel = null;
+            let deferredInstallPrompt = null;
+            let chainPublicSummary = Object.freeze({ mode: 'Zero-Leak Summary', status: 'loading', txCount: 0, blockPreview: '-' });
+
+            function escapeHtml(str) {
+                return String(str == null ? '' : str)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function formatNumber(n) {
+                const num = Math.floor(Number(n) || 0);
+                return num.toLocaleString('id-ID');
+            }
+
+            function formatWitaClock(nowMs) {
+                try {
+                    const fmt = new Intl.DateTimeFormat('id-ID', {
+                        timeZone: 'Asia/Makassar',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit',
+                        hour12: false
+                    });
+                    return fmt.format(new Date(nowMs || Date.now())).replace(/\./g, ':') + ' WITA';
+                } catch (e) {
+                    return '--:-- WITA';
+                }
+            }
+
+            function showToast(msg, isError) {
+                const el = document.getElementById('qz-toast');
+                if (!el) return;
+                el.textContent = String(msg || '');
+                el.classList.toggle('err', Boolean(isError));
+                el.classList.add('show');
+                if (toastTimer) clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
+                    el.classList.remove('show');
+                }, 3600);
+            }
+
+            function isValidAltaAccountId(val) {
+                return typeof val === 'string' && /^ALTA-[A-Z0-9]{6}$/.test(val.trim().toUpperCase());
+            }
+
+            function normalizeAltaAccountId(val) {
+                return String(val == null ? '' : val).trim().toUpperCase();
+            }
+
+            // =========================================================================
+            // PENYIMPANAN & SEGEL ALTA-CHAIN IDENTIK DENGAN index.html (ZERO-RESET)
+            // =========================================================================
+            function idbOpen() {
+                return new Promise((resolve, reject) => {
+                    try {
+                        if (typeof indexedDB === 'undefined') {
+                            reject(new Error('IndexedDB tidak tersedia'));
+                            return;
+                        }
+                        const req = indexedDB.open(IDB_NAME, 1);
+                        req.onupgradeneeded = (ev) => {
+                            const db = ev.target.result;
+                            if (!db.objectStoreNames.contains(IDB_STORE)) {
+                                db.createObjectStore(IDB_STORE, { keyPath: 'id' });
+                            }
+                        };
+                        req.onsuccess = () => resolve(req.result);
+                        req.onerror = () => reject(req.error || new Error('Gagal membuka IndexedDB'));
+                    } catch (e) {
+                        reject(e);
                     }
-                };
-                req.onsuccess = () => resolve(req.result);
-                req.onerror = () => reject(req.error || new Error('Gagal membuka IndexedDB'));
-            });
-        }
-
-        async function idbGetRecord(id) {
-            try {
-                const db = await idbOpen();
-                return await new Promise((resolve) => {
-                    const tx = db.transaction(CFG.IDB_STORE, 'readonly');
-                    const req = tx.objectStore(CFG.IDB_STORE).get(id);
-                    req.onsuccess = () => resolve(req.result || null);
-                    req.onerror = () => resolve(null);
                 });
-            } catch (e) {
-                return null;
             }
-        }
 
-        async function idbPutRecord(record) {
-            try {
-                const db = await idbOpen();
-                return await new Promise((resolve) => {
-                    const tx = db.transaction(CFG.IDB_STORE, 'readwrite');
-                    tx.objectStore(CFG.IDB_STORE).put({ ...record, updatedAt: Date.now() });
-                    tx.oncomplete = () => resolve(true);
-                    tx.onerror = () => resolve(false);
-                });
-            } catch (e) {
-                return false;
+            async function idbGetRecord(id) {
+                try {
+                    const db = await idbOpen();
+                    return await new Promise((resolve) => {
+                        const tx = db.transaction(IDB_STORE, 'readonly');
+                        const req = tx.objectStore(IDB_STORE).get(id);
+                        req.onsuccess = () => resolve(req.result || null);
+                        req.onerror = () => resolve(null);
+                    });
+                } catch (e) {
+                    return null;
+                }
             }
-        }
 
-        function canonicalStringify(value) {
-            if (value === null) return 'null';
-            const t = typeof value;
-            if (t === 'boolean' || t === 'string') return JSON.stringify(value);
-            if (t === 'number') {
-                if (!Number.isFinite(value)) return 'null';
-                return Object.is(value, -0) ? '0' : JSON.stringify(value);
+            async function idbPutRecord(record) {
+                try {
+                    const db = await idbOpen();
+                    return await new Promise((resolve) => {
+                        const tx = db.transaction(IDB_STORE, 'readwrite');
+                        tx.objectStore(IDB_STORE).put(Object.assign({}, record, { updatedAt: Date.now() }));
+                        tx.oncomplete = () => resolve(true);
+                        tx.onerror = () => resolve(false);
+                    });
+                } catch (e) {
+                    return false;
+                }
             }
-            if (t === 'undefined' || t === 'function' || t === 'symbol') return 'null';
-            if (Array.isArray(value)) {
-                return '[' + value.map(v => (v === undefined || typeof v === 'function' || typeof v === 'symbol') ? 'null' : canonicalStringify(v)).join(',') + ']';
+
+            function canonicalStringify(value) {
+                if (value === null) return 'null';
+                const t = typeof value;
+                if (t === 'boolean' || t === 'string') return JSON.stringify(value);
+                if (t === 'number') {
+                    if (!Number.isFinite(value)) return 'null';
+                    return Object.is(value, -0) ? '0' : JSON.stringify(value);
+                }
+                if (t === 'undefined' || t === 'function' || t === 'symbol') return 'null';
+                if (Array.isArray(value)) {
+                    const items = new Array(value.length);
+                    for (let i = 0; i < value.length; i++) {
+                        const v = value[i];
+                        items[i] = (v === undefined || typeof v === 'function' || typeof v === 'symbol') ? 'null' : canonicalStringify(v);
+                    }
+                    return '[' + items.join(',') + ']';
+                }
+                const keys = Object.keys(value).sort();
+                const parts = [];
+                for (let i = 0; i < keys.length; i++) {
+                    const k = keys[i];
+                    const v = value[k];
+                    if (v === undefined || typeof v === 'function' || typeof v === 'symbol') continue;
+                    parts.push(JSON.stringify(k) + ':' + canonicalStringify(v));
+                }
+                return '{' + parts.join(',') + '}';
             }
-            const keys = Object.keys(value).sort();
-            const parts = [];
-            for (let i = 0; i < keys.length; i++) {
-                const k = keys[i];
-                const v = value[k];
-                if (v === undefined || typeof v === 'function' || typeof v === 'symbol') continue;
-                parts.push(JSON.stringify(k) + ':' + canonicalStringify(v));
+
+            function bytesToHex(uint8) {
+                let s = '';
+                for (let i = 0; i < uint8.length; i++) s += uint8[i].toString(16).padStart(2, '0');
+                return s;
             }
-            return '{' + parts.join(',') + '}';
-        }
 
-        function bytesToHex(uint8) {
-            let s = '';
-            for (let i = 0; i < uint8.length; i++) s += uint8[i].toString(16).padStart(2, '0');
-            return s;
-        }
+            async function sha256HexAsync(str) {
+                if (typeof crypto === 'undefined' || !crypto.subtle) return '';
+                const bytes = new TextEncoder().encode(String(str));
+                const digest = await crypto.subtle.digest('SHA-256', bytes);
+                return bytesToHex(new Uint8Array(digest));
+            }
 
-        function hexToBytes(hex) {
-            const clean = String(hex || '').trim().toLowerCase();
-            if (!/^[a-f0-9]+$/.test(clean) || clean.length % 2 !== 0) return new Uint8Array(0);
-            const arr = new Uint8Array(clean.length / 2);
-            for (let i = 0; i < arr.length; i++) arr[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
-            return arr;
-        }
-
-        async function sha256HexAsync(str) {
-            const bytes = new TextEncoder().encode(String(str));
-            const digest = await crypto.subtle.digest('SHA-256', bytes);
-            return bytesToHex(new Uint8Array(digest));
-        }
-
-        async function getOrCreateDeviceKey() {
-            if (cachedDeviceKey) return cachedDeviceKey;
-            if (keyInitPromise) return keyInitPromise;
-            keyInitPromise = (async () => {
-                const existing = await idbGetRecord(CFG.IDB_DEVICE_KEY_ID);
+            async function getOrCreateDeviceKey() {
+                if (typeof crypto === 'undefined' || !crypto.subtle) return null;
+                const existing = await idbGetRecord(IDB_DEVICE_KEY_ID);
                 if (existing && existing.cryptoKey && existing.cryptoKey.extractable === false) {
                     try {
                         await crypto.subtle.sign('HMAC', existing.cryptoKey, new Uint8Array([1]));
-                        cachedDeviceKey = existing.cryptoKey;
-                        return cachedDeviceKey;
+                        return existing.cryptoKey;
                     } catch (e) {}
                 }
-                const generated = await crypto.subtle.generateKey(
-                    { name: 'HMAC', hash: 'SHA-256' },
-                    false,
-                    ['sign', 'verify']
-                );
-                cachedDeviceKey = generated;
-                await idbPutRecord({ id: CFG.IDB_DEVICE_KEY_ID, cryptoKey: generated });
-                return cachedDeviceKey;
-            })();
-            try { return await keyInitPromise; } finally { keyInitPromise = null; }
-        }
-
-        function sanitizeRedeemHashList(list) {
-            if (!Array.isArray(list)) return [];
-            const seen = new Set();
-            const out = [];
-            list.forEach(h => {
-                const norm = String(h == null ? '' : h).trim().toLowerCase();
-                if (/^[a-f0-9]{64}$/.test(norm) && !seen.has(norm)) {
-                    seen.add(norm);
-                    out.push(norm);
-                }
-            });
-            return out;
-        }
-
-        function extractFourPillars(state) {
-            const s = (state && typeof state === 'object') ? state : {};
-            const p = (s.player && typeof s.player === 'object') ? s.player : {};
-            const mats = (p.materials && typeof p.materials === 'object') ? p.materials : {};
-            const eq = (p.equip && typeof p.equip === 'object') ? p.equip : {};
-            const pots = (p.potions && typeof p.potions === 'object') ? p.potions : {};
-
-            const userPillar = {
-                level: Math.max(1, parseInt(p.level, 10) || 1),
-                exp: Math.max(0, parseInt(p.exp, 10) || 0),
-                job: String(p.job || 'Warrior'),
-                rankCode: String(p.rankCode || 'F').toUpperCase(),
-                rankStars: Math.max(0, parseInt(p.rankStars, 10) || 0),
-                seasonEpoch: Math.max(1, parseInt(s.seasonEpoch, 10) || 1),
-                quizEpoch: Math.max(1, parseInt(s.quizEpoch, 10) || 1),
-                quizProgressLevel: Math.max(1, parseInt(s.quizProgressLevel, 10) || 1),
-                maxFloor: Math.max(1, parseInt(p.highestFloor, 10) || 1),
-                unlockedFloor: Math.max(1, parseInt(p.unlockedFloor, 10) || 1),
-                clearedFloors: Array.isArray(p.clearedFloors) ? p.clearedFloors.slice().map(n => parseInt(n, 10) || 0).sort((a, b) => a - b) : [],
-                stats: {
-                    sp: Math.max(0, parseInt(p.sp, 10) || 0),
-                    alloc: {
-                        atk: Math.max(0, parseInt(p.alloc && p.alloc.atk, 10) || 0),
-                        def: Math.max(0, parseInt(p.alloc && p.alloc.def, 10) || 0),
-                        agi: Math.max(0, parseInt(p.alloc && p.alloc.agi, 10) || 0),
-                        int: Math.max(0, parseInt(p.alloc && p.alloc.int, 10) || 0),
-                        vit: Math.max(0, parseInt(p.alloc && p.alloc.vit, 10) || 0),
-                        luk: Math.max(0, parseInt(p.alloc && p.alloc.luk, 10) || 0)
-                    }
-                },
-                redeemedLocks: Array.isArray(s.redeemedHashes) ? s.redeemedHashes.slice().map(x => String(x)) : []
-            };
-            const helpRedeemedLocks = Array.from(new Set(
-                (Array.isArray(s.helpRedeemedLocks) ? s.helpRedeemedLocks : [])
-                    .map(x => String(x).trim().toLowerCase()).filter(Boolean)
-            )).sort();
-            if (helpRedeemedLocks.length > 0) userPillar.helpRedeemedLocks = helpRedeemedLocks;
-            if (isValidAltaAccountId(s.accountId)) userPillar.accountId = normalizeAltaAccountId(s.accountId);
-
-            const rawDisc = Number(p.shopDiscount1x);
-            const goldPillar = {
-                goldAlta: Math.max(0, parseInt(p.gold, 10) || 0),
-                shopDiscount1x: [20, 50, 100].includes(rawDisc) ? rawDisc : 0,
-                poinWarisan: Math.max(0, parseInt(p.legacyMarks, 10) || 0)
-            };
-
-            const uangPillar = {
-                economyMode: 'CLOSED_1_TO_1',
-                quizProgressLevel: Math.max(1, parseInt(s.quizProgressLevel, 10) || 1),
-                quizEpoch: Math.max(1, parseInt(s.quizEpoch, 10) || 1)
-            };
-
-            const itemPillar = {
-                inventory: {
-                    items: Array.isArray(p.items) ? p.items.slice().map(x => String(x)) : [],
-                    potions: {
-                        hp: Math.max(0, parseInt(pots.hp, 10) || 0),
-                        mp: Math.max(0, parseInt(pots.mp, 10) || 0),
-                        o2: Math.max(0, parseInt(pots.o2, 10) || 0),
-                        elixir: Math.max(0, parseInt(pots.elixir, 10) || 0)
-                    },
-                    consumables: (p.consumables && typeof p.consumables === 'object') ? p.consumables : {},
-                    materials: {
-                        elemShards: Math.max(0, parseInt(mats.elemShards, 10) || 0),
-                        appraisalLock: Math.max(0, parseInt(mats.appraisalLock, 10) || 0)
-                    },
-                    sealed: Math.max(0, parseInt(p.sealed, 10) || 0),
-                    fused: (p.fused && typeof p.fused === 'object') ? p.fused : {},
-                    aetherMutations: (p.aetherMutations && typeof p.aetherMutations === 'object') ? p.aetherMutations : {},
-                    skills: Array.isArray(p.skills) ? p.skills.map(sk => ({
-                        id: sk && sk.id !== undefined ? sk.id : null,
-                        catalogId: sk && sk.catalogId ? String(sk.catalogId) : null,
-                        name: String((sk && sk.name) || ''),
-                        tier: String((sk && sk.tier) || ''),
-                        type: String((sk && sk.type) || '')
-                    })) : [],
-                    legacyOwned: Array.isArray(p.legacyOwned) ? p.legacyOwned.slice().map(x => String(x)) : []
-                },
-                equippedItems: {
-                    equip: {
-                        weapon: eq.weapon ? String(eq.weapon) : null,
-                        artifact: eq.artifact ? String(eq.artifact) : null
-                    },
-                    skillComboSlots: Array.isArray(p.skillComboSlots) ? p.skillComboSlots.map(x => String(x)) : []
-                }
-            };
-
-            if (Array.isArray(p.customInventory) && p.customInventory.length > 0) {
-                itemPillar.inventory.customInventory = p.customInventory.map(it => ({
-                    id: String((it && it.id) || ''),
-                    name: String((it && it.name) || ''),
-                    qty: Math.max(0, parseInt(it && it.qty, 10) || 0)
-                }));
+                const generated = await crypto.subtle.generateKey({ name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+                await idbPutRecord({ id: IDB_DEVICE_KEY_ID, cryptoKey: generated });
+                return generated;
             }
 
-            return { userPillar, goldPillar, uangPillar, itemPillar };
-        }
+            function extractFourPillars(state) {
+                const s = (state && typeof state === 'object') ? state : {};
+                const p = (s.player && typeof s.player === 'object') ? s.player : {};
+                const sr = (s.showroom && typeof s.showroom === 'object') ? s.showroom : {};
+                const mats = (p.materials && typeof p.materials === 'object') ? p.materials : {};
+                const eq = (p.equip && typeof p.equip === 'object') ? p.equip : {};
+                const pots = (p.potions && typeof p.potions === 'object') ? p.potions : {};
 
-        async function computePillarHashesAsync(state) {
-            const { userPillar, goldPillar, uangPillar, itemPillar } = extractFourPillars(state);
-            const [userHash, goldHash, uangHash, itemHash] = await Promise.all([
-                sha256HexAsync(canonicalStringify(userPillar)),
-                sha256HexAsync(canonicalStringify(goldPillar)),
-                sha256HexAsync(canonicalStringify(uangPillar)),
-                sha256HexAsync(canonicalStringify(itemPillar))
-            ]);
-            const merkleRoot = await sha256HexAsync(`${userHash}|${goldHash}|${uangHash}|${itemHash}`);
-            return { userHash, goldHash, uangHash, itemHash, merkleRoot };
-        }
-
-        async function sealAndSaveWorldState(pillarTag, reason) {
-            commitQueue = commitQueue.then(async () => {
-                if (!worldState || !worldState.player) return { ok: false, reason: 'Save belum dimuat.' };
-                const key = await getOrCreateDeviceKey();
-                worldState.schemaVersion = CFG.SAVE_SCHEMA;
-                worldState.memoryVersion = CFG.MEMORY_SYSTEM_VERSION;
-                if (Array.isArray(worldState.logs) && worldState.logs.length > 150) {
-                    worldState.logs = worldState.logs.slice(0, 150);
-                }
-
-                const snapshot = JSON.parse(JSON.stringify(worldState));
-                const { userHash, goldHash, uangHash, itemHash, merkleRoot } = await computePillarHashesAsync(snapshot);
-                const prevSeal = snapshot.altaChainSeal && typeof snapshot.altaChainSeal === 'object' ? snapshot.altaChainSeal : null;
-                const isGenesis = !prevSeal || !prevSeal.blockHash;
-                const txCount = isGenesis ? 1 : (Math.max(1, parseInt(prevSeal.txCount, 10) || 1) + 1);
-                const prevBlockHash = isGenesis ? 'GENESIS_ALTA_V13' : String(prevSeal.blockHash);
-                const timestamp = Date.now();
-                const blockHash = await sha256HexAsync(`${prevBlockHash}|${merkleRoot}|${txCount}|${timestamp}`);
-                const sigBuf = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(blockHash));
-                const hmacSignature = bytesToHex(new Uint8Array(sigBuf));
-
-                const newSeal = {
-                    version: 1,
-                    txCount,
-                    prevBlockHash,
-                    userHash,
-                    goldHash,
-                    uangHash,
-                    itemHash,
-                    merkleRoot,
-                    blockHash,
-                    hmacSignature,
-                    timestamp,
-                    lastPillar: String(pillarTag || 'quiz'),
-                    lastReason: String(reason || 'Pembaruan Kuis ALTA')
-                };
-                snapshot.altaChainSeal = newSeal;
-                worldState.altaChainSeal = JSON.parse(JSON.stringify(newSeal));
-                const serialized = JSON.stringify(snapshot);
-
-                const now = Date.now();
-                const prevRaw = localStorage.getItem(CFG.STORAGE_KEY);
-                if (prevRaw && prevRaw !== serialized && (now - lastBackupAt > CFG.BACKUP_INTERVAL_MS)) {
-                    localStorage.setItem(CFG.STORAGE_BACKUP_KEY, prevRaw);
-                    lastBackupAt = now;
-                }
-                localStorage.setItem(CFG.STORAGE_KEY, serialized);
-                await idbPutRecord({ id: 'primary', raw: serialized });
-                await idbPutRecord({
-                    id: CFG.IDB_VERIFIED_SNAPSHOT_ID,
-                    raw: serialized,
-                    userHash,
-                    goldHash,
-                    uangHash,
-                    itemHash,
-                    merkleRoot,
-                    blockHash,
-                    txCount
-                });
-                broadcastAltaSync({ type: 'save_updated', source: 'kuis', txCount });
-                return { ok: true, seal: newSeal };
-            });
-            return commitQueue;
-        }
-
-        function createMinimalDefaultState() {
-            return {
-                schemaVersion: CFG.SAVE_SCHEMA,
-                memoryVersion: CFG.MEMORY_SYSTEM_VERSION,
-                accountId: generateAltaAccountId(),
-                locked: false,
-                quizEpoch: 1,
-                quizProgressLevel: 1,
-                helpRedeemedLocks: [],
-                redeemedHashes: [],
-                logs: [],
-                player: {
-                    name: 'Atl',
-                    title: 'Pendatang Baru',
-                    level: 1,
-                    exp: 0,
-                    job: 'Warrior',
-                    rankCode: 'F',
-                    rankStars: 0,
-                    gold: 0,
-                    legacyMarks: 0,
-                    highestFloor: 1,
-                    unlockedFloor: 1,
-                    clearedFloors: [],
-                    sp: 10,
-                    alloc: { atk: 0, def: 0, agi: 0, int: 0, vit: 0, luk: 0 },
-                    items: [],
-                    potions: { hp: 2, mp: 2, o2: 0, elixir: 0 },
-                    consumables: {},
-                    materials: { elemShards: 0, appraisalLock: 0 },
-                    sealed: 0,
-                    fused: {},
-                    aetherMutations: {},
-                    skills: [],
-                    legacyOwned: [],
-                    equip: { weapon: null, artifact: null },
-                    skillComboSlots: [],
-                    customInventory: []
-                }
-            };
-        }
-
-        async function loadSharedWorldState() {
-            let candidate = null;
-            const tryParse = (raw) => {
-                if (!raw || typeof raw !== 'string') return null;
-                try {
-                    const obj = JSON.parse(raw);
-                    if (obj && typeof obj === 'object' && obj.player) return obj;
-                } catch (e) {}
-                return null;
-            };
-
-            candidate = tryParse(localStorage.getItem(CFG.STORAGE_KEY));
-            if (!candidate) {
-                const verRec = await idbGetRecord(CFG.IDB_VERIFIED_SNAPSHOT_ID);
-                if (verRec && verRec.raw) candidate = tryParse(verRec.raw);
-            }
-            if (!candidate) {
-                const priRec = await idbGetRecord('primary');
-                if (priRec && priRec.raw) candidate = tryParse(priRec.raw);
-            }
-            if (!candidate) candidate = tryParse(localStorage.getItem(CFG.STORAGE_BACKUP_KEY));
-            if (!candidate) candidate = tryParse(localStorage.getItem(CFG.STORAGE_RECOVERY_KEY));
-
-            if (!candidate) {
-                candidate = createMinimalDefaultState();
-            }
-            if (!isValidAltaAccountId(candidate.accountId)) {
-                const accRec = await idbGetRecord(CFG.IDB_ACCOUNT_KEY_ID);
-                candidate.accountId = (accRec && isValidAltaAccountId(accRec.accountId))
-                    ? normalizeAltaAccountId(accRec.accountId)
-                    : generateAltaAccountId();
-            } else {
-                candidate.accountId = normalizeAltaAccountId(candidate.accountId);
-            }
-            if (!Array.isArray(candidate.logs)) candidate.logs = [];
-            if (!Array.isArray(candidate.helpRedeemedLocks)) candidate.helpRedeemedLocks = [];
-            worldState = candidate;
-            isStateReady = true;
-            syncHelpRedeemUI();
-        }
-
-        function addLog(text, tag = 'system') {
-            if (!worldState) return;
-            if (!Array.isArray(worldState.logs)) worldState.logs = [];
-            worldState.logs.unshift({ time: formatWitaClock(Date.now()), tag, text });
-            if (worldState.logs.length > 300) worldState.logs.pop();
-        }
-
-        function getActiveTiers() {
-            const raw = ecosystem && ecosystem.rankConfig && Array.isArray(ecosystem.rankConfig.tiers)
-                ? ecosystem.rankConfig.tiers
-                : DEFAULT_RANK_TIERS;
-            const active = raw.filter(t => t && t.status === 'active').slice().sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
-            return active.length > 0 ? active : DEFAULT_RANK_TIERS;
-        }
-
-        function getTierByCode(code) {
-            const tiers = getActiveTiers();
-            const clean = String(code || '').trim().toUpperCase();
-            return tiers.find(t => String(t.code).toUpperCase() === clean) || tiers[0];
-        }
-
-        function meetsRank(requiredCode, playerCode) {
-            const cleanReq = String(requiredCode || '').trim().toUpperCase();
-            if (!cleanReq) return { ok: true, requiredTier: null };
-            const tiers = getActiveTiers();
-            const reqIdx = tiers.findIndex(t => String(t.code).toUpperCase() === cleanReq);
-            if (reqIdx < 0) return { ok: true, requiredTier: null };
-            const curIdx = tiers.findIndex(t => String(t.code).toUpperCase() === String(playerCode || 'F').trim().toUpperCase());
-            return { ok: curIdx >= reqIdx, requiredTier: tiers[reqIdx] };
-        }
-
-        function getQuizQuestions() {
-            const list = (ecosystem && ecosystem.quiz && Array.isArray(ecosystem.quiz.questions))
-                ? ecosystem.quiz.questions
-                : DEFAULT_QUIZ;
-            return list
-                .filter(q => q && q.status === 'active')
-                .slice()
-                .sort((a, b) => (Number(a.quizLevel) || 0) - (Number(b.quizLevel) || 0));
-        }
-
-        function syncQuizEpochState() {
-            if (!worldState) return 1;
-            const srvEpoch = Math.max(1, parseInt(ecosystem && ecosystem.quizEpoch, 10) || 1);
-            const curEpoch = Math.max(1, parseInt(worldState.quizEpoch, 10) || 1);
-            if (srvEpoch > curEpoch) {
-                worldState.quizEpoch = srvEpoch;
-                worldState.quizProgressLevel = 1;
-                quizLastFeedback = {
-                    tone: 'info',
-                    text: `🔄 Epoch Kuis #${srvEpoch} dimulai Admin! Progres kuis direset ke Lv. 1.`
-                };
-            } else {
-                worldState.quizEpoch = curEpoch;
-                worldState.quizProgressLevel = Math.max(1, parseInt(worldState.quizProgressLevel, 10) || 1);
-            }
-            return worldState.quizEpoch;
-        }
-
-        function canonicalSortValueQuiz(value) {
-            if (Array.isArray(value)) return value.map((item) => canonicalSortValueQuiz(item));
-            if (value && typeof value === 'object') {
-                const out = {};
-                Object.keys(value).sort().forEach((k) => {
-                    if (value[k] !== undefined) out[k] = canonicalSortValueQuiz(value[k]);
-                });
-                return out;
-            }
-            return value;
-        }
-
-        function canonicalStringify(value) {
-            return JSON.stringify(canonicalSortValueQuiz(value));
-        }
-
-        function cleanEcosystemForHash(eco) {
-            const clean = (eco && typeof eco === 'object') ? { ...eco } : {};
-            delete clean.lastKnownGood;
-            delete clean.integrityHash;
-            delete clean.integrityDiff;
-            delete clean.integrityDiag;
-            delete clean.auditLogs;
-            return clean;
-        }
-
-        async function fetchLiveEcosystemAndCatalog(force = false) {
-            const badge = document.getElementById('qz-sync-status');
-            try {
-                const url = `${CFG.WORKER_BASE_URL}/api/ecosystem${force ? `?refresh=1&t=${Date.now()}` : ''}`;
-                const res = await fetch(url, { cache: 'no-store' });
-                const data = await res.json().catch(() => null);
-                if (res.ok && data && data.ok && data.ecosystem) {
-                    ecosystem = data.ecosystem;
-                    towerPoolGold = Math.max(0, Number(data.towerPoolGold) || 0);
-                    if (badge) badge.textContent = 'LIVE';
-                } else {
-                    throw new Error('Fallback JSON');
-                }
-            } catch (e) {
-                try {
-                    const [ecoRes, vaultRes] = await Promise.all([
-                        fetch(`./data/alta-ecosystem.json?t=${Date.now()}`, { cache: 'no-store' }),
-                        fetch(`./data/alta-vault.json?t=${Date.now()}`, { cache: 'no-store' })
-                    ]);
-                    const ecoJson = ecoRes.ok ? await ecoRes.json().catch(() => null) : null;
-                    const vaultJson = vaultRes.ok ? await vaultRes.json().catch(() => null) : null;
-                    if (ecoJson && ecoJson.rankConfig) ecosystem = ecoJson;
-                    if (vaultJson && vaultJson.towerPoolGold != null) towerPoolGold = Math.max(0, Number(vaultJson.towerPoolGold) || 0);
-                    if (badge) badge.textContent = 'REPO SYNC';
-                } catch (e2) {
-                    if (badge) badge.textContent = 'OFFLINE';
-                }
-            }
-            try {
-                const catRes = await fetch(`./catalog.json?t=${Date.now()}`, { cache: 'no-store' });
-                if (catRes.ok) {
-                    const catJson = await catRes.json().catch(() => null);
-                    if (catJson && Array.isArray(catJson.items)) catalogRecords = catJson.items;
-                    else if (Array.isArray(catJson)) catalogRecords = catJson;
-                }
-            } catch (e) {}
-            renderQuizView();
-        }
-
-        function renderQuizHudOnly() {
-            if (!worldState || !worldState.player) return;
-            syncQuizEpochState();
-            const p = worldState.player;
-            const epoch = Math.max(1, parseInt(worldState.quizEpoch, 10) || 1);
-            const curLv = Math.max(1, parseInt(worldState.quizProgressLevel, 10) || 1);
-            const qs = getQuizQuestions();
-            const answeredCount = Math.min(qs.length, Math.max(0, curLv - 1));
-            const tier = getTierByCode(p.rankCode || 'F');
-            const stars = Math.max(0, parseInt(p.rankStars, 10) || 0);
-
-            document.getElementById('qz-hud-epoch').textContent = `Epoch #${epoch}`;
-            document.getElementById('qz-hud-rank').textContent = `${tier.icon || '🪨'} ${tier.code || 'F'} (${stars}⭐)`;
-            document.getElementById('qz-hud-progress').textContent = `Lv. ${answeredCount} / ${qs.length}`;
-            document.getElementById('qz-hud-pool').textContent = `🪙 ${towerPoolGold.toLocaleString('id-ID')} Gold`;
-            document.getElementById('qz-hud-gold').textContent = `🪙 ${(Number(p.gold) || 0).toLocaleString('id-ID')}`;
-        }
-
-        function renderQuizView() {
-            if (!worldState || !worldState.player) return;
-            renderQuizHudOnly();
-            syncHelpRedeemUI();
-            if (quizSubTab === 'bantuan') return;
-
-            const pane = document.getElementById('qz-pane-quiz');
-            if (!pane) return;
-            const p = worldState.player;
-            const curLv = Math.max(1, parseInt(worldState.quizProgressLevel, 10) || 1);
-            const qs = getQuizQuestions();
-
-            if (!qs.length) {
-                pane.innerHTML = '<div class="qz-card font-mono" style="text-align:center;color:#94a3b8;font-size:12px;padding:24px;">Belum ada soal Kuis Berjenjang aktif dari Admin.</div>';
-                return;
-            }
-
-            const currentQ = qs.find(q => Number(q.quizLevel) === curLv) || null;
-            const feedbackHtml = quizLastFeedback
-                ? `<div class="feedback-box ${quizLastFeedback.tone === 'success' ? 'fb-success' : quizLastFeedback.tone === 'error' ? 'fb-error' : 'fb-info'}">${escapeHtml(quizLastFeedback.text)}</div>`
-                : '';
-
-            let activeCardHtml = '';
-            if (currentQ) {
-                const rankCheck = meetsRank(currentQ.requiredRank || 'F', p.rankCode || 'F');
-                const reqLabel = rankCheck.requiredTier
-                    ? `${rankCheck.requiredTier.icon || ''} Rank ${rankCheck.requiredTier.code}`
-                    : `Rank ${currentQ.requiredRank || 'F'}`;
-                const rewardAmt = Math.max(0, Math.floor(Number(currentQ.goldReward) || 0));
-                const opts = Array.isArray(currentQ.options) ? currentQ.options : [];
-                const optsHtml = opts.map((optText, idx) => {
-                    const letter = String.fromCharCode(65 + idx);
-                    return `
-                        <button type="button" onclick="window.__submitQuizAnswer('${escapeHtml(currentQ.id)}', ${idx})" ${(quizAnswering || !rankCheck.ok) ? 'disabled' : ''} class="qz-opt-btn">
-                            <span style="color:#67e8f9;font-weight:900;margin-right:6px;">${letter}.</span> ${escapeHtml(optText)}
-                        </button>
-                    `;
-                }).join('');
-
-                activeCardHtml = `
-                    <div class="qz-card font-mono" style="border-color:rgba(34,211,238,0.55);display:flex;flex-direction:column;gap:12px;">
-                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:8px;border-bottom:1px solid rgba(30,41,59,0.9);flex-wrap:wrap;">
-                            <span style="padding:3px 8px;border-radius:6px;background:rgba(8,51,68,0.9);border:1px solid rgba(34,211,238,0.45);color:#a5f3fc;font-size:11px;font-weight:900;">SOAL LEVEL ${Number(currentQ.quizLevel)}</span>
-                            <div style="display:flex;align-items:center;gap:6px;font-size:10px;">
-                                <span style="padding:3px 8px;border-radius:6px;background:rgba(15,23,42,0.95);border:1px solid #334155;color:#e2e8f0;font-weight:700;">Syarat: ${escapeHtml(reqLabel)}</span>
-                                <span style="padding:3px 8px;border-radius:6px;background:rgba(69,26,3,0.8);border:1px solid rgba(251,191,36,0.45);color:#fde68a;font-weight:900;">+${rewardAmt.toLocaleString('id-ID')} 🪙</span>
-                            </div>
-                        </div>
-                        <div style="font-size:14px;font-weight:700;color:#ffffff;line-height:1.5;">${escapeHtml(currentQ.question)}</div>
-                        ${!rankCheck.ok
-                            ? `<div class="feedback-box fb-error" style="margin:0;">🔒 Terkunci! Capai minimal ${escapeHtml(reqLabel)} di Menara untuk membuka soal ini.</div>`
-                            : (rewardAmt > 0 && towerPoolGold < rewardAmt
-                                ? `<div class="feedback-box fb-info" style="margin:0;border-color:rgba(251,191,36,0.5);color:#fde68a;background:rgba(69,26,3,0.65);">⚠️ Kas Menara saat ini ${towerPoolGold.toLocaleString('id-ID')} Gold. Hadiah mengikuti saldo Kas yang tersedia.</div>`
-                                : '')
+                const userPillar = {
+                    level: Math.max(1, parseInt(p.level, 10) || 1),
+                    exp: Math.max(0, parseInt(p.exp, 10) || 0),
+                    job: String(p.job || 'Warrior'),
+                    maxFloor: Math.max(1, parseInt(p.highestFloor, 10) || 1),
+                    unlockedFloor: Math.max(1, parseInt(p.unlockedFloor, 10) || 1),
+                    clearedFloors: Array.isArray(p.clearedFloors) ? p.clearedFloors.slice().map(n => parseInt(n, 10) || 0).sort((a, b) => a - b) : [],
+                    stats: {
+                        sp: Math.max(0, parseInt(p.sp, 10) || 0),
+                        alloc: {
+                            atk: Math.max(0, parseInt(p.alloc && p.alloc.atk, 10) || 0),
+                            def: Math.max(0, parseInt(p.alloc && p.alloc.def, 10) || 0),
+                            agi: Math.max(0, parseInt(p.alloc && p.alloc.agi, 10) || 0),
+                            int: Math.max(0, parseInt(p.alloc && p.alloc.int, 10) || 0),
+                            vit: Math.max(0, parseInt(p.alloc && p.alloc.vit, 10) || 0),
+                            luk: Math.max(0, parseInt(p.alloc && p.alloc.luk, 10) || 0)
                         }
-                        <div style="display:flex;flex-direction:column;gap:8px;">${optsHtml}</div>
-                    </div>
-                `;
-            } else {
-                activeCardHtml = `
-                    <div class="qz-card font-mono" style="text-align:center;padding:22px;border-color:rgba(52,211,153,0.55);display:flex;flex-direction:column;gap:8px;">
-                        <div style="font-size:28px;">🏆</div>
-                        <div style="font-size:14px;font-weight:900;color:#6ee7b7;">SEMUA LEVEL KUIS SELESAI!</div>
-                        <div style="font-size:11px;color:#cbd5e1;line-height:1.5;">Seluruh soal Epoch #${Number(worldState.quizEpoch) || 1} telah kamu taklukkan. Tunggu soal lanjutan atau Epoch Kuis baru dari Admin.</div>
-                    </div>
-                `;
+                    },
+                    showroomRating: Number.isFinite(Number(sr.rating)) ? Math.round(Number(sr.rating) * 100) / 100 : 3.0,
+                    showroomRep: Math.max(0, parseInt(sr.reputasiXp, 10) || 0),
+                    redeemedLocks: Array.isArray(s.redeemedHashes) ? s.redeemedHashes.slice().map(x => String(x)) : []
+                };
+                const mergedHelpLocks = (Array.isArray(s.helpRedeemedLocks) ? s.helpRedeemedLocks : [])
+                    .concat(Array.isArray(sr.helpRedeemedLocks) ? sr.helpRedeemedLocks : []);
+                const helpRedeemedLocks = Array.from(new Set(mergedHelpLocks.map(x => String(x).trim().toLowerCase()).filter(Boolean))).sort();
+                if (helpRedeemedLocks.length > 0) userPillar.helpRedeemedLocks = helpRedeemedLocks;
+                if (isValidAltaAccountId(s.accountId)) userPillar.accountId = normalizeAltaAccountId(s.accountId);
+
+                const rawDisc = Number(p.shopDiscount1x);
+                const validDisc = [20, 50, 100].includes(rawDisc) ? rawDisc : 0;
+                const goldPillar = {
+                    goldAlta: Math.max(0, parseInt(p.gold, 10) || 0),
+                    shopDiscount1x: validDisc,
+                    poinWarisan: Math.max(0, parseInt(p.legacyMarks, 10) || 0)
+                };
+
+                const uangPillar = {
+                    kasRp: Math.max(0, Math.round(Number(sr.kasRp) || 0)),
+                    hariBisnis: Math.max(1, parseInt(sr.hariBisnis, 10) || 1),
+                    dailyExchangeCount: (sr.dailyExchangeCount && typeof sr.dailyExchangeCount === 'object') ? sr.dailyExchangeCount : {},
+                    riwayatTransaksi: Array.isArray(sr.riwayatTransaksi) ? sr.riwayatTransaksi.slice(0, 80) : []
+                };
+
+                const itemPillar = {
+                    inventory: {
+                        items: Array.isArray(p.items) ? p.items.slice().map(x => String(x)) : [],
+                        potions: {
+                            hp: Math.max(0, parseInt(pots.hp, 10) || 0),
+                            mp: Math.max(0, parseInt(pots.mp, 10) || 0),
+                            o2: Math.max(0, parseInt(pots.o2, 10) || 0),
+                            elixir: Math.max(0, parseInt(pots.elixir, 10) || 0)
+                        },
+                        consumables: (p.consumables && typeof p.consumables === 'object') ? p.consumables : {},
+                        materials: {
+                            elemShards: Math.max(0, parseInt(mats.elemShards, 10) || 0),
+                            appraisalLock: Math.max(0, parseInt(mats.appraisalLock, 10) || 0)
+                        },
+                        sealed: Math.max(0, parseInt(p.sealed, 10) || 0),
+                        fused: (p.fused && typeof p.fused === 'object') ? p.fused : {},
+                        aetherMutations: (p.aetherMutations && typeof p.aetherMutations === 'object') ? p.aetherMutations : {},
+                        skills: Array.isArray(p.skills) ? p.skills.map(sk => ({
+                            id: sk && sk.id !== undefined ? sk.id : null,
+                            catalogId: sk && sk.catalogId ? String(sk.catalogId) : null,
+                            name: String((sk && sk.name) || ''),
+                            tier: String((sk && sk.tier) || ''),
+                            type: String((sk && sk.type) || '')
+                        })) : [],
+                        legacyOwned: Array.isArray(p.legacyOwned) ? p.legacyOwned.slice().map(x => String(x)) : []
+                    },
+                    equippedItems: {
+                        equip: {
+                            weapon: eq.weapon ? String(eq.weapon) : null,
+                            artifact: eq.artifact ? String(eq.artifact) : null
+                        },
+                        skillComboSlots: Array.isArray(p.skillComboSlots) ? p.skillComboSlots.map(x => String(x)) : []
+                    },
+                    showroomGarasi: Array.isArray(sr.garasi) ? sr.garasi : []
+                };
+                if (Array.isArray(p.customInventory) && p.customInventory.length > 0) {
+                    itemPillar.inventory.customInventory = p.customInventory.map(it => ({
+                        id: String((it && it.id) || ''),
+                        name: String((it && it.name) || ''),
+                        qty: Math.max(0, parseInt(it && it.qty, 10) || 0)
+                    }));
+                }
+                return { userPillar, goldPillar, uangPillar, itemPillar };
             }
 
-            const trackHtml = qs.map(q => {
-                const lv = Number(q.quizLevel) || 1;
-                const done = lv < curLv;
-                const current = lv === curLv;
-                const badge = done ? '✅ Selesai' : current ? '▶ Aktif' : '🔒 Terkunci';
-                const borderCol = done ? 'rgba(16,185,129,0.45)' : current ? 'rgba(34,211,238,0.6)' : '#1e293b';
-                const bgCol = done ? 'rgba(2,44,34,0.35)' : current ? 'rgba(8,51,68,0.45)' : 'rgba(2,6,23,0.75)';
-                const txtCol = done ? '#a7f3d0' : current ? '#a5f3fc' : '#64748b';
-                return `
-                    <div style="border-radius:8px;border:1px solid ${borderCol};background:${bgCol};color:${txtCol};padding:7px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10px;">
-                        <span style="font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Lv.${lv} • Syarat Rank ${escapeHtml(q.requiredRank || 'F')}</span>
-                        <span style="flex-shrink:0;font-weight:800;">${badge} (+${(Number(q.goldReward) || 0).toLocaleString('id-ID')}🪙)</span>
-                    </div>
-                `;
-            }).join('');
+            async function sealAndPersistWorldState(reasonText) {
+                if (!worldState || !worldState.player) return false;
+                worldState.schemaVersion = SAVE_SCHEMA;
+                worldState.memoryVersion = MEMORY_SYSTEM_VERSION;
+                const snapshot = JSON.parse(JSON.stringify(worldState));
 
-            pane.innerHTML = `
-                ${feedbackHtml}
-                ${activeCardHtml}
-                <div class="qz-card font-mono" style="display:flex;flex-direction:column;gap:8px;">
-                    <div style="font-size:11px;font-weight:900;color:#67e8f9;letter-spacing:0.06em;">🧭 JALUR KUIS SATU ARAH (TIDAK BISA DIULANG)</div>
-                    <div style="display:flex;flex-direction:column;gap:6px;">${trackHtml}</div>
-                </div>
-            `;
-        }
+                const key = await getOrCreateDeviceKey();
+                if (key && typeof crypto !== 'undefined' && crypto.subtle) {
+                    const { userPillar, goldPillar, uangPillar, itemPillar } = extractFourPillars(snapshot);
+                    const [userHash, goldHash, uangHash, itemHash] = await Promise.all([
+                        sha256HexAsync(canonicalStringify(userPillar)),
+                        sha256HexAsync(canonicalStringify(goldPillar)),
+                        sha256HexAsync(canonicalStringify(uangPillar)),
+                        sha256HexAsync(canonicalStringify(itemPillar))
+                    ]);
+                    const merkleRoot = await sha256HexAsync(`${userHash}|${goldHash}|${uangHash}|${itemHash}`);
+                    const prevSeal = (snapshot.altaChainSeal && typeof snapshot.altaChainSeal === 'object') ? snapshot.altaChainSeal : null;
+                    const isGenesis = !prevSeal || !prevSeal.blockHash;
+                    const txCount = isGenesis ? 1 : (Math.max(1, parseInt(prevSeal.txCount, 10) || 1) + 1);
+                    const prevBlockHash = isGenesis ? 'GENESIS_ALTA_V13' : String(prevSeal.blockHash);
+                    const timestamp = Date.now();
+                    const blockHash = await sha256HexAsync(`${prevBlockHash}|${merkleRoot}|${txCount}|${timestamp}`);
+                    const sigBuf = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(blockHash));
+                    const hmacSignature = bytesToHex(new Uint8Array(sigBuf));
 
-        let quizAccountDeletedTombstone = false;
+                    const newSeal = {
+                        version: 1,
+                        txCount,
+                        prevBlockHash,
+                        userHash,
+                        goldHash,
+                        uangHash,
+                        itemHash,
+                        merkleRoot,
+                        blockHash,
+                        hmacSignature,
+                        timestamp,
+                        lastPillar: 'quiz',
+                        lastReason: String(reasonText || 'Progres KUIS ALTA')
+                    };
+                    snapshot.altaChainSeal = newSeal;
+                    worldState.altaChainSeal = JSON.parse(JSON.stringify(newSeal));
 
-        async function claimPoolGold(requestedGold) {
-            if (quizAccountDeletedTombstone) {
-                return { ok: false, deletedAccount: true, error: 'Akun ini telah dihapus oleh Admin. Buat karakter baru di halaman utama.' };
+                    const serialized = JSON.stringify(snapshot);
+                    try {
+                        const prev = window.localStorage.getItem(STORAGE_KEY);
+                        if (prev && prev !== serialized) window.localStorage.setItem(STORAGE_BACKUP_KEY, prev);
+                        window.localStorage.setItem(STORAGE_KEY, serialized);
+                    } catch (e) {}
+
+                    await idbPutRecord({
+                        id: IDB_VERIFIED_SNAPSHOT_ID,
+                        raw: serialized,
+                        userHash,
+                        goldHash,
+                        uangHash,
+                        itemHash,
+                        merkleRoot,
+                        blockHash,
+                        txCount
+                    });
+                    await idbPutRecord({ id: 'primary', raw: serialized });
+                    updateChainPublicSummary(newSeal);
+                    return true;
+                }
+
+                const serialized = JSON.stringify(snapshot);
+                try {
+                    window.localStorage.setItem(STORAGE_KEY, serialized);
+                    return true;
+                } catch (e) {
+                    return false;
+                }
             }
-            const req = Math.max(0, Math.floor(Number(requestedGold) || 0));
-            if (req <= 0) return { ok: true, awardedGold: 0 };
-            const res = await fetch(`${CFG.WORKER_BASE_URL}/economy/reward`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    accountId: worldState.accountId,
-                    source: 'quiz',
-                    requestedGold: req
-                })
-            });
-            const data = await res.json().catch(() => ({}));
-            if (res.status === 410 || data.code === 'ACCOUNT_DELETED') {
-                quizAccountDeletedTombstone = true;
+
+            async function loadBestSavedWorldState() {
+                const rawCandidates = [];
+                try {
+                    [STORAGE_KEY, STORAGE_BACKUP_KEY, STORAGE_RECOVERY_KEY].forEach(k => {
+                        const raw = window.localStorage.getItem(k);
+                        if (raw) rawCandidates.push(raw);
+                    });
+                } catch (e) {}
+                try {
+                    const idbSnap = await idbGetRecord(IDB_VERIFIED_SNAPSHOT_ID);
+                    if (idbSnap && idbSnap.raw) rawCandidates.push(idbSnap.raw);
+                    const idbPrim = await idbGetRecord('primary');
+                    if (idbPrim && idbPrim.raw) rawCandidates.push(idbPrim.raw);
+                } catch (e) {}
+
+                let best = null;
+                let bestTx = -1;
+                let bestQuiz = -1;
+                for (const raw of rawCandidates) {
+                    try {
+                        const parsed = JSON.parse(raw);
+                        if (!parsed || typeof parsed !== 'object' || !parsed.player) continue;
+                        const tx = (parsed.altaChainSeal && parseInt(parsed.altaChainSeal.txCount, 10)) || 0;
+                        const qLv = parseInt(parsed.quizCurrentLevel, 10) || 1;
+                        if (!best || tx > bestTx || (tx === bestTx && qLv > bestQuiz)) {
+                            best = parsed;
+                            bestTx = tx;
+                            bestQuiz = qLv;
+                        }
+                    } catch (e) {}
+                }
+                return best;
+            }
+
+            function updateChainPublicSummary(seal) {
+                const s = (seal && typeof seal === 'object') ? seal : (worldState && worldState.altaChainSeal);
+                chainPublicSummary = Object.freeze({
+                    mode: 'Zero-Leak Summary',
+                    protocol: 'ALTA-Chain v17',
+                    status: s && s.blockHash ? 'verified' : 'pending',
+                    txCount: s ? Math.max(0, parseInt(s.txCount, 10) || 0) : 0,
+                    blockPreview: s && s.blockHash ? `${String(s.blockHash).slice(0, 12)}…` : '-'
+                });
+                const el = document.getElementById('qz-chain-summary');
+                if (el) {
+                    el.textContent = `⛓️ ALTA-Chain v17 · Segel Akun: ${chainPublicSummary.status === 'verified' ? 'Terverifikasi' : 'Menunggu'} · Tx #${chainPublicSummary.txCount} (${chainPublicSummary.blockPreview})`;
+                }
+            }
+
+            // =========================================================================
+            // LOGIKA LEVEL, EXP & RANK IDENTIK DENGAN index.html
+            // =========================================================================
+            function reqExp(level) {
+                const lv = Math.min(MAX_LEVEL, Math.max(1, level));
+                if (lv >= MAX_LEVEL) return 0;
+                return 50 * lv + 10 * Math.pow(lv - 1, 2);
+            }
+
+            function getSpConfig() {
+                const raw = (ecosystemData && ecosystemData.spConfig && typeof ecosystemData.spConfig === 'object') ? ecosystemData.spConfig : {};
+                const clampInt = (v, min, max, fb) => {
+                    const n = Number(v);
+                    return Number.isFinite(n) ? Math.floor(Math.min(max, Math.max(min, n))) : fb;
+                };
                 return {
-                    ok: false,
-                    deletedAccount: true,
-                    error: data.error || 'Akun ini telah dihapus permanen oleh Admin. Sinkronisasi dihentikan.'
+                    spTier1Gain: clampInt(raw.spTier1Gain, 0, 20, 1),
+                    spTier2Gain: clampInt(raw.spTier2Gain, 0, 20, 2),
+                    spTier3Gain: clampInt(raw.spTier3Gain, 0, 20, 3),
+                    spTier4Gain: clampInt(raw.spTier4Gain, 0, 30, 5),
+                    uniqueJobBonusSp: clampInt(raw.uniqueJobBonusSp, 0, 10, 1),
+                    milestoneEveryLevels: clampInt(raw.milestoneEveryLevels, 0, 50, 0),
+                    milestoneBonusSp: clampInt(raw.milestoneBonusSp, 0, 20, 0)
                 };
             }
-            if (!res.ok || !data.ok) {
-                return { ok: false, error: data.error || 'Gagal mengklaim hadiah dari Kas Menara.' };
-            }
-            towerPoolGold = Math.max(0, Number(data.towerPoolGold) || 0);
-            return {
-                ok: true,
-                awardedGold: Math.max(0, Math.floor(Number(data.awardedGold) || 0))
-            };
-        }
 
-        window.__submitQuizAnswer = async function submitQuizAnswer(qId, optIdx) {
-            if (quizAnswering || !isStateReady || !worldState || !worldState.player) return false;
-            syncQuizEpochState();
-            const p = worldState.player;
-            const curLv = Math.max(1, parseInt(worldState.quizProgressLevel, 10) || 1);
-            const qs = getQuizQuestions();
-            const q = qs.find(item => item && item.id === qId && Number(item.quizLevel) === curLv);
-            if (!q) {
-                showToast('Soal ini sudah tidak aktif atau terlewat.', true);
-                renderQuizView();
-                return false;
-            }
-            const rankCheck = meetsRank(q.requiredRank || 'F', p.rankCode || 'F');
-            if (!rankCheck.ok) {
-                showToast(`Butuh minimal Rank ${q.requiredRank || 'F'} untuk menjawab soal ini!`, true);
-                return false;
-            }
-            if (Number(optIdx) !== Number(q.correctIndex)) {
-                quizLastFeedback = { tone: 'error', text: `❌ Jawaban Lv.${q.quizLevel} kurang tepat. Coba lagi!` };
-                showToast('Jawaban salah, coba opsi lain!', true);
-                renderQuizView();
-                return false;
+            function getSpGainForLevel(newLevel) {
+                const lv = Math.max(1, parseInt(newLevel, 10) || 1);
+                const cfg = getSpConfig();
+                let base = cfg.spTier1Gain;
+                if (lv >= 101) base = cfg.spTier4Gain;
+                else if (lv >= 51) base = cfg.spTier3Gain;
+                else if (lv >= 21) base = cfg.spTier2Gain;
+                const milestone = (cfg.milestoneEveryLevels > 0 && cfg.milestoneBonusSp > 0 && (lv % cfg.milestoneEveryLevels === 0))
+                    ? cfg.milestoneBonusSp
+                    : 0;
+                return Math.max(0, base + milestone);
             }
 
-            quizAnswering = true;
-            renderQuizView();
-            try {
-                const reqGold = Math.max(0, Math.floor(Number(q.goldReward) || 0));
-                let awardedGold = 0;
-                if (reqGold > 0) {
-                    const claimRes = await claimPoolGold(reqGold);
-                    if (!claimRes.ok) {
-                        quizLastFeedback = { tone: 'error', text: `⚠️ ${claimRes.error || 'Gagal mengklaim hadiah dari Kas Menara.'}` };
-                        showToast(quizLastFeedback.text, true);
+            function grantExpLocal(char, amount) {
+                if (!char || char.level >= MAX_LEVEL) {
+                    if (char) char.exp = 0;
+                    return false;
+                }
+                char.exp = Math.max(0, Math.floor(Number(char.exp) || 0) + Math.floor(Number(amount) || 0));
+                let leveled = false;
+                const isUniqueJob = EXCLUSIVE_JOBS.includes(char.job);
+                const uniqueBonus = getSpConfig().uniqueJobBonusSp;
+                while (char.level < MAX_LEVEL && char.exp >= reqExp(char.level)) {
+                    char.exp -= reqExp(char.level);
+                    char.level += 1;
+                    char.sp = (Number(char.sp) || 0) + getSpGainForLevel(char.level) + (isUniqueJob ? uniqueBonus : 0);
+                    leveled = true;
+                }
+                if (char.level >= MAX_LEVEL) {
+                    char.level = MAX_LEVEL;
+                    char.exp = 0;
+                }
+                return leveled;
+            }
+
+            function getRankTiers() {
+                const tiers = ecosystemData && ecosystemData.rankConfig && Array.isArray(ecosystemData.rankConfig.tiers) && ecosystemData.rankConfig.tiers.length > 0
+                    ? ecosystemData.rankConfig.tiers
+                    : DEFAULT_TIERS;
+                return tiers;
+            }
+
+            function getRankOrder(tierId) {
+                const tiers = getRankTiers();
+                const norm = String(tierId || 'F').trim().toUpperCase();
+                const idx = tiers.findIndex(t => String(t.id || '').trim().toUpperCase() === norm);
+                return idx >= 0 ? idx : 0;
+            }
+
+            function getRankInfo(tierId) {
+                const tiers = getRankTiers();
+                return tiers[getRankOrder(tierId)] || DEFAULT_TIERS[0];
+            }
+
+            function meetsRankGate(requiredRank, playerRank) {
+                const req = String(requiredRank || '').trim().toUpperCase();
+                if (!req) return true;
+                const rc = (ecosystemData && ecosystemData.rankConfig) || {};
+                if (rc.towerRankGateEnabled === false) return true;
+                return getRankOrder(playerRank || 'F') >= getRankOrder(req);
+            }
+
+            function normalizePlayerRankStars(char) {
+                if (!char) return;
+                const tiers = getRankTiers();
+                let idx = getRankOrder(char.rankTier || 'F');
+                let stars = Math.max(0, parseInt(char.rankStars, 10) || 0);
+                while (idx < tiers.length - 1) {
+                    const req = Math.max(0, parseInt(tiers[idx].starsRequired, 10) || 0);
+                    if (req > 0 && stars >= req) {
+                        stars -= req;
+                        idx++;
+                    } else break;
+                }
+                char.rankTier = String((tiers[idx] && tiers[idx].id) || 'F').toUpperCase();
+                char.rankStars = stars;
+            }
+
+            // =========================================================================
+            // PENGAMBILAN DATA HYBRID (GITHUB JSON + WORKER)
+            // =========================================================================
+            async function fetchJsonSafe(url) {
+                try {
+                    const res = await fetch(url, { cache: 'no-store' });
+                    if (!res.ok) return null;
+                    return await res.json().catch(() => null);
+                } catch (e) {
+                    return null;
+                }
+            }
+
+            async function syncAllData() {
+                const ts = Date.now();
+                const [ecoSrv, ecoGh, quizLocal, quizGh, vaultRes, onlineRes] = await Promise.all([
+                    fetchJsonSafe(`${API_BASE}/api/ecosystem?t=${ts}`),
+                    fetchJsonSafe(`${GITHUB_RAW_BASE}/ecosystem.json?t=${ts}`),
+                    fetchJsonSafe(`./quiz.json?t=${ts}`),
+                    fetchJsonSafe(`${GITHUB_RAW_BASE}/quiz.json?t=${ts}`),
+                    fetchJsonSafe(`${API_BASE}/api/economy/status?t=${ts}`),
+                    fetchJsonSafe(`${API_BASE}/api/online/count?t=${ts}`)
+                ]);
+
+                if (ecoSrv && ecoSrv.ecosystem) ecosystemData = ecoSrv.ecosystem;
+                else if (ecoGh && typeof ecoGh === 'object') ecosystemData = ecoGh;
+
+                if (ecosystemData && ecosystemData.quiz && Array.isArray(ecosystemData.quiz.levels) && ecosystemData.quiz.levels.length > 0) {
+                    quizLevelsData = ecosystemData.quiz.levels;
+                } else if (quizGh && Array.isArray(quizGh.levels) && quizGh.levels.length > 0) {
+                    quizLevelsData = quizGh.levels;
+                } else if (quizLocal && Array.isArray(quizLocal.levels) && quizLocal.levels.length > 0) {
+                    quizLevelsData = quizLocal.levels;
+                }
+
+                if (vaultRes && vaultRes.vault) {
+                    towerPoolGold = Math.max(0, Math.floor(Number(vaultRes.vault.towerPoolGold) || 0));
+                }
+                if (onlineRes && onlineRes.ok && Number.isFinite(Number(onlineRes.onlineCount))) {
+                    onlineCount = Math.max(0, parseInt(onlineRes.onlineCount, 10) || 0);
+                    isServerOnline = (typeof navigator === 'undefined') ? true : (navigator.onLine !== false);
+                } else if ((typeof navigator !== 'undefined' && navigator.onLine === false) || (!ecoSrv && !vaultRes && !onlineRes)) {
+                    isServerOnline = false;
+                }
+            }
+
+            function updateConnectivityPill() {
+                const pill = document.getElementById('qz-live-pill');
+                if (!pill) return;
+                const onlineNow = isServerOnline && (typeof navigator === 'undefined' || navigator.onLine !== false);
+                if (onlineNow) {
+                    pill.className = 'badge-chip live';
+                    pill.innerHTML = `🟢 <span id="qz-online-count">${onlineCount}</span> Online Live`;
+                } else {
+                    pill.className = 'badge-chip';
+                    pill.style.borderColor = 'rgba(251, 191, 36, 0.55)';
+                    pill.style.color = '#fde68a';
+                    pill.style.background = 'rgba(120, 53, 15, 0.32)';
+                    pill.textContent = '🟡 OFFLINE (Mode Lokal)';
+                }
+            }
+
+            async function checkServerConnectivity() {
+                if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+                    isServerOnline = false;
+                    updateConnectivityPill();
+                    return false;
+                }
+                try {
+                    const res = await fetch(`${API_BASE}/api/online/count?ping=1&t=${Date.now()}`, { cache: 'no-store' });
+                    if (!res.ok) {
+                        isServerOnline = false;
+                        updateConnectivityPill();
                         return false;
                     }
-                    awardedGold = claimRes.awardedGold;
-                }
-                if (awardedGold > 0) {
-                    p.gold = Math.min(CFG.GOLD_CAP, Math.max(0, (Number(p.gold) || 0) + awardedGold));
-                }
-                worldState.quizProgressLevel = Number(q.quizLevel) + 1;
-                addLog(`[KUIS BERJENJANG] Lv.${q.quizLevel} terjawab benar! Hadiah: +${awardedGold.toLocaleString('id-ID')} Gold.`, 'system');
-                await sealAndSaveWorldState('quiz', `Kuis Berjenjang Lv.${q.quizLevel}`);
-
-                quizLastFeedback = {
-                    tone: 'success',
-                    text: awardedGold > 0
-                        ? `✅ Benar! Lv.${q.quizLevel} tuntas • +${awardedGold.toLocaleString('id-ID')} Gold masuk ke sakumu!`
-                        : `✅ Benar! Lv.${q.quizLevel} tuntas (Kas Menara sedang 0 Gold, progres tetap tercatat).`
-                };
-                showToast(awardedGold > 0 ? `✅ +${awardedGold.toLocaleString('id-ID')} Gold (Kuis Lv.${q.quizLevel})!` : `✅ Kuis Lv.${q.quizLevel} selesai!`);
-                return true;
-            } finally {
-                quizAnswering = false;
-                renderQuizView();
-            }
-        };
-
-        window.setQuizSubTab = function setQuizSubTab(key) {
-            quizSubTab = key === 'bantuan' ? 'bantuan' : 'quiz';
-            document.getElementById('qz-sub-btn-quiz')?.classList.toggle('active-subtab', quizSubTab === 'quiz');
-            document.getElementById('qz-sub-btn-bantuan')?.classList.toggle('active-subtab', quizSubTab === 'bantuan');
-            document.getElementById('qz-pane-quiz')?.classList.toggle('hidden', quizSubTab !== 'quiz');
-            document.getElementById('qz-pane-bantuan')?.classList.toggle('hidden', quizSubTab !== 'bantuan');
-            renderQuizView();
-        };
-
-        function syncHelpRedeemUI() {
-            const el = document.getElementById('sr-help-account-id');
-            if (el) el.textContent = (worldState && worldState.accountId) ? worldState.accountId : '-';
-        }
-
-        window.copyAltaAccountId = async function copyAltaAccountId() {
-            const accId = worldState && worldState.accountId;
-            if (!accId) return;
-            try {
-                if (navigator.clipboard && navigator.clipboard.writeText) {
-                    await navigator.clipboard.writeText(accId);
-                }
-                showToast(`✓ ID Akun ${accId} tersalin!`);
-            } catch (e) {
-                showToast(`ID Akun: ${accId}`);
-            }
-        };
-
-        window.pasteHelpRedeemCode = async function pasteHelpRedeemCode() {
-            const input = document.getElementById('sr-help-code-input');
-            const st = document.getElementById('sr-help-status-msg');
-            if (!input) return;
-            try {
-                if (navigator.clipboard && window.isSecureContext && navigator.clipboard.readText) {
-                    const clip = await navigator.clipboard.readText();
-                    const clean = String(clip || '').replace(/\s+/g, '').trim();
-                    if (clean) {
-                        input.value = clean;
-                        if (st) { st.textContent = ''; st.style.color = '#94a3b8'; }
-                        return;
+                    const data = await res.json().catch(() => null);
+                    if (data && data.ok && Number.isFinite(Number(data.onlineCount))) {
+                        onlineCount = Math.max(0, parseInt(data.onlineCount, 10) || 0);
                     }
+                    isServerOnline = true;
+                    updateConnectivityPill();
+                    return true;
+                } catch (_) {
+                    isServerOnline = false;
+                    updateConnectivityPill();
+                    return false;
                 }
-            } catch (e) {}
-            input.focus();
-            if (st) { st.textContent = 'Tempel kode manual ke kolom di atas.'; st.style.color = '#94a3b8'; }
-        };
-
-        function decodeBase64ToBytes(b64) {
-            const bin = atob(b64);
-            const out = new Uint8Array(bin.length);
-            for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-            return out;
-        }
-
-        function decodeBase64UrlToBytes(b64url) {
-            const clean = String(b64url || '').trim();
-            if (!/^[A-Za-z0-9_-]+={0,2}$/.test(clean)) return null;
-            let b64 = clean.replace(/-/g, '+').replace(/_/g, '/');
-            while (b64.length % 4 !== 0) b64 += '=';
-            try { return decodeBase64ToBytes(b64); } catch (e) { return null; }
-        }
-
-        function decodeBase64UrlToUtf8(b64url) {
-            const bytes = decodeBase64UrlToBytes(b64url);
-            if (!bytes) return null;
-            try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch (e) { return null; }
-        }
-
-        function normalizeEcdsaP256SignatureBytes(rawBytes) {
-            if (!rawBytes || rawBytes.length === 0) return null;
-            if (rawBytes.length === 64) return rawBytes;
-            if (rawBytes[0] === 0x30 && rawBytes.length >= 8 && rawBytes.length <= 74) {
-                let offset = 2;
-                if (rawBytes[1] & 0x80) offset = 2 + (rawBytes[1] & 0x7f);
-                if (rawBytes[offset] !== 0x02) return null;
-                const rLen = rawBytes[offset + 1];
-                const rStart = offset + 2;
-                const rEnd = rStart + rLen;
-                if (rEnd >= rawBytes.length || rawBytes[rEnd] !== 0x02) return null;
-                const sLen = rawBytes[rEnd + 1];
-                const sStart = rEnd + 2;
-                const sEnd = sStart + sLen;
-                if (sEnd > rawBytes.length) return null;
-                const trimInt = (slice) => { let i = 0; while (i < slice.length - 1 && slice[i] === 0x00) i++; return slice.slice(i); };
-                const r = trimInt(rawBytes.slice(rStart, rEnd));
-                const s = trimInt(rawBytes.slice(sStart, sEnd));
-                if (r.length > 32 || s.length > 32) return null;
-                const p1363 = new Uint8Array(64);
-                p1363.set(r, 32 - r.length);
-                p1363.set(s, 64 - s.length);
-                return p1363;
-            }
-            return null;
-        }
-
-        async function getAdminEcdsaPublicKey() {
-            if (cachedAdminPublicKey) return cachedAdminPublicKey;
-            const spkiBytes = decodeBase64ToBytes(CFG.ADMIN_PUBLIC_KEY_SPKI);
-            cachedAdminPublicKey = await crypto.subtle.importKey(
-                'spki',
-                spkiBytes,
-                { name: 'ECDSA', namedCurve: 'P-256' },
-                false,
-                ['verify']
-            );
-            return cachedAdminPublicKey;
-        }
-
-        async function redeemAdminHelpCode(rawCode) {
-            const cleanCode = String(rawCode || '').replace(/\s+/g, '').trim();
-            if (!cleanCode) return { ok: false, tone: 'error', message: 'Masukkan kode terlebih dahulu.' };
-            if (!isStateReady || !worldState || !worldState.player) return { ok: false, tone: 'error', message: 'Data penyimpanan belum siap.' };
-            if (cleanCode.slice(0, 5).toUpperCase() !== 'ALTA-') return { ok: false, tone: 'error', message: 'Kode tidak valid atau rusak.' };
-
-            const body = cleanCode.slice(5);
-            const dotParts = body.split('.');
-            if (dotParts.length !== 2 || !dotParts[0] || !dotParts[1]) return { ok: false, tone: 'error', message: 'Kode tidak valid atau rusak.' };
-            const rawPayload = decodeBase64UrlToUtf8(dotParts[0]);
-            if (rawPayload === null) return { ok: false, tone: 'error', message: 'Kode tidak valid atau rusak.' };
-            const fields = rawPayload.split('|');
-            if (fields.length !== 6) return { ok: false, tone: 'error', message: 'Kode tidak valid atau rusak.' };
-
-            const targetAccountId = normalizeAltaAccountId(fields[0]);
-            const nonce = String(fields[1] || '').trim();
-            const goldRaw = Number(fields[2]);
-            const itemCodeRaw = String(fields[4] || '').trim();
-            const itemQtyRaw = Number(fields[5]);
-
-            if (!targetAccountId || !nonce || !Number.isFinite(goldRaw) || goldRaw < 0 || !itemCodeRaw || !Number.isFinite(itemQtyRaw) || itemQtyRaw < 0) {
-                return { ok: false, tone: 'error', message: 'Kode tidak valid atau rusak.' };
-            }
-            if (targetAccountId !== normalizeAltaAccountId(worldState.accountId)) {
-                return { ok: false, tone: 'error', message: 'Kode tidak valid atau bukan untuk ID Akun ini.' };
             }
 
-            const sigBytes = normalizeEcdsaP256SignatureBytes(decodeBase64UrlToBytes(dotParts[1]));
-            if (!sigBytes) return { ok: false, tone: 'error', message: 'Kode tidak valid atau rusak.' };
-            const publicKey = await getAdminEcdsaPublicKey();
-            const isSigValid = await crypto.subtle.verify(
-                { name: 'ECDSA', hash: 'SHA-256' },
-                publicKey,
-                sigBytes,
-                new TextEncoder().encode(rawPayload)
-            );
-            if (!isSigValid) return { ok: false, tone: 'error', message: 'Kode tidak valid atau rusak.' };
-
-            const lockHashHex = await sha256HexAsync(`${targetAccountId}|${nonce}`);
-            if (!Array.isArray(worldState.helpRedeemedLocks)) worldState.helpRedeemedLocks = [];
-            if (worldState.helpRedeemedLocks.includes(lockHashHex)) {
-                return { ok: false, tone: 'warn', message: 'Kode ini sudah pernah diklaim secara permanen.' };
+            function getConfiguredLevels() {
+                const ecoLevels = ecosystemData && ecosystemData.quiz && Array.isArray(ecosystemData.quiz.levels) && ecosystemData.quiz.levels.length > 0
+                    ? ecosystemData.quiz.levels
+                    : null;
+                const rawList = (quizLevelsData && quizLevelsData.length > 0)
+                    ? quizLevelsData
+                    : (ecoLevels || FALLBACK_LEVELS);
+                return rawList
+                    .filter(q => q && q.active !== false)
+                    .map((q, idx) => ({
+                        id: String(q.id || q.quizId || `quiz_lv_${q.level || idx + 1}`),
+                        level: Math.max(1, parseInt(q.level || (idx + 1), 10) || (idx + 1)),
+                        question: String(q.question || q.prompt || q.title || 'Pertanyaan Kuis'),
+                        options: Array.isArray(q.options) ? q.options.map(o => String(o)) : ['Ya', 'Tidak'],
+                        correctIndex: Math.max(0, parseInt(q.correctIndex ?? q.answerIndex ?? q.correct ?? 0, 10) || 0),
+                        rewardGold: Math.max(0, Math.floor(Number(q.rewardGold ?? q.gold ?? 100) || 0)),
+                        rewardExp: Math.max(0, Math.floor(Number(q.rewardExp ?? q.exp ?? 50) || 0)),
+                        starReward: Math.max(1, Math.floor(Number(q.starReward ?? q.stars ?? 1) || 1)),
+                        requiredRank: String(q.requiredRank || '').trim().toUpperCase()
+                    }))
+                    .sort((a, b) => a.level - b.level);
             }
 
-            const c = worldState.player;
-            const goldAmt = Math.floor(goldRaw);
-            const qtyAmt = Math.floor(itemQtyRaw);
-            const normItemCode = itemCodeRaw.toUpperCase();
-            const snapshot = JSON.stringify(worldState);
-
-            try {
-                const rewardParts = [];
-                if (goldAmt > 0) {
-                    const prevGold = Math.max(0, parseInt(c.gold, 10) || 0);
-                    c.gold = Math.min(CFG.GOLD_CAP, prevGold + goldAmt);
-                    rewardParts.push(`+${goldAmt.toLocaleString('id-ID')} Gold ALTA`);
+            function render() {
+                updateConnectivityPill();
+                const poolEl = document.getElementById('qz-pool-badge');
+                if (poolEl) {
+                    const onlineNow = isServerOnline && (typeof navigator === 'undefined' || navigator.onLine !== false);
+                    poolEl.textContent = onlineNow
+                        ? `Kas Menara & Kuis: 🪙 ${formatNumber(towerPoolGold)}`
+                        : 'Mode Offline: EXP & ⭐ tetap cair (0 Gold)';
                 }
-                if (normItemCode !== 'NONE' && qtyAmt > 0) {
-                    if (!c.materials || typeof c.materials !== 'object') c.materials = { elemShards: 0, appraisalLock: 0 };
-                    const lowerItem = itemCodeRaw.toLowerCase();
-                    if (normItemCode === 'POIN_WARISAN') {
-                        c.legacyMarks = Math.max(0, (parseInt(c.legacyMarks, 10) || 0) + qtyAmt);
-                        rewardParts.push(`+${qtyAmt.toLocaleString('id-ID')} Poin Warisan`);
-                    } else if (normItemCode === 'SCROLL_PETIR') {
-                        if (!c.consumables || typeof c.consumables !== 'object') c.consumables = {};
-                        c.consumables.scroll_badai_petir = Math.min(99, (parseInt(c.consumables.scroll_badai_petir, 10) || 0) + qtyAmt);
-                        rewardParts.push(`+${qtyAmt}x Sihir Scroll - Badai Petir`);
+
+                const stage = document.getElementById('qz-stage-container');
+                if (!stage) return;
+
+                if (!worldState || !worldState.player) {
+                    stage.innerHTML = `
+                        <div class="quiz-card" style="text-align:center;">
+                            <div style="font-size:28px;">🗝️</div>
+                            <div style="font-size:14px; font-weight:900; color:#fcd34d;">AKUN GAME BELUM DITEMUKAN DI PERANGKAT INI</div>
+                            <div class="note-muted">Silakan buka Game Utama terlebih dahulu agar identitas karakter &amp; brankas tersinkron otomatis sebelum mengikuti Kuis ALTA.</div>
+                            <a href="./index.html" class="btn-back-main" style="justify-content:center; margin-top:4px;">⬅️ Buka Game Utama</a>
+                        </div>
+                    `;
+                    return;
+                }
+
+                const char = worldState.player;
+                const accId = isValidAltaAccountId(worldState.accountId) ? normalizeAltaAccountId(worldState.accountId) : 'BELUM TERDAFTAR';
+                document.getElementById('qz-player-name').textContent = char.name || 'Petualang';
+                document.getElementById('qz-account-id').textContent = accId;
+                document.getElementById('qz-player-gold').textContent = `🪙 ${formatNumber(char.gold || 0)}`;
+
+                const tier = getRankInfo(char.rankTier || 'F');
+                const stars = Math.max(0, parseInt(char.rankStars, 10) || 0);
+                const reqStars = Math.max(0, parseInt(tier.starsRequired, 10) || 0);
+                document.getElementById('qz-player-rank').textContent = `${tier.icon || '🪨'} ${tier.id}`;
+                document.getElementById('qz-player-stars').textContent = `⭐ ${stars}${reqStars > 0 ? '/' + reqStars : ''}`;
+
+                const levels = getConfiguredLevels();
+                const solved = Array.isArray(worldState.solvedQuizIds) ? worldState.solvedQuizIds : [];
+                const curLv = Math.max(1, parseInt(worldState.quizCurrentLevel, 10) || 1);
+                const activeQ = levels.find(q => q.level >= curLv && !solved.includes(q.id)) || null;
+
+                const progBadge = document.getElementById('qz-progress-badge');
+                if (progBadge) progBadge.textContent = activeQ ? `LEVEL ${activeQ.level}` : `SELESAI (${solved.length}/${levels.length})`;
+
+                if (worldState.cheatFlagged) {
+                    stage.innerHTML = `
+                        <div class="quiz-card">
+                            <div class="gate-warn">🔒 Akun Anda sedang dalam status peninjauan/penguncian sistem. Silakan kembali ke Game Utama untuk sinkronisasi resmi.</div>
+                        </div>
+                    `;
+                    return;
+                }
+
+                if (!activeQ) {
+                    stage.innerHTML = `
+                        <div class="quiz-card" style="text-align:center;">
+                            <div style="font-size:32px;">🎓</div>
+                            <div style="font-size:15px; font-weight:900; color:#6ee7b7;">SEMUA LEVEL KUIS SAAT INI SELESAI!</div>
+                            <div class="note-muted">
+                                Kamu sudah menuntaskan <strong>${solved.length}</strong> soal Kuis Berjenjang satu arah (Posisi saat ini: Level ${curLv}). Soal baru yang diterbitkan Admin akan otomatis muncul di sini.
+                            </div>
+                        </div>
+                    `;
+                    return;
+                }
+
+                const rankOk = meetsRankGate(activeQ.requiredRank, char.rankTier || 'F');
+                const poolMsg = towerPoolGold > 0
+                    ? `🪙 +${Math.min(towerPoolGold, activeQ.rewardGold)} Gold`
+                    : '🪙 0 Gold (Kas Kuis Kosong — EXP & ⭐ tetap cair)';
+                const optsHtml = activeQ.options.map((opt, idx) => `
+                    <button type="button" data-quiz-opt="${idx}" data-quiz-level="${activeQ.level}" ${submitInProgress || !rankOk ? 'disabled' : ''} class="quiz-opt-btn">
+                        <span class="opt-prefix">${String.fromCharCode(65 + idx)}.</span>${escapeHtml(opt)}
+                    </button>
+                `).join('');
+
+                stage.innerHTML = `
+                    <div class="quiz-card">
+                        <div class="quiz-meta mono">
+                            <span class="tag-mode">LEVEL ${activeQ.level} • SATU ARAH</span>
+                            <span class="tag-reward">${escapeHtml(poolMsg)} • +${activeQ.rewardExp} EXP • +${activeQ.starReward}⭐</span>
+                        </div>
+                        ${activeQ.requiredRank && !rankOk ? `<div class="gate-warn">🔒 Butuh minimal Rank ${escapeHtml(activeQ.requiredRank)} untuk menjawab Level ${activeQ.level}.</div>` : ''}
+                        <div class="question-text">${escapeHtml(activeQ.question)}</div>
+                        <div class="options-list">${optsHtml}</div>
+                        <div class="note-muted">Catatan: Menjawab benar akan langsung mengklaim hadiah resmi dari kas dan mengunci Level ${activeQ.level} secara permanen.</div>
+                    </div>
+                `;
+
+                stage.querySelectorAll('button[data-quiz-opt]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const lv = Number(btn.getAttribute('data-quiz-level'));
+                        const idx = Number(btn.getAttribute('data-quiz-opt'));
+                        submitAnswer(lv, idx);
+                    });
+                });
+            }
+
+            async function submitAnswer(levelNum, optionIdx) {
+                if (submitInProgress || !worldState || !worldState.player) return false;
+                if (worldState.cheatFlagged) {
+                    showToast('Akun sedang terkunci sistem.', true);
+                    return false;
+                }
+                const levels = getConfiguredLevels();
+                const q = levels.find(x => x.level === Number(levelNum));
+                if (!q) return false;
+                const char = worldState.player;
+                if (!meetsRankGate(q.requiredRank, char.rankTier || 'F')) {
+                    showToast(`Butuh minimal Rank ${q.requiredRank} untuk Kuis Level ${q.level}!`, true);
+                    return false;
+                }
+                if (Number(optionIdx) !== Number(q.correctIndex)) {
+                    showToast('❌ Jawaban kurang tepat! Coba periksa lagi.', true);
+                    return false;
+                }
+
+                const accId = isValidAltaAccountId(worldState.accountId) ? normalizeAltaAccountId(worldState.accountId) : '';
+                if (!accId) {
+                    showToast('ID Akun belum siap. Buka Game Utama terlebih dahulu.', true);
+                    return false;
+                }
+
+                submitInProgress = true;
+                render();
+
+                async function settleOfflineQuizPass(reasonLabel) {
+                    if (!Array.isArray(worldState.solvedQuizIds)) worldState.solvedQuizIds = [];
+                    if (!worldState.solvedQuizIds.includes(q.id)) worldState.solvedQuizIds.push(q.id);
+                    worldState.quizCurrentLevel = Math.max((parseInt(worldState.quizCurrentLevel, 10) || 1) + 1, q.level + 1);
+                    worldState.stateRevision = Math.max(0, parseInt(worldState.stateRevision, 10) || 0) + 1;
+                    if (q.rewardExp > 0) grantExpLocal(char, q.rewardExp);
+                    char.rankStars = Math.max(0, (parseInt(char.rankStars, 10) || 0) + Math.max(1, Number(q.starReward) || 1));
+                    normalizePlayerRankStars(char);
+                    if (!Array.isArray(worldState.logs)) worldState.logs = [];
+                    worldState.logs.unshift({
+                        at: Date.now(),
+                        witaTime: formatWitaClock(Date.now()),
+                        type: 'system',
+                        msg: `[KUIS LV.${q.level} OFFLINE] ${char.name || 'Petualang'} menyelesaikan level secara lokal (0 Gold offline, +${q.rewardExp} EXP, +${q.starReward}⭐) [${reasonLabel}].`
+                    });
+                    if (worldState.logs.length > 150) worldState.logs = worldState.logs.slice(0, 150);
+                    await sealAndPersistWorldState(`Kuis Lv.${q.level} Selesai (Offline)`);
+                    broadcastProgress(accId);
+                    showToast(`🧠 BENAR (Mode Offline)! +0 Gold • +${q.rewardExp} EXP • +${q.starReward}⭐`);
+                    return true;
+                }
+
+                try {
+                    const offlineNow = !isServerOnline || (typeof navigator !== 'undefined' && navigator.onLine === false);
+                    if (offlineNow) {
+                        return await settleOfflineQuizPass('Perangkat Offline');
+                    }
+
+                    const quizTxId = `QZTX-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
+                    const res = await fetch(`${API_BASE}/api/quiz/claim`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            accountId: accId,
+                            quizId: q.id,
+                            quizLevel: q.level,
+                            rewardGold: q.rewardGold,
+                            expReward: q.rewardExp,
+                            starReward: q.starReward,
+                            claimedGold: q.rewardGold,
+                            txId: quizTxId
+                        })
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (data && (data.cheatDetected || data.cheatFlagged)) {
+                        worldState.cheatFlagged = true;
+                        char.gold = 0;
+                        await sealAndPersistWorldState('Sanksi Sistem ALTA');
+                        showToast(data.error || 'Akun dikunci oleh verifikasi server.', true);
+                        render();
+                        return false;
+                    }
+                    if (!res.ok || !data.ok) {
+                        showToast(data.error || `Gagal mengklaim Kuis (${res.status}).`, true);
+                        return false;
+                    }
+
+                    const awardedGold = Math.max(0, Math.floor(Number(data.awardedGold) || 0));
+                    char.gold = Math.max(0, Math.floor(Number(data.gold) || 0));
+                    if (Number.isFinite(Number(data.stateRevision))) {
+                        worldState.stateRevision = Math.max(parseInt(worldState.stateRevision, 10) || 0, Math.floor(Number(data.stateRevision)));
                     } else {
-                        const scrollMatch = BASE_EXCLUSIVE_SCROLL_CATALOG.find(sc => sc.id.toLowerCase() === lowerItem || sc.name.toLowerCase() === lowerItem);
-                        const potAlias = { hp: 'hp', potion_hp: 'hp', mp: 'mp', potion_mp: 'mp', o2: 'o2', potion_o2: 'o2', elixir: 'elixir', potion_elixir: 'elixir' }[lowerItem];
-                        const matAlias = {
-                            elemshards: ['elemShards', 'Serpihan Elemen Murni', 999],
-                            serpihan_elemen: ['elemShards', 'Serpihan Elemen Murni', 999],
-                            appraisallock: ['appraisalLock', 'Katalis Kunci Appraisal', 99],
-                            katalis_appraisal: ['appraisalLock', 'Katalis Kunci Appraisal', 99]
-                        }[lowerItem];
-                        const catMatch = catalogRecords.find(it => it && (String(it.id).toLowerCase() === lowerItem || String(it.name).toLowerCase() === lowerItem));
-
-                        if (scrollMatch) {
-                            if (!c.consumables || typeof c.consumables !== 'object') c.consumables = {};
-                            c.consumables[scrollMatch.id] = Math.min(99, (parseInt(c.consumables[scrollMatch.id], 10) || 0) + qtyAmt);
-                            rewardParts.push(`+${qtyAmt}x ${scrollMatch.name}`);
-                        } else if (potAlias) {
-                            if (!c.potions || typeof c.potions !== 'object') c.potions = { hp: 0, mp: 0, o2: 0, elixir: 0 };
-                            c.potions[potAlias] = Math.min(CFG.POTION_CAP, (parseInt(c.potions[potAlias], 10) || 0) + qtyAmt);
-                            const potLabel = { hp: 'Potion HP', mp: 'Potion MP', o2: 'Potion O2', elixir: 'Elixir Pemurni' }[potAlias];
-                            rewardParts.push(`+${qtyAmt}x ${potLabel}`);
-                        } else if (matAlias) {
-                            const [mKey, mLabel, mCap] = matAlias;
-                            c.materials[mKey] = Math.min(mCap, (parseInt(c.materials[mKey], 10) || 0) + qtyAmt);
-                            rewardParts.push(`+${qtyAmt}x ${mLabel}`);
-                        } else if (lowerItem === 'sealed' || lowerItem === 'artefak_tersegel') {
-                            c.sealed = Math.max(0, (parseInt(c.sealed, 10) || 0) + qtyAmt);
-                            rewardParts.push(`+${qtyAmt}x Artefak Tersegel`);
-                        } else if (catMatch) {
-                            if (!Array.isArray(c.items)) c.items = [];
-                            if (!c.items.includes(catMatch.id)) c.items.push(catMatch.id);
-                            if (qtyAmt > 1) {
-                                if (!Array.isArray(c.customInventory)) c.customInventory = [];
-                                const ex = c.customInventory.find(x => x && String(x.id).toLowerCase() === lowerItem);
-                                if (ex) ex.qty = Math.min(999999, (parseInt(ex.qty, 10) || 0) + (qtyAmt - 1));
-                                else c.customInventory.push({ id: catMatch.id, name: `${catMatch.name} (Cadangan)`, qty: qtyAmt - 1 });
-                            }
-                            rewardParts.push(`+${qtyAmt}x ${catMatch.name}`);
-                        } else {
-                            if (!Array.isArray(c.customInventory)) c.customInventory = [];
-                            const ex = c.customInventory.find(x => x && (String(x.id).toLowerCase() === lowerItem || String(x.name).toLowerCase() === lowerItem));
-                            const displayName = (ex && ex.name) ? ex.name : itemCodeRaw.replace(/_/g, ' ');
-                            if (ex) ex.qty = Math.min(999999, (parseInt(ex.qty, 10) || 0) + qtyAmt);
-                            else c.customInventory.push({ id: itemCodeRaw, name: displayName, qty: Math.min(999999, qtyAmt) });
-                            rewardParts.push(`+${qtyAmt}x ${displayName}`);
-                        }
+                        worldState.stateRevision = (parseInt(worldState.stateRevision, 10) || 0) + 1;
                     }
+                    if (data.rankTier) char.rankTier = String(data.rankTier).toUpperCase();
+                    if (data.rankStars !== undefined) char.rankStars = Math.max(0, parseInt(data.rankStars, 10) || 0);
+                    if (Number.isFinite(Number(data.towerPoolGold))) {
+                        towerPoolGold = Math.max(0, Math.floor(Number(data.towerPoolGold) || 0));
+                    }
+
+                    if (!Array.isArray(worldState.solvedQuizIds)) worldState.solvedQuizIds = [];
+                    if (!worldState.solvedQuizIds.includes(q.id)) worldState.solvedQuizIds.push(q.id);
+                    worldState.quizCurrentLevel = Math.max((parseInt(worldState.quizCurrentLevel, 10) || 1) + 1, parseInt(data.quizCurrentLevel, 10) || (q.level + 1));
+
+                    if (q.rewardExp > 0) grantExpLocal(char, q.rewardExp);
+                    normalizePlayerRankStars(char);
+
+                    if (!Array.isArray(worldState.logs)) worldState.logs = [];
+                    const goldText = awardedGold > 0 ? `+${awardedGold} Gold` : '0 Gold (Kas Kuis kosong)';
+                    worldState.logs.unshift({
+                        at: Date.now(),
+                        witaTime: formatWitaClock(Date.now()),
+                        type: 'system',
+                        msg: `[KUIS LV.${q.level}] ${char.name || 'Petualang'} menjawab benar (${goldText}, +${q.rewardExp} EXP, +${q.starReward}⭐).`
+                    });
+                    if (worldState.logs.length > 150) worldState.logs = worldState.logs.slice(0, 150);
+
+                    await sealAndPersistWorldState(`Kuis Lv.${q.level} Selesai`);
+                    broadcastProgress(accId);
+                    showToast(`🧠 BENAR! ${goldText} • +${q.rewardExp} EXP • +${q.starReward}⭐`);
+                    return true;
+                } catch (err) {
+                    if (err && err.name === 'TypeError') {
+                        isServerOnline = false;
+                        return await settleOfflineQuizPass('Server Tidak Terjangkau');
+                    }
+                    showToast('Koneksi gagal saat klaim Kuis.', true);
+                    return false;
+                } finally {
+                    submitInProgress = false;
+                    render();
                 }
-                if (rewardParts.length === 0) return { ok: false, tone: 'error', message: 'Kode tidak memiliki hadiah aktif.' };
-
-                worldState.helpRedeemedLocks = sanitizeRedeemHashList(worldState.helpRedeemedLocks.concat([lockHashHex]));
-                const summary = rewardParts.join(', ');
-                addLog(`[BANTUAN GLOBAL] ${c.name} (${worldState.accountId}) mengklaim kode: ${summary}.`, 'system');
-                await sealAndSaveWorldState('global_bantuan', 'Klaim Kode Bantuan Resmi (ECDSA)');
-                renderQuizHudOnly();
-                return { ok: true, tone: 'success', message: `Berhasil diklaim: ${summary}` };
-            } catch (err) {
-                try { worldState = JSON.parse(snapshot); } catch (e) {}
-                return { ok: false, tone: 'error', message: (err && err.message) ? err.message : 'Gagal memproses kode.' };
             }
-        }
 
-        window.submitHelpRedeem = async function submitHelpRedeem() {
-            if (srHelpClaimInProgress) return false;
-            const input = document.getElementById('sr-help-code-input');
-            const btn = document.getElementById('sr-help-claim-btn');
-            const st = document.getElementById('sr-help-status-msg');
-            srHelpClaimInProgress = true;
-            if (btn) btn.disabled = true;
-            try {
-                const clean = String(input ? input.value : '').replace(/\s+/g, '').trim();
-                if (input && input.value !== clean) input.value = clean;
-                const res = await redeemAdminHelpCode(clean);
-                if (st) {
-                    st.textContent = res.message || '';
-                    st.style.color = res.tone === 'success' ? '#6ee7b7' : (res.tone === 'error' || res.tone === 'warn') ? '#fda4af' : '#94a3b8';
-                    st.style.fontWeight = res.tone === 'success' || res.tone === 'error' || res.tone === 'warn' ? '700' : '400';
-                }
-                if (res.ok && input) input.value = '';
-                return Boolean(res.ok);
-            } finally {
-                srHelpClaimInProgress = false;
-                if (btn) btn.disabled = false;
+            function broadcastProgress(accId) {
+                if (!worldState || !worldState.player) return;
+                const payload = {
+                    type: 'QUIZ_PROGRESS_UPDATED',
+                    at: Date.now(),
+                    accountId: accId || worldState.accountId,
+                    quizCurrentLevel: worldState.quizCurrentLevel,
+                    solvedQuizIds: worldState.solvedQuizIds,
+                    gold: worldState.player.gold,
+                    rankTier: worldState.player.rankTier,
+                    rankStars: worldState.player.rankStars,
+                    level: worldState.player.level,
+                    exp: worldState.player.exp,
+                    sp: worldState.player.sp
+                };
+                try {
+                    if (syncChannel) syncChannel.postMessage(payload);
+                } catch (e) {}
             }
-        };
 
-        function broadcastAltaSync(payload) {
-            try {
-                if (syncChannel) syncChannel.postMessage(payload);
-            } catch (e) {}
-        }
+            function initRealtimeSync() {
+                try {
+                    if (typeof BroadcastChannel !== 'undefined') {
+                        syncChannel = new BroadcastChannel(SYNC_CHANNEL_NAME);
+                        syncChannel.addEventListener('message', async (ev) => {
+                            const d = ev && ev.data;
+                            if (!d || typeof d !== 'object') return;
+                            if (d.type === 'ECOSYSTEM_UPDATED' || d.type === 'QUIZ_UPDATED') {
+                                await syncAllData();
+                                render();
+                            } else if (d.type === 'WORLD_SAVE_UPDATED') {
+                                worldState = await loadBestSavedWorldState();
+                                updateChainPublicSummary();
+                                render();
+                            }
+                        });
+                    }
+                } catch (e) {}
 
-        function initBroadcastAndPwa() {
-            try {
-                if (typeof BroadcastChannel !== 'undefined') {
-                    syncChannel = new BroadcastChannel(CFG.SYNC_CHANNEL_NAME);
-                    syncChannel.onmessage = (ev) => {
-                        const d = ev && ev.data;
-                        if (!d || typeof d !== 'object') return;
-                        if (d.type === 'save_updated' && d.source !== 'kuis') {
-                            loadSharedWorldState().then(() => renderQuizView());
-                        } else if (d.type === 'ecosystem_updated' || d.type === 'quiz_reset' || d.type === 'season_reset') {
-                            fetchLiveEcosystemAndCatalog(true);
+                window.addEventListener('storage', async (ev) => {
+                    if (ev && ev.key === STORAGE_KEY) {
+                        worldState = await loadBestSavedWorldState();
+                        updateChainPublicSummary();
+                        render();
+                    }
+                });
+            }
+
+            let waitingSwWorker = null;
+            let remoteUiVer = '';
+            let lastUiVerCheckAt = 0;
+
+            function showUiUpdateBanner(ver) {
+                remoteUiVer = String(ver || '');
+                const banner = document.getElementById('qz-update-banner');
+                const verEl = document.getElementById('qz-remote-ver');
+                if (verEl) verEl.textContent = remoteUiVer || 'terbaru';
+                if (banner) banner.classList.remove('hidden');
+            }
+
+            async function checkUiVersion(force) {
+                const now = Date.now();
+                if (!force && (now - lastUiVerCheckAt) < 30000) return false;
+                if (typeof window === 'undefined' || window.location.protocol === 'file:') return false;
+                lastUiVerCheckAt = now;
+                try {
+                    const res = await fetch(`./ui-version.json?t=${now}`, { cache: 'no-store' });
+                    if (!res.ok) return false;
+                    const data = await res.json().catch(() => null);
+                    const rVer = data && data.version ? String(data.version).trim() : '';
+                    if (rVer && rVer !== UI_VERSION_CODE) {
+                        showUiUpdateBanner(rVer);
+                        return true;
+                    }
+                } catch (_) {}
+                return false;
+            }
+
+            function initPwa() {
+                if ('serviceWorker' in navigator && window.location && window.location.protocol !== 'file:') {
+                    navigator.serviceWorker.addEventListener('controllerchange', () => {
+                        if (window.__altaQuizSwReloading) return;
+                        window.__altaQuizSwReloading = true;
+                        window.location.reload();
+                    });
+                    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+                        if (!reg) return;
+                        if (reg.waiting) {
+                            waitingSwWorker = reg.waiting;
+                            showUiUpdateBanner(remoteUiVer || 'Baru');
                         }
-                    };
+                        reg.addEventListener('updatefound', () => {
+                            const nw = reg.installing;
+                            if (!nw) return;
+                            nw.addEventListener('statechange', () => {
+                                if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+                                    waitingSwWorker = nw;
+                                    showUiUpdateBanner(remoteUiVer || 'Baru');
+                                }
+                            });
+                        });
+                        try { reg.update(); } catch (_) {}
+                    }).catch(() => {});
                 }
-            } catch (e) {}
-
-            window.addEventListener('storage', (ev) => {
-                if (ev && ev.key === CFG.STORAGE_KEY) {
-                    loadSharedWorldState().then(() => renderQuizView());
+                const applyBtn = document.getElementById('qz-btn-apply-update');
+                if (applyBtn) {
+                    applyBtn.addEventListener('click', () => {
+                        if (waitingSwWorker) {
+                            try { waitingSwWorker.postMessage({ type: 'SKIP_WAITING' }); } catch (_) {}
+                        }
+                        setTimeout(() => { window.location.reload(); }, 180);
+                    });
                 }
-            });
-
-            if ('serviceWorker' in navigator) {
-                navigator.serviceWorker.register('./sw.js').catch(() => {});
+                const installBtn = document.getElementById('btn-pwa-install');
+                window.addEventListener('beforeinstallprompt', (e) => {
+                    e.preventDefault();
+                    deferredInstallPrompt = e;
+                    if (installBtn) installBtn.classList.remove('hidden');
+                });
+                if (installBtn) {
+                    installBtn.addEventListener('click', async () => {
+                        if (!deferredInstallPrompt) return;
+                        deferredInstallPrompt.prompt();
+                        await deferredInstallPrompt.userChoice.catch(() => null);
+                        deferredInstallPrompt = null;
+                        installBtn.classList.add('hidden');
+                    });
+                }
             }
 
-            window.addEventListener('beforeinstallprompt', (e) => {
-                e.preventDefault();
-                deferredInstallPrompt = e;
-                document.getElementById('pwa-install-banner')?.classList.remove('hidden');
-            });
+            async function boot() {
+                initPwa();
+                initRealtimeSync();
+                checkUiVersion(true);
 
-            document.getElementById('btn-pwa-install')?.addEventListener('click', async () => {
-                if (!deferredInstallPrompt) return;
-                deferredInstallPrompt.prompt();
-                await deferredInstallPrompt.userChoice.catch(() => null);
-                deferredInstallPrompt = null;
-                document.getElementById('pwa-install-banner')?.classList.add('hidden');
-            });
+                if (typeof window !== 'undefined') {
+                    window.addEventListener('online', () => { checkServerConnectivity().then(() => render()); });
+                    window.addEventListener('offline', () => {
+                        isServerOnline = false;
+                        updateConnectivityPill();
+                        render();
+                    });
+                    window.addEventListener('focus', () => { checkUiVersion(false); });
+                    document.addEventListener('visibilitychange', () => {
+                        if (!document.hidden) checkUiVersion(false);
+                    });
+                    setInterval(() => {
+                        if (typeof document !== 'undefined' && document.hidden) return;
+                        checkServerConnectivity();
+                        checkUiVersion(false);
+                    }, 25000);
+                }
 
-            document.getElementById('btn-pwa-dismiss')?.addEventListener('click', () => {
-                document.getElementById('pwa-install-banner')?.classList.add('hidden');
-            });
+                const clockEl = document.getElementById('qz-wita-clock');
+                if (clockEl) {
+                    clockEl.textContent = formatWitaClock(Date.now());
+                    setInterval(() => { clockEl.textContent = formatWitaClock(Date.now()); }, 1000);
+                }
 
-            document.getElementById('btn-qz-refresh')?.addEventListener('click', () => {
-                fetchLiveEcosystemAndCatalog(true);
-                showToast('🔄 Soal Kuis & Kas Menara disegarkan.');
-            });
-        }
+                const refBtn = document.getElementById('btn-refresh-quiz');
+                if (refBtn) {
+                    refBtn.addEventListener('click', async () => {
+                        refBtn.disabled = true;
+                        await checkServerConnectivity();
+                        await syncAllData();
+                        checkUiVersion(true);
+                        render();
+                        refBtn.disabled = false;
+                        showToast(isServerOnline ? '🔄 Soal & status kas diperbarui.' : '🟡 Mode Offline: soal lokal tetap aktif.');
+                    });
+                }
 
-        window.addEventListener('DOMContentLoaded', async () => {
-            initBroadcastAndPwa();
-            await loadSharedWorldState();
-            renderQuizView();
-            await fetchLiveEcosystemAndCatalog(true);
-        });
-    })();
+                worldState = await loadBestSavedWorldState();
+                updateChainPublicSummary();
+                await checkServerConnectivity();
+                await syncAllData();
+                if (worldState && worldState.player) {
+                    normalizePlayerRankStars(worldState.player);
+                }
+                render();
+            }
+
+            boot();
+        })();
     </script>
 </body>
 </html>

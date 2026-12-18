@@ -3,8 +3,16 @@
   "appName": "SISTEM ALTA",
   "webDir": "www",
   "server": {
+    "url": "https://konhi-px.github.io/SISTEM_ALTA/",
     "androidScheme": "https",
-    "cleartext": false
+    "cleartext": false,
+    "allowNavigation": [
+      "konhi-px.github.io",
+      "alta-social-backend.opguwehmc.workers.dev",
+      "accounts.google.com",
+      "www.googleapis.com",
+      "*.googleusercontent.com"
+    ]
   },
   "android": {
     "allowMixedContent": false,

@@ -1,90 +1,117 @@
-/* SISTEM - ALTA Service Worker (Zero-KV Hybrid Cache Strategy) */
-const SW_VERSION = 'alta-sw-v16-1';
-const SHELL_CACHE = `alta-shell-${SW_VERSION}`;
-const SHELL_ASSETS = [
+const ALTA_SW_CACHE = 'alta-pwa-v2.4';
+const APP_SHELL_ASSETS = [
   './',
   './index.html',
   './kuis.html',
   './alta-social.js',
   './manifest.json',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/icon-maskable-512.png',
-  './icons/apple-touch-icon.png'
+  './public/icon.svg',
+  './public/pwa-192x192.png',
+  './public/pwa-512x512.png',
+  './public/pwa-maskable-512x512.png',
+  './public/apple-touch-icon.png'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(SHELL_CACHE).then((cache) => cache.addAll(SHELL_ASSETS).catch(() => {})).then(() => self.skipWaiting())
+    caches.open(ALTA_SW_CACHE).then((cache) => cache.addAll(APP_SHELL_ASSETS).catch(() => null))
   );
+  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => Promise.all(
-      keys.filter((k) => k.startsWith('alta-shell-') && k !== SHELL_CACHE).map((k) => caches.delete(k))
+      keys.filter((k) => k !== ALTA_SW_CACHE).map((k) => caches.delete(k))
     )).then(() => self.clients.claim())
   );
 });
 
 self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
+  if (event && event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
   }
 });
 
-function isLiveNetworkFirst(url) {
+function isApiNetworkOnlyRequest(url) {
+  const href = url.href;
   const path = url.pathname || '';
-  if (path.endsWith('.json') || path.includes('/data/')) return true;
-  if (path.endsWith('.html') || path.endsWith('/') || path.endsWith('alta-social.js')) return true;
+  if (url.hostname.endsWith('workers.dev')) return true;
+  if (
+    path.startsWith('/api/') ||
+    path.includes('/api/') ||
+    path === '/get' ||
+    path === '/set' ||
+    path === '/list' ||
+    path === '/delete' ||
+    path.startsWith('/economy/') ||
+    path.startsWith('/presence') ||
+    path.startsWith('/chat/') ||
+    path === '/admin/presence'
+  ) {
+    return true;
+  }
+  if (href.includes('googleapis.com') || href.includes('drive.google.com') || href.includes('usercontent.google.com')) {
+    return true;
+  }
+  return false;
+}
+
+function isNetworkFirstUiRequest(req, url) {
+  if (req.mode === 'navigate') return true;
+  const path = url.pathname || '';
+  if (path.endsWith('/') || path.endsWith('.html') || path.endsWith('.js') || path.endsWith('.json')) {
+    return true;
+  }
+  if (url.hostname.includes('raw.githubusercontent.com')) return true;
   return false;
 }
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
-  if (req.method !== 'GET') return;
-
+  if (!req || req.method !== 'GET') return;
   let url;
   try {
     url = new URL(req.url);
-  } catch (e) {
+  } catch (_) {
+    return;
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+
+  // 1. Network-Only mutlak untuk seluruh API Worker, /get, /set, /list, /delete, /economy/*, Google Drive
+  if (isApiNetworkOnlyRequest(url)) {
+    event.respondWith(fetch(req));
     return;
   }
 
-  // Bypass cross-origin APIs (Worker, Google Drive, GitHub Raw, Gemini/OAuth)
-  if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith('/api/')) return;
-
-  if (req.mode === 'navigate' || isLiveNetworkFirst(url)) {
+  // 2. Network-First untuk UI/HTML/JS/JSON (termasuk ui-version.json, index.html, kuis.html, admin.html)
+  if (isNetworkFirstUiRequest(req, url)) {
+    const fetchReq = url.origin === self.location.origin
+      ? new Request(req, { cache: 'no-store' })
+      : req;
     event.respondWith(
-      fetch(req).then((res) => {
-        if (res && res.ok) {
-          const clone = res.clone();
-          caches.open(SHELL_CACHE).then((cache) => cache.put(req, clone).catch(() => {}));
+      fetch(fetchReq).then((resp) => {
+        if (resp && resp.ok && url.origin === self.location.origin && !url.pathname.endsWith('ui-version.json')) {
+          const clone = resp.clone();
+          caches.open(ALTA_SW_CACHE).then((c) => c.put(req, clone)).catch(() => {});
         }
-        return res;
-      }).catch(async () => {
-        const cached = await caches.match(req, { ignoreSearch: true });
-        if (cached) return cached;
-        if (req.mode === 'navigate') {
-          return caches.match('./index.html');
-        }
-        return new Response('Offline', { status: 503, statusText: 'Offline' });
-      })
+        return resp;
+      }).catch(() => caches.match(req))
     );
     return;
   }
 
+  // 3. Stale-While-Revalidate untuk aset statis gambar/ikon/font
   event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then((cached) => {
-      if (cached) return cached;
-      return fetch(req).then((res) => {
-        if (res && res.ok) {
-          const clone = res.clone();
-          caches.open(SHELL_CACHE).then((cache) => cache.put(req, clone).catch(() => {}));
+    caches.match(req).then((cached) => {
+      const netFetch = fetch(req).then((resp) => {
+        if (resp && resp.ok && url.origin === self.location.origin) {
+          const clone = resp.clone();
+          caches.open(ALTA_SW_CACHE).then((c) => c.put(req, clone)).catch(() => {});
         }
-        return res;
-      });
+        return resp;
+      }).catch(() => cached);
+      return cached || netFetch;
     })
   );
 });
