@@ -974,6 +974,436 @@
             border: 1px solid rgba(244, 63, 94, 0.55);
             background: rgba(136, 19, 55, 0.45);
             color: #fecdd3;
+            white-space: nowrap;
+        }
+        /* === ALTA Survival Arena — Panggung Duel Visual (60 FPS, transform/opacity only) === */
+        .arena-stage-shell {
+            position: relative;
+            border-radius: 14px;
+            overflow: hidden;
+            border: 1px solid rgba(251, 191, 36, 0.42);
+            background:
+                radial-gradient(circle at 50% 44%, rgba(14, 116, 144, 0.24) 0%, rgba(15, 23, 42, 0.94) 56%, rgba(6, 8, 16, 0.99) 100%);
+            padding: 10px;
+            box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.65), 0 8px 24px rgba(0, 0, 0, 0.42);
+        }
+        .arena-stage-shell::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background:
+                repeating-linear-gradient(90deg, rgba(56, 189, 248, 0.04) 0 1px, transparent 1px 28px),
+                repeating-linear-gradient(0deg, rgba(56, 189, 248, 0.04) 0 1px, transparent 1px 28px);
+            opacity: 0.7;
+        }
+        .arena-storm-vignette {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            border-radius: 14px;
+            box-shadow: inset 0 0 42px rgba(244, 63, 94, 0.45);
+            transition: opacity 0.45s ease;
+            z-index: 1;
+        }
+        .arena-stage-vfx-slot {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 28;
+            overflow: hidden;
+        }
+        .arena-radar-bar {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding-bottom: 8px;
+            margin-bottom: 8px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+        }
+        .arena-radar-wrap {
+            position: relative;
+            width: 44px;
+            height: 44px;
+            flex-shrink: 0;
+            border-radius: 999px;
+            background: radial-gradient(circle, rgba(16, 185, 129, 0.14) 0%, rgba(136, 19, 55, 0.42) 72%, rgba(244, 63, 94, 0.58) 100%);
+            border: 1px solid rgba(244, 63, 94, 0.65);
+            overflow: hidden;
+        }
+        .arena-radar-ring {
+            position: absolute;
+            inset: 2px;
+            border-radius: 999px;
+            border: 1.5px solid #34d399;
+            background: rgba(16, 185, 129, 0.16);
+            box-shadow: 0 0 10px rgba(52, 211, 153, 0.45);
+            transform-origin: center center;
+            transition: transform 0.45s ease, opacity 0.45s ease;
+        }
+        .arena-radar-dot {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 5px;
+            height: 5px;
+            margin: -2.5px 0 0 -2.5px;
+            border-radius: 999px;
+            background: #22d3ee;
+            box-shadow: 0 0 6px #22d3ee;
+        }
+        .arena-turn-banner {
+            position: relative;
+            z-index: 2;
+            font-size: 10px;
+            font-weight: 800;
+            text-align: center;
+            padding: 4px 8px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            border: 1px solid rgba(34, 211, 238, 0.35);
+            background: rgba(8, 47, 73, 0.55);
+            color: #cffafe;
+            letter-spacing: 0.03em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .arena-turn-banner.is-busy {
+            border-color: rgba(251, 191, 36, 0.55);
+            background: rgba(120, 53, 15, 0.55);
+            color: #fef3c7;
+        }
+        .arena-turn-banner.is-over {
+            border-color: rgba(244, 63, 94, 0.5);
+            background: rgba(136, 19, 55, 0.48);
+            color: #ffe4e6;
+        }
+        .arena-vs-grid {
+            position: relative;
+            z-index: 2;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+            gap: 8px;
+            align-items: stretch;
+        }
+        .arena-vs-emblem {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            align-self: center;
+            height: 32px;
+            border-radius: 999px;
+            border: 1px solid rgba(251, 191, 36, 0.65);
+            background: rgba(15, 23, 42, 0.92);
+            color: #fcd34d;
+            font-size: 10px;
+            font-weight: 900;
+            letter-spacing: 0.06em;
+            box-shadow: 0 0 14px rgba(251, 191, 36, 0.25);
+        }
+        .arena-fighter-stage {
+            position: relative;
+            border-radius: 11px;
+            padding: 8px;
+            background: rgba(2, 6, 23, 0.84);
+            border: 1px solid rgba(56, 189, 248, 0.38);
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            min-width: 0;
+            overflow: hidden;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+        .arena-fighter-stage.is-target {
+            border-color: rgba(244, 63, 94, 0.52);
+            background: rgba(24, 6, 16, 0.82);
+        }
+        .arena-fighter-stage.is-eliminated {
+            opacity: 0.52;
+            border-color: rgba(100, 116, 139, 0.45);
+        }
+        .arena-fighter-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 4px;
+            min-width: 0;
+        }
+        .arena-side-tag {
+            font-size: 9px;
+            font-weight: 900;
+            padding: 1px 6px;
+            border-radius: 999px;
+            letter-spacing: 0.06em;
+            white-space: nowrap;
+        }
+        .arena-side-tag.you {
+            background: rgba(8, 145, 178, 0.35);
+            border: 1px solid rgba(34, 211, 238, 0.65);
+            color: #a5f3fc;
+        }
+        .arena-side-tag.target {
+            background: rgba(190, 18, 60, 0.38);
+            border: 1px solid rgba(251, 113, 133, 0.65);
+            color: #fecdd3;
+        }
+        .arena-avatar-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+        .arena-avatar-svg {
+            position: relative;
+            width: 44px;
+            height: 44px;
+            flex-shrink: 0;
+            border-radius: 10px;
+            background: radial-gradient(circle at 50% 35%, rgba(56, 189, 248, 0.25), rgba(15, 23, 42, 0.95));
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .arena-avatar-svg.enemy {
+            background: radial-gradient(circle at 50% 35%, rgba(244, 63, 94, 0.25), rgba(15, 23, 42, 0.95));
+            border-color: rgba(244, 63, 94, 0.42);
+        }
+        .arena-elem-badge {
+            position: absolute;
+            right: -3px;
+            bottom: -3px;
+            width: 17px;
+            height: 17px;
+            border-radius: 999px;
+            background: #0f172a;
+            border: 1px solid rgba(251, 191, 36, 0.65);
+            font-size: 9px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .arena-bar-track {
+            width: 100%;
+            height: 7px;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.95);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            overflow: hidden;
+        }
+        .arena-bar-track.mp { height: 5px; }
+        .arena-bar-fill {
+            height: 100%;
+            border-radius: 999px;
+            transition: width 0.35s ease;
+        }
+        .arena-bar-fill.hp-you { background: linear-gradient(90deg, #059669, #34d399); }
+        .arena-bar-fill.hp-enemy { background: linear-gradient(90deg, #be123c, #fb7185); }
+        .arena-bar-fill.mp { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+        .arena-stat-line {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            font-size: 9.5px;
+            white-space: nowrap;
+            overflow: hidden;
+            color: #cbd5e1;
+        }
+        .arena-status-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 3px;
+            min-height: 14px;
+        }
+        .arena-status-chip {
+            font-size: 8.5px;
+            font-weight: 800;
+            padding: 1px 5px;
+            border-radius: 6px;
+            white-space: nowrap;
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            background: rgba(15, 23, 42, 0.9);
+            color: #e2e8f0;
+        }
+        .arena-status-chip.shield { border-color: rgba(52, 211, 153, 0.6); color: #a7f3d0; }
+        .arena-status-chip.burn { border-color: rgba(251, 146, 60, 0.6); color: #fed7aa; }
+        .arena-status-chip.freeze { border-color: rgba(56, 189, 248, 0.6); color: #bae6fd; }
+        .arena-status-chip.stun { border-color: rgba(250, 204, 21, 0.6); color: #fef08a; }
+        .arena-fx-flash {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            opacity: 0;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.52) 0%, rgba(244, 63, 94, 0.28) 60%, transparent 100%);
+            z-index: 6;
+        }
+        .arena-fx-flash.is-active { animation: arenaHitFlash 0.38s ease-out forwards; }
+        .arena-shake { animation: arenaStageShake 0.36s ease-out; }
+        @keyframes arenaHitFlash {
+            0% { opacity: 0.9; }
+            100% { opacity: 0; }
+        }
+        @keyframes arenaStageShake {
+            0%, 100% { transform: translate3d(0, 0, 0); }
+            20% { transform: translate3d(-4px, 1px, 0); }
+            40% { transform: translate3d(4px, -1px, 0); }
+            65% { transform: translate3d(-2px, 1px, 0); }
+            85% { transform: translate3d(2px, 0, 0); }
+        }
+        .arena-float-dmg {
+            position: absolute;
+            left: 50%;
+            top: 22%;
+            transform: translate3d(-50%, 0, 0);
+            font-size: 13px;
+            font-weight: 900;
+            white-space: nowrap;
+            pointer-events: none;
+            z-index: 12;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
+            animation: arenaFloatPop 1.05s ease-out forwards;
+        }
+        .arena-float-dmg.dmg { color: #fda4af; }
+        .arena-float-dmg.crit { color: #fde047; font-size: 15px; }
+        .arena-float-dmg.block { color: #6ee7b7; }
+        .arena-float-dmg.zone { color: #fdba74; }
+        @keyframes arenaFloatPop {
+            0% { opacity: 0; transform: translate3d(-50%, 8px, 0) scale(0.85); }
+            18% { opacity: 1; transform: translate3d(-50%, -2px, 0) scale(1.1); }
+            100% { opacity: 0; transform: translate3d(-50%, -28px, 0) scale(0.96); }
+        }
+        .arena-action-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 6px;
+        }
+        @media (min-width: 500px) {
+            .arena-action-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        }
+        .arena-action-slot {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+        }
+        .arena-action-btn {
+            width: 100%;
+            min-height: 46px;
+            padding: 6px 5px;
+            border-radius: 9px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 1px;
+            text-align: center;
+            line-height: 1.15;
+            transition: opacity 0.15s ease, transform 0.12s ease;
+        }
+        .arena-action-btn:active:not(:disabled) { transform: scale(0.97); }
+        .arena-action-btn:disabled { opacity: 0.48; cursor: not-allowed; }
+        .arena-action-meta {
+            font-size: 8.5px;
+            font-weight: 700;
+            color: #94a3b8;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 100%;
+        }
+        .arena-action-reason {
+            font-size: 8.5px;
+            color: #fda4af;
+            text-align: center;
+            min-height: 12px;
+            line-height: 1.15;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .arena-action-reason.ok { color: #6ee7b7; }
+        .arena-fighter-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 5px;
+            max-height: 190px;
+            overflow-y: auto;
+        }
+        .arena-grid-card {
+            width: 100%;
+            text-align: left;
+            border-radius: 8px;
+            padding: 5px 6px;
+            border: 1px solid rgba(51, 65, 85, 0.9);
+            background: rgba(2, 6, 23, 0.86);
+            transition: opacity 0.18s ease, transform 0.12s ease;
+        }
+        .arena-grid-card.is-you {
+            border-color: rgba(34, 211, 238, 0.72);
+            background: rgba(8, 51, 68, 0.42);
+        }
+        .arena-grid-card.is-selected {
+            border-color: rgba(251, 113, 133, 0.88);
+            background: rgba(136, 19, 55, 0.36);
+            box-shadow: inset 0 0 0 1px rgba(251, 113, 133, 0.35);
+        }
+        .arena-grid-card.is-elim {
+            opacity: 0.44;
+            border-color: rgba(71, 85, 105, 0.45);
+            background: rgba(15, 23, 42, 0.45);
+        }
+        .arena-grid-card.is-clickable:active { transform: scale(0.98); }
+        .arena-log-box {
+            background: rgba(2, 6, 23, 0.92);
+            border: 1px solid rgba(51, 65, 85, 0.85);
+            border-radius: 8px;
+            padding: 6px 8px;
+            max-height: 82px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            font-size: 10px;
+            line-height: 1.3;
+        }
+        .arena-log-row.player { color: #67e8f9; }
+        .arena-log-row.enemy { color: #fda4af; }
+        .arena-log-row.storm { color: #fcd34d; }
+        .arena-log-row.elim { color: #f87171; font-weight: 800; }
+        .arena-log-row.defend { color: #6ee7b7; }
+        .arena-log-row.win { color: #fde047; font-weight: 800; }
+        .arena-log-row.other { color: #cbd5e1; }
+        .arena-leave-btn {
+            font-size: 10px;
+            font-weight: 800;
+            padding: 4px 9px;
+            border-radius: 7px;
+            border: 1px solid rgba(251, 113, 133, 0.55);
+            background: rgba(136, 19, 55, 0.35);
+            color: #fecdd3;
+            white-space: nowrap;
+        }
+        @media (max-width: 420px) {
+            .arena-vs-grid {
+                grid-template-columns: 1fr;
+                gap: 6px;
+            }
+            .arena-vs-emblem {
+                width: 44px;
+                height: 20px;
+                justify-self: center;
+                font-size: 9px;
+            }
+            .arena-stage-shell { padding: 8px; }
+            .arena-fighter-stage { padding: 7px; }
+            .arena-avatar-svg { width: 38px; height: 38px; }
+            .arena-radar-wrap { width: 38px; height: 38px; }
         }
         .friends-subtab-grid {
             display: grid;
@@ -1478,7 +1908,7 @@
             <optgroup label="Menara &amp; Duel">
                 <option value="menara:dungeon:tower">🗼 Menara 100 Lantai</option>
                 <option value="menara:dungeon:pvp">⚔️ Arena PvP (15+ Mnt)</option>
-                <option value="menara:dungeon:arena">👑 ALTA Survival Arena (10-16)</option>
+                <option value="menara:dungeon:arena">👑 Survival Arena (12)</option>
                 <option value="menara:dungeon:bantuan">🔮 Bantuan &amp; Buff</option>
             </optgroup>
             <optgroup label="Pasar &amp; Kuis">
@@ -7441,8 +7871,14 @@
                 // Tower appearance
                 const ta = eco.towerAppearance || {};
                 const dgTitle = document.getElementById('dg-header-title');
-                if (dgTitle && ta.title) dgTitle.textContent = ta.title;
-                if (dgTitle && ta.accentColor) dgTitle.style.color = ta.accentColor;
+                if (dgTitle && ta.title) {
+                    dgTitle.dataset.menaraTitle = ta.title;
+                    if (dungeonSubTab !== 'arena') dgTitle.textContent = ta.title;
+                }
+                if (dgTitle && ta.accentColor) {
+                    dgTitle.dataset.menaraColor = ta.accentColor;
+                    if (dungeonSubTab !== 'arena') dgTitle.style.color = ta.accentColor;
+                }
                 const dgSub = document.getElementById('dg-appearance-sub');
                 if (dgSub) {
                     const subTxt = ta.subtitle || ta.lore || '';
@@ -18844,6 +19280,22 @@
             if (key !== 'pvp' && window.ALTA_PVP && typeof window.ALTA_PVP.stopPolling === 'function') {
                 window.ALTA_PVP.stopPolling();
             }
+            const dgTitle = document.getElementById('dg-header-title');
+            if (dgTitle) {
+                if (key === 'arena') {
+                    if (!dgTitle.dataset.menaraTitle && dgTitle.textContent && dgTitle.textContent !== 'SURVIVAL ARENA') {
+                        dgTitle.dataset.menaraTitle = dgTitle.textContent;
+                    }
+                    if (!dgTitle.dataset.menaraColor && dgTitle.style.color && dgTitle.style.color !== 'rgb(252, 211, 77)') {
+                        dgTitle.dataset.menaraColor = dgTitle.style.color;
+                    }
+                    dgTitle.textContent = 'SURVIVAL ARENA';
+                    dgTitle.style.color = '#fcd34d';
+                } else {
+                    dgTitle.textContent = dgTitle.dataset.menaraTitle || 'MENARA ALTA';
+                    dgTitle.style.color = dgTitle.dataset.menaraColor || '';
+                }
+            }
             if (key === 'bantuan') {
                 renderBantuanView();
             } else if (key === 'pvp') {
@@ -28939,7 +29391,7 @@
         window.ALTA_PVP = ALTA_PVP;
 
         /* ==========================================================================
-           BAGIAN I: ALTA SURVIVAL ARENA (BATTLE ROYALE HYBRID 10-16 SLOT + BADAI ALTA)
+           BAGIAN I: ALTA SURVIVAL ARENA (PANGGUNG DUEL VISUAL HYBRID 10-16 SLOT)
            ========================================================================== */
         const ALTA_SURVIVAL_ARENA = (() => {
             const API_BASE = 'https://alta-social-backend.opguwehmc.workers.dev';
@@ -28948,9 +29400,224 @@
             let busy = false;
             let selectedSlots = 12;
             let selectedFeeGold = 0;
+            let selectedTargetId = '';
+            let confirmLeaveOpen = false;
+            let activeActionText = '';
+            let feedbackState = null; // { seq, playerPopup, enemyPopup, playerShake, enemyShake, playerStatuses, enemyStatuses }
+            let fxSeq = 0;
+            let fxClearTimer = null;
 
             function getRoot() { return document.getElementById('survival-arena-root'); }
+            function getPane() { return document.getElementById('dg-pane-arena'); }
+            function getVfxFrame() { return document.getElementById('alta-arena-vfx-frame'); }
             function isActive() { return Boolean(activeRoom && activeRoom.status === 'ACTIVE' && !activeRoom.settled); }
+
+            function parkVfxFrameSafely() {
+                const frame = getVfxFrame();
+                const pane = getPane();
+                if (frame && pane && frame.parentElement !== pane) {
+                    pane.insertBefore(frame, pane.firstChild);
+                }
+            }
+
+            function mountVfxFrameInStage() {
+                const frame = getVfxFrame();
+                const slot = document.getElementById('arena-stage-vfx-slot');
+                if (frame && slot && frame.parentElement !== slot) {
+                    slot.appendChild(frame);
+                }
+            }
+
+            function syncDropdownLabel() {
+                const opt = document.querySelector('#alta-screen-dropdown option[value="menara:dungeon:arena"]');
+                if (opt) {
+                    const count = activeRoom && Array.isArray(activeRoom.combatants) && activeRoom.combatants.length
+                        ? activeRoom.combatants.length
+                        : selectedSlots;
+                    opt.textContent = `👑 Survival Arena (${count})`;
+                }
+            }
+
+            function syncHeader() {
+                syncDropdownLabel();
+                if (typeof dungeonSubTab !== 'undefined' && dungeonSubTab !== 'arena') return;
+                const dgTitle = document.getElementById('dg-header-title');
+                const dgBadge = document.getElementById('dg-header-badge');
+                if (dgTitle) {
+                    if (!dgTitle.dataset.menaraTitle && dgTitle.textContent && dgTitle.textContent !== 'SURVIVAL ARENA') {
+                        dgTitle.dataset.menaraTitle = dgTitle.textContent;
+                    }
+                    if (!dgTitle.dataset.menaraColor && dgTitle.style.color && dgTitle.style.color !== 'rgb(252, 211, 77)') {
+                        dgTitle.dataset.menaraColor = dgTitle.style.color;
+                    }
+                    dgTitle.textContent = 'SURVIVAL ARENA';
+                    dgTitle.style.color = '#fcd34d';
+                }
+                if (dgBadge) {
+                    if (activeRoom && Array.isArray(activeRoom.combatants)) {
+                        const alive = activeRoom.combatants.filter(c => c && !c.eliminated && c.hp > 0).length;
+                        const tot = activeRoom.combatants.length || selectedSlots;
+                        const rnd = activeRoom.round || 1;
+                        if (activeRoom.settled) {
+                            dgBadge.textContent = `SELESAI • R${rnd}`;
+                            dgBadge.className = 'font-mono text-[10px] px-2 py-0.5 rounded bg-amber-950 border border-amber-400/70 text-amber-200 shrink-0';
+                        } else {
+                            const isHot = alive <= 3 || (Number(activeRoom.stormDamagePct) || 0) >= 22;
+                            dgBadge.textContent = `${alive}/${tot} HIDUP • R${rnd}`;
+                            dgBadge.className = isHot
+                                ? 'font-mono text-[10px] px-2 py-0.5 rounded bg-rose-950 border border-rose-400/75 text-rose-200 shrink-0'
+                                : 'font-mono text-[10px] px-2 py-0.5 rounded bg-amber-950 border border-amber-400/65 text-amber-200 shrink-0';
+                        }
+                    } else {
+                        dgBadge.textContent = `LOBI • ${selectedSlots} SLOT`;
+                        dgBadge.className = 'font-mono text-[10px] px-2 py-0.5 rounded bg-cyan-950 border border-cyan-500/45 text-cyan-200 shrink-0';
+                    }
+                }
+            }
+
+            function resolveLivingTarget(combatants, accId) {
+                const opponents = combatants.filter(c => c && !c.eliminated && c.hp > 0 && c.id !== accId);
+                if (!opponents.length) {
+                    selectedTargetId = '';
+                    return null;
+                }
+                const picked = selectedTargetId
+                    ? opponents.find(c => c.id === selectedTargetId || normalizeAltaAccountId(c.id) === normalizeAltaAccountId(selectedTargetId))
+                    : null;
+                if (picked) {
+                    selectedTargetId = picked.id;
+                    return picked;
+                }
+                selectedTargetId = opponents[0].id;
+                return opponents[0];
+            }
+
+            function selectTarget(targetId) {
+                if (busy || !activeRoom || activeRoom.settled || !worldState) return;
+                const accId = normalizeAltaAccountId(worldState.accountId);
+                const c = (activeRoom.combatants || []).find(x => x && x.id === targetId && !x.eliminated && x.hp > 0 && x.id !== accId);
+                if (!c) return;
+                selectedTargetId = c.id;
+                if (typeof ALTA_SFX !== 'undefined' && typeof ALTA_SFX.playUi === 'function') ALTA_SFX.playUi('tab');
+                renderArena();
+            }
+
+            function toggleLeaveConfirm(open) {
+                confirmLeaveOpen = Boolean(open);
+                renderArena();
+            }
+
+            function getWeaponElementGlyph(fighter, isYou, char) {
+                if (isYou) {
+                    const eqW = (char && char.equip && char.equip.weapon) || '';
+                    if (/frost|es|ice|air/i.test(eqW)) return '❄️';
+                    if (/api|fire|flame|inferno/i.test(eqW)) return '🔥';
+                    if (/petir|thunder|volt|storm/i.test(eqW)) return '⚡';
+                    if (/bayangan|shadow|dark|void/i.test(eqW)) return '🌑';
+                    return '⚔️';
+                }
+                const nm = String((fighter && fighter.name) || '');
+                if (/frost|ice|es/i.test(nm)) return '❄️';
+                if (/fire|flame|blaze|pyro/i.test(nm)) return '🔥';
+                if (/shadow|void|night|dark/i.test(nm)) return '🌑';
+                if (/storm|bolt|thunder/i.test(nm)) return '⚡';
+                if (fighter && fighter.kind === 'GHOST') return '👻';
+                return '🗡️';
+            }
+
+            function renderSilhouetteSvg(isEnemy) {
+                const bodyColor = isEnemy ? '#fb7185' : '#38bdf8';
+                const glowColor = isEnemy ? '#be123c' : '#0284c7';
+                return `<svg viewBox="0 0 40 40" width="32" height="32" aria-hidden="true">
+                    <circle cx="20" cy="12" r="6" fill="${bodyColor}" fill-opacity="0.92"></circle>
+                    <path d="M9 34c0-7 4.8-12 11-12s11 5 11 12" fill="${bodyColor}" fill-opacity="0.88"></path>
+                    <path d="${isEnemy ? 'M29 11l6-4-3 15' : 'M11 11L5 7l3 15'}" stroke="${glowColor}" stroke-width="2.4" stroke-linecap="round" fill="none"></path>
+                </svg>`;
+            }
+
+            function getArtifactDisplayName(char, eqArtId) {
+                if (!eqArtId) return '';
+                const inv = (char && Array.isArray(char.inventory)) ? char.inventory : [];
+                const found = inv.find(it => it && (it.id === eqArtId || it.catalogId === eqArtId));
+                if (found && found.name) return String(found.name);
+                if (typeof ALTA_KV_CATALOG !== 'undefined' && typeof ALTA_KV_CATALOG.findItemById === 'function') {
+                    const cat = ALTA_KV_CATALOG.findItemById(eqArtId);
+                    if (cat && cat.name) return String(cat.name);
+                }
+                return String(eqArtId).replace(/^(art_|artifact_|item_)/i, '').replace(/[_-]+/g, ' ').trim();
+            }
+
+            function getSkillCooldownSec(actor, skillObj) {
+                if (!actor || !actor.cooldowns || typeof actor.cooldowns !== 'object') return 0;
+                const key = (skillObj && skillObj.id) ? `skill:${skillObj.id}` : 'skill';
+                const until = Number(actor.cooldowns[key] || actor.cooldowns.skill || 0);
+                const rem = until - Date.now();
+                return rem > 0 ? Math.ceil(rem / 1000) : 0;
+            }
+
+            function classifyLogLine(line) {
+                const s = String(line || '');
+                if (/SURVIVOR TERAKHIR|menjuarai|JUARA/i.test(s)) return 'win';
+                if (/tereliminasi|gugur|tersingkir/i.test(s)) return 'elim';
+                if (/Badai ALTA|Zona Aman \d+%/i.test(s)) return 'storm';
+                if (/membalas ke/i.test(s)) return 'enemy';
+                if (/bertahan di zona aman/i.test(s)) return 'defend';
+                if (/menyerang/i.test(s)) return 'player';
+                return 'other';
+            }
+
+            function parseRoundFeedback(roundLogs, actionType, actorName) {
+                const logs = Array.isArray(roundLogs) ? roundLogs : [];
+                let playerPopup = null;
+                let enemyPopup = null;
+                let playerShake = false;
+                let enemyShake = false;
+                const playerStatuses = [];
+                const enemyStatuses = [];
+
+                logs.forEach(raw => {
+                    const line = String(raw || '');
+                    const dmgMatch = line.match(/\(-(\d+)\s*HP\)/i);
+                    const dmg = dmgMatch ? parseInt(dmgMatch[1], 10) : 0;
+
+                    if (/bertahan di zona aman/i.test(line)) {
+                        playerPopup = { text: 'BLOK • +HP/+MP', cls: 'block' };
+                        playerStatuses.push({ label: '🛡️ Shield', cls: 'shield' });
+                    } else if (/menyerang/i.test(line) && dmg > 0) {
+                        const isCrit = actionType === 'skill' || actionType === 'artifact';
+                        enemyPopup = { text: isCrit ? `-${dmg} CRIT!` : `-${dmg}`, cls: isCrit ? 'crit' : 'dmg' };
+                        enemyShake = true;
+                        if (/burn|bakar|api/i.test(line)) enemyStatuses.push({ label: '🔥 Burn', cls: 'burn' });
+                        if (/freeze|beku|es/i.test(line)) enemyStatuses.push({ label: '❄️ Freeze', cls: 'freeze' });
+                        if (/stun|pingsan|petir/i.test(line)) enemyStatuses.push({ label: '⚡ Stun', cls: 'stun' });
+                    } else if (/membalas ke/i.test(line) && dmg > 0) {
+                        playerPopup = { text: actionType === 'defend' ? `BLOK -${dmg}` : `-${dmg}`, cls: actionType === 'defend' ? 'block' : 'dmg' };
+                        playerShake = true;
+                    } else if (/Badai ALTA menyusut/i.test(line) && !playerPopup) {
+                        playerPopup = { text: 'ZONA BADAI', cls: 'zone' };
+                    }
+                    if (/freeze|beku/i.test(line) && actorName && line.includes(actorName) && !/menyerang/i.test(line)) {
+                        playerStatuses.push({ label: '❄️ Freeze', cls: 'freeze' });
+                    }
+                    if (/burn|bakar/i.test(line) && actorName && line.includes(actorName) && !/menyerang/i.test(line)) {
+                        playerStatuses.push({ label: '🔥 Burn', cls: 'burn' });
+                    }
+                    if (/stun|pingsan/i.test(line) && actorName && line.includes(actorName) && !/menyerang/i.test(line)) {
+                        playerStatuses.push({ label: '⚡ Stun', cls: 'stun' });
+                    }
+                });
+
+                if (fxClearTimer) clearTimeout(fxClearTimer);
+                fxSeq += 1;
+                const mySeq = fxSeq;
+                feedbackState = { seq: mySeq, playerPopup, enemyPopup, playerShake, enemyShake, playerStatuses, enemyStatuses };
+                fxClearTimer = setTimeout(() => {
+                    if (feedbackState && feedbackState.seq === mySeq) {
+                        feedbackState = null;
+                        if (isActive() || activeRoom) renderArena();
+                    }
+                }, 1150);
+            }
 
             async function refreshLobby(silent = true) {
                 try {
@@ -28983,6 +29650,10 @@
                 }
 
                 busy = true;
+                activeActionText = `Menyiapkan arena ${slots} petarung...`;
+                confirmLeaveOpen = false;
+                selectedTargetId = '';
+                feedbackState = null;
                 renderArena();
                 try {
                     if (typeof ALTA_CLOUD_KEY !== 'undefined' && typeof ALTA_CLOUD_KEY.uploadSaveToKv === 'function') {
@@ -29011,6 +29682,8 @@
                         return;
                     }
                     activeRoom = data.room;
+                    selectedTargetId = '';
+                    resolveLivingTarget(Array.isArray(activeRoom.combatants) ? activeRoom.combatants : [], accId);
                     if (Number.isFinite(Number(data.gold))) char.gold = Math.max(0, Math.floor(Number(data.gold)));
                     if (Number.isFinite(Number(data.stateRevision))) {
                         worldState.stateRevision = Math.max(parseInt(worldState.stateRevision, 10) || 0, Math.floor(Number(data.stateRevision)));
@@ -29024,6 +29697,7 @@
                     showToast('Koneksi terputus saat memasuki Survival Arena.', true);
                 } finally {
                     busy = false;
+                    activeActionText = '';
                     renderArena();
                     renderStatic();
                 }
@@ -29032,7 +29706,9 @@
             async function sendAction(actionType) {
                 if (busy || !activeRoom || activeRoom.settled || !worldState || !worldState.player) return;
                 const accId = normalizeAltaAccountId(worldState.accountId);
-                const actor = (activeRoom.combatants || []).find(c => c && c.id === accId);
+                const combatants = Array.isArray(activeRoom.combatants) ? activeRoom.combatants : [];
+                const actor = combatants.find(c => c && c.id === accId);
+                const targetObj = resolveLivingTarget(combatants, accId);
                 const activeSkill = (worldState.player.skills || []).find(s => s && s.type === 'Aktif');
                 const eqArt = (worldState.player.equip && worldState.player.equip.artifact) || '';
 
@@ -29049,6 +29725,15 @@
                 if (!guard.ok) return;
 
                 busy = true;
+                confirmLeaveOpen = false;
+                const tName = targetObj ? targetObj.name : 'lawan';
+                activeActionText = actionType === 'defend'
+                    ? 'Bertahan & berpindah ke zona aman...'
+                    : (actionType === 'skill'
+                        ? `Melepas ${activeSkill ? activeSkill.name : 'Skill'} ke ${tName}...`
+                        : (actionType === 'artifact'
+                            ? `Mengaktifkan Artefak ke ${tName}...`
+                            : `Menyerang ${tName}...`));
                 renderArena();
                 try {
                     const res = await fetch(`${API_BASE}/api/arena/action`, {
@@ -29058,6 +29743,7 @@
                             accountId: accId,
                             roomId: activeRoom.roomId,
                             action: actionType,
+                            targetId: targetObj ? targetObj.id : '',
                             skillId: activeSkill ? activeSkill.id : '',
                             artifactId: eqArt
                         })
@@ -29068,9 +29754,12 @@
                         return;
                     }
                     if (data.room) activeRoom = data.room;
+                    resolveLivingTarget(Array.isArray(activeRoom.combatants) ? activeRoom.combatants : [], accId);
+
+                    const logs = Array.isArray(data.roundLogs) ? data.roundLogs : [];
+                    parseRoundFeedback(logs, actionType, actor ? actor.name : '');
 
                     // Putar VFX HTML terisolasi HANYA pada duel pemain / Final 3 / eliminasi
-                    const logs = Array.isArray(data.roundLogs) ? data.roundLogs : [];
                     const hasElim = logs.some(l => /tereliminasi|gugur/i.test(String(l)));
                     if (typeof ALTA_VFX_HOST !== 'undefined' && (actionType === 'skill' || actionType === 'artifact' || data.isFinal3 || hasElim)) {
                         const vfxItemId = actionType === 'artifact' ? eqArt : (activeSkill ? (activeSkill.catalogId || activeSkill.id) : '');
@@ -29104,6 +29793,7 @@
                     showToast('Koneksi gagal saat mengirim aksi Arena.', true);
                 } finally {
                     busy = false;
+                    activeActionText = '';
                     renderArena();
                     renderStatic();
                 }
@@ -29111,37 +29801,50 @@
 
             function leaveRoomView() {
                 if (typeof ALTA_VFX_HOST !== 'undefined') ALTA_VFX_HOST.stopAll();
+                if (fxClearTimer) { clearTimeout(fxClearTimer); fxClearTimer = null; }
+                parkVfxFrameSafely();
                 activeRoom = null;
+                selectedTargetId = '';
+                confirmLeaveOpen = false;
+                feedbackState = null;
+                activeActionText = '';
                 refreshLobby(true);
             }
 
             function tickLocal() {
-                // Sinkronisasi countdown UI bila dibutuhkan saat berada di Arena
+                // Sinkronisasi ringan jika ada cooldown aktif tanpa beban CPU
             }
 
-            function setSlots(v) { selectedSlots = Math.max(10, Math.min(16, parseInt(v, 10) || 12)); }
+            function setSlots(v) {
+                selectedSlots = Math.max(10, Math.min(16, parseInt(v, 10) || 12));
+                syncHeader();
+            }
             function setFee(v) { selectedFeeGold = Math.max(0, Math.min(50000, Math.floor(Number(v) || 0))); }
 
             function renderArena() {
                 const root = getRoot();
                 if (!root) return;
+                // Amankan iframe VFX sebelum innerHTML diganti agar listener postMessage tidak putus
+                parkVfxFrameSafely();
+                syncHeader();
+
                 const char = (worldState && worldState.player) || {};
                 const accId = (worldState && worldState.accountId) ? normalizeAltaAccountId(worldState.accountId) : '';
                 if (!activeRoom) {
                     const recentHtml = lobbyRooms.slice(0, 6).map(r => {
                         const alive = Array.isArray(r.combatants) ? r.combatants.filter(c => c && !c.eliminated && c.hp > 0).length : 0;
                         const tot = Array.isArray(r.combatants) ? r.combatants.length : 0;
-                        return `<div class="rounded border border-slate-800 bg-slate-950/90 px-2.5 py-2 flex items-center justify-between gap-2 text-[10px]"><div><strong class="text-amber-300">${escapeHtml(r.roomId)}</strong> • ${alive}/${tot} Hidup • Ronde ${r.round || 1}</div><span class="text-slate-400">${r.settled ? `Juara: ${escapeHtml(r.winnerName || '-')}` : 'AKTIF'}</span></div>`;
+                        return `<div class="rounded border border-slate-800 bg-slate-950/90 px-2.5 py-2 flex items-center justify-between gap-2 text-[10px]"><div class="truncate"><strong class="text-amber-300">${escapeHtml(r.roomId)}</strong> • ${alive}/${tot} Hidup • R${r.round || 1}</div><span class="shrink-0 ${r.settled ? 'text-slate-400' : 'text-emerald-300 font-bold'}">${r.settled ? `Juara: ${escapeHtml(r.winnerName || '-')}` : 'AKTIF'}</span></div>`;
                     }).join('') || '<div class="text-[10px] text-slate-400">Belum ada catatan pertandingan Survival Arena baru-baru ini.</div>';
 
                     root.innerHTML = `
-                        <div class="section-box rounded-lg p-3 space-y-2.5">
-                            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
-                                <div>
-                                    <div class="text-sm font-extrabold text-amber-300 tracking-wider">👑 ALTA SURVIVAL ARENA</div>
-                                    <div class="text-[10px] text-slate-400">Battle Royale Hybrid (10–16 Slot • Player + Ghost + Bot AI • Badai ALTA)</div>
+                        <div class="section-box rounded-lg p-3 space-y-2.5 border-amber-400/40">
+                            <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-2">
+                                <div class="min-w-0">
+                                    <div class="text-sm font-extrabold text-amber-300 tracking-wider truncate">👑 LOBI SURVIVAL ARENA</div>
+                                    <div class="text-[10px] text-slate-400">Battle Royale Hybrid • Badai Menyempit • Duel Panggung</div>
                                 </div>
-                                <button type="button" onclick="ALTA_SURVIVAL_ARENA.refreshLobby(false)" class="sys-btn px-2.5 py-1 rounded text-[10px] font-bold">🔄 Segarkan</button>
+                                <button type="button" onclick="ALTA_SURVIVAL_ARENA.refreshLobby(false)" class="sys-btn px-2.5 py-1 rounded text-[10px] font-bold shrink-0">🔄 Segarkan</button>
                             </div>
                             <div class="grid grid-cols-2 gap-2 text-[11px]">
                                 <div>
@@ -29156,7 +29859,7 @@
                                 </div>
                             </div>
                             <div class="text-[10px] text-cyan-200/90 bg-slate-950/90 border border-cyan-500/30 rounded p-2 leading-snug">
-                                ⚖️ <strong>Ekonomi Tertutup &amp; Rank F–S:</strong> 0 Gold dicetak melawan Bot/Ghost. Tiket Escrow masuk brankas bila kalah, dan kembali dipotong pajak bila juara. Menang memberi <strong>+2 ⭐</strong> Rank!
+                                ⚖️ <strong>Ekonomi Tertutup &amp; Rank F–S:</strong> 0 Gold dicetak melawan Bot/Ghost. Menang memberi <strong>+2 ⭐</strong> Rank! Pilih target langsung di grid petarung saat duel berlangsung.
                             </div>
                             <button type="button" onclick="ALTA_SURVIVAL_ARENA.joinNewMatch()" ${busy ? 'disabled' : ''} class="w-full py-2.5 rounded-lg font-extrabold bg-amber-500/25 hover:bg-amber-500/40 text-amber-200 border border-amber-400 transition">
                                 ${busy ? '⏳ MENYIAPKAN ARENA...' : '👑 MASUK SURVIVAL ARENA'}
@@ -29172,78 +29875,255 @@
 
                 const combatants = Array.isArray(activeRoom.combatants) ? activeRoom.combatants : [];
                 const aliveList = combatants.filter(c => c && !c.eliminated && c.hp > 0);
-                const actor = combatants.find(c => c && c.id === accId);
-                const opp = aliveList.find(c => c.id !== accId) || null;
-                const activeSkill = (char.skills || []).find(s => s && s.type === 'Aktif');
+                const actor = combatants.find(c => c && c.id === accId) || null;
+                const opp = resolveLivingTarget(combatants, accId);
+                const safePct = Math.max(5, Math.min(100, Number(activeRoom.safeZoneRadiusPct ?? 100) || 100));
+                const stormPct = Math.max(0, Number(activeRoom.stormDamagePct ?? 0) || 0);
+                const ringScale = Math.max(0.14, safePct / 100).toFixed(2);
+                const stormVignetteOpacity = stormPct <= 0 ? 0.08 : Math.min(0.85, 0.22 + stormPct / 65).toFixed(2);
+
+                const activeSkill = (char.skills || []).find(s => s && s.type === 'Aktif') || null;
+                const skillName = activeSkill ? String(activeSkill.name || 'Skill Aktif') : 'Belum Pasang Skill';
+                const skillCost = 25;
+                const skillCdSec = activeSkill ? getSkillCooldownSec(actor, activeSkill) : 0;
+
                 const eqArt = (char.equip && char.equip.artifact) || '';
+                const artName = eqArt ? getArtifactDisplayName(char, eqArt) : 'Belum Pasang Artefak';
+                const artCost = 35;
+
                 const canAct = !busy && !activeRoom.settled && actor && !actor.eliminated && actor.hp > 0;
-                const logs = Array.isArray(activeRoom.logs) ? activeRoom.logs.slice(-12).reverse() : [];
+                const actorMp = actor ? Math.max(0, Number(actor.mp) || 0) : 0;
+
+                const skillReady = Boolean(canAct && activeSkill && actorMp >= skillCost && skillCdSec === 0);
+                const skillReason = !activeSkill
+                    ? 'Pasang skill aktif dulu'
+                    : (actorMp < skillCost
+                        ? `MP kurang (${actorMp}/${skillCost})`
+                        : (skillCdSec > 0 ? `Cooldown ${skillCdSec}d` : (busy ? 'Menunggu aksi...' : 'Siap dilepas')));
+
+                const artReady = Boolean(canAct && eqArt && actorMp >= artCost);
+                const artReason = !eqArt
+                    ? 'Pasang artefak dulu'
+                    : (actorMp < artCost ? `MP kurang (${actorMp}/${artCost})` : (busy ? 'Menunggu aksi...' : 'Siap dipakai'));
+
+                const atkReason = canAct ? '0 MP • Target aktif' : (activeRoom.settled ? 'Duel selesai' : (actor && actor.eliminated ? 'Kamu gugur' : 'Menunggu...'));
+                const defReason = canAct ? '+Def / Kurangi Badai' : atkReason;
+
+                const turnClass = activeRoom.settled || (actor && actor.eliminated)
+                    ? 'is-over'
+                    : (busy ? 'is-busy' : '');
+                const turnText = activeRoom.settled
+                    ? `🏆 Duel selesai • Juara: ${activeRoom.winnerName || 'Survivor'}`
+                    : (actor && actor.eliminated
+                        ? '💀 Kamu telah gugur • Kembali ke lobi'
+                        : (busy
+                            ? `⏳ ${activeActionText || 'Memproses ronde...'}`
+                            : `🎮 Giliranmu: pilih aksi → ${opp ? opp.name : 'Menunggu lawan'}`));
+
+                const fx = feedbackState;
+                const logsAll = Array.isArray(activeRoom.logs) ? activeRoom.logs.slice().reverse() : [];
+                const actorHpPct = actor ? Math.max(0, Math.min(100, (actor.hp / Math.max(1, actor.maxHp)) * 100)) : 0;
+                const actorMpPct = actor ? Math.max(0, Math.min(100, (actor.mp / Math.max(1, actor.maxMp)) * 100)) : 0;
+                const oppHpPct = opp ? Math.max(0, Math.min(100, (opp.hp / Math.max(1, opp.maxHp)) * 100)) : 0;
+                const oppMpPct = opp ? Math.max(0, Math.min(100, (opp.mp / Math.max(1, opp.maxMp)) * 100)) : 0;
+
+                const pBadges = (fx && Array.isArray(fx.playerStatuses)) ? fx.playerStatuses : [];
+                const eBadges = (fx && Array.isArray(fx.enemyStatuses)) ? fx.enemyStatuses : [];
+                if (stormPct >= 22 && actor && !actor.eliminated) pBadges.push({ label: `🌪️ Badai ${stormPct}%`, cls: 'burn' });
 
                 root.innerHTML = `
-                    <div class="section-box rounded-lg p-3 space-y-2 border-amber-400/50">
-                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
-                            <div>
-                                <div class="text-sm font-extrabold text-amber-300">👑 ${escapeHtml(activeRoom.roomId)} • Ronde ${activeRoom.round || 1}</div>
-                                <div class="text-[10px] text-slate-300">Hidup: <strong class="text-emerald-300">${aliveList.length}/${combatants.length}</strong> • Pot Escrow: <strong class="text-amber-200">🪙 ${formatNumber(activeRoom.escrowGold || 0)}</strong></div>
-                            </div>
-                            <span class="arena-zone-pill">🌪️ Zona Aman ${activeRoom.safeZoneRadiusPct ?? 100}% • Badai ${activeRoom.stormDamagePct ?? 0}%</span>
-                        </div>
+                    <div class="arena-stage-shell">
+                        <div class="arena-storm-vignette" style="opacity:${stormVignetteOpacity};"></div>
+                        <div id="arena-stage-vfx-slot" class="arena-stage-vfx-slot"></div>
 
-                        ${actor ? `
-                        <div class="rounded-lg bg-slate-950/90 border border-cyan-500/40 p-2.5 space-y-1">
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="font-bold text-cyan-200">${escapeHtml(actor.name)} <span class="text-[10px] text-amber-300">[Rank ${escapeHtml(actor.rankTier || 'F')}]</span></span>
-                                <span class="text-[10px] ${actor.eliminated ? 'text-rose-400 font-bold' : 'text-emerald-300 font-bold'}">${actor.eliminated ? '💀 GUGUR' : `HP ${actor.hp}/${actor.maxHp} • MP ${actor.mp}/${actor.maxMp} • Kill ${actor.kills || 0}`}</span>
-                            </div>
-                            <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden"><div class="h-full bg-emerald-500" style="width:${Math.max(0, Math.min(100, (actor.hp / Math.max(1, actor.maxHp)) * 100))}%"></div></div>
-                        </div>` : ''}
-
-                        ${opp ? `
-                        <div class="rounded-lg bg-slate-950/90 border border-rose-500/40 p-2.5 space-y-1">
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="font-bold text-rose-200">🎯 Target: ${escapeHtml(opp.name)} <span class="text-[10px] text-amber-300">[Rank ${escapeHtml(opp.rankTier || 'F')}]</span></span>
-                                <span class="text-[10px] text-rose-300 font-bold">HP ${opp.hp}/${opp.maxHp}</span>
-                            </div>
-                            <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden"><div class="h-full bg-rose-500" style="width:${Math.max(0, Math.min(100, (opp.hp / Math.max(1, opp.maxHp)) * 100))}%"></div></div>
-                        </div>` : ''}
-
-                        ${activeRoom.settled ? `
-                            <div class="rounded-lg bg-amber-950/75 border border-amber-400 p-3 text-center space-y-2">
-                                <div class="font-extrabold text-amber-200 text-sm">🏆 SURVIVOR TERAKHIR: ${escapeHtml(activeRoom.winnerName || '-')}</div>
-                                <button type="button" onclick="ALTA_SURVIVAL_ARENA.leaveRoomView()" class="sys-btn px-4 py-2 rounded font-bold text-cyan-200">Kembali ke Lobi Survival</button>
-                            </div>
-                        ` : `
-                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                                <button type="button" onclick="ALTA_SURVIVAL_ARENA.sendAction('attack')" ${canAct ? '' : 'disabled'} class="sys-btn py-2 rounded font-bold">⚔️ Serang</button>
-                                <button type="button" onclick="ALTA_SURVIVAL_ARENA.sendAction('skill')" ${canAct && activeSkill && actor.mp >= 25 ? '' : 'disabled'} class="sys-btn py-2 rounded font-bold text-amber-200">✨ Skill (25 MP)</button>
-                                <button type="button" onclick="ALTA_SURVIVAL_ARENA.sendAction('artifact')" ${canAct && eqArt && actor.mp >= 35 ? '' : 'disabled'} class="sys-btn py-2 rounded font-bold text-purple-200">🧿 Artefak (35 MP)</button>
-                                <button type="button" onclick="ALTA_SURVIVAL_ARENA.sendAction('defend')" ${canAct ? '' : 'disabled'} class="sys-btn py-2 rounded font-bold text-emerald-200">🛡️ Zona Aman</button>
-                            </div>
-                        `}
-                    </div>
-
-                    <div class="section-box rounded-lg p-2.5 space-y-1.5">
-                        <div class="flex items-center justify-between">
-                            <span class="text-[11px] font-bold text-cyan-300">📜 LOG DUEL &amp; BADAI ALTA</span>
-                            ${!activeRoom.settled ? `<button type="button" onclick="ALTA_SURVIVAL_ARENA.leaveRoomView()" class="text-[10px] text-slate-400 underline">Keluar Lobi</button>` : ''}
-                        </div>
-                        <div class="bg-slate-950/90 border border-slate-800 rounded p-2 max-h-32 overflow-y-auto space-y-1 text-[10px] text-slate-200">
-                            ${logs.map(l => `<div>${escapeHtml(l)}</div>`).join('')}
-                        </div>
-                    </div>
-
-                    <div class="section-box rounded-lg p-2.5 space-y-1.5">
-                        <div class="text-[11px] font-bold text-amber-300">👥 DAFTAR PETARUNG (${aliveList.length}/${combatants.length})</div>
-                        <div class="grid grid-cols-2 gap-1.5 max-h-40 overflow-y-auto">
-                            ${combatants.map(c => `
-                                <div class="rounded border ${c.eliminated ? 'border-slate-800/60 bg-slate-950/40 opacity-50' : (c.id === accId ? 'border-cyan-400/70 bg-cyan-950/30' : 'border-slate-800 bg-slate-950/85')} px-2 py-1 text-[10px]">
-                                    <div class="truncate font-bold ${c.eliminated ? 'line-through text-slate-500' : 'text-white'}">${escapeHtml(c.name)}</div>
-                                    <div class="text-[9px] text-slate-400">Rank ${escapeHtml(c.rankTier || 'F')} • ${c.eliminated ? 'GUGUR' : `HP ${c.hp}/${c.maxHp}`}</div>
+                        <div class="arena-radar-bar">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <div class="arena-radar-wrap" title="Radar Zona Aman ${safePct}% vs Badai ${stormPct}%">
+                                    <div class="arena-radar-ring" style="transform:scale(${ringScale});opacity:${safePct <= 22 ? '0.95' : '0.88'};"></div>
+                                    <div class="arena-radar-dot"></div>
                                 </div>
-                            `).join('')}
+                                <div class="min-w-0">
+                                    <div class="text-[11px] font-extrabold text-amber-300 truncate">${escapeHtml(activeRoom.roomId)} • R${activeRoom.round || 1}</div>
+                                    <div class="text-[9.5px] text-slate-300 whitespace-nowrap">Hidup <strong class="text-emerald-300">${aliveList.length}/${combatants.length}</strong> • Escrow <strong class="text-amber-200">${formatNumber(activeRoom.escrowGold || 0)} G</strong></div>
+                                    <div class="mt-0.5 flex items-center gap-1.5">
+                                        <span class="arena-zone-pill">🌪️ Zona ${safePct}% • Badai ${stormPct}%</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="shrink-0">
+                                ${!activeRoom.settled ? `
+                                    ${confirmLeaveOpen
+                                        ? `<div class="flex flex-col items-end gap-1">
+                                            <span class="text-[9px] text-rose-200 font-bold whitespace-nowrap">Yakin keluar?</span>
+                                            <div class="flex items-center gap-1">
+                                                <button type="button" onclick="ALTA_SURVIVAL_ARENA.leaveRoomView()" class="px-2 py-1 rounded bg-rose-600/80 border border-rose-300 text-white text-[9px] font-extrabold">Ya</button>
+                                                <button type="button" onclick="ALTA_SURVIVAL_ARENA.toggleLeaveConfirm(false)" class="px-2 py-1 rounded bg-slate-800 border border-slate-600 text-slate-200 text-[9px] font-bold">Batal</button>
+                                            </div>
+                                           </div>`
+                                        : `<button type="button" onclick="ALTA_SURVIVAL_ARENA.toggleLeaveConfirm(true)" class="arena-leave-btn">🚪 Keluar Lobi</button>`}
+                                ` : ''}
+                            </div>
+                        </div>
+
+                        <div class="arena-turn-banner ${turnClass}">${escapeHtml(turnText)}</div>
+
+                        <div class="arena-vs-grid">
+                            ${actor ? `
+                            <div class="arena-fighter-stage ${actor.eliminated ? 'is-eliminated' : ''} ${fx && fx.playerShake ? 'arena-shake' : ''}">
+                                <div class="arena-fx-flash ${fx && fx.playerShake ? 'is-active' : ''}"></div>
+                                ${fx && fx.playerPopup ? `<div class="arena-float-dmg ${fx.playerPopup.cls}">${escapeHtml(fx.playerPopup.text)}</div>` : ''}
+                                <div class="arena-fighter-top">
+                                    <span class="arena-side-tag you">KAMU</span>
+                                    <span class="text-[9.5px] font-bold text-amber-300 whitespace-nowrap">Rank ${escapeHtml(actor.rankTier || 'F')} • K:${actor.kills || 0}</span>
+                                </div>
+                                <div class="arena-avatar-row">
+                                    <div class="arena-avatar-svg">
+                                        ${renderSilhouetteSvg(false)}
+                                        <span class="arena-elem-badge">${getWeaponElementGlyph(actor, true, char)}</span>
+                                    </div>
+                                    <div class="min-w-0 flex-1 space-y-1">
+                                        <div class="text-[11px] font-extrabold text-cyan-100 truncate">${escapeHtml(actor.name)}</div>
+                                        <div class="arena-bar-track"><div class="arena-bar-fill hp-you" style="width:${actorHpPct}%;"></div></div>
+                                        <div class="arena-bar-track mp"><div class="arena-bar-fill mp" style="width:${actorMpPct}%;"></div></div>
+                                    </div>
+                                </div>
+                                <div class="arena-stat-line">
+                                    <span class="text-emerald-300 font-bold">HP ${actor.hp}/${actor.maxHp}</span>
+                                    <span class="text-sky-300 font-bold">MP ${actor.mp}/${actor.maxMp}</span>
+                                </div>
+                                <div class="arena-status-row">
+                                    ${actor.eliminated ? '<span class="arena-status-chip burn">💀 ELIMINASI</span>' : pBadges.map(b => `<span class="arena-status-chip ${b.cls}">${escapeHtml(b.label)}</span>`).join('')}
+                                </div>
+                            </div>` : ''}
+
+                            <div class="arena-vs-emblem" aria-hidden="true">VS</div>
+
+                            ${opp ? `
+                            <div class="arena-fighter-stage is-target ${opp.eliminated ? 'is-eliminated' : ''} ${fx && fx.enemyShake ? 'arena-shake' : ''}">
+                                <div class="arena-fx-flash ${fx && fx.enemyShake ? 'is-active' : ''}"></div>
+                                ${fx && fx.enemyPopup ? `<div class="arena-float-dmg ${fx.enemyPopup.cls}">${escapeHtml(fx.enemyPopup.text)}</div>` : ''}
+                                <div class="arena-fighter-top">
+                                    <span class="arena-side-tag target">TARGET</span>
+                                    <span class="text-[9.5px] font-bold text-amber-300 whitespace-nowrap">Rank ${escapeHtml(opp.rankTier || 'F')} • K:${opp.kills || 0}</span>
+                                </div>
+                                <div class="arena-avatar-row">
+                                    <div class="arena-avatar-svg enemy">
+                                        ${renderSilhouetteSvg(true)}
+                                        <span class="arena-elem-badge">${getWeaponElementGlyph(opp, false, char)}</span>
+                                    </div>
+                                    <div class="min-w-0 flex-1 space-y-1">
+                                        <div class="text-[11px] font-extrabold text-rose-100 truncate">${escapeHtml(opp.name)}</div>
+                                        <div class="arena-bar-track"><div class="arena-bar-fill hp-enemy" style="width:${oppHpPct}%;"></div></div>
+                                        <div class="arena-bar-track mp"><div class="arena-bar-fill mp" style="width:${oppMpPct}%;"></div></div>
+                                    </div>
+                                </div>
+                                <div class="arena-stat-line">
+                                    <span class="text-rose-300 font-bold">HP ${opp.hp}/${opp.maxHp}</span>
+                                    <span class="text-sky-300 font-bold">MP ${opp.mp}/${opp.maxMp}</span>
+                                </div>
+                                <div class="arena-status-row">
+                                    ${eBadges.map(b => `<span class="arena-status-chip ${b.cls}">${escapeHtml(b.label)}</span>`).join('')}
+                                </div>
+                            </div>` : `
+                            <div class="arena-fighter-stage is-target justify-center items-center text-center">
+                                <div class="text-xs font-extrabold text-amber-300">👑 Tidak Ada Lawan</div>
+                                <div class="text-[9.5px] text-slate-400">Kamu survivor tersisa</div>
+                            </div>`}
+                        </div>
+
+                        <div class="relative z-[2] mt-2.5">
+                            ${activeRoom.settled ? `
+                                <div class="rounded-lg bg-amber-950/80 border border-amber-400 p-3 text-center space-y-2">
+                                    <div class="font-extrabold text-amber-200 text-sm">🏆 SURVIVOR TERAKHIR: ${escapeHtml(activeRoom.winnerName || '-')}</div>
+                                    <button type="button" onclick="ALTA_SURVIVAL_ARENA.leaveRoomView()" class="sys-btn px-4 py-2 rounded font-bold text-cyan-200">Kembali ke Lobi Survival</button>
+                                </div>
+                            ` : `
+                                <div class="arena-action-grid">
+                                    <div class="arena-action-slot">
+                                        <button type="button" onclick="ALTA_SURVIVAL_ARENA.sendAction('attack')" ${canAct ? '' : 'disabled'} class="sys-btn arena-action-btn font-bold">
+                                            <span class="text-[11px]">⚔️ Serang</span>
+                                            <span class="arena-action-meta">Dasar • 0 MP</span>
+                                        </button>
+                                        <div class="arena-action-reason ${canAct ? 'ok' : ''}">${escapeHtml(atkReason)}</div>
+                                    </div>
+                                    <div class="arena-action-slot">
+                                        <button type="button" onclick="ALTA_SURVIVAL_ARENA.sendAction('skill')" ${skillReady ? '' : 'disabled'} class="sys-btn arena-action-btn font-bold text-amber-200">
+                                            <span class="text-[11px] truncate max-w-full">✨ ${escapeHtml(skillName)}</span>
+                                            <span class="arena-action-meta">${skillCost} MP${skillCdSec > 0 ? ` • CD ${skillCdSec}d` : ''}</span>
+                                        </button>
+                                        <div class="arena-action-reason ${skillReady ? 'ok' : ''}">${escapeHtml(skillReason)}</div>
+                                    </div>
+                                    <div class="arena-action-slot">
+                                        <button type="button" onclick="ALTA_SURVIVAL_ARENA.sendAction('artifact')" ${artReady ? '' : 'disabled'} class="sys-btn arena-action-btn font-bold text-purple-200">
+                                            <span class="text-[11px] truncate max-w-full">🧿 ${escapeHtml(artName)}</span>
+                                            <span class="arena-action-meta">${artCost} MP</span>
+                                        </button>
+                                        <div class="arena-action-reason ${artReady ? 'ok' : ''}">${escapeHtml(artReason)}</div>
+                                    </div>
+                                    <div class="arena-action-slot">
+                                        <button type="button" onclick="ALTA_SURVIVAL_ARENA.sendAction('defend')" ${canAct ? '' : 'disabled'} class="sys-btn arena-action-btn font-bold text-emerald-200">
+                                            <span class="text-[10.5px]">🛡️ Bertahan / Pindah Zona</span>
+                                            <span class="arena-action-meta">+HP &amp; +MP</span>
+                                        </button>
+                                        <div class="arena-action-reason ${canAct ? 'ok' : ''}">${escapeHtml(defReason)}</div>
+                                    </div>
+                                </div>
+                            `}
+                        </div>
+                    </div>
+
+                    <div class="section-box rounded-lg p-2.5 space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[11px] font-bold text-cyan-300">📜 LOG DUEL &amp; BADAI</span>
+                            <span class="text-[9px] text-slate-400">Geser untuk riwayat (${logsAll.length})</span>
+                        </div>
+                        <div class="arena-log-box">
+                            ${logsAll.length
+                                ? logsAll.map(l => `<div class="arena-log-row ${classifyLogLine(l)}">${escapeHtml(l)}</div>`).join('')
+                                : '<div class="text-slate-400">Duel baru dimulai. Pilih aksi atau ketuk lawan di grid petarung.</div>'}
+                        </div>
+                    </div>
+
+                    <div class="section-box rounded-lg p-2.5 space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[11px] font-bold text-amber-300">👥 PETARUNG (${aliveList.length}/${combatants.length})</span>
+                            <span class="text-[9px] text-cyan-300">Ketuk lawan hidup untuk target</span>
+                        </div>
+                        <div class="arena-fighter-grid">
+                            ${combatants.map(c => {
+                                const isYou = c.id === accId;
+                                const isElim = Boolean(c.eliminated || c.hp <= 0);
+                                const isSel = Boolean(!isYou && !isElim && opp && c.id === opp.id);
+                                const hpP = Math.max(0, Math.min(100, (c.hp / Math.max(1, c.maxHp)) * 100));
+                                const badgeHtml = isElim
+                                    ? '<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 text-[8px] font-extrabold">ELIMINASI</span>'
+                                    : (isYou
+                                        ? '<span class="px-1.5 py-0.5 rounded bg-cyan-900/80 border border-cyan-400/60 text-cyan-200 text-[8px] font-extrabold">KAMU</span>'
+                                        : (isSel
+                                            ? '<span class="px-1.5 py-0.5 rounded bg-rose-900/85 border border-rose-400/70 text-rose-100 text-[8px] font-extrabold">TARGET</span>'
+                                            : `<span class="text-[8.5px] text-slate-400 font-bold">R-${escapeHtml(c.rankTier || 'F')}</span>`));
+                                const attrs = (!isYou && !isElim && !activeRoom.settled)
+                                    ? `onclick="ALTA_SURVIVAL_ARENA.selectTarget('${escapeHtml(String(c.id).replace(/'/g, ''))}')"`
+                                    : 'disabled';
+                                return `
+                                    <button type="button" ${attrs} class="arena-grid-card ${isElim ? 'is-elim' : (isYou ? 'is-you' : (isSel ? 'is-selected' : 'is-clickable'))}">
+                                        <div class="flex items-center justify-between gap-1">
+                                            <span class="truncate font-bold text-[10px] ${isElim ? 'line-through text-slate-500' : 'text-white'}">${escapeHtml(c.name)}</span>
+                                            <span class="shrink-0">${badgeHtml}</span>
+                                        </div>
+                                        <div class="mt-1 arena-bar-track" style="height:4px;">
+                                            <div class="arena-bar-fill ${isYou ? 'hp-you' : 'hp-enemy'}" style="width:${isElim ? 0 : hpP}%;"></div>
+                                        </div>
+                                        <div class="mt-0.5 flex items-center justify-between text-[8.5px] text-slate-400 whitespace-nowrap">
+                                            <span>${isElim ? 'GUGUR' : `HP ${c.hp}/${c.maxHp}`}</span>
+                                            <span>K:${c.kills || 0}</span>
+                                        </div>
+                                    </button>`;
+                            }).join('')}
                         </div>
                     </div>
                 `;
+                mountVfxFrameInStage();
             }
 
             function initArena() {
@@ -29251,7 +30131,7 @@
                 if (!activeRoom) refreshLobby(true);
             }
 
-            return { initArena, refreshLobby, joinNewMatch, sendAction, leaveRoomView, tickLocal, setSlots, setFee, isActive };
+            return { initArena, refreshLobby, joinNewMatch, sendAction, leaveRoomView, selectTarget, toggleLeaveConfirm, tickLocal, setSlots, setFee, syncHeader, isActive };
         })();
         window.ALTA_SURVIVAL_ARENA = ALTA_SURVIVAL_ARENA;
 

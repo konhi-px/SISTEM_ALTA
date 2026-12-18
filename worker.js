@@ -2654,28 +2654,36 @@ function syncGoldIntoPlayerDoc(playerDoc, nextGold) {
 }
 
 async function computeEconomyAudit(kv, vault) {
-    const [playerKeys, pvpKeys, arenaKeys, onlineState] = await Promise.all([
+    const [playerKeys, pvpKeys, arenaKeys, onlineState, playersIndexDoc, chainLedgerDoc] = await Promise.all([
         kvListAllKeys(kv, 'player:'),
         kvListAllKeys(kv, 'pvp:room:'),
         kvListAllKeys(kv, ARENA_ROOM_PREFIX),
-        readOnlineUsersCache(Date.now()).catch(() => ({ users: {} }))
+        readOnlineUsersCache(Date.now()).catch(() => ({ users: {} })),
+        kvGetJson(kv, PLAYERS_INDEX_KEY).catch(() => null),
+        kvGetJson(kv, CHAIN_LEDGER_KEY).catch(() => null)
     ]);
+    const indexKeys = (playersIndexDoc && Array.isArray(playersIndexDoc.keys))
+        ? playersIndexDoc.keys.filter(k => typeof k === 'string' && k.startsWith('player:'))
+        : [];
+    const onlineIds = (onlineState && onlineState.users)
+        ? Object.keys(onlineState.users).filter(accId => isValidAccountId(accId))
+        : [];
     const mergedPlayerKeySet = new Set(playerKeys);
-    if (onlineState && onlineState.users) {
-        Object.keys(onlineState.users).forEach(accId => {
-            if (isValidAccountId(accId)) mergedPlayerKeySet.add(`player:${accId}`);
-        });
-    }
+    indexKeys.forEach(k => mergedPlayerKeySet.add(k));
+    onlineIds.forEach(accId => mergedPlayerKeySet.add(`player:${accId}`));
 
+    const expectedKeys = Array.from(mergedPlayerKeySet);
+    const failedKeys = [];
     let totalPlayerGold = 0;
     let totalPvpEscrowGold = 0;
     let activePvpRooms = 0;
     let missingPlayerReads = 0;
     const players = [];
-    await runPool(Array.from(mergedPlayerKeySet), 12, async (k) => {
+    await runPool(expectedKeys, 12, async (k) => {
         const doc = await kvGetJson(kv, k).catch(() => null);
         if (!doc || typeof doc !== 'object') {
             missingPlayerReads++;
+            if (failedKeys.length < 25) failedKeys.push(k);
             return;
         }
         const accId = normalizeAccountId(doc.accountId || k.slice('player:'.length));
@@ -2735,9 +2743,21 @@ async function computeEconomyAudit(kv, vault) {
         reconciliationArchiveGold;
 
     const discrepancy = calculatedTotal - UNIVERSE_TOTAL_GOLD;
-    // Guard ERROR_LOAD_LEDGER: jangan fallback diam-diam 0 G jika Brankas aktif (< 10M) tapi daftar pemain kosong/gagal termuat
-    const vaultImpliesCirculatingPlayerGold = adminVaultGold < UNIVERSE_TOTAL_GOLD && discrepancy < 0 && players.length === 0;
-    const auditError = (vaultImpliesCirculatingPlayerGold || (missingPlayerReads > 0 && players.length === 0))
+    const expectedPlayers = expectedKeys.length;
+    const loadedPlayers = players.length;
+    const chainFormat = (chainLedgerDoc && typeof chainLedgerDoc === 'object' && chainLedgerDoc.format)
+        ? String(chainLedgerDoc.format)
+        : 'ALTA_CHAIN_V17';
+    const chainBlocksCount = (chainLedgerDoc && Array.isArray(chainLedgerDoc.blocks))
+        ? chainLedgerDoc.blocks.length
+        : 0;
+    const sourceSummary = `mem=${playerKeys.length}, index=${indexKeys.length}, online=${onlineIds.length}, chain=${chainFormat}(${chainBlocksCount} blok)`;
+
+    // Guard ERROR_LOAD_LEDGER: jangan fallback diam-diam 0 G jika Brankas aktif (< 10M) atau ada akun gagal dibaca saat selisih negatif
+    // Aman untuk jumlah akun sedikit (mis. hanya 1 akun ALTA-TN7XK9) selama semua key yang terdaftar termuat penuh (missingPlayerReads === 0).
+    const vaultImpliesCirculatingPlayerGold = adminVaultGold < UNIVERSE_TOTAL_GOLD && discrepancy < 0 && loadedPlayers === 0;
+    const partialReadWithDeficit = missingPlayerReads > 0 && (loadedPlayers === 0 || discrepancy < 0);
+    const auditError = (vaultImpliesCirculatingPlayerGold || partialReadWithDeficit)
         ? 'ERROR_LOAD_LEDGER'
         : '';
 
@@ -2748,7 +2768,9 @@ async function computeEconomyAudit(kv, vault) {
         diffFields.push(`Selisih total 8-kantong: ${discrepancy > 0 ? '+' : ''}${discrepancy.toLocaleString('id-ID')} Gold`);
     }
     if (auditError) {
-        diffFields.push('ERROR_LOAD_LEDGER: sumber daftar pemain tidak termuat penuh saat Vault beredar');
+        diffFields.push(`ERROR_LOAD_LEDGER: termuat ${loadedPlayers}/${expectedPlayers} akun (gagal baca: ${missingPlayerReads}; ${sourceSummary})`);
+    } else if (missingPlayerReads > 0) {
+        diffFields.push(`Peringatan: ${missingPlayerReads} key pemain tidak lagi ditemukan (${loadedPlayers}/${expectedPlayers} termuat; ${sourceSummary})`);
     }
     let hashMatch = 'MATCH';
     if (!recordedHash) {
@@ -2776,7 +2798,16 @@ async function computeEconomyAudit(kv, vault) {
         discrepancy,
         auditOk,
         auditError,
-        ledgerLoadComplete: !auditError,
+        ledgerLoadComplete: !auditError && missingPlayerReads === 0,
+        loadedPlayers,
+        expectedPlayers,
+        missingPlayerReads,
+        indexCount: indexKeys.length,
+        onlineCount: onlineIds.length,
+        failedKeys,
+        chainFormat,
+        chainBlocksCount,
+        sourceSummary,
         recordedHash,
         computedHash,
         hashMatch,
@@ -2791,7 +2822,7 @@ async function computeEconomyAudit(kv, vault) {
             escrow: totalPvpEscrowGold,
             arsipRekonsiliasi: reconciliationArchiveGold
         },
-        playerCount: players.length,
+        playerCount: loadedPlayers,
         players
     };
 }
@@ -4518,7 +4549,21 @@ export default {
                 const { vault } = await loadGoldVaultWithMintTick(kv, now);
                 const beforeAudit = await computeEconomyAudit(kv, vault);
                 if (beforeAudit.auditError === 'ERROR_LOAD_LEDGER') {
-                    return jsonResponse({ ok: false, auditError: 'ERROR_LOAD_LEDGER', error: 'ERROR_LOAD_LEDGER: Daftar akun pemain belum termuat penuh, rekonsiliasi dibatalkan demi mencegah kehilangan saldo.' }, 409);
+                    return jsonResponse({
+                        ok: false,
+                        auditError: 'ERROR_LOAD_LEDGER',
+                        failedStep: 'compute_economy_audit',
+                        loadedPlayers: beforeAudit.loadedPlayers,
+                        expectedPlayers: beforeAudit.expectedPlayers,
+                        missingPlayerReads: beforeAudit.missingPlayerReads,
+                        indexCount: beforeAudit.indexCount,
+                        onlineCount: beforeAudit.onlineCount,
+                        failedKeys: beforeAudit.failedKeys,
+                        chainFormat: beforeAudit.chainFormat,
+                        chainBlocksCount: beforeAudit.chainBlocksCount,
+                        sourceSummary: beforeAudit.sourceSummary,
+                        error: `ERROR_LOAD_LEDGER: Daftar akun pemain belum termuat penuh (${beforeAudit.loadedPlayers}/${beforeAudit.expectedPlayers} akun, gagal baca: ${beforeAudit.missingPlayerReads}), rekonsiliasi dibatalkan demi mencegah kehilangan saldo.`
+                    }, 409);
                 }
                 const disc = Number(beforeAudit.discrepancy) || 0;
                 if (disc !== 0) {
@@ -7017,7 +7062,8 @@ export default {
                     return jsonResponse({ ok: true, settled: true, room, serverTime: now }, 200);
                 }
 
-                const target = opponents[0];
+                const requestedTargetId = String((body && body.targetId) || '').trim();
+                const target = (requestedTargetId && opponents.find(c => c.id === requestedTargetId || normalizeAccountId(c.id) === normalizeAccountId(requestedTargetId))) || opponents[0];
                 const roundLogs = [];
                 let playerDamage = 0;
                 actor.lastActionAt = now;
@@ -7536,6 +7582,15 @@ export default {
                             auditOk: audit.auditOk,
                             auditError: audit.auditError,
                             ledgerLoadComplete: audit.ledgerLoadComplete,
+                            loadedPlayers: audit.loadedPlayers,
+                            expectedPlayers: audit.expectedPlayers,
+                            missingPlayerReads: audit.missingPlayerReads,
+                            indexCount: audit.indexCount,
+                            onlineCount: audit.onlineCount,
+                            failedKeys: audit.failedKeys,
+                            chainFormat: audit.chainFormat,
+                            chainBlocksCount: audit.chainBlocksCount,
+                            sourceSummary: audit.sourceSummary,
                             recordedHash: audit.recordedHash,
                             computedHash: audit.computedHash,
                             hashMatch: audit.hashMatch,

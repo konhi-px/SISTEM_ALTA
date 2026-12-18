@@ -5936,7 +5936,11 @@
             const isLedgerErr = audit.auditError === 'ERROR_LOAD_LEDGER';
             warnLedger.classList.toggle('hidden', !isLedgerErr);
             if (isLedgerErr) {
-                warnLedger.innerHTML = '🚨 <strong>ERROR_LOAD_LEDGER:</strong> Sumber daftar pemain gagal dimuat penuh saat Brankas beredar! Audit menolak fallback 0 Gold demi keamanan.';
+                const loadedN = Number.isFinite(Number(audit.loadedPlayers)) ? Number(audit.loadedPlayers) : (Array.isArray(audit.players) ? audit.players.length : cachedPlayerRecords.length);
+                const expectedN = Number.isFinite(Number(audit.expectedPlayers)) ? Number(audit.expectedPlayers) : '?';
+                const missN = Number.isFinite(Number(audit.missingPlayerReads)) ? Number(audit.missingPlayerReads) : 0;
+                const srcInfo = audit.sourceSummary ? ` · ${escapeHtml(String(audit.sourceSummary))}` : '';
+                warnLedger.innerHTML = `🚨 <strong>ERROR_LOAD_LEDGER:</strong> Sumber daftar pemain gagal dimuat penuh (${loadedN}/${expectedN} akun, gagal baca: ${missN}${srcInfo}). Audit menolak fallback 0 Gold demi keamanan saldo.`;
             }
         }
         const warnTower = document.getElementById('vault-warn-tower');
@@ -6069,30 +6073,137 @@
         updateGlobalEconomyIndicators();
     }
 
+    function parsePlayersListPayload(raw) {
+        if (Array.isArray(raw)) return raw.filter(Boolean);
+        if (raw && typeof raw === 'object') {
+            return Object.entries(raw).map(([k, v]) => {
+                if (v && typeof v === 'object') return { accountId: v.accountId || k.replace(/^player:/, ''), ...v };
+                return null;
+            }).filter(Boolean);
+        }
+        return [];
+    }
+
+    function formatReconcileErrorDetail(err, fallbackStep, loadedCount, expectedCount) {
+        const data = (err && err.data && typeof err.data === 'object') ? err.data : {};
+        const step = data.failedStep || (err && err.step) || fallbackStep || 'unknown';
+        const statusCode = (err && err.status) ? `HTTP ${err.status}` : (err && err.name === 'AbortError' ? 'TIMEOUT' : (err && err.name === 'TypeError' ? 'CORS/JARINGAN' : 'ERR'));
+        const loaded = Number.isFinite(Number(data.loadedPlayers)) ? Number(data.loadedPlayers) : (Number.isFinite(Number(loadedCount)) ? Number(loadedCount) : null);
+        const expected = Number.isFinite(Number(data.expectedPlayers)) ? Number(data.expectedPlayers) : (Number.isFinite(Number(expectedCount)) ? Number(expectedCount) : null);
+        const countTxt = (loaded !== null || expected !== null) ? ` [termuat: ${loaded ?? '?'}/${expected ?? '?'}]` : '';
+        const missTxt = Number(data.missingPlayerReads) > 0 ? ` [gagal baca: ${data.missingPlayerReads}]` : '';
+        const srcTxt = data.sourceSummary ? ` [${data.sourceSummary}]` : '';
+        const baseMsg = (err && err.message) ? err.message : 'Gagal tanpa pesan.';
+        return {
+            message: `${baseMsg} (${statusCode} · tahap: ${step}${countTxt}${missTxt}${srcTxt})`,
+            diag: { step, status: (err && err.status) || 0, statusCode, loaded, expected, missingPlayerReads: data.missingPlayerReads || 0, failedKeys: data.failedKeys || [], sourceSummary: data.sourceSummary || '' }
+        };
+    }
+
     async function reconcileGoldVaultDiscrepancy() {
         if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Master');
         const btn = document.getElementById('btn-vault-reconcile');
-        if (btn) btn.disabled = true;
+        const defaultBtnLabel = '⚖️ Rekonsiliasi Otomatis Selisih Kas';
+        let activeStep = 'list_players';
+        let loadedCount = null;
+        let expectedCount = null;
+        if (btn) {
+            if (btn.disabled && btn.dataset.reconciling === '1') return;
+            btn.disabled = true;
+            btn.dataset.reconciling = '1';
+            btn.textContent = '⏳ Memuat akun...';
+        }
         try {
+            // Tahap 1: selalu ambil indeks kunci akun pemain terbaru langsung dari backend (bukan cache lokal)
+            setMsg('vault-reconcile-msg', 'Memuat indeks daftar akun pemain penuh dari server...', false, true);
+            const listResp = await fetch(`${WORKER_KV_BASE}/list?prefix=${encodeURIComponent('player:')}&t=${Date.now()}`, {
+                method: 'GET',
+                credentials: 'include',
+                cache: 'no-store'
+            });
+            const listJson = await listResp.json().catch(() => null);
+            if (!listResp.ok || (listJson && listJson.ok === false)) {
+                const e = new Error((listJson && listJson.error) || `Gagal memuat indeks akun pemain (HTTP ${listResp.status})`);
+                e.status = listResp.status;
+                e.step = 'list_players';
+                e.data = listJson;
+                throw e;
+            }
+            const rawKeys = Array.isArray(listJson && listJson.keys)
+                ? listJson.keys
+                : (listJson && listJson.keys && typeof listJson.keys === 'object' ? Object.keys(listJson.keys) : []);
+            expectedCount = rawKeys.length;
+
+            // Tahap 2: selalu ambil audit ekonomi kanonis penuh (termasuk daftar pemain & verifikasi ALTA_CHAIN_V17)
+            activeStep = 'economy_audit';
+            setMsg('vault-reconcile-msg', `Memuat data ${expectedCount} akun & memeriksa integritas buku besar...`, false, true);
+            const auditRes = await workerApiFetch('/api/economy/audit', { method: 'GET' });
+            const preAudit = (auditRes && auditRes.audit) ? auditRes.audit : null;
+            if (auditRes && auditRes.vault) cachedEconomyVault = auditRes.vault;
+            if (preAudit) {
+                cachedEconomyAudit = preAudit;
+                const parsedPlayers = parsePlayersListPayload(preAudit.players);
+                if (parsedPlayers.length > 0 || (expectedCount === 0 && !preAudit.auditError)) {
+                    cachedPlayerRecords = parsedPlayers.sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
+                }
+                loadedCount = Number.isFinite(Number(preAudit.loadedPlayers)) ? Number(preAudit.loadedPlayers) : parsedPlayers.length;
+                expectedCount = Number.isFinite(Number(preAudit.expectedPlayers)) ? Number(preAudit.expectedPlayers) : Math.max(expectedCount || 0, parsedPlayers.length);
+                renderGoldVaultScreen();
+                if (preAudit.auditError === 'ERROR_LOAD_LEDGER') {
+                    const e = new Error(`ERROR_LOAD_LEDGER: Daftar akun pemain belum termuat penuh (${loadedCount}/${expectedCount} akun, gagal baca: ${Number(preAudit.missingPlayerReads) || 0}), rekonsiliasi dibatalkan demi mencegah kehilangan saldo.`);
+                    e.status = 409;
+                    e.step = 'economy_audit';
+                    e.data = {
+                        failedStep: 'economy_audit',
+                        loadedPlayers: loadedCount,
+                        expectedPlayers: expectedCount,
+                        missingPlayerReads: preAudit.missingPlayerReads,
+                        failedKeys: preAudit.failedKeys,
+                        sourceSummary: preAudit.sourceSummary
+                    };
+                    throw e;
+                }
+            }
+
+            // Tahap 3: jalankan rekonsiliasi atomik di server setelah daftar akun terkonfirmasi penuh
+            activeStep = 'reconcile_post';
+            if (btn) btn.textContent = '⏳ Merekonsiliasi...';
             setMsg('vault-reconcile-msg', 'Menjalankan rekonsiliasi otomatis selisih kas...', false, true);
             const res = await workerApiFetch('/api/economy/reconcile', {
                 method: 'POST',
-                body: { reason: 'ADMIN_PANEL_RECONCILE' }
+                body: { reason: 'ADMIN_PANEL_RECONCILE', verifiedPlayerCount: loadedCount }
             });
             if (res && res.vault) cachedEconomyVault = res.vault;
-            if (res && res.audit) cachedEconomyAudit = res.audit;
+            if (res && res.audit) {
+                cachedEconomyAudit = res.audit;
+                const postPlayers = parsePlayersListPayload(res.audit.players);
+                if (postPlayers.length > 0) {
+                    cachedPlayerRecords = postPlayers.sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
+                }
+            }
             await syncAdminBootstrap({ silent: true });
             renderGoldVaultScreen();
             const delta = Number(res && res.deltaAdjusted) || 0;
             const label = res && res.reconciled
-                ? `⚖️ Rekonsiliasi selesai! Selisih ${delta >= 0 ? '+' : ''}${delta.toLocaleString('id-ID')} Gold diselaraskan & disegel ke ledger.`
+                ? `⚖️ Rekonsiliasi selesai! (${loadedCount ?? cachedPlayerRecords.length} akun terverifikasi) Selisih ${delta >= 0 ? '+' : ''}${delta.toLocaleString('id-ID')} Gold diselaraskan & disegel ke ledger.`
                 : '✓ Saldo kas sudah seimbang (0 selisih).';
             setMsg('vault-reconcile-msg', label);
             broadcastAltaSync('ECONOMY_RECONCILED', { deltaAdjusted: delta });
         } catch (err) {
-            setMsg('vault-reconcile-msg', 'Gagal rekonsiliasi: ' + err.message, true);
+            const info = formatReconcileErrorDetail(err, activeStep, loadedCount, expectedCount);
+            console.warn('[ALTA RECONCILE ERROR]', info.diag, err);
+            const warnLedger = document.getElementById('vault-warn-ledger');
+            if (warnLedger && String(info.message).includes('ERROR_LOAD_LEDGER')) {
+                warnLedger.classList.remove('hidden');
+                warnLedger.innerHTML = `🚨 <strong>ERROR_LOAD_LEDGER:</strong> ${escapeHtml(info.message)}`;
+            }
+            setMsg('vault-reconcile-msg', 'Gagal rekonsiliasi: ' + info.message, true);
         } finally {
-            if (btn) btn.disabled = !isAuthorized();
+            if (btn) {
+                delete btn.dataset.reconciling;
+                btn.textContent = defaultBtnLabel;
+                btn.disabled = !isAuthorized();
+            }
         }
     }
 
