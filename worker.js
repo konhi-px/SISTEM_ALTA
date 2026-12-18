@@ -3915,15 +3915,16 @@ function toZeroLeakPublicLedger(ledger) {
         chainLength: blocks.length,
         updatedAt: Number(ledger && ledger.updatedAt) || Date.now(),
         updatedAtWita: (ledger && ledger.updatedAtWita) || formatWitaDateTime(Date.now()),
-        blocks: blocks.map(b => b && b.publicSummary ? { ...b.publicSummary } : {
+        blocks: blocks.map(b => (b && b.publicSummary && typeof b.publicSummary === 'object' && !Array.isArray(b.publicSummary)) ? { ...b.publicSummary } : {
             index: Number(b && b.index) || 0,
-            chainFormat: (b && b.chainFormat) || 'ALTA_CHAIN_V16',
+            chainFormat: (b && b.chainFormat) || 'ALTA_CHAIN_V17',
             witaTimestamp: (b && b.witaTimestamp) || '-',
             actionType: (b && b.actionType) || 'AUDIT',
             txId: (b && b.txId) || '',
             prevHash: (b && b.prevHash) || '',
             stateRoot: (b && b.stateRoot) || '',
             hash: (b && b.hash) || '',
+            publicSummary: (b && typeof b.publicSummary === 'string') ? b.publicSummary : '',
             status: 'TERSEGEL'
         })
     };
@@ -8503,10 +8504,19 @@ export default {
                 if (key === MASTER_KEY_CONFIG_KEY || key.startsWith(MASTER_SESSION_PREFIX)) {
                     return jsonResponse({ ok: false, error: 'Key keamanan Master tidak dapat dibaca langsung.' }, 403);
                 }
-                if (key.startsWith('player:') || key.startsWith('inbox:') || key.startsWith('chat:admin:')) {
-                    const keyOwnerId = key.startsWith('player:')
-                        ? key.slice('player:'.length)
-                        : (key.startsWith('inbox:') ? key.slice('inbox:'.length).split(':')[0] : key.slice('chat:admin:'.length));
+                if (key.startsWith('pkey:')) {
+                    const auth = await checkAdminOrMasterAuth(request, env, kv, true);
+                    if (!auth.ok) return denyAuth(auth);
+                }
+                if (key.startsWith('player:') || key.startsWith('save:') || key.startsWith('account:') || key.startsWith('backup:') || key.startsWith('recovery:') || key.startsWith('inbox:') || key.startsWith('chat:admin:')) {
+                    let keyOwnerId = '';
+                    if (key.startsWith('player:')) keyOwnerId = key.slice('player:'.length);
+                    else if (key.startsWith('save:')) keyOwnerId = key.slice('save:'.length);
+                    else if (key.startsWith('account:')) keyOwnerId = key.slice('account:'.length);
+                    else if (key.startsWith('backup:')) keyOwnerId = key.slice('backup:'.length);
+                    else if (key.startsWith('recovery:')) keyOwnerId = key.slice('recovery:'.length);
+                    else if (key.startsWith('inbox:')) keyOwnerId = key.slice('inbox:'.length).split(':')[0];
+                    else keyOwnerId = key.slice('chat:admin:'.length);
                     const pAuth = await verifyPlayerAuth(kv, env, request, keyOwnerId, null, url);
                     if (!pAuth.ok) {
                         return jsonResponse({ ok: false, code: pAuth.code || 'UNAUTHORIZED', error: pAuth.error }, pAuth.status || 401);
@@ -8544,8 +8554,8 @@ export default {
                 if (prefix.startsWith('master:')) {
                     return jsonResponse({ ok: false, error: 'Prefix master tidak dapat didaftar.' }, 403);
                 }
-                if (prefix.startsWith('player:') || prefix.startsWith('chat:')) {
-                    const auth = await checkAdminOrMasterAuth(request, env, kv, false);
+                if (prefix.startsWith('player:') || prefix.startsWith('save:') || prefix.startsWith('account:') || prefix.startsWith('backup:') || prefix.startsWith('recovery:') || prefix.startsWith('pkey:') || prefix.startsWith('chat:')) {
+                    const auth = await checkAdminOrMasterAuth(request, env, kv, true);
                     if (!auth.ok) return denyAuth(auth);
                 } else if (prefix.startsWith('inbox:')) {
                     const ownerId = prefix.slice('inbox:'.length).split(':')[0];

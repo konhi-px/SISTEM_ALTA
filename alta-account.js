@@ -238,13 +238,14 @@
             if (!raw) continue;
             try {
                 const parsed = JSON.parse(raw);
-                const saveId = normalizeAccountId(parsed && parsed.accountId);
-                if (saveId === REMOVED_TEMPLATE_ID || (saveId && !getAccountSecret(saveId))) {
+                const saveId = normalizeAccountId((parsed && parsed.accountId) || (parsed && parsed.player && parsed.player.accountId) || '');
+                if (saveId === REMOVED_TEMPLATE_ID || (saveId && !getAccountSecret(saveId)) || (!saveId && !hasValidLocalSession())) {
                     lsDel(k);
                     foundLegacy = true;
                 }
             } catch (_) {
                 lsDel(k);
+                foundLegacy = true;
             }
         }
         lsDel(SECRET_KEY_PREFIX + REMOVED_TEMPLATE_ID);
@@ -290,7 +291,9 @@
             }
             const jsonStr = JSON.stringify(copy);
             lsSet(SCOPED_SAVE_PREFIX + id, jsonStr);
-            lsSet('SISTEM_ALTA_CANON_V6', jsonStr);
+            if (isNewReg || isAccountSwitch) {
+                lsDel('SISTEM_ALTA_CANON_V6');
+            }
         }
         return true;
     }

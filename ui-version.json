@@ -1,11 +1,11 @@
 {
-  "version": "v2.6.1",
-  "uiVersion": "v2.6.1",
-  "buildId": "20261219-2",
-  "note": "Fix ALTA-Chain scoping per playerId, guard anti-rollback lintas akun & Genesis Block #0 akun baru",
+  "version": "v2.6.2",
+  "uiVersion": "v2.6.2",
+  "buildId": "20261219-3",
+  "note": "Putus total jalur rollback lintas-akun, isolasi ketat storage lokal/IDB/API per playerId & Network-Only ui-version.json",
   "forceReload": true,
-  "updatedAt": 1797637600000,
-  "updatedAtWita": "2026-12-19 07:46:40 WITA",
+  "updatedAt": 1797638100000,
+  "updatedAtWita": "2026-12-19 07:55:00 WITA",
   "minCompatible": "15.0.0",
-  "swCache": "alta-pwa-v2.6.1"
+  "swCache": "alta-pwa-v2.6.2"
 }

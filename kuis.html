@@ -974,6 +974,12 @@
                     const scoped = window.ALTA_ACCOUNT.loadActiveScopedSave();
                     if (scoped && scoped.player) return scoped;
                 }
+                const activeAccId = (typeof window !== 'undefined' && window.ALTA_ACCOUNT && typeof window.ALTA_ACCOUNT.getActiveAccountId === 'function')
+                    ? String(window.ALTA_ACCOUNT.getActiveAccountId() || '').trim().toUpperCase()
+                    : '';
+                if (typeof window !== 'undefined' && window.ALTA_ACCOUNT && (!activeAccId || activeAccId === 'ALTA-TN7XK9')) {
+                    return null;
+                }
                 const rawCandidates = [];
                 try {
                     const activeKey = (typeof window !== 'undefined' && window.ALTA_ACCOUNT && typeof window.ALTA_ACCOUNT.getScopedSaveKey === 'function')
@@ -985,9 +991,6 @@
                         if (raw) rawCandidates.push(raw);
                     });
                 } catch (e) {}
-                const activeAccId = (typeof window !== 'undefined' && window.ALTA_ACCOUNT && typeof window.ALTA_ACCOUNT.getActiveAccountId === 'function')
-                    ? String(window.ALTA_ACCOUNT.getActiveAccountId() || '').trim().toUpperCase()
-                    : '';
                 try {
                     const scopedSnapId = (activeAccId && window.ALTA_ACCOUNT && typeof window.ALTA_ACCOUNT.getScopedIdbSnapshotKey === 'function')
                         ? window.ALTA_ACCOUNT.getScopedIdbSnapshotKey(activeAccId)

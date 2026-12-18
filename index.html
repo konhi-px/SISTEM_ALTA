@@ -16101,6 +16101,7 @@
             if (targetId && isValidAltaAccountId(targetId)) {
                 return Boolean(snapId) && snapId === targetId;
             }
+            if (typeof window !== 'undefined' && window.ALTA_ACCOUNT) return false;
             return true;
         }
 
@@ -17158,6 +17159,7 @@
             const out = [];
             const seenKeys = new Set();
             const activeAccId = getActiveVaultAccountId();
+            if (typeof window !== 'undefined' && window.ALTA_ACCOUNT && !activeAccId) return out;
             const scopedKeys = activeAccId
                 ? [
                     `SISTEM_ALTA_SAVE_${activeAccId}`,
@@ -17165,7 +17167,9 @@
                     getScopedLocalRecoveryKey(activeAccId)
                 ]
                 : [];
-            const priorityKeys = [...scopedKeys, STORAGE_KEY, STORAGE_BACKUP_KEY, STORAGE_RECOVERY_KEY, PRE_V20_BACKUP_KEY, PRE_V19_BACKUP_KEY, ...LEGACY_KEYS];
+            const priorityKeys = activeAccId
+                ? scopedKeys
+                : [STORAGE_KEY, STORAGE_BACKUP_KEY, STORAGE_RECOVERY_KEY, PRE_V20_BACKUP_KEY, PRE_V19_BACKUP_KEY, ...LEGACY_KEYS];
             const pushIfSameAccount = (k, rawVal) => {
                 if (!rawVal || rawVal.length < 2 || rawVal.charAt(0) !== '{') return;
                 if (activeAccId) {
@@ -17374,7 +17378,6 @@
                             }
                             if (sameOwner) {
                                 safeLocalStorageSet(scopedBakKey, prev);
-                                if (scopedBakKey !== STORAGE_BACKUP_KEY) safeLocalStorageSet(STORAGE_BACKUP_KEY, prev);
                             }
                         }
                         lastBackupAt = now;
@@ -19142,6 +19145,17 @@
                     } catch (e) {}
                     return;
                 }
+                if (typeof window.ALTA_ACCOUNT.hasValidLocalSession === 'function') {
+                    const cleanStarter = createDefaultState();
+                    const activeId = (typeof window.ALTA_ACCOUNT.getActiveAccountId === 'function')
+                        ? normalizeAltaAccountId(window.ALTA_ACCOUNT.getActiveAccountId() || '')
+                        : '';
+                    if (isValidAltaAccountId(activeId) && activeId !== 'ALTA-TN7XK9') cleanStarter.accountId = activeId;
+                    worldState = cleanStarter;
+                    preBootHadCandidate = false;
+                    preBootLoadedRaw = null;
+                    return;
+                }
             }
             const cands = readPersistentCandidates();
 
@@ -19322,6 +19336,9 @@
                 }
                 if (typeof syncHelpRedeemUIs === 'function') syncHelpRedeemUIs();
                 return worldState.accountId;
+            }
+            if (typeof window !== 'undefined' && window.ALTA_ACCOUNT) {
+                return null;
             }
             let idbRec = null;
             try {

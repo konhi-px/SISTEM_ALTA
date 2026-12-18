@@ -1,6 +1,6 @@
 /* SISTEM - ALTA Canonical Service Worker (Single SW Source • 0-KV Hybrid Strategy) */
-const ALTA_SW_VERSION = 'v2.6.1';
-const ALTA_SW_CACHE = 'alta-pwa-v2.6.1';
+const ALTA_SW_VERSION = 'v2.6.2';
+const ALTA_SW_CACHE = 'alta-pwa-v2.6.2';
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
@@ -86,6 +86,7 @@ function isApiNetworkOnlyRequest(url) {
     path.startsWith('/arena/') ||
     path.startsWith('/events/') ||
     path.startsWith('/online/') ||
+    path.endsWith('/ui-version.json') ||
     path.startsWith('/permissions/')
   ) {
     return true;
