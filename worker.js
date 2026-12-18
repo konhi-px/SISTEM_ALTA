@@ -340,7 +340,8 @@ function createHybridEdgeStore(request, env, ctx) {
                         'Cache-Control': `public, max-age=${ttlSec}`
                     }
                 })).catch(() => {});
-                if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(putP);
+                const mustAwaitEdgePut = k.startsWith('player:') || k === ECONOMY_VAULT_KEY || k === PLAYERS_INDEX_KEY || k === CHAIN_LEDGER_KEY;
+                if (ctx && typeof ctx.waitUntil === 'function' && !mustAwaitEdgePut) ctx.waitUntil(putP);
                 else await putP;
             }
 
@@ -433,7 +434,8 @@ async function purgeHybridEdgeKeys(request, keys = []) {
     const ops = [];
     for (const key of keys) {
         if (!key) continue;
-        ops.push(cache.delete(getHybridCacheReq(key)).catch(() => false));
+        // JANGAN hapus getHybridCacheReq(key) di sini karena caches.default adalah penyimpanan persisten 0-KV
+        // (penghapusan nyata dilakukan lewat kv.removeItem(key), sedangkan setItem sudah menimpa isi terbaru).
         ops.push(cache.delete(new Request(`${reqUrl.origin}/get?key=${encodeURIComponent(key)}`, { method: 'GET' })).catch(() => false));
     }
     await Promise.all(ops);
@@ -2653,68 +2655,261 @@ function syncGoldIntoPlayerDoc(playerDoc, nextGold) {
     return cleanGold;
 }
 
+function truncateAuditReason(val, maxLen = 96) {
+    const clean = String(val === undefined || val === null ? '' : val).replace(/\s+/g, ' ').trim();
+    return clean.length > maxLen ? `${clean.slice(0, maxLen - 1)}…` : clean;
+}
+
+function unwrapPlayerDocForAudit(parsed) {
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return parsed;
+    const hasCoreFields =
+        parsed.accountId !== undefined ||
+        parsed.playerId !== undefined ||
+        parsed.id !== undefined ||
+        parsed.gold !== undefined ||
+        (parsed.saveData && typeof parsed.saveData === 'object');
+    if (hasCoreFields) return parsed;
+    for (const wrapperKey of ['account', 'data', 'save']) {
+        const inner = parsed[wrapperKey];
+        if (inner && typeof inner === 'object' && !Array.isArray(inner)) {
+            if (
+                inner.accountId !== undefined ||
+                inner.playerId !== undefined ||
+                inner.id !== undefined ||
+                inner.gold !== undefined ||
+                (inner.saveData && typeof inner.saveData === 'object')
+            ) {
+                return inner;
+            }
+        }
+    }
+    return parsed;
+}
+
+function parseStrictPlayerGoldForAudit(doc) {
+    if (!doc || typeof doc !== 'object') {
+        return { ok: false, code: 'INVALID_TYPE', reason: 'objek akun bukan JSON object' };
+    }
+    const sdPl = (doc.saveData && typeof doc.saveData === 'object' && doc.saveData.player && typeof doc.saveData.player === 'object')
+        ? doc.saveData.player
+        : null;
+    const rawGold = doc.gold !== undefined && doc.gold !== null && doc.gold !== ''
+        ? doc.gold
+        : (sdPl && sdPl.gold !== undefined && sdPl.gold !== null && sdPl.gold !== '' ? sdPl.gold : 0);
+    if (typeof rawGold === 'number') {
+        if (!Number.isFinite(rawGold) || rawGold < 0) {
+            return { ok: false, code: 'INVALID_GOLD', reason: `INVALID_GOLD: nilai tidak valid (${String(rawGold)})` };
+        }
+        return { ok: true, gold: Math.floor(rawGold) };
+    }
+    if (typeof rawGold === 'string') {
+        const trimmed = rawGold.trim();
+        if (!trimmed) return { ok: true, gold: 0 };
+        const numeric = Number(trimmed);
+        if (Number.isFinite(numeric) && numeric >= 0) {
+            return { ok: true, gold: Math.floor(numeric) };
+        }
+        return { ok: false, code: 'INVALID_GOLD', reason: `INVALID_GOLD: string tidak valid ("${truncateAuditReason(trimmed, 24)}")` };
+    }
+    return { ok: false, code: 'INVALID_GOLD', reason: `INVALID_GOLD: tipe tidak valid (${typeof rawGold})` };
+}
+
+async function readPlayerDocWithDiagnostics(kv, canonicalKey, candidateKeys) {
+    const tries = [];
+    const seen = new Set();
+    const pushTry = (k) => {
+        const clean = String(k || '').trim();
+        if (!clean || seen.has(clean)) return;
+        seen.add(clean);
+        tries.push(clean);
+    };
+    pushTry(canonicalKey);
+    if (Array.isArray(candidateKeys)) candidateKeys.forEach(pushTry);
+    const suffix = canonicalKey.startsWith('player:') ? canonicalKey.slice('player:'.length) : canonicalKey;
+    const normId = normalizeAccountId(suffix);
+    if (normId) {
+        pushTry(`player:${normId}`);
+        pushTry(`player:${normId.toLowerCase()}`);
+    }
+
+    let lastErr = null;
+    let chosenKey = canonicalKey;
+    let raw = null;
+    for (const k of tries) {
+        try {
+            const val = await kv.getItem(k, 'text');
+            if (val !== null && val !== undefined && val !== '') {
+                raw = val;
+                chosenKey = k;
+                break;
+            }
+        } catch (err) {
+            lastErr = err;
+            chosenKey = k;
+        }
+    }
+    if (raw === null || raw === undefined || raw === '') {
+        if (lastErr) {
+            return {
+                ok: false,
+                key: chosenKey,
+                code: 'READ_ERROR',
+                reason: `${lastErr.name || 'Error'}: ${truncateAuditReason(lastErr.message || String(lastErr), 64)}`
+            };
+        }
+        return { ok: false, key: canonicalKey, code: 'KEY_NOT_FOUND', reason: 'KEY_NOT_FOUND (kosong di RAM & Edge Cache)' };
+    }
+
+    let parsed = raw;
+    if (typeof parsed === 'string') {
+        try {
+            parsed = JSON.parse(parsed);
+        } catch (err) {
+            return {
+                ok: false,
+                key: chosenKey,
+                code: 'BAD_JSON',
+                reason: `BAD_JSON: ${truncateAuditReason(err && err.message ? err.message : String(err), 64)}`
+            };
+        }
+        if (typeof parsed === 'string') {
+            try {
+                parsed = JSON.parse(parsed);
+            } catch (err) {
+                return {
+                    ok: false,
+                    key: chosenKey,
+                    code: 'BAD_JSON',
+                    reason: `BAD_JSON(double-encoded): ${truncateAuditReason(err && err.message ? err.message : String(err), 48)}`
+                };
+            }
+        }
+    }
+
+    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        const typeLabel = parsed === null ? 'null' : (Array.isArray(parsed) ? 'array' : typeof parsed);
+        return { ok: false, key: chosenKey, code: 'INVALID_TYPE', reason: `INVALID_TYPE:${typeLabel}` };
+    }
+
+    const doc = unwrapPlayerDocForAudit(parsed);
+    if (!doc || typeof doc !== 'object' || Array.isArray(doc)) {
+        return { ok: false, key: chosenKey, code: 'INVALID_TYPE', reason: 'INVALID_TYPE:unwrapped_non_object' };
+    }
+    return { ok: true, key: chosenKey, doc };
+}
+
 async function computeEconomyAudit(kv, vault) {
+    let chainReadError = '';
     const [playerKeys, pvpKeys, arenaKeys, onlineState, playersIndexDoc, chainLedgerDoc] = await Promise.all([
-        kvListAllKeys(kv, 'player:'),
-        kvListAllKeys(kv, 'pvp:room:'),
-        kvListAllKeys(kv, ARENA_ROOM_PREFIX),
+        kvListAllKeys(kv, 'player:').catch(() => []),
+        kvListAllKeys(kv, 'pvp:room:').catch(() => []),
+        kvListAllKeys(kv, ARENA_ROOM_PREFIX).catch(() => []),
         readOnlineUsersCache(Date.now()).catch(() => ({ users: {} })),
         kvGetJson(kv, PLAYERS_INDEX_KEY).catch(() => null),
-        kvGetJson(kv, CHAIN_LEDGER_KEY).catch(() => null)
+        kv.getItem(CHAIN_LEDGER_KEY, 'text')
+            .then((txt) => {
+                if (txt === null || txt === undefined || txt === '') return null;
+                if (typeof txt !== 'string') return txt;
+                return JSON.parse(txt);
+            })
+            .catch((err) => {
+                chainReadError = `CHAIN_PARSE_ERROR: ${truncateAuditReason(err && err.message ? err.message : String(err), 48)}`;
+                return null;
+            })
     ]);
     const indexKeys = (playersIndexDoc && Array.isArray(playersIndexDoc.keys))
-        ? playersIndexDoc.keys.filter(k => typeof k === 'string' && k.startsWith('player:'))
+        ? playersIndexDoc.keys.filter(k => typeof k === 'string' && /^player:/i.test(k.trim()))
         : [];
-    const onlineIds = (onlineState && onlineState.users)
-        ? Object.keys(onlineState.users).filter(accId => isValidAccountId(accId))
+    const onlineIds = (onlineState && onlineState.users && typeof onlineState.users === 'object')
+        ? Object.keys(onlineState.users).map(normalizeAccountId).filter(isValidAccountId)
         : [];
-    const mergedPlayerKeySet = new Set(playerKeys);
-    indexKeys.forEach(k => mergedPlayerKeySet.add(k));
-    onlineIds.forEach(accId => mergedPlayerKeySet.add(`player:${accId}`));
 
-    const expectedKeys = Array.from(mergedPlayerKeySet);
+    const canonicalKeyCandidates = new Map();
+    const registerCandidateKey = (rawKey) => {
+        const clean = String(rawKey || '').trim();
+        if (!clean || !/^player:/i.test(clean)) return;
+        const suffix = clean.slice('player:'.length);
+        const normId = normalizeAccountId(suffix);
+        const canonical = normId ? `player:${normId}` : `player:${suffix}`;
+        if (!canonicalKeyCandidates.has(canonical)) canonicalKeyCandidates.set(canonical, []);
+        const list = canonicalKeyCandidates.get(canonical);
+        if (!list.includes(clean)) list.push(clean);
+    };
+    playerKeys.forEach(registerCandidateKey);
+    indexKeys.forEach(registerCandidateKey);
+    onlineIds.forEach(accId => registerCandidateKey(`player:${accId}`));
+
+    const expectedKeys = Array.from(canonicalKeyCandidates.keys());
     const failedKeys = [];
+    const failedReads = [];
+    const recordFailedRead = (key, code, reason) => {
+        missingPlayerReads++;
+        if (failedKeys.length < 25) failedKeys.push(key);
+        if (failedReads.length < 25) {
+            failedReads.push({
+                key: String(key || ''),
+                code: String(code || 'READ_ERROR'),
+                reason: truncateAuditReason(reason || code || 'READ_ERROR', 96)
+            });
+        }
+    };
+
     let totalPlayerGold = 0;
     let totalPvpEscrowGold = 0;
     let activePvpRooms = 0;
     let missingPlayerReads = 0;
     const players = [];
     await runPool(expectedKeys, 12, async (k) => {
-        const doc = await kvGetJson(kv, k).catch(() => null);
-        if (!doc || typeof doc !== 'object') {
-            missingPlayerReads++;
-            if (failedKeys.length < 25) failedKeys.push(k);
-            return;
+        try {
+            const readRes = await readPlayerDocWithDiagnostics(kv, k, canonicalKeyCandidates.get(k));
+            if (!readRes.ok) {
+                recordFailedRead(readRes.key || k, readRes.code, readRes.reason);
+                return;
+            }
+            const doc = readRes.doc;
+            const rawAccId = doc.accountId || doc.playerId || doc.id || k.slice('player:'.length);
+            const accId = normalizeAccountId(rawAccId);
+            if (!isValidAccountId(accId)) {
+                recordFailedRead(readRes.key || k, 'INVALID_ACCOUNT_ID', `INVALID_ACCOUNT_ID:${truncateAuditReason(rawAccId || 'kosong', 32)}`);
+                return;
+            }
+            const goldRes = parseStrictPlayerGoldForAudit(doc);
+            if (!goldRes.ok) {
+                recordFailedRead(readRes.key || k, goldRes.code, goldRes.reason);
+                return;
+            }
+            const gold = goldRes.gold;
+            totalPlayerGold += gold;
+            const sdPl = (doc.saveData && typeof doc.saveData === 'object' && doc.saveData.player && typeof doc.saveData.player === 'object')
+                ? doc.saveData.player
+                : {};
+            players.push({
+                accountId: accId,
+                playerName: String(doc.playerName || sdPl.name || accId),
+                level: Math.max(1, parseInt(doc.level || sdPl.level, 10) || 1),
+                job: String(doc.job || sdPl.job || 'Adventurer'),
+                unlockedFloor: Math.max(1, parseInt(doc.unlockedFloor || sdPl.unlockedFloor, 10) || 1),
+                gold,
+                rankTier: String(doc.rankTier || sdPl.rankTier || 'F').toUpperCase(),
+                rankStars: Math.max(0, parseInt(doc.rankStars ?? sdPl.rankStars, 10) || 0),
+                seasonEpoch: Math.max(1, parseInt(doc.seasonEpoch, 10) || 1),
+                quizCurrentLevel: Math.max(1, parseInt(doc.quizCurrentLevel, 10) || 1),
+                stateRevision: Math.max(0, parseInt(doc.stateRevision, 10) || 0),
+                cheatFlagged: Boolean(doc.cheatFlagged),
+                cheatReason: doc.cheatReason || '',
+                cheatDestroyedGold: Math.max(0, parseInt(doc.cheatDestroyedGold, 10) || 0),
+                suspendedUntil: Math.max(0, Number(doc.suspendedUntil) || 0),
+                punishmentRevision: Math.max(0, parseInt(doc.punishmentRevision, 10) || 0),
+                permissions: {
+                    customMusicUnlocked: Boolean(doc.permissions && doc.permissions.customMusicUnlocked)
+                },
+                hasActiveKey: Boolean(doc.activeKey),
+                activeKey: doc.activeKey || '',
+                updatedAt: Number(doc.updatedAt) || 0
+            });
+        } catch (err) {
+            recordFailedRead(k, 'READ_ERROR', `${(err && err.name) || 'Error'}: ${truncateAuditReason(err && err.message ? err.message : String(err), 64)}`);
         }
-        const accId = normalizeAccountId(doc.accountId || k.slice('player:'.length));
-        if (!isValidAccountId(accId)) return;
-        const gold = getAuthoritativePlayerGold(doc);
-        totalPlayerGold += gold;
-        const sdPl = (doc.saveData && doc.saveData.player) ? doc.saveData.player : {};
-        players.push({
-            accountId: accId,
-            playerName: String(doc.playerName || sdPl.name || accId),
-            level: Math.max(1, parseInt(doc.level || sdPl.level, 10) || 1),
-            job: String(doc.job || sdPl.job || 'Adventurer'),
-            unlockedFloor: Math.max(1, parseInt(doc.unlockedFloor || sdPl.unlockedFloor, 10) || 1),
-            gold,
-            rankTier: String(doc.rankTier || sdPl.rankTier || 'F').toUpperCase(),
-            rankStars: Math.max(0, parseInt(doc.rankStars ?? sdPl.rankStars, 10) || 0),
-            seasonEpoch: Math.max(1, parseInt(doc.seasonEpoch, 10) || 1),
-            quizCurrentLevel: Math.max(1, parseInt(doc.quizCurrentLevel, 10) || 1),
-            stateRevision: Math.max(0, parseInt(doc.stateRevision, 10) || 0),
-            cheatFlagged: Boolean(doc.cheatFlagged),
-            cheatReason: doc.cheatReason || '',
-            cheatDestroyedGold: Math.max(0, parseInt(doc.cheatDestroyedGold, 10) || 0),
-            suspendedUntil: Math.max(0, Number(doc.suspendedUntil) || 0),
-            punishmentRevision: Math.max(0, parseInt(doc.punishmentRevision, 10) || 0),
-            permissions: {
-                customMusicUnlocked: Boolean(doc.permissions && doc.permissions.customMusicUnlocked)
-            },
-            hasActiveKey: Boolean(doc.activeKey),
-            activeKey: doc.activeKey || '',
-            updatedAt: Number(doc.updatedAt) || 0
-        });
     });
 
     await runPool(pvpKeys.concat(arenaKeys), 10, async (pk) => {
@@ -2745,13 +2940,20 @@ async function computeEconomyAudit(kv, vault) {
     const discrepancy = calculatedTotal - UNIVERSE_TOTAL_GOLD;
     const expectedPlayers = expectedKeys.length;
     const loadedPlayers = players.length;
-    const chainFormat = (chainLedgerDoc && typeof chainLedgerDoc === 'object' && chainLedgerDoc.format)
-        ? String(chainLedgerDoc.format)
-        : 'ALTA_CHAIN_V17';
+    const rawChainFormat = (chainLedgerDoc && typeof chainLedgerDoc === 'object' && chainLedgerDoc.format)
+        ? String(chainLedgerDoc.format).trim()
+        : '';
+    const isSupportedChainFormat = !rawChainFormat || rawChainFormat === 'ALTA_CHAIN_V17' || rawChainFormat === 'ALTA_CHAIN_V16';
+    const chainFormat = rawChainFormat || 'ALTA_CHAIN_V17';
+    if (!isSupportedChainFormat && !chainReadError) {
+        chainReadError = `CHAIN_MISMATCH: format tidak dikenal (${truncateAuditReason(rawChainFormat, 24)})`;
+    }
     const chainBlocksCount = (chainLedgerDoc && Array.isArray(chainLedgerDoc.blocks))
         ? chainLedgerDoc.blocks.length
         : 0;
-    const sourceSummary = `mem=${playerKeys.length}, index=${indexKeys.length}, online=${onlineIds.length}, chain=${chainFormat}(${chainBlocksCount} blok)`;
+    const chainNote = chainReadError ? `${chainFormat}(${chainBlocksCount} blok; ${chainReadError})` : `${chainFormat}(${chainBlocksCount} blok)`;
+    const sourceSummary = `mem=${playerKeys.length}, index=${indexKeys.length}, online=${onlineIds.length}, chain=${chainNote}`;
+    const failedReasons = failedReads.map(f => `${f.key} => ${f.reason}`);
 
     // Guard ERROR_LOAD_LEDGER: jangan fallback diam-diam 0 G jika Brankas aktif (< 10M) atau ada akun gagal dibaca saat selisih negatif
     // Aman untuk jumlah akun sedikit (mis. hanya 1 akun ALTA-TN7XK9) selama semua key yang terdaftar termuat penuh (missingPlayerReads === 0).
@@ -2767,10 +2969,11 @@ async function computeEconomyAudit(kv, vault) {
     if (discrepancy !== 0) {
         diffFields.push(`Selisih total 8-kantong: ${discrepancy > 0 ? '+' : ''}${discrepancy.toLocaleString('id-ID')} Gold`);
     }
+    const reasonSummary = failedReasons.slice(0, 3).join(' | ');
     if (auditError) {
-        diffFields.push(`ERROR_LOAD_LEDGER: termuat ${loadedPlayers}/${expectedPlayers} akun (gagal baca: ${missingPlayerReads}; ${sourceSummary})`);
+        diffFields.push(`ERROR_LOAD_LEDGER: termuat ${loadedPlayers}/${expectedPlayers} akun (gagal baca: ${missingPlayerReads}; ${reasonSummary ? `alasan: ${reasonSummary}; ` : ''}${sourceSummary})`);
     } else if (missingPlayerReads > 0) {
-        diffFields.push(`Peringatan: ${missingPlayerReads} key pemain tidak lagi ditemukan (${loadedPlayers}/${expectedPlayers} termuat; ${sourceSummary})`);
+        diffFields.push(`Peringatan: ${missingPlayerReads} key pemain gagal dibaca (${loadedPlayers}/${expectedPlayers} termuat; ${reasonSummary ? `alasan: ${reasonSummary}; ` : ''}${sourceSummary})`);
     }
     let hashMatch = 'MATCH';
     if (!recordedHash) {
@@ -2805,8 +3008,11 @@ async function computeEconomyAudit(kv, vault) {
         indexCount: indexKeys.length,
         onlineCount: onlineIds.length,
         failedKeys,
+        failedReads,
+        failedReasons,
         chainFormat,
         chainBlocksCount,
+        chainReadError,
         sourceSummary,
         recordedHash,
         computedHash,
@@ -4549,6 +4755,9 @@ export default {
                 const { vault } = await loadGoldVaultWithMintTick(kv, now);
                 const beforeAudit = await computeEconomyAudit(kv, vault);
                 if (beforeAudit.auditError === 'ERROR_LOAD_LEDGER') {
+                    const reasonDetail = Array.isArray(beforeAudit.failedReasons) && beforeAudit.failedReasons.length > 0
+                        ? ` · alasan: ${beforeAudit.failedReasons.slice(0, 3).join(' | ')}`
+                        : (beforeAudit.chainReadError ? ` · alasan: ${beforeAudit.chainReadError}` : '');
                     return jsonResponse({
                         ok: false,
                         auditError: 'ERROR_LOAD_LEDGER',
@@ -4559,10 +4768,13 @@ export default {
                         indexCount: beforeAudit.indexCount,
                         onlineCount: beforeAudit.onlineCount,
                         failedKeys: beforeAudit.failedKeys,
+                        failedReads: beforeAudit.failedReads,
+                        failedReasons: beforeAudit.failedReasons,
                         chainFormat: beforeAudit.chainFormat,
                         chainBlocksCount: beforeAudit.chainBlocksCount,
+                        chainReadError: beforeAudit.chainReadError || '',
                         sourceSummary: beforeAudit.sourceSummary,
-                        error: `ERROR_LOAD_LEDGER: Daftar akun pemain belum termuat penuh (${beforeAudit.loadedPlayers}/${beforeAudit.expectedPlayers} akun, gagal baca: ${beforeAudit.missingPlayerReads}), rekonsiliasi dibatalkan demi mencegah kehilangan saldo.`
+                        error: `ERROR_LOAD_LEDGER: Daftar akun pemain belum termuat penuh (${beforeAudit.loadedPlayers}/${beforeAudit.expectedPlayers} akun, gagal baca: ${beforeAudit.missingPlayerReads}${reasonDetail}), rekonsiliasi dibatalkan demi mencegah kehilangan saldo.`
                     }, 409);
                 }
                 const disc = Number(beforeAudit.discrepancy) || 0;
@@ -7588,8 +7800,11 @@ export default {
                             indexCount: audit.indexCount,
                             onlineCount: audit.onlineCount,
                             failedKeys: audit.failedKeys,
+                            failedReads: audit.failedReads,
+                            failedReasons: audit.failedReasons,
                             chainFormat: audit.chainFormat,
                             chainBlocksCount: audit.chainBlocksCount,
+                            chainReadError: audit.chainReadError || '',
                             sourceSummary: audit.sourceSummary,
                             recordedHash: audit.recordedHash,
                             computedHash: audit.computedHash,
