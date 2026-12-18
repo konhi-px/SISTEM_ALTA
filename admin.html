@@ -8345,11 +8345,19 @@
             '[2] TEMUAN ANOMALI & RISIKO OPERASIONAL'
         ];
         const warnings = [];
-        if (audit.auditError === 'ERROR_LOAD_LEDGER') warnings.push('- [KRITIS] ERROR_LOAD_LEDGER terdeteksi saat audit pemain.');
+        if (audit.auditError === 'ERROR_LOAD_LEDGER') {
+            const missInfo = (audit.loadedPlayers !== undefined && audit.expectedPlayers !== undefined)
+                ? ` [termuat: ${audit.loadedPlayers}/${audit.expectedPlayers}, gagal baca: ${audit.missingPlayerReads || 0}]`
+                : '';
+            const reasonInfo = (Array.isArray(audit.failedReasons) && audit.failedReasons.length)
+                ? ` — ${audit.failedReasons.slice(0, 2).join(' | ')}`
+                : '';
+            warnings.push(`- [KRITIS] ERROR_LOAD_LEDGER terdeteksi saat audit pemain${missInfo}${reasonInfo}.`);
+        }
         if ((Number(vault.towerPoolGold) || 0) <= 0) warnings.push('- [KRITIS] Kas Menara kosong (0 Gold). Pemain hanya menerima EXP & Bintang.');
         const stockTotal = Object.values(vault.shopStock || {}).reduce((a, b) => a + Math.max(0, Number(b) || 0), 0);
         if (stockTotal <= 0) warnings.push('- [PERINGATAN] Semua stok Toko bernilai 0. Segera restok di layar Toko.');
-        if (audit.auditOk === false) warnings.push(`- [KRITIS] Audit kas 8-kantong selisih ${audit.discrepancy} Gold!`);
+        if (!audit.auditError && Number(audit.discrepancy || 0) !== 0) warnings.push(`- [KRITIS] Audit kas 8-kantong selisih ${audit.discrepancy} Gold!`);
         if (audit.hashMatch === 'MISMATCH') warnings.push('- [PERINGATAN] Hash ledger tercatat MISMATCH terhadap computedHash — lakukan Rekonsiliasi.');
         const cheaters = cachedPlayerRecords.filter(p => p && p.cheatFlagged);
         if (cheaters.length) warnings.push(`- [KEAMANAN] ${cheaters.length} akun ditandai anti-cheat (${cheaters.map(c => c.accountId).join(', ')}).`);

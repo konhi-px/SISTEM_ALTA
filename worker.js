@@ -305,6 +305,9 @@ function createHybridEdgeStore(request, env, ctx) {
                         if (eventsRepo && Array.isArray(eventsRepo.events) && (!Array.isArray(enriched.events) || enriched.events.length === 0)) {
                             enriched.events = eventsRepo.events;
                         }
+                        // Hitung ulang integrityHash secara atomik setelah penggabungan quiz/tower/events agar tidak memicu false integrityHash mismatch
+                        enriched.integrityHash = await computeEcosystemIntegrityHash(enriched);
+                        enriched.lastKnownGood = stripEcosystemMeta(enriched);
                     }
                     const serialized = JSON.stringify(enriched);
                     HYBRID_MEM_STORE.set(k, { value: serialized, expiresAt: 0 });
@@ -2110,9 +2113,17 @@ async function appendBugLogEntry(kv, entry) {
                 ? entry.context.recentLogs.slice(-20).map(l => sanitizePlainText(l, 220)).filter(Boolean)
                 : []);
         const userAgent = sanitizePlainText((entry && entry.userAgent) || (entry && entry.context && entry.context.userAgent) || '', 240);
-        const diagSnapshot = (entry && entry.diagSnapshot && typeof entry.diagSnapshot === 'object')
-            ? entry.diagSnapshot
-            : ((entry && entry.context && entry.context.diagSnapshot && typeof entry.context.diagSnapshot === 'object') ? entry.context.diagSnapshot : null);
+        const rawDiag = (entry && entry.diagSnapshot && typeof entry.diagSnapshot === 'object')
+            ? { ...entry.diagSnapshot }
+            : ((entry && entry.context && entry.context.diagSnapshot && typeof entry.context.diagSnapshot === 'object') ? { ...entry.context.diagSnapshot } : {});
+        if (!rawDiag.uiVersion || rawDiag.uiVersion === '-') {
+            const sysVer = await loadCanonicalSystemVersion(null, null, kv).catch(() => null);
+            rawDiag.uiVersion = (sysVer && normalizeSystemVersionCode(sysVer.version)) ? normalizeSystemVersionCode(sysVer.version) : 'v2.5.5';
+        }
+        if (!rawDiag.chainProtocol || rawDiag.chainProtocol === '-') {
+            rawDiag.chainProtocol = 'ALTA_CHAIN_V17';
+        }
+        const diagSnapshot = rawDiag;
 
         // Auto-dedup: jika sudah ada bug terbuka dengan accountId + category + message sama, naikkan badge xN
         const matchIdx = logs.findIndex(l => l && (l.status || 'open') === 'open' && makeBugFingerprint(l) === fp);
@@ -2123,7 +2134,7 @@ async function appendBugLogEntry(kv, entry) {
             target.lastWitaTime = formatWitaDateTime(now);
             if (userAgent) target.userAgent = userAgent;
             if (recentLogs.length) target.recentLogs = recentLogs;
-            if (diagSnapshot) target.diagSnapshot = diagSnapshot;
+            target.diagSnapshot = { ...(target.diagSnapshot && typeof target.diagSnapshot === 'object' ? target.diagSnapshot : {}), ...diagSnapshot };
             if (entry && entry.context) target.context = entry.context;
             logs[matchIdx] = target;
             // Pindahkan ke paling atas agar terlihat Admin
@@ -2215,7 +2226,8 @@ async function getValidatedEcosystem(request, ctx, kv, bypassEdgeCache = false) 
                 category: 'ecosystem_corruption_rollback',
                 severity: 'high',
                 message: `config:ecosystem terdeteksi korup (${structCheck.ok ? 'integrityHash mismatch' : structCheck.error}) dan otomatis di-rollback ke lastKnownGood.`,
-                status: 'auto_healed'
+                status: 'auto_healed',
+                diagSnapshot: { chainProtocol: 'ALTA_CHAIN_V17', hashStatus: 'MISMATCH' }
             });
         }
     }
@@ -2335,7 +2347,7 @@ async function saveValidatedEcosystem(request, kv, incomingPayload, now = Date.n
     merged.updatedAt = now;
     merged.updatedAtWita = formatWitaDateTime(now);
     merged.integrityHash = await computeEcosystemIntegrityHash(merged);
-    merged.lastKnownGood = prevGood || stripEcosystemMeta(merged);
+    merged.lastKnownGood = stripEcosystemMeta(merged);
 
     await kv.setItem(ECOSYSTEM_CONFIG_KEY, JSON.stringify(merged));
     await purgeEcosystemEdgeCache(request);
@@ -2558,8 +2570,10 @@ async function sealVaultHash(kv, vault) {
     let pGold = 0;
     let escGold = 0;
     await runPool(playerKeys, 12, async (k) => {
-        const d = await kvGetJson(kv, k).catch(() => null);
-        if (d && typeof d === 'object') pGold += getAuthoritativePlayerGold(d);
+        const readRes = await readPlayerDocWithDiagnostics(kv, k, [k]);
+        if (!readRes.ok) return;
+        const goldRes = parseStrictPlayerGoldForAudit(readRes.doc);
+        if (goldRes.ok) pGold += goldRes.gold;
     });
     await runPool(pvpKeys.concat(arenaKeys), 10, async (rk) => {
         const r = await kvGetJson(kv, rk).catch(() => null);
@@ -2943,7 +2957,7 @@ async function computeEconomyAudit(kv, vault) {
     const rawChainFormat = (chainLedgerDoc && typeof chainLedgerDoc === 'object' && chainLedgerDoc.format)
         ? String(chainLedgerDoc.format).trim()
         : '';
-    const isSupportedChainFormat = !rawChainFormat || rawChainFormat === 'ALTA_CHAIN_V17' || rawChainFormat === 'ALTA_CHAIN_V16';
+    const isSupportedChainFormat = !rawChainFormat || rawChainFormat === 'ALTA_CHAIN_V17' || rawChainFormat === 'ALTA_CHAIN_V16' || rawChainFormat === 'ALTA_CHAIN_V15';
     const chainFormat = rawChainFormat || 'ALTA_CHAIN_V17';
     if (!isSupportedChainFormat && !chainReadError) {
         chainReadError = `CHAIN_MISMATCH: format tidak dikenal (${truncateAuditReason(rawChainFormat, 24)})`;
@@ -8093,12 +8107,15 @@ export default {
 
                 const now = Date.now();
                 let nextVal = val;
+                let authGoldForResp = undefined;
+                let goldClampedForResp = false;
 
                 if (key.startsWith('player:') && nextVal && typeof nextVal === 'object' && !isAdminCaller) {
                     const accId = normalizeAccountId(key.slice('player:'.length));
                     if (isValidAccountId(accId)) {
                         const existingPlayer = await kvGetJson(kv, key).catch(() => null);
                         const authGold = getAuthoritativePlayerGold(existingPlayer);
+                        authGoldForResp = authGold;
                         const existingRev = Math.max(0, parseInt(existingPlayer && existingPlayer.stateRevision, 10) || 0);
                         const incomingRev = Math.max(0, parseInt(nextVal.stateRevision, 10) || 0);
                         const incomingTopGold = Math.floor(Number(nextVal.gold !== undefined ? nextVal.gold : (nextVal.saveData && nextVal.saveData.player ? nextVal.saveData.player.gold : 0)) || 0);
@@ -8106,6 +8123,7 @@ export default {
                         const reportedGold = Math.max(incomingTopGold, incomingSaveGold);
 
                         if (reportedGold > authGold) {
+                            goldClampedForResp = true;
                             await recordCheatIncident(kv, accId, `LOCALSTORAGE_GOLD_CLAMP:${reportedGold}>${authGold}`, reportedGold, authGold, now);
                         }
 
@@ -8165,7 +8183,14 @@ export default {
                 if (key === CATALOG_DRIVE_CONFIG_KEY) {
                     await purgeCatalogEdgeCaches(request, nextVal && nextVal.catalogVersion ? String(nextVal.catalogVersion) : '');
                 }
-                return jsonResponse({ ok: true, key, saved: true, piggybackUpdated: Boolean(piggyMeta), updatedAt: now }, 200);
+                return jsonResponse({
+                    ok: true,
+                    key,
+                    saved: true,
+                    piggybackUpdated: Boolean(piggyMeta),
+                    ...(authGoldForResp !== undefined ? { gold: authGoldForResp, authoritativeGold: authGoldForResp, goldClamped: goldClampedForResp } : {}),
+                    updatedAt: now
+                }, 200);
             }
 
             if (path === '/delete' && request.method === 'POST') {

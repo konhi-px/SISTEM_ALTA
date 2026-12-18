@@ -21,6 +21,7 @@
     "intervalMs": 86400000
   },
   "reconciliationLogs": [],
+  "recordedHash": "231e2ddb97c90c09a03032b5746da4396aad4d12dfc696b4a7de2b51129614d6",
   "ledgerVersion": 1,
   "updatedAt": 1797000000000,
   "updatedAtWita": "2026-12-16 16:00:00 WITA"

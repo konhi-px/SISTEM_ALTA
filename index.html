@@ -6341,7 +6341,18 @@
                                 // Sinkronisasi aman: jangan pernah kirim local Gold > authGold jika belum divalidasi server
                                 payload.gold = Math.max(0, Math.floor(Number(prevRec.gold) || 0));
                                 if (payload.saveData && payload.saveData.player) payload.saveData.player.gold = payload.gold;
-                                if (worldState.player) worldState.player.gold = payload.gold;
+                                if (worldState.player) {
+                                    worldState.player.gold = payload.gold;
+                                    try { saveState({ silentInit: true }); } catch (e) {}
+                                }
+                            }
+                        } else if (existingPlayer.notFound && Number(payload.gold) > 0) {
+                            // Server memastikan record player belum ada (authGold = 0 G): selaraskan lokal agar tidak memicu LOCALSTORAGE_GOLD_CLAMP berulang
+                            payload.gold = 0;
+                            if (payload.saveData && payload.saveData.player) payload.saveData.player.gold = 0;
+                            if (worldState.player) {
+                                worldState.player.gold = 0;
+                                try { saveState({ silentInit: true }); } catch (e) {}
                             }
                         }
                         const setRes = await kvSet(`player:${accId}`, payload);
@@ -6349,6 +6360,13 @@
                             connectionState = 'offline';
                             setStatus('Gagal sinkronisasi ke server KV (mode lokal tetap aman).', 'info');
                             return { ok: false, status: setRes.status };
+                        }
+                        if (setRes.json && Number.isFinite(Number(setRes.json.gold)) && worldState.player) {
+                            const srvAuthGold = Math.max(0, Math.floor(Number(setRes.json.gold)));
+                            if (Number(worldState.player.gold) !== srvAuthGold) {
+                                worldState.player.gold = srvAuthGold;
+                                try { saveState({ silentInit: true }); } catch (e) {}
+                            }
                         }
                         lastVerifiedServerActiveKey = localKey;
                         markLastKvSyncNow(Date.now());
@@ -8758,6 +8776,10 @@
                             category: 'client_integrity_guard',
                             severity: 'medium',
                             message: `[ALTA_USER_GUARD] ${first.kind}: ${first.detail} (${first.witaTime})`,
+                            diagSnapshot: {
+                                uiVersion: getActiveSystemVersion(),
+                                chainProtocol: 'ALTA_CHAIN_V17'
+                            },
                             context: { kind: first.kind, at: first.at }
                         })
                     });
