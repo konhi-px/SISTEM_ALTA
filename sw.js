@@ -1,6 +1,6 @@
 /* SISTEM - ALTA Canonical Service Worker (Single SW Source • 0-KV Hybrid Strategy) */
-const ALTA_SW_VERSION = 'v2.5.4';
-const ALTA_SW_CACHE = 'alta-pwa-v2.5.4';
+const ALTA_SW_VERSION = 'v2.5.5';
+const ALTA_SW_CACHE = 'alta-pwa-v2.5.5';
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
@@ -8,10 +8,7 @@ const APP_SHELL_ASSETS = [
   './alta-updater.js',
   './alta-social.js',
   './manifest.json',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/icon-maskable-512.png',
-  './icons/apple-touch-icon.png'
+  './icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {

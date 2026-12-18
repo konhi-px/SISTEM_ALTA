@@ -1,11 +1,11 @@
 {
-  "version": "v2.5.4",
-  "uiVersion": "v2.5.4",
-  "buildId": "20261218-1",
-  "note": "",
+  "version": "v2.5.5",
+  "uiVersion": "v2.5.5",
+  "buildId": "20261218-2",
+  "note": "Ikon PWA resmi tunggal ./icon-512.png",
   "forceReload": false,
-  "updatedAt": 1797601200000,
-  "updatedAtWita": "2026-12-18 21:40:00 WITA",
+  "updatedAt": 1797634560000,
+  "updatedAtWita": "2026-12-19 06:56:00 WITA",
   "minCompatible": "15.0.0",
-  "swCache": "alta-pwa-v2.5.4"
+  "swCache": "alta-pwa-v2.5.5"
 }

@@ -7,25 +7,19 @@
   "scope": "/SISTEM_ALTA/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#090d16",
-  "theme_color": "#090d16",
+  "background_color": "#121316",
+  "theme_color": "#121316",
   "lang": "id",
   "categories": ["games", "entertainment"],
   "icons": [
     {
-      "src": "./icons/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "./icons/icon-512.png",
+      "src": "./icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./icons/icon-maskable-512.png",
+      "src": "./icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
@@ -37,21 +31,21 @@
       "short_name": "Menara",
       "description": "Masuk langsung ke Menara Ujian ALTA.",
       "url": "/SISTEM_ALTA/index.html#screen=menara%3Adungeon%3Atower",
-      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+      "icons": [{ "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" }]
     },
     {
       "name": "Kuis Berjenjang",
       "short_name": "Kuis",
       "description": "Ujian Pengetahuan Berjenjang KUIS ALTA.",
       "url": "/SISTEM_ALTA/kuis.html",
-      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+      "icons": [{ "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" }]
     },
     {
       "name": "Survival Arena",
       "short_name": "Arena",
       "description": "Masuk ke Lobi Survival Arena Hybrid.",
       "url": "/SISTEM_ALTA/index.html#screen=menara%3Adungeon%3Aarena",
-      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+      "icons": [{ "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" }]
     }
   ]
 }
