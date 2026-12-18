@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>SISTEM - ALTA · Admin 1x Klik</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -31,7 +31,7 @@
             min-height: 100vh;
         }
         .mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
-        .wrap { max-width: 560px; margin: 0 auto; padding: 14px 14px 56px; }
+        .wrap { max-width: 560px; margin: 0 auto; padding: 14px 14px calc(72px + env(safe-area-inset-bottom, 0px)); }
 
         /* TOPBAR */
         .topbar {
@@ -215,10 +215,10 @@
             font-size: 0.68rem; font-weight: 700; padding: 2px 8px; border-radius: 999px;
             background: #1e293b; color: var(--muted); white-space: nowrap;
         }
-        .pill-ok { background: rgba(16, 185, 129, 0.18); color: #34d399; }
-        .pill-warn { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
-        .pill-err { background: rgba(244, 63, 94, 0.18); color: #fda4af; }
-        .pill-cyan { background: rgba(34, 211, 238, 0.16); color: #67e8f9; }
+        .pill-ok, .pill-emerald { background: rgba(16, 185, 129, 0.18); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.35); }
+        .pill-warn { background: rgba(245, 158, 11, 0.18); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.35); }
+        .pill-err, .pill-danger { background: rgba(244, 63, 94, 0.18); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.35); }
+        .pill-cyan { background: rgba(34, 211, 238, 0.16); color: #67e8f9; border: 1px solid rgba(34, 211, 238, 0.32); }
         .badge-buff {
             display: inline-flex; align-items: center; gap: 3px;
             font-size: 0.68rem; font-weight: 800; padding: 2px 7px; border-radius: 6px;
@@ -557,6 +557,100 @@
             min-height: 44px;
             flex-shrink: 0;
         }
+
+        /* RESPONSIF MOBILE (<= 640px) — ANTI-SQUISH & SAFE AREA */
+        @media (max-width: 640px) {
+            .wrap {
+                padding: 10px 10px calc(88px + env(safe-area-inset-bottom, 0px));
+            }
+            .topbar {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 8px;
+                padding: 10px 12px;
+                margin-bottom: 12px;
+            }
+            .topbar > div:first-child {
+                width: 100%;
+                min-width: 0;
+            }
+            .brand-title {
+                font-size: 0.96rem;
+                line-height: 1.3;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .brand-sub {
+                font-size: 0.72rem;
+                line-height: 1.35;
+                overflow-wrap: anywhere;
+            }
+            .topbar-actions {
+                width: 100%;
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                justify-content: flex-start;
+                gap: 6px;
+            }
+            .online-badge-btn,
+            .gear-btn {
+                padding: 6px 10px;
+                font-size: 0.76rem;
+            }
+            .menu-drawer {
+                top: auto;
+                right: 10px;
+                left: 10px;
+                width: auto;
+                max-height: calc(100dvh - 125px);
+            }
+            #adm-offline-lock-banner {
+                flex-direction: column;
+                align-items: stretch !important;
+                gap: 8px;
+                font-size: 0.78rem;
+            }
+            .sec-head.row {
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+            #sec-auth {
+                padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+            }
+            #sec-auth .row {
+                flex-wrap: wrap;
+                gap: 6px;
+            }
+            #inp-worker-token,
+            #inp-master-setup,
+            #inp-keyfile-pass {
+                font-size: 0.8rem;
+                padding: 9px 10px;
+            }
+            .btn {
+                white-space: normal;
+                text-align: center;
+                line-height: 1.35;
+            }
+            #btn-webauthn-login {
+                padding: 9px 12px;
+                min-height: 44px;
+            }
+            .kpi-strip {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        @media (max-width: 420px) {
+            .acc-grid,
+            .stat-grid-2 {
+                grid-template-columns: 1fr;
+            }
+            .stat-grid-3 {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
     </style>
 </head>
 <body>
@@ -576,8 +670,8 @@
         </div>
     </header>
     <div id="adm-offline-lock-banner" class="hidden" style="margin-bottom:12px;padding:10px 12px;border-radius:10px;border:1px solid rgba(244,63,94,0.65);background:rgba(127,29,29,0.38);color:#fecdd3;font-size:0.82rem;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-        <span>🔴 KONEKSI OFFLINE — Panel Admin bersifat Online-Only. Perubahan server dikunci hingga koneksi pulih.</span>
-        <button type="button" class="btn btn-sm btn-cyan" onclick="checkAdminServerConnectivity(true)">↻ Cek Koneksi</button>
+        <span id="adm-conn-banner-text">🔴 KONEKSI OFFLINE — Panel Admin bersifat Online-Only. Perubahan server dikunci hingga koneksi pulih.</span>
+        <button type="button" class="btn btn-sm btn-cyan" id="btn-adm-check-conn" onclick="checkAdminServerConnectivity(true)">↻ Cek Koneksi</button>
     </div>
 
     <!-- MENU POJOK KANAN ATAS -->
@@ -672,8 +766,9 @@
             <div class="row" style="margin-bottom:8px;">
                 <strong style="color:#fbbf24;">🛡️ Status Keamanan Server</strong>
                 <div class="row-wrap" style="gap:6px;">
-                    <span class="pill" id="master-cfg-pill">MEMERIKSA...</span>
-                    <span class="pill pill-cyan mono" id="auth-session-countdown">00:00:00</span>
+                    <span class="pill" id="master-cfg-pill" title="Status &amp; versi rotasi Kunci Master">MEMERIKSA...</span>
+                    <span class="pill pill-cyan mono" id="auth-session-countdown" title="Sisa waktu sesi aktif (2 jam)">00:00:00</span>
+                    <span class="pill mono" id="adm-ui-version-pill" title="Versi UI Panel Admin dari ui-version.json">UI ...</span>
                 </div>
             </div>
             <div id="master-lockout-banner" class="alert-banner-red hidden"></div>
@@ -691,7 +786,7 @@
             <!-- LOGIN 3 LAPIS -->
             <div id="auth-login-box">
                 <label class="lbl" for="inp-worker-token">Lapis 1 · Kunci Master (ALTA-MASTER-...)</label>
-                <input type="password" id="inp-worker-token" class="mono" placeholder="Masukkan Kunci Master atau Sandi Server..." onkeydown="if(event.key==='Enter'){event.preventDefault();unlockAdminSession();}">
+                <input type="password" id="inp-worker-token" class="mono" placeholder="Masukkan Kunci Master..." onkeydown="if(event.key==='Enter'){event.preventDefault();unlockAdminSession();}">
                 <button type="button" class="btn btn-primary btn-full" onclick="unlockAdminSession()">🔓 Verifikasi Lapis 1 &amp; Buka Sesi 2 Jam</button>
 
                 <details class="sub-box" style="margin-top:10px;">
@@ -706,7 +801,7 @@
                 </details>
 
                 <div style="margin-top:10px;">
-                    <button type="button" class="btn btn-emerald btn-sm btn-full" id="btn-webauthn-login" onclick="unlockWithWebAuthnPasskey()">🧬 Lapis 3 · Masuk dengan Biometrik / Passkey WebAuthn (ES256)</button>
+                    <button type="button" class="btn btn-emerald btn-sm btn-full" id="btn-webauthn-login" onclick="unlockWithWebAuthnPasskey()">🧬 Lapis 3 · Biometrik / Passkey WebAuthn (ES256)</button>
                 </div>
             </div>
 
@@ -3621,7 +3716,7 @@
                     cdEl.textContent = formatHmsClock(remMs);
                     if (remMs <= 0 && !mintAutoSyncInFlight) {
                         mintAutoSyncInFlight = true;
-                        fetch(`${WORKER_KV_BASE}/api/economy/status?t=${now}`, { cache: 'no-store' })
+                        fetch(`${WORKER_KV_BASE}/api/economy/status?t=${now}`, { credentials: 'include', cache: 'no-store' })
                             .then(r => r.json())
                             .then(j => {
                                 if (j && j.vault) {
@@ -3814,12 +3909,15 @@
             if (!masterConfigured) {
                 cfgPill.textContent = 'PERLU SETUP';
                 cfgPill.className = 'pill pill-warn';
+                cfgPill.title = 'Kunci Master belum dikonfigurasi di server';
             } else if (ok) {
-                cfgPill.textContent = `AKTIF (v${masterVersion})`;
+                cfgPill.textContent = `AKTIF · Kunci #v${masterVersion}`;
                 cfgPill.className = 'pill pill-ok';
+                cfgPill.title = `Sesi Admin aktif (Rotasi Kunci Master #v${masterVersion})`;
             } else {
-                cfgPill.textContent = `TERKUNCI (v${masterVersion})`;
+                cfgPill.textContent = `TERKUNCI · Kunci #v${masterVersion}`;
                 cfgPill.className = 'pill pill-err';
+                cfgPill.title = `Terkunci (Rotasi Kunci Master #v${masterVersion})`;
             }
         }
 
@@ -3880,6 +3978,7 @@
             });
             const json = await resp.json().catch(() => null);
             if (resp.ok && json) {
+                updateAdminConnectivityState(true, 'online', '');
                 masterConfigured = Boolean(json.configured);
                 masterKeyfileConfigured = Boolean(json.keyfileConfigured);
                 masterWebauthnConfigured = Boolean(json.webauthnConfigured);
@@ -3888,10 +3987,13 @@
                     masterCookieSessionActive = true;
                     masterSessionExpiresAt = Number(json.sessionExpiresAt);
                     masterAuthLayer = String(json.authLayer || 'master_key');
-                } else if (json.sessionExpired) {
+                } else {
                     masterCookieSessionActive = false;
-                    masterSessionToken = '';
-                    masterSessionExpiresAt = 0;
+                    if (!masterSessionToken) masterSessionExpiresAt = 0;
+                    if (json.sessionExpired) {
+                        masterSessionToken = '';
+                        masterSessionExpiresAt = 0;
+                    }
                 }
                 if (json.locked && json.remainingLockoutMs > 0) {
                     updateLockoutBannerUi(Date.now() + Number(json.remainingLockoutMs));
@@ -4359,16 +4461,49 @@
     }
 
     let adminOnlineState = (typeof navigator === 'undefined') ? true : (navigator.onLine !== false);
-    function updateAdminConnectivityState(isOnline) {
-        adminOnlineState = Boolean(isOnline) && (typeof navigator === 'undefined' || navigator.onLine !== false);
+    let adminConnStatus = adminOnlineState ? 'online' : 'offline';
+    let adminLastErrorCode = '';
+
+    function updateAdminConnectivityState(isOnline, nextStatus, errCode = '') {
+        const navOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+        if (navOffline) {
+            adminOnlineState = false;
+            adminConnStatus = 'offline';
+            adminLastErrorCode = '';
+        } else {
+            adminOnlineState = Boolean(isOnline);
+            adminConnStatus = adminOnlineState ? 'online' : (nextStatus || 'worker');
+            adminLastErrorCode = adminOnlineState ? '' : String(errCode || '');
+        }
         const pill = document.getElementById('adm-conn-pill');
         if (pill) {
-            pill.textContent = adminOnlineState ? '🟢 ONLINE' : '🔴 OFFLINE (Terkunci)';
-            pill.className = adminOnlineState ? 'pill pill-emerald mono' : 'pill pill-danger mono';
+            if (adminOnlineState) {
+                pill.textContent = '🟢 ONLINE';
+                pill.className = 'pill pill-emerald mono';
+                pill.title = 'Koneksi ke server Worker aktif.';
+            } else if (navOffline || adminConnStatus === 'offline') {
+                pill.textContent = '🔴 OFFLINE (Terkunci)';
+                pill.className = 'pill pill-danger mono';
+                pill.title = 'Perangkat sedang offline (tidak ada internet).';
+            } else {
+                const codeLabel = adminLastErrorCode || 'ERR: WORKER';
+                pill.textContent = `⚠️ ${codeLabel}`;
+                pill.className = 'pill pill-warn mono';
+                pill.title = `Internet aktif, namun API Worker bermasalah (${codeLabel}).`;
+            }
         }
         const banner = document.getElementById('adm-offline-lock-banner');
+        const bannerText = document.getElementById('adm-conn-banner-text');
         if (banner) {
             banner.classList.toggle('hidden', adminOnlineState);
+        }
+        if (bannerText && !adminOnlineState) {
+            if (navOffline || adminConnStatus === 'offline') {
+                bannerText.textContent = '🔴 KONEKSI OFFLINE — Perangkat tidak terhubung internet. Panel Admin bersifat Online-Only hingga koneksi pulih.';
+            } else {
+                const codeLabel = adminLastErrorCode || 'ERR: WORKER';
+                bannerText.textContent = `⚠️ SERVER BERMASALAH (${codeLabel}) — Koneksi internet aktif, namun backend Worker belum merespons normal. Klik "↻ Cek Koneksi".`;
+            }
         }
         document.querySelectorAll('[data-kv-admin-btn]').forEach(btn => {
             if (!btn) return;
@@ -4382,33 +4517,81 @@
         });
     }
 
+    async function probeAdminCorsVsWorker() {
+        try {
+            const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            const timer = ctrl ? setTimeout(() => ctrl.abort(), 3500) : null;
+            await fetch(`${WORKER_KV_BASE}/status?ping=1&t=${Date.now()}`, {
+                mode: 'no-cors',
+                cache: 'no-store',
+                ...(ctrl ? { signal: ctrl.signal } : {})
+            });
+            if (timer) clearTimeout(timer);
+            return 'ERR: CORS';
+        } catch (_) {
+            return 'ERR: WORKER';
+        }
+    }
+
     async function checkAdminServerConnectivity(showNotice = false) {
         if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-            updateAdminConnectivityState(false);
+            updateAdminConnectivityState(false, 'offline', '');
             if (showNotice) setMsg('auth-msg', '🔴 Perangkat dalam mode Offline. Panel Admin butuh internet.', true);
             return false;
         }
+        const checkBtn = document.getElementById('btn-adm-check-conn');
+        if (checkBtn) checkBtn.disabled = true;
         try {
-            const resp = await fetch(`${WORKER_KV_BASE}/api/online/count?ping=1&t=${Date.now()}`, { cache: 'no-store' });
-            const ok = resp.ok;
-            updateAdminConnectivityState(ok);
-            if (ok) {
-                const json = await resp.json().catch(() => null);
-                if (json && Number.isFinite(Number(json.onlineCount))) updateHeaderOnlineBadge(json.onlineCount);
-                if (showNotice) setMsg('auth-msg', '🟢 Koneksi server Admin aktif kembali.', false, true);
+            const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            const timer = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
+            let resp = await fetch(`${WORKER_KV_BASE}/api/online/count?ping=1&t=${Date.now()}`, {
+                credentials: 'include',
+                cache: 'no-store',
+                ...(ctrl ? { signal: ctrl.signal } : {})
+            });
+            if (resp.status === 404) {
+                resp = await fetch(`${WORKER_KV_BASE}/status?ping=1&t=${Date.now()}`, {
+                    credentials: 'include',
+                    cache: 'no-store',
+                    ...(ctrl ? { signal: ctrl.signal } : {})
+                });
             }
-            return ok;
-        } catch (_) {
-            updateAdminConnectivityState(false);
-            if (showNotice) setMsg('auth-msg', '🔴 Server tidak terjangkau. Mutasi Admin dikunci.', true);
+            if (timer) clearTimeout(timer);
+            if (!resp.ok) {
+                const code = `ERR: HTTP ${resp.status}`;
+                updateAdminConnectivityState(false, 'http_error', code);
+                if (showNotice) setMsg('auth-msg', `⚠️ ${code}: Server Worker mengembalikan status HTTP ${resp.status}.`, true);
+                return false;
+            }
+            const json = await resp.json().catch(() => null);
+            updateAdminConnectivityState(true, 'online', '');
+            if (json && Number.isFinite(Number(json.onlineCount))) updateHeaderOnlineBadge(json.onlineCount);
+            if (showNotice) setMsg('auth-msg', '🟢 Koneksi server Admin aktif kembali.', false, true);
+            return true;
+        } catch (err) {
+            if (err && err.name === 'AbortError') {
+                updateAdminConnectivityState(false, 'timeout', 'ERR: TIMEOUT');
+                if (showNotice) setMsg('auth-msg', '⚠️ ERR: TIMEOUT — Server Worker terlalu lama merespons.', true);
+            } else if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+                updateAdminConnectivityState(false, 'offline', '');
+                if (showNotice) setMsg('auth-msg', '🔴 Perangkat dalam mode Offline. Panel Admin butuh internet.', true);
+            } else {
+                const diag = await probeAdminCorsVsWorker();
+                updateAdminConnectivityState(false, diag === 'ERR: CORS' ? 'cors' : 'worker', diag);
+                if (showNotice) setMsg('auth-msg', `⚠️ ${diag} — ${diag === 'ERR: CORS' ? 'Permintaan diblokir kebijakan CORS browser/Worker.' : 'Server Worker tidak terjangkau.'}`, true);
+            }
             return false;
+        } finally {
+            if (checkBtn) checkBtn.disabled = false;
         }
     }
 
     async function workerApiFetch(path, opts = {}) {
         const method = String(opts.method || 'GET').toUpperCase();
         if (method !== 'GET' && !adminOnlineState) {
-            throw new Error('🔴 OFFLINE: Panel Admin bersifat Online-Only. Hubungkan internet terlebih dahulu.');
+            throw new Error(adminLastErrorCode
+                ? `⚠️ ${adminLastErrorCode}: Panel Admin menunggu koneksi server pulih.`
+                : '🔴 OFFLINE: Panel Admin bersifat Online-Only. Hubungkan internet terlebih dahulu.');
         }
         const hasBody = opts.body !== undefined;
         const headers = getWorkerHeaders(hasBody);
@@ -4418,7 +4601,7 @@
         }
         try {
             const resp = await fetch(`${WORKER_KV_BASE}${path}`, fetchOpts);
-            updateAdminConnectivityState(true);
+            updateAdminConnectivityState(true, 'online', '');
             const json = await resp.json().catch(() => null);
             if (resp.status === 401 && json && json.sessionExpired) {
                 logoutAdmin(true);
@@ -4432,7 +4615,7 @@
             return json;
         } catch (err) {
             if (err && err.name === 'TypeError') {
-                updateAdminConnectivityState(false);
+                checkAdminServerConnectivity(false).catch(() => {});
             }
             throw err;
         }
@@ -5085,6 +5268,7 @@
         await fetch(`${WORKER_KV_BASE}/api/catalog/purge`, {
             method: 'POST',
             headers: getWorkerHeaders(true),
+            credentials: 'include',
             body: JSON.stringify({
                 reason: masterPayload.antiRespawnAll ? 'admin_catalog_empty' : 'admin_catalog_update',
                 antiRespawnAll: Boolean(masterPayload.antiRespawnAll),
@@ -6679,7 +6863,7 @@
 
             if (gdCatalogDrivePtr && gdCatalogDrivePtr.driveFileId) {
                 try {
-                    const catResp = await fetch(`${WORKER_KV_BASE}/api/catalog?refresh=1&t=${Date.now()}`, { cache: 'no-store' });
+                    const catResp = await fetch(`${WORKER_KV_BASE}/api/catalog?refresh=1&t=${Date.now()}`, { credentials: 'include', cache: 'no-store' });
                     if (catResp.ok) {
                         const catData = await catResp.json();
                         const driveShop = Array.isArray(catData && catData.limitedShop) ? catData.limitedShop : [];
@@ -6845,7 +7029,7 @@
         if (!gdCatalogDrivePtr || !gdCatalogDrivePtr.driveFileId) return false;
         await ensureAdminDriveToken(true);
         if (Object.keys(kvItemsMap).length === 0) {
-            const catResp = await fetch(`${WORKER_KV_BASE}/api/catalog?refresh=1&t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
+            const catResp = await fetch(`${WORKER_KV_BASE}/api/catalog?refresh=1&t=${Date.now()}`, { credentials: 'include', cache: 'no-store' }).catch(() => null);
             if (catResp && catResp.ok) {
                 const d = await catResp.json();
                 if (d && Array.isArray(d.items)) {
@@ -8489,7 +8673,7 @@
             const nextMap = Object.create(null);
 
             try {
-                const resp = await fetch(`${WORKER_KV_BASE}/api/catalog?refresh=1&t=${Date.now()}`, { cache: 'no-store' });
+                const resp = await fetch(`${WORKER_KV_BASE}/api/catalog?refresh=1&t=${Date.now()}`, { credentials: 'include', cache: 'no-store' });
                 if (resp.ok) {
                     const data = await resp.json();
                     if (data && data.antiRespawnAll === true) serverAntiRespawn = true;
@@ -10352,16 +10536,24 @@
         if (hasBody) {
             fetchOpts.body = typeof opts.body === 'string' ? opts.body : JSON.stringify(opts.body);
         }
-        const resp = await fetch(`${WORKER_KV_BASE}${path}`, fetchOpts);
-        let json = null;
-        try { json = await resp.json(); } catch (_) { json = null; }
-        if (resp.status === 401 && json && json.sessionExpired) logoutAdmin(true);
-        if (!resp.ok) {
-            const err = new Error((json && json.error) || ('HTTP ' + resp.status));
-            err.status = resp.status;
+        try {
+            const resp = await fetch(`${WORKER_KV_BASE}${path}`, fetchOpts);
+            updateAdminConnectivityState(true, 'online', '');
+            let json = null;
+            try { json = await resp.json(); } catch (_) { json = null; }
+            if (resp.status === 401 && json && json.sessionExpired) logoutAdmin(true);
+            if (!resp.ok) {
+                const err = new Error((json && json.error) || ('HTTP ' + resp.status));
+                err.status = resp.status;
+                throw err;
+            }
+            return json;
+        } catch (err) {
+            if (err && err.name === 'TypeError') {
+                checkAdminServerConnectivity(false).catch(() => {});
+            }
             throw err;
         }
-        return json;
     }
 
     function computeLocalAdminOnline(doc) {
@@ -12761,6 +12953,22 @@
         checkMasterStatusOnBoot().catch(() => {});
         checkAdminServerConnectivity(false).catch(() => {});
         startOnlineBadgePolling();
+
+        fetch(`./ui-version.json?t=${Date.now()}`, { cache: 'no-store' })
+            .then(r => r.ok ? r.json() : null)
+            .then(v => {
+                const pill = document.getElementById('adm-ui-version-pill');
+                if (pill && v && v.version) {
+                    pill.textContent = `UI v${v.version}`;
+                }
+            })
+            .catch(() => {});
+
+        if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+            navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+                .then(reg => { if (reg && typeof reg.update === 'function') reg.update().catch(() => {}); })
+                .catch(() => {});
+        }
     });
 </script>
 </body>

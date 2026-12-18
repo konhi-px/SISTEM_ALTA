@@ -3361,10 +3361,16 @@
                 try {
                     const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
                     const timer = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
-                    const res = await fetch(`${PING_URL}?ping=1&t=${Date.now()}`, {
+                    let res = await fetch(`${PING_URL}?ping=1&t=${Date.now()}`, {
                         cache: 'no-store',
                         ...(ctrl ? { signal: ctrl.signal } : {})
                     });
+                    if (res.status === 404) {
+                        res = await fetch(`${WORKER_ORIGIN}/status?ping=1&t=${Date.now()}`, {
+                            cache: 'no-store',
+                            ...(ctrl ? { signal: ctrl.signal } : {})
+                        });
+                    }
                     if (timer) clearTimeout(timer);
                     if (!res.ok) {
                         applyState(false, 'http_error', undefined, `ERR: HTTP ${res.status}`);
@@ -7589,7 +7595,10 @@
 
             async function fetchOnlineCount() {
                 try {
-                    const res = await fetch(`${API_BASE}/api/online/count?t=${Date.now()}`, { cache: 'no-store' });
+                    let res = await fetch(`${API_BASE}/api/online/count?t=${Date.now()}`, { cache: 'no-store' });
+                    if (res.status === 404) {
+                        res = await fetch(`${API_BASE}/status?t=${Date.now()}`, { cache: 'no-store' });
+                    }
                     if (!res.ok) {
                         if (typeof ALTA_NETWORK !== 'undefined') ALTA_NETWORK.checkNow();
                         return;

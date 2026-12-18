@@ -1101,6 +1101,10 @@
                     isServerOnline = false;
                     connStatus = 'offline';
                     lastErrorCode = '';
+                } else if ((ecoSrv && ecoSrv.ok) || (vaultRes && vaultRes.ok)) {
+                    isServerOnline = true;
+                    connStatus = 'online';
+                    lastErrorCode = '';
                 } else if (!ecoSrv && !vaultRes && !onlineRes && connStatus === 'online') {
                     isServerOnline = false;
                     connStatus = 'worker';
@@ -1159,10 +1163,16 @@
                 try {
                     const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
                     const timer = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
-                    const res = await fetch(`${API_BASE}/api/online/count?ping=1&t=${Date.now()}`, {
+                    let res = await fetch(`${API_BASE}/api/online/count?ping=1&t=${Date.now()}`, {
                         cache: 'no-store',
                         ...(ctrl ? { signal: ctrl.signal } : {})
                     });
+                    if (res.status === 404) {
+                        res = await fetch(`${API_BASE}/status?ping=1&t=${Date.now()}`, {
+                            cache: 'no-store',
+                            ...(ctrl ? { signal: ctrl.signal } : {})
+                        });
+                    }
                     if (timer) clearTimeout(timer);
                     if (!res.ok) {
                         isServerOnline = false;

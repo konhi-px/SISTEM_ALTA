@@ -38,22 +38,51 @@ function getAllowedCorsOrigin(request) {
     return '';
 }
 
+function isAdminEndpointPath(pathname) {
+    const p = String(pathname || '').replace(/\/+$/, '') || '/';
+    return (
+        p.startsWith('/api/master') ||
+        p.startsWith('/api/admin') ||
+        p.startsWith('/api/chain') ||
+        p.startsWith('/api/economy') ||
+        p.startsWith('/api/bugs') ||
+        p.startsWith('/api/tickets') ||
+        p.startsWith('/api/events') ||
+        p.startsWith('/api/ecosystem/save') ||
+        p.startsWith('/api/catalog/purge') ||
+        p.startsWith('/api/catalog/empty') ||
+        p.startsWith('/api/github') ||
+        p.startsWith('/chat/admin') ||
+        p.startsWith('/admin/') ||
+        p === '/set' ||
+        p === '/delete' ||
+        p === '/get' ||
+        p === '/list'
+    );
+}
+
 function getCorsHeaders(request = null, extra = null) {
     const allowedOrigin = getAllowedCorsOrigin(request);
+    let reqPath = '/';
+    try {
+        if (request && request.url) reqPath = new URL(request.url).pathname;
+    } catch (_) {}
+    const adminRoute = isAdminEndpointPath(reqPath);
+    const corsOrigin = allowedOrigin || (adminRoute ? 'https://konhi-px.github.io' : '*');
     const base = {
-        'Access-Control-Allow-Origin': allowedOrigin || '*',
+        'Access-Control-Allow-Origin': corsOrigin,
         'Access-Control-Allow-Methods': 'GET, POST, HEAD, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Master-Token, X-Vault-Key, X-Alta-Account-Id, X-GitHub-Token, X-Drive-Ledger-Id',
+        'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Master-Token, X-Alta-Master-Token, X-Alta-Master-Key, X-Alta-Session, X-Admin-Key, X-Alta-Tx-Id, X-Vault-Key, X-Alta-Account-Id, X-GitHub-Token, X-Drive-Ledger-Id',
         'Access-Control-Expose-Headers': 'X-Alta-Catalog-Version, X-Alta-Ecosystem-Version, X-Alta-Cache, X-Alta-Zero-KV, X-Alta-Session-Expires',
         'Access-Control-Max-Age': '86400',
         'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
         'Pragma': 'no-cache',
         'Expires': '0',
+        'Vary': 'Origin',
         'X-Alta-Zero-KV': 'true'
     };
-    if (allowedOrigin) {
+    if (allowedOrigin || adminRoute) {
         base['Access-Control-Allow-Credentials'] = 'true';
-        base['Vary'] = 'Origin';
     }
     return extra ? { ...base, ...extra } : base;
 }
@@ -106,7 +135,7 @@ const MAX_GLB_FILE_SIZE_MB = 5;
 const CACHEABLE_PRESENCE_HEADERS = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, POST, HEAD, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Master-Token, X-Vault-Key, X-Alta-Account-Id, X-GitHub-Token, X-Drive-Ledger-Id',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Master-Token, X-Alta-Master-Token, X-Alta-Master-Key, X-Alta-Session, X-Admin-Key, X-Alta-Tx-Id, X-Vault-Key, X-Alta-Account-Id, X-GitHub-Token, X-Drive-Ledger-Id',
     'Access-Control-Expose-Headers': 'X-Alta-Catalog-Version, X-Alta-Ecosystem-Version, X-Alta-Cache, X-Alta-Zero-KV',
     'Access-Control-Max-Age': '86400',
     'Cache-Control': `public, max-age=${PRESENCE_CACHE_MAX_AGE_SEC}`,
@@ -116,7 +145,7 @@ const CACHEABLE_PRESENCE_HEADERS = {
 const CACHEABLE_CATALOG_HEADERS = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, POST, HEAD, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Master-Token, X-Vault-Key, X-Alta-Account-Id, X-GitHub-Token, X-Drive-Ledger-Id',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Master-Token, X-Alta-Master-Token, X-Alta-Master-Key, X-Alta-Session, X-Admin-Key, X-Alta-Tx-Id, X-Vault-Key, X-Alta-Account-Id, X-GitHub-Token, X-Drive-Ledger-Id',
     'Access-Control-Expose-Headers': 'X-Alta-Catalog-Version, X-Alta-Ecosystem-Version, X-Alta-Cache, X-Alta-Zero-KV',
     'Access-Control-Max-Age': '86400',
     'Cache-Control': `public, max-age=${CATALOG_EDGE_CACHE_MAX_AGE_SEC}`,
@@ -126,7 +155,7 @@ const CACHEABLE_CATALOG_HEADERS = {
 const CACHEABLE_ECOSYSTEM_HEADERS = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, POST, HEAD, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Master-Token, X-Vault-Key, X-Alta-Account-Id, X-GitHub-Token, X-Drive-Ledger-Id',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Master-Token, X-Alta-Master-Token, X-Alta-Master-Key, X-Alta-Session, X-Admin-Key, X-Alta-Tx-Id, X-Vault-Key, X-Alta-Account-Id, X-GitHub-Token, X-Drive-Ledger-Id',
     'Access-Control-Expose-Headers': 'X-Alta-Catalog-Version, X-Alta-Ecosystem-Version, X-Alta-Cache, X-Alta-Zero-KV',
     'Access-Control-Max-Age': '86400',
     'Cache-Control': `public, max-age=${ECOSYSTEM_EDGE_CACHE_MAX_AGE_SEC}`,
@@ -836,7 +865,7 @@ function extractMasterTokenFromRequest(request) {
     if (cookies[MASTER_SESSION_COOKIE_NAME] && String(cookies[MASTER_SESSION_COOKIE_NAME]).trim()) {
         return { token: String(cookies[MASTER_SESSION_COOKIE_NAME]).trim(), viaCookie: true };
     }
-    const hdr = request.headers.get('X-Master-Token') || '';
+    const hdr = request.headers.get('X-Master-Token') || request.headers.get('X-Alta-Master-Token') || request.headers.get('X-Alta-Session') || '';
     if (hdr.trim()) return { token: hdr.trim(), viaCookie: false };
     const auth = request.headers.get('Authorization') || '';
     if (/^Master\s+/i.test(auth)) return { token: auth.replace(/^Master\s+/i, '').trim(), viaCookie: false };
@@ -927,6 +956,14 @@ async function checkAdminOrMasterAuth(request, env, kv, requireStrictWhenUnconfi
         return { ok: true, mode: 'master_session', session: masterSession };
     }
     const clearCookie = Boolean(masterSession && masterSession.expired);
+    if (clearCookie) {
+        return {
+            ok: false,
+            status: 401,
+            clearCookie: true,
+            error: 'Sesi Admin (2 jam) telah kedaluwarsa. Silakan login ulang.'
+        };
+    }
     if (!staticAuth.configured && !requireStrictWhenUnconfigured) {
         return { ok: true, mode: 'open_fallback', clearCookie };
     }
@@ -3588,41 +3625,49 @@ export default {
             };
             return new Response(JSON.stringify(payload), { status, headers });
         };
-
-        const url = new URL(request.url);
-        const path = url.pathname.replace(/\/+$/, '') || '/';
-        const kv = getKvBinding(env, request, ctx);
-
-        if (request.method === 'HEAD') {
-            return new Response(null, {
-                status: 200,
-                headers: reqCorsHeaders
-            });
-        }
-
-        if (path === '/status' || path === '/') {
-            const [ptr, onlineState] = await Promise.all([
-                getCatalogDrivePointerCached(request, ctx, kv).catch(() => null),
-                readOnlineUsersCache(Date.now()).catch(() => ({ onlineCount: 0 }))
-            ]);
-            const catVer = ptr ? (Number(ptr.catalogVersion) || 0) : 0;
-            return jsonResponse({
-                ok: true,
-                service: 'alta-hybrid-backend',
-                storageMode: 'hybrid-github-drive-edge-0kv',
-                online: true,
-                zeroKv: true,
-                kvReads: 0,
-                kvWrites: 0,
-                kvBound: false,
-                defaultDriveClientId: PERMANENT_GDRIVE_CLIENT_ID,
-                onlineCount: onlineState.onlineCount || 0,
-                catalogVersion: catVer,
-                timestamp: Date.now()
-            }, 200, catVer ? { 'X-Alta-Catalog-Version': String(catVer) } : null);
-        }
+        const denyAuth = (auth) => jsonResponse(
+            {
+                ok: false,
+                error: (auth && auth.error) || 'Otorisasi Admin diperlukan.',
+                ...(auth && auth.clearCookie ? { sessionExpired: true } : {})
+            },
+            (auth && auth.status) || 401,
+            (auth && auth.clearCookie) ? { 'Set-Cookie': clearMasterSessionCookie() } : null
+        );
 
         try {
+            const url = new URL(request.url);
+            const path = url.pathname.replace(/\/+$/, '') || '/';
+            const kv = getKvBinding(env, request, ctx);
+
+            if (request.method === 'HEAD') {
+                return new Response(null, {
+                    status: 200,
+                    headers: reqCorsHeaders
+                });
+            }
+
+            if (path === '/status' || path === '/') {
+                const [ptr, onlineState] = await Promise.all([
+                    getCatalogDrivePointerCached(request, ctx, kv).catch(() => null),
+                    readOnlineUsersCache(Date.now()).catch(() => ({ onlineCount: 0 }))
+                ]);
+                const catVer = ptr ? (Number(ptr.catalogVersion) || 0) : 0;
+                return jsonResponse({
+                    ok: true,
+                    service: 'alta-hybrid-backend',
+                    storageMode: 'hybrid-github-drive-edge-0kv',
+                    online: true,
+                    zeroKv: true,
+                    kvReads: 0,
+                    kvWrites: 0,
+                    kvBound: false,
+                    defaultDriveClientId: PERMANENT_GDRIVE_CLIENT_ID,
+                    onlineCount: onlineState.onlineCount || 0,
+                    catalogVersion: catVer,
+                    timestamp: Date.now()
+                }, 200, catVer ? { 'X-Alta-Catalog-Version': String(catVer) } : null);
+            }
             // ---------- INDIKATOR PLAYER ONLINE 0-KV (caches.default 5 MENIT) ----------
             if (path === '/api/online/ping' && request.method === 'POST') {
                 const body = await request.json().catch(() => null);
@@ -3817,7 +3862,7 @@ export default {
             // Lapis 2: File Kunci .alta-key (PBKDF2 + AES-256-GCM verifikasi 0-KV)
             if (path === '/api/master/keyfile/register' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, auth.status || 401);
+                if (!auth.ok) return denyAuth(auth);
                 const body = await request.json().catch(() => null);
                 const keyId = sanitizePlainText((body && body.keyId) || '', 64);
                 const proofHex = String((body && body.proofHex) || '').trim();
@@ -3901,7 +3946,7 @@ export default {
 
             if (path === '/api/master/webauthn/register' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, auth.status || 401);
+                if (!auth.ok) return denyAuth(auth);
                 const body = await request.json().catch(() => null);
                 const credentialIdB64u = String((body && body.credentialIdB64u) || '').trim();
                 const publicKeySpkiB64u = String((body && body.publicKeySpkiB64u) || '').trim();
@@ -4046,7 +4091,7 @@ export default {
 
             if (path === '/api/ecosystem/save' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
+                if (!auth.ok) return denyAuth(auth);
                 const body = await request.json().catch(() => null);
                 const payload = (body && body.ecosystem && typeof body.ecosystem === 'object') ? body.ecosystem : body;
                 const saved = await saveValidatedEcosystem(request, kv, payload, Date.now());
@@ -4064,7 +4109,7 @@ export default {
             // ---------- EVENT & PESAN LIVE SERVER (WITA + MODIFIER + HADIAH 1:1) ----------
             if (path === '/api/events/publish' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
+                if (!auth.ok) return denyAuth(auth);
                 const body = await request.json().catch(() => null);
                 if (!body || typeof body !== 'object') {
                     return jsonResponse({ ok: false, error: 'Payload event wajib valid.' }, 400);
@@ -4277,7 +4322,7 @@ export default {
 
             if (path === '/api/economy/audit' && request.method === 'GET') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
+                if (!auth.ok) return denyAuth(auth);
                 const now = Date.now();
                 const { vault, tickRes } = await loadGoldVaultWithMintTick(kv, now);
                 const audit = await computeEconomyAudit(kv, vault);
@@ -4349,7 +4394,7 @@ export default {
 
             if (path === '/api/economy/allocate-tower' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, auth.status || 401);
+                if (!auth.ok) return denyAuth(auth);
                 const body = await request.json().catch(() => null);
                 const amount = Math.floor(Number(body && body.amount) || 0);
                 const targetPool = String((body && body.targetPool) || 'tower').toLowerCase() === 'quiz' ? 'quizPoolGold' : 'towerPoolGold';
@@ -4373,7 +4418,7 @@ export default {
 
             if (path === '/api/economy/stock' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, auth.status || 401);
+                if (!auth.ok) return denyAuth(auth);
                 const body = await request.json().catch(() => null);
                 const itemId = String((body && body.itemId) || '').trim();
                 const stockVal = Math.max(0, Math.floor(Number(body && body.stock) || 0));
@@ -4396,7 +4441,7 @@ export default {
 
             if (path === '/api/economy/grant' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, auth.status || 401);
+                if (!auth.ok) return denyAuth(auth);
                 const body = await request.json().catch(() => null);
                 const accId = normalizeAccountId(body && body.accountId);
                 const amount = Math.floor(Number(body && body.amount) || 0);
@@ -4615,7 +4660,7 @@ export default {
 
             if (path === '/api/economy/shop-delete' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
+                if (!auth.ok) return denyAuth(auth);
                 const body = await request.json().catch(() => null);
                 const itemId = sanitizePlainText((body && body.itemId) || '', 80);
                 if (!itemId) {
@@ -4782,7 +4827,7 @@ export default {
 
             if (path === '/api/economy/punish' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
+                if (!auth.ok) return denyAuth(auth);
                 const body = await request.json().catch(() => null);
                 const accId = normalizeAccountId(body && body.accountId);
                 if (!isValidAccountId(accId)) {
@@ -4801,7 +4846,7 @@ export default {
             // ---------- MODUL ⚖️ HUKUMAN BERTINGKAT (LOOKUP, DRY-RUN PREVIEW, EXECUTE + SNAPSHOT, PARDON/UNDO, AUDIT) ----------
             if (path === '/api/admin/punish/lookup' && request.method === 'GET') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
+                if (!auth.ok) return denyAuth(auth);
                 const accId = normalizeAccountId(url.searchParams.get('accountId'));
                 if (!isValidAccountId(accId)) {
                     return jsonResponse({ ok: false, error: 'Format accountId tidak valid (contoh: ALTA-XXXXXX).' }, 400);
@@ -4852,7 +4897,7 @@ export default {
 
             if (path === '/api/admin/punish/audit' && request.method === 'GET') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
+                if (!auth.ok) return denyAuth(auth);
                 const now = Date.now();
                 const [auditDoc, incDoc] = await Promise.all([
                     kvGetJson(kv, PUNISHMENT_AUDIT_KEY).catch(() => null),
@@ -4869,7 +4914,7 @@ export default {
 
             if (path === '/api/admin/punish/preview' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
+                if (!auth.ok) return denyAuth(auth);
                 const body = await request.json().catch(() => null);
                 const accId = normalizeAccountId(body && body.accountId);
                 if (!isValidAccountId(accId)) {
@@ -4891,7 +4936,7 @@ export default {
 
             if (path === '/api/admin/punish/execute' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
+                if (!auth.ok) return denyAuth(auth);
                 const body = await request.json().catch(() => null);
                 if (String((body && body.confirmText) || '').trim().toUpperCase() !== 'EKSEKUSI HUKUMAN') {
                     return jsonResponse({ ok: false, error: 'Konfirmasi ketik wajib persis "EKSEKUSI HUKUMAN".' }, 400);
@@ -5150,7 +5195,7 @@ export default {
 
             if (path === '/api/admin/punish/pardon' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
+                if (!auth.ok) return denyAuth(auth);
                 const body = await request.json().catch(() => null);
                 const caseId = sanitizePlainText(body && body.caseId, 64);
                 if (!caseId) {
@@ -5289,7 +5334,7 @@ export default {
 
             if (path === '/api/admin/glb/validate' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, false);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
+                if (!auth.ok) return denyAuth(auth);
                 const body = await request.json().catch(() => null);
                 const { ecosystem } = await getValidatedEcosystem(request, ctx, kv);
                 const res = validateGlbModelUrl(
@@ -5303,7 +5348,7 @@ export default {
 
             if (path === '/api/economy/mint/start' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
+                if (!auth.ok) return denyAuth(auth);
                 const body = await request.json().catch(() => ({}));
                 const now = Date.now();
                 const { vault } = await loadGoldVaultWithMintTick(kv, now);
@@ -5333,7 +5378,7 @@ export default {
 
             if (path === '/api/economy/mint/stop' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
+                if (!auth.ok) return denyAuth(auth);
                 const now = Date.now();
                 const { vault } = await loadGoldVaultWithMintTick(kv, now);
                 vault.mintJob.active = false;
@@ -5518,7 +5563,7 @@ export default {
             // ---------- CUSTOM-NERF SEASON RESET (DRY-RUN PREVIEW + SNAPSHOT + TAX 1:1) ----------
             if (path === '/api/admin/season-reset/preview' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
+                if (!auth.ok) return denyAuth(auth);
                 const body = await request.json().catch(() => ({}));
                 const now = Date.now();
                 const [{ ecosystem }, { vault }, playerKeys] = await Promise.all([
@@ -5590,7 +5635,7 @@ export default {
 
             if (path === '/api/admin/season-reset/execute' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
+                if (!auth.ok) return denyAuth(auth);
                 const body = await request.json().catch(() => ({}));
                 if (String((body && body.confirmText) || '').trim().toUpperCase() !== 'RESET SEASON') {
                     return jsonResponse({ ok: false, error: 'Konfirmasi ketik wajib persis "RESET SEASON".' }, 400);
@@ -5723,7 +5768,7 @@ export default {
             // ---------- KELOLA MENARA: BULK FLOOR RANGE EDITOR (PREVIEW, SNAPSHOT, KONFIRMASI, AUDIT) ----------
             if (path === '/api/admin/tower/bulk-preview' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
+                if (!auth.ok) return denyAuth(auth);
                 const body = await request.json().catch(() => ({}));
                 const now = Date.now();
                 const { ecosystem } = await getValidatedEcosystem(request, ctx, kv, true);
@@ -5745,7 +5790,7 @@ export default {
 
             if (path === '/api/admin/tower/bulk-execute' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
+                if (!auth.ok) return denyAuth(auth);
                 const body = await request.json().catch(() => ({}));
                 if (String((body && body.confirmText) || '').trim().toUpperCase() !== 'UBAH MENARA MASSAL') {
                     return jsonResponse({ ok: false, error: 'Konfirmasi ketik wajib persis "UBAH MENARA MASSAL".' }, 400);
@@ -5806,7 +5851,7 @@ export default {
             // ---------- EDITOR SP, STAT & VITAL PER AKUN (SIGNED 1-TIME CLAIM BLOCKCHAIN V16) ----------
             if (path === '/api/admin/player/vital-sp' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
+                if (!auth.ok) return denyAuth(auth);
                 const body = await request.json().catch(() => null);
                 const accId = normalizeAccountId(body && body.accountId);
                 if (!isValidAccountId(accId)) {
@@ -6377,7 +6422,7 @@ export default {
 
                 if (mode === 'admin_refund') {
                     const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                    if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
+                    if (!auth.ok) return denyAuth(auth);
                     const settled = await settlePvpRoomEscrow(kv, room, '', 'Ditutup & Refund oleh Admin.', ecosystem, now);
                     return jsonResponse({ ok: true, settled: true, ...settled, serverTime: now }, 200);
                 }
@@ -6401,7 +6446,7 @@ export default {
             // ---------- KUNCI BUG & BUG AI V2 ('logs:bug_reports') ----------
             if (path === '/api/bugs/list' && request.method === 'GET') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, auth.status || 401);
+                if (!auth.ok) return denyAuth(auth);
                 const doc = (await kvGetJson(kv, BUG_REPORTS_KEY).catch(() => null)) || { logs: [], autoHealHistory: [] };
                 return jsonResponse({ ok: true, bugReports: doc, serverTime: Date.now() }, 200);
             }
@@ -6431,7 +6476,7 @@ export default {
 
             if (path === '/api/bugs/merge-duplicates' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, auth.status || 401);
+                if (!auth.ok) return denyAuth(auth);
                 const now = Date.now();
                 const doc = (await kvGetJson(kv, BUG_REPORTS_KEY).catch(() => null)) || { logs: [], autoHealHistory: [] };
                 const logs = Array.isArray(doc.logs) ? doc.logs : [];
@@ -6461,7 +6506,7 @@ export default {
 
             if (path === '/api/bugs/clear-resolved' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, auth.status || 401);
+                if (!auth.ok) return denyAuth(auth);
                 const now = Date.now();
                 const doc = (await kvGetJson(kv, BUG_REPORTS_KEY).catch(() => null)) || { logs: [], autoHealHistory: [] };
                 const prevLogs = Array.isArray(doc.logs) ? doc.logs : [];
@@ -6474,7 +6519,7 @@ export default {
 
             if (path === '/api/bugs/scan' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, auth.status || 401);
+                if (!auth.ok) return denyAuth(auth);
                 const now = Date.now();
                 const [{ ecosystem }, { vault }, playerKeys, bugDocRaw] = await Promise.all([
                     getValidatedEcosystem(request, ctx, kv),
@@ -6528,7 +6573,7 @@ export default {
 
             if (path === '/api/bugs/heal' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, auth.status || 401);
+                if (!auth.ok) return denyAuth(auth);
                 const body = await request.json().catch(() => ({}));
                 const now = Date.now();
                 const accId = normalizeAccountId(body && body.accountId);
@@ -6972,7 +7017,7 @@ export default {
             // ---------- BRANKAS TIKET 1:1 ('artifacts:unique_tickets' - EMAS/PERAK/KAYU) ----------
             if (path === '/api/tickets/list' && request.method === 'GET') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
+                if (!auth.ok) return denyAuth(auth);
                 const now = Date.now();
                 const { doc, sweep } = await loadTicketsWithExpirySweep(kv, now);
                 return jsonResponse({
@@ -6986,7 +7031,7 @@ export default {
 
             if (path === '/api/tickets/create' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
+                if (!auth.ok) return denyAuth(auth);
                 const body = await request.json().catch(() => null);
                 const tier = String((body && body.tier) || 'KAYU').trim().toUpperCase();
                 if (!VALID_TICKET_TIERS.includes(tier)) {
@@ -7020,7 +7065,7 @@ export default {
 
             if (path === '/api/tickets/assign' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
+                if (!auth.ok) return denyAuth(auth);
                 const body = await request.json().catch(() => null);
                 const ticketId = String((body && body.ticketId) || '').trim();
                 const assignedId = normalizeAccountId(body && body.assignedAccountId);
@@ -7143,7 +7188,7 @@ export default {
 
             if (path === '/api/permissions/music' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
+                if (!auth.ok) return denyAuth(auth);
                 const body = await request.json().catch(() => null);
                 const accId = normalizeAccountId(body && body.accountId);
                 if (!isValidAccountId(accId)) {
@@ -7177,7 +7222,7 @@ export default {
             // ---------- HAPUS AKUN SINGLE & MASSAL (GOLD 1:1 KEMBALI KE BRANKAS ADMIN + CHAIN V17) ----------
             if (path === '/api/admin/player/delete' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, auth.status || 401);
+                if (!auth.ok) return denyAuth(auth);
                 const body = await request.json().catch(() => null);
                 const accId = normalizeAccountId(body && body.accountId);
                 if (!isValidAccountId(accId)) {
@@ -7212,7 +7257,7 @@ export default {
 
             if (path === '/api/admin/players/bulk-delete' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, auth.status || 401);
+                if (!auth.ok) return denyAuth(auth);
                 const body = await request.json().catch(() => null);
                 if (String((body && body.confirmText) || '').trim().toUpperCase() !== 'HAPUS AKUN') {
                     return jsonResponse({ ok: false, error: 'Konfirmasi ketik wajib persis "HAPUS AKUN".' }, 400);
@@ -7253,7 +7298,7 @@ export default {
             // ---------- ENDPOINT GABUNGAN ADMIN BOOTSTRAP (1 REQUEST PARALEL) ----------
             if (path === '/api/admin/bootstrap' && request.method === 'GET') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, false);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, auth.status || 401, auth.clearCookie ? { 'Set-Cookie': clearMasterSessionCookie() } : null);
+                if (!auth.ok) return denyAuth(auth);
 
                 const now = Date.now();
                 const [
@@ -7366,7 +7411,7 @@ export default {
 
             if (path === '/api/catalog/empty' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
+                if (!auth.ok) return denyAuth(auth);
                 const body = await request.json().catch(() => ({}));
                 if (String((body && body.confirmText) || '').trim().toUpperCase() !== 'KOSONGKAN') {
                     return jsonResponse({ ok: false, error: 'Konfirmasi ketik wajib persis "KOSONGKAN".' }, 400);
@@ -7424,7 +7469,7 @@ export default {
                 const wantsFull = url.searchParams.get('full') === '1';
                 if (wantsFull) {
                     const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                    if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
+                    if (!auth.ok) return denyAuth(auth);
                     return jsonResponse({ ok: true, zeroLeakPublic: true, ledger, serverTime: now }, 200);
                 }
                 return jsonResponse({ ok: true, zeroLeakPublic: true, ledger: toZeroLeakPublicLedger(ledger), serverTime: now }, 200);
@@ -7432,7 +7477,7 @@ export default {
 
             if (path === '/api/chain/seal' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
+                if (!auth.ok) return denyAuth(auth);
                 const body = await request.json().catch(() => ({}));
                 const now = Date.now();
                 const [{ vault }, { ecosystem }] = await Promise.all([
@@ -7453,7 +7498,7 @@ export default {
 
             if (path === '/api/chain/decrypt' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
+                if (!auth.ok) return denyAuth(auth);
                 const body = await request.json().catch(() => ({}));
                 const now = Date.now();
                 const ledger = await loadChainLedger(kv, now);
@@ -7490,7 +7535,7 @@ export default {
 
             if (path === '/api/github/push' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
+                if (!auth.ok) return denyAuth(auth);
                 const body = await request.json().catch(() => null);
                 const fileName = sanitizePlainText((body && body.fileName) || '', 80);
                 if (!fileName || !/^[a-zA-Z0-9_.-]+\.json$/.test(fileName)) {
@@ -7564,12 +7609,15 @@ export default {
                 if (isAdminOnlyKey(key)) {
                     const originCheck = validateAdminMutationOrigin(request);
                     if (!originCheck.ok) return jsonResponse({ ok: false, error: originCheck.error }, 403);
+                    if (masterSession && masterSession.expired && !(staticAuth.configured && staticAuth.matched)) {
+                        return denyAuth({ ok: false, status: 401, clearCookie: true, error: 'Sesi Admin (2 jam) telah kedaluwarsa. Silakan login ulang.' });
+                    }
                     if (staticAuth.configured && !isAdminCaller) {
                         return jsonResponse({ ok: false, error: 'Unauthorized admin write.' }, 401);
                     }
-                    if (!staticAuth.configured && (key === ECONOMY_VAULT_KEY || key === ECOSYSTEM_CONFIG_KEY || key === TICKETS_VAULT_KEY)) {
+                    if (!staticAuth.configured && !isAdminCaller) {
                         const masterCfg = await kvGetJson(kv, MASTER_KEY_CONFIG_KEY).catch(() => null);
-                        if (masterCfg && masterCfg.keyHash && !isAdminCaller) {
+                        if (masterCfg && masterCfg.keyHash) {
                             return jsonResponse({ ok: false, error: 'Sesi Kunci Master diperlukan untuk menulis key sistem ini.' }, 401);
                         }
                     }
@@ -7681,10 +7729,8 @@ export default {
                 if (key === MASTER_KEY_CONFIG_KEY || key.startsWith(MASTER_SESSION_PREFIX)) {
                     return jsonResponse({ ok: false, error: 'Key keamanan Master tidak dapat dihapus langsung.' }, 403);
                 }
-                const masterSession = await verifyMasterSessionToken(request, kv, env);
-                if (!checkAdminAuthIfConfigured(request, env, key) && !masterSession) {
-                    return jsonResponse({ ok: false, error: 'Unauthorized admin delete.' }, 401);
-                }
+                const auth = await checkAdminOrMasterAuth(request, env, kv, false);
+                if (!auth.ok) return denyAuth(auth);
                 await kv.removeItem(key);
                 if (key === CATALOG_DRIVE_CONFIG_KEY) {
                     await purgeCatalogEdgeCaches(request);
@@ -7760,10 +7806,8 @@ export default {
             }
 
             if (path === '/admin/presence' && request.method === 'POST') {
-                const masterSession = await verifyMasterSessionToken(request, kv, env);
-                if (!checkAdminAuthIfConfigured(request, env, 'config:admin_profile') && !masterSession) {
-                    return jsonResponse({ ok: false, error: 'Unauthorized admin write.' }, 401);
-                }
+                const auth = await checkAdminOrMasterAuth(request, env, kv, false);
+                if (!auth.ok) return denyAuth(auth);
                 const body = await request.json().catch(() => ({}));
                 const now = Date.now();
                 const existing = (await kvGetJson(kv, 'config:admin_profile').catch(() => null)) || {};
@@ -7906,9 +7950,9 @@ export default {
                 const body = await request.json().catch(() => null);
                 const accountId = normalizeAccountId(body && body.accountId);
                 const senderRole = (body && body.senderRole === 'admin') ? 'admin' : 'player';
-                const masterSession = senderRole === 'admin' ? await verifyMasterSessionToken(request, kv, env) : null;
-                if (senderRole === 'admin' && !checkAdminAuthIfConfigured(request, env, 'config:admin_chat') && !masterSession) {
-                    return jsonResponse({ ok: false, error: 'Unauthorized admin chat send.' }, 401);
+                if (senderRole === 'admin') {
+                    const auth = await checkAdminOrMasterAuth(request, env, kv, false);
+                    if (!auth.ok) return denyAuth(auth);
                 }
                 if (!isValidAccountId(accountId)) {
                     return jsonResponse({ ok: false, error: 'accountId pemain tidak valid.' }, 400);
@@ -7979,9 +8023,9 @@ export default {
             if (path === '/chat/admin/history' && request.method === 'GET') {
                 const accountId = normalizeAccountId(url.searchParams.get('accountId'));
                 const viewer = url.searchParams.get('viewer') === 'admin' ? 'admin' : 'player';
-                const masterSession = viewer === 'admin' ? await verifyMasterSessionToken(request, kv, env) : null;
-                if (viewer === 'admin' && !checkAdminAuthIfConfigured(request, env, 'config:admin_chat') && !masterSession) {
-                    return jsonResponse({ ok: false, error: 'Unauthorized admin chat read.' }, 401);
+                if (viewer === 'admin') {
+                    const auth = await checkAdminOrMasterAuth(request, env, kv, false);
+                    if (!auth.ok) return denyAuth(auth);
                 }
                 if (!isValidAccountId(accountId)) {
                     return jsonResponse({ ok: false, error: 'Parameter accountId tidak valid.' }, 400);
@@ -8026,10 +8070,8 @@ export default {
             }
 
             if (path === '/chat/admin/threads' && request.method === 'GET') {
-                const masterSession = await verifyMasterSessionToken(request, kv, env);
-                if (!checkAdminAuthIfConfigured(request, env, 'config:admin_chat') && !masterSession) {
-                    return jsonResponse({ ok: false, error: 'Unauthorized admin inbox.' }, 401);
-                }
+                const auth = await checkAdminOrMasterAuth(request, env, kv, false);
+                if (!auth.ok) return denyAuth(auth);
                 const now = Date.now();
                 const keys = await kvListAllKeys(kv, 'chat:admin:');
                 const threads = [];
