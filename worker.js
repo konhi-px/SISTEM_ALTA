@@ -54,6 +54,8 @@ function isAdminEndpointPath(pathname) {
         p.startsWith('/api/github') ||
         p.startsWith('/chat/admin') ||
         p.startsWith('/admin/') ||
+        p === '/system/version' ||
+        p === '/api/system/version' ||
         p === '/set' ||
         p === '/delete' ||
         p === '/get' ||
@@ -107,6 +109,9 @@ const GOLD_MINT_DURATION_MS = 86400000; // 1 Gold = 24 jam real-time (86.400.000
 
 const ECOSYSTEM_CONFIG_KEY = 'config:ecosystem';
 const ECOSYSTEM_EDGE_CACHE_MAX_AGE_SEC = 300;
+const SYSTEM_VERSION_KEY = 'system:version';
+const SYSTEM_VERSION_EDGE_CACHE_URL = 'https://internal.alta/system-version-edge';
+const SYSTEM_VERSION_REGEX = /^v?\d+\.\d+\.\d+(-[a-zA-Z0-9.]+)?$/;
 
 const ONLINE_USERS_CACHE_URL = 'https://internal.alta/online-users';
 const ONLINE_USERS_TTL_MS = 300000; // 5 menit (0-KV)
@@ -2336,6 +2341,134 @@ async function saveValidatedEcosystem(request, kv, incomingPayload, now = Date.n
 }
 
 /* ==========================================================================
+   SATU SUMBER KEBENARAN VERSI SISTEM/UI ('system:version' · 0-KV)
+   ========================================================================== */
+
+function normalizeSystemVersionCode(raw) {
+    const clean = String(raw || '').trim();
+    if (!clean || clean.length > 24 || !SYSTEM_VERSION_REGEX.test(clean)) return '';
+    return (clean[0] === 'v' || clean[0] === 'V') ? `v${clean.slice(1)}` : `v${clean}`;
+}
+
+function getWitaCompactDate(tsMs = Date.now()) {
+    const wita = new Date(Number(tsMs) + 8 * 3600 * 1000);
+    const y = wita.getUTCFullYear();
+    const m = String(wita.getUTCMonth() + 1).padStart(2, '0');
+    const d = String(wita.getUTCDate()).padStart(2, '0');
+    return `${y}${m}${d}`;
+}
+
+function buildNextSystemBuildId(prevBuildId = '', now = Date.now()) {
+    const today = getWitaCompactDate(now);
+    const m = String(prevBuildId || '').trim().match(/^(\d{8})-(\d+)$/);
+    if (m && m[1] === today) {
+        return `${today}-${Math.max(1, parseInt(m[2], 10) + 1)}`;
+    }
+    return `${today}-1`;
+}
+
+function sanitizeSystemVersionDoc(raw, fallbackTs = 1797601200000) {
+    const obj = (raw && typeof raw === 'object') ? raw : {};
+    const ver = normalizeSystemVersionCode(obj.version || obj.uiVersion) || 'v2.5.4';
+    const updatedAt = Math.max(0, Number(obj.updatedAt) || 0) || fallbackTs;
+    const buildId = String(obj.buildId || '').trim().slice(0, 32) || `${getWitaCompactDate(updatedAt)}-1`;
+    const note = String(obj.note || '').trim().slice(0, 160);
+    return {
+        version: ver,
+        buildId,
+        note,
+        forceReload: Boolean(obj.forceReload),
+        updatedAt,
+        updatedAtWita: formatWitaDateTime(updatedAt)
+    };
+}
+
+async function purgeSystemVersionEdgeCache() {
+    HYBRID_MEM_STORE.delete(SYSTEM_VERSION_KEY);
+    const cache = (typeof caches !== 'undefined' && caches && caches.default) ? caches.default : null;
+    if (!cache) return;
+    await Promise.all([
+        cache.delete(getHybridCacheReq(SYSTEM_VERSION_KEY)).catch(() => false),
+        cache.delete(new Request(SYSTEM_VERSION_EDGE_CACHE_URL, { method: 'GET' })).catch(() => false)
+    ]);
+}
+
+async function loadCanonicalSystemVersion(request, ctx, kv, bypassEdge = false) {
+    const cache = (typeof caches !== 'undefined' && caches && caches.default) ? caches.default : null;
+    let stored = await kvGetJson(kv, SYSTEM_VERSION_KEY).catch(() => null);
+    if ((!stored || typeof stored !== 'object' || !stored.version) && cache && !bypassEdge) {
+        const cachedResp = await cache.match(new Request(SYSTEM_VERSION_EDGE_CACHE_URL, { method: 'GET' })).catch(() => null);
+        if (cachedResp) {
+            stored = await cachedResp.json().catch(() => null);
+        }
+    }
+    if (stored && typeof stored === 'object' && normalizeSystemVersionCode(stored.version)) {
+        return sanitizeSystemVersionDoc(stored);
+    }
+
+    // Seed awal dari ui-version.json statis HANYA jika backend belum punya data (tidak pernah menimpa backend yg lebih baru)
+    const staticUi = await fetchGithubRawJson('ui-version.json').catch(() => null);
+    if (staticUi && typeof staticUi === 'object' && normalizeSystemVersionCode(staticUi.version || staticUi.uiVersion)) {
+        const seeded = sanitizeSystemVersionDoc({
+            version: staticUi.version || staticUi.uiVersion,
+            buildId: staticUi.buildId || `${getWitaCompactDate(Number(staticUi.updatedAt) || 1797601200000)}-1`,
+            note: staticUi.note || '',
+            forceReload: false,
+            updatedAt: Number(staticUi.updatedAt) || 1797601200000
+        });
+        return seeded;
+    }
+
+    return sanitizeSystemVersionDoc({
+        version: 'v2.5.4',
+        buildId: '20261218-1',
+        note: '',
+        forceReload: false,
+        updatedAt: 1797601200000
+    });
+}
+
+async function saveCanonicalSystemVersion(kv, payload, now = Date.now()) {
+    const rawVer = payload && (payload.version !== undefined ? payload.version : payload.uiVersion);
+    const normalizedVer = normalizeSystemVersionCode(rawVer);
+    if (!normalizedVer) {
+        return { ok: false, error: 'Format versi tidak valid. Gunakan format semver mis. v2.5.4 (maks 16–24 karakter).' };
+    }
+    if (normalizedVer.length > 24) {
+        return { ok: false, error: 'Nomor versi terlalu panjang.' };
+    }
+
+    const prev = await kvGetJson(kv, SYSTEM_VERSION_KEY).catch(() => null);
+    const prevUpdatedAt = (prev && Number(prev.updatedAt)) ? Number(prev.updatedAt) : 0;
+    const nextUpdatedAt = Math.max(now, prevUpdatedAt + 1);
+    const customBuildId = String((payload && payload.buildId) || '').trim().replace(/[^a-zA-Z0-9._-]/g, '').slice(0, 32);
+    const nextBuildId = customBuildId || buildNextSystemBuildId(prev && prev.buildId, nextUpdatedAt);
+
+    const nextDoc = {
+        version: normalizedVer,
+        buildId: nextBuildId,
+        note: String((payload && payload.note) || '').trim().slice(0, 160),
+        forceReload: Boolean(payload && payload.forceReload),
+        updatedAt: nextUpdatedAt,
+        updatedAtWita: formatWitaDateTime(nextUpdatedAt)
+    };
+
+    await purgeSystemVersionEdgeCache();
+    await kv.setItem(SYSTEM_VERSION_KEY, JSON.stringify(nextDoc));
+    const cache = (typeof caches !== 'undefined' && caches && caches.default) ? caches.default : null;
+    if (cache) {
+        await cache.put(
+            new Request(SYSTEM_VERSION_EDGE_CACHE_URL, { method: 'GET' }),
+            new Response(JSON.stringify(nextDoc), {
+                status: 200,
+                headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=86400' }
+            })
+        ).catch(() => {});
+    }
+    return { ok: true, systemVersion: nextDoc };
+}
+
+/* ==========================================================================
    SISTEM EKONOMI TERTUTUP 1:1 ('economy:gold_vault') & MESIN MINT 24 JAM
    ========================================================================== */
 
@@ -3648,9 +3781,10 @@ export default {
             }
 
             if (path === '/status' || path === '/') {
-                const [ptr, onlineState] = await Promise.all([
+                const [ptr, onlineState, sysVer] = await Promise.all([
                     getCatalogDrivePointerCached(request, ctx, kv).catch(() => null),
-                    readOnlineUsersCache(Date.now()).catch(() => ({ onlineCount: 0 }))
+                    readOnlineUsersCache(Date.now()).catch(() => ({ onlineCount: 0 })),
+                    loadCanonicalSystemVersion(request, ctx, kv).catch(() => sanitizeSystemVersionDoc(null))
                 ]);
                 const catVer = ptr ? (Number(ptr.catalogVersion) || 0) : 0;
                 return jsonResponse({
@@ -3665,8 +3799,41 @@ export default {
                     defaultDriveClientId: PERMANENT_GDRIVE_CLIENT_ID,
                     onlineCount: onlineState.onlineCount || 0,
                     catalogVersion: catVer,
+                    systemVersion: sysVer,
                     timestamp: Date.now()
                 }, 200, catVer ? { 'X-Alta-Catalog-Version': String(catVer) } : null);
+            }
+
+            if ((path === '/system/version' || path === '/api/system/version') && request.method === 'GET') {
+                const now = Date.now();
+                const sysVer = await loadCanonicalSystemVersion(request, ctx, kv, true);
+                return jsonResponse({
+                    ok: true,
+                    zeroKv: true,
+                    ...sysVer,
+                    serverTime: now
+                }, 200);
+            }
+
+            if ((path === '/admin/system/version' || path === '/api/admin/system/version') && request.method === 'POST') {
+                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
+                if (!auth.ok) return denyAuth(auth);
+                const body = await request.json().catch(() => null);
+                if (!body || typeof body !== 'object') {
+                    return jsonResponse({ ok: false, error: 'Payload JSON versi sistem wajib valid.' }, 400);
+                }
+                const saved = await saveCanonicalSystemVersion(kv, body, Date.now());
+                if (!saved.ok) {
+                    return jsonResponse({ ok: false, error: saved.error }, 400);
+                }
+                return jsonResponse({
+                    ok: true,
+                    zeroKv: true,
+                    saved: true,
+                    ...saved.systemVersion,
+                    systemVersion: saved.systemVersion,
+                    serverTime: Date.now()
+                }, 200);
             }
             // ---------- INDIKATOR PLAYER ONLINE 0-KV (caches.default 5 MENIT) ----------
             if (path === '/api/online/ping' && request.method === 'POST') {
@@ -3688,12 +3855,16 @@ export default {
 
             if ((path === '/api/online/count' || path === '/online-count') && request.method === 'GET') {
                 const now = Date.now();
-                const state = await readOnlineUsersCache(now);
+                const [state, sysVer] = await Promise.all([
+                    readOnlineUsersCache(now),
+                    loadCanonicalSystemVersion(request, ctx, kv).catch(() => sanitizeSystemVersionDoc(null))
+                ]);
                 return jsonResponse({
                     ok: true,
                     zeroKv: true,
                     onlineCount: state.onlineCount,
                     users: state.onlineList,
+                    systemVersion: sysVer,
                     serverTime: now
                 }, 200);
             }
@@ -4062,7 +4233,10 @@ export default {
             // ---------- PUSAT KONFIGURASI EKOSISTEM & RANK DINAMIS ('config:ecosystem') ----------
             if (path === '/api/ecosystem' && request.method === 'GET') {
                 const bypass = url.searchParams.get('refresh') === '1';
-                const { ecosystem, cacheHit, rolledBack } = await getValidatedEcosystem(request, ctx, kv, bypass);
+                const [{ ecosystem, cacheHit, rolledBack }, sysVer] = await Promise.all([
+                    getValidatedEcosystem(request, ctx, kv, bypass),
+                    loadCanonicalSystemVersion(request, ctx, kv).catch(() => sanitizeSystemVersionDoc(null))
+                ]);
                 const ecoVer = Number(ecosystem.ecosystemVersion) || 1;
                 const allowedOrigin = getAllowedCorsOrigin(request);
                 const ecoCors = allowedOrigin
@@ -4076,6 +4250,7 @@ export default {
                 return new Response(JSON.stringify({
                     ok: true,
                     ecosystem,
+                    systemVersion: sysVer,
                     rolledBack,
                     serverTime: Date.now()
                 }), {
@@ -7310,7 +7485,8 @@ export default {
                     masterCfg,
                     keyfileCfg,
                     webauthnCfg,
-                    masterSession
+                    masterSession,
+                    sysVer
                 ] = await Promise.all([
                     readOnlineUsersCache(now),
                     loadGoldVaultWithMintTick(kv, now),
@@ -7320,7 +7496,8 @@ export default {
                     kvGetJson(kv, MASTER_KEY_CONFIG_KEY).catch(() => null),
                     kvGetJson(kv, MASTER_KEYFILE_CONFIG_KEY).catch(() => null),
                     kvGetJson(kv, MASTER_WEBAUTHN_CONFIG_KEY).catch(() => null),
-                    verifyMasterSessionToken(request, kv, env)
+                    verifyMasterSessionToken(request, kv, env),
+                    loadCanonicalSystemVersion(request, ctx, kv).catch(() => sanitizeSystemVersionDoc(null))
                 ]);
 
                 const audit = await computeEconomyAudit(kv, vaultRes.vault);
@@ -7338,6 +7515,7 @@ export default {
                         storageMode: 'hybrid-github-drive-edge-0kv',
                         serverTime: now
                     },
+                    systemVersion: sysVer,
                     onlineCount: onlineState.onlineCount,
                     onlineUsers: onlineState.onlineList,
                     economy: {

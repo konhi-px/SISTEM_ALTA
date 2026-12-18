@@ -13,6 +13,7 @@
     <link rel="manifest" href="./manifest.json">
     <link rel="icon" type="image/svg+xml" href="./public/icon.svg">
     <link rel="apple-touch-icon" href="./public/apple-touch-icon.png">
+    <script src="./alta-updater.js"></script>
     <style>
         :root {
             --bg-main: #090704;
@@ -411,8 +412,8 @@
 
     <main class="shell">
         <div id="qz-update-banner" class="update-banner mono hidden">
-            <span>✨ Versi UI baru tersedia (<strong id="qz-remote-ver">-</strong>).</span>
-            <button type="button" id="qz-btn-apply-update" class="update-banner-btn">🔄 Perbarui UI</button>
+            <span>Update <strong id="qz-remote-ver" data-alta-version>—</strong> • Data aman</span>
+            <button type="button" id="qz-btn-apply-update" class="update-banner-btn">Perbarui</button>
         </div>
         <header class="topbar">
             <div class="topbar-row">
@@ -425,7 +426,7 @@
                 </div>
             </div>
             <div class="topbar-status-row mono">
-                <span class="badge-chip ver" id="qz-version-pill">v2026.12.18-v2.5.3</span>
+                <span class="badge-chip ver" id="qz-version-pill" data-alta-version>—</span>
                 <span class="badge-chip live" id="qz-live-pill">🟢 <span id="qz-online-count">0</span> Online Live</span>
             </div>
         </header>
@@ -476,7 +477,6 @@
             'use strict';
 
             const API_BASE = 'https://alta-social-backend.opguwehmc.workers.dev';
-            const UI_VERSION_CODE = '2026.12.18-v2.5.3';
             const GITHUB_RAW_BASE = 'https://raw.githubusercontent.com/konhi-px/SISTEM_ALTA/main';
             const STORAGE_KEY = 'SISTEM_ALTA_CANON_V6';
             const STORAGE_BACKUP_KEY = 'SISTEM_ALTA_CANON_BACKUP';
@@ -1078,6 +1078,12 @@
                     fetchJsonSafe(`${API_BASE}/api/online/count?t=${ts}`)
                 ]);
 
+                if (ecoSrv && ecoSrv.systemVersion && window.ALTA_UPDATER) {
+                    window.ALTA_UPDATER.acceptExternalPayload(ecoSrv.systemVersion);
+                }
+                if (onlineRes && onlineRes.systemVersion && window.ALTA_UPDATER) {
+                    window.ALTA_UPDATER.acceptExternalPayload(onlineRes.systemVersion);
+                }
                 if (ecoSrv && ecoSrv.ecosystem) ecosystemData = ecoSrv.ecosystem;
                 else if (ecoGh && typeof ecoGh === 'object') ecosystemData = ecoGh;
 
@@ -1182,6 +1188,9 @@
                         return false;
                     }
                     const data = await res.json().catch(() => null);
+                    if (data && data.systemVersion && window.ALTA_UPDATER) {
+                        window.ALTA_UPDATER.acceptExternalPayload(data.systemVersion);
+                    }
                     if (data && data.ok && Number.isFinite(Number(data.onlineCount))) {
                         onlineCount = Math.max(0, parseInt(data.onlineCount, 10) || 0);
                     }
@@ -1514,99 +1523,41 @@
                 });
             }
 
-            let waitingSwWorker = null;
-            let remoteUiVer = UI_VERSION_CODE;
-            let lastUiVerCheckAt = 0;
-
-            function formatUiVersionBadge(ver) {
-                const clean = String(ver || UI_VERSION_CODE).trim().replace(/^v/i, '');
-                return clean ? `v${clean}` : `v${UI_VERSION_CODE}`;
-            }
-
-            function syncVersionPill(ver) {
-                const pill = document.getElementById('qz-version-pill');
-                if (pill) pill.textContent = formatUiVersionBadge(ver);
-            }
-
-            function showUiUpdateBanner(ver) {
-                remoteUiVer = String(ver || UI_VERSION_CODE).trim().replace(/^v/i, '');
-                syncVersionPill(remoteUiVer);
-                const banner = document.getElementById('qz-update-banner');
-                const verEl = document.getElementById('qz-remote-ver');
-                if (verEl) verEl.textContent = formatUiVersionBadge(remoteUiVer);
-                if (banner) banner.classList.remove('hidden');
+            function syncVersionPill() {
+                if (window.ALTA_UPDATER) {
+                    window.ALTA_UPDATER.applyVersionToDom();
+                }
             }
 
             async function checkUiVersion(force) {
-                const now = Date.now();
-                if (!force && (now - lastUiVerCheckAt) < 30000) return false;
-                if (typeof window === 'undefined' || window.location.protocol === 'file:') return false;
-                lastUiVerCheckAt = now;
-                try {
-                    const res = await fetch(`./ui-version.json?t=${now}`, { cache: 'no-store' });
-                    if (!res.ok) return false;
-                    const data = await res.json().catch(() => null);
-                    const rawVer = data && (data.version || data.uiVersion) ? String(data.version || data.uiVersion).trim() : '';
-                    const rVer = rawVer.replace(/^v/i, '');
-                    if (rVer) {
-                        remoteUiVer = rVer;
-                        syncVersionPill(rVer);
-                        if (rVer !== UI_VERSION_CODE) {
-                            showUiUpdateBanner(rVer);
-                            return true;
-                        }
-                    }
-                } catch (_) {}
+                if (window.ALTA_UPDATER) {
+                    return window.ALTA_UPDATER.checkNow({ reason: 'quiz_check', force: Boolean(force) });
+                }
                 return false;
             }
 
             function initPwa() {
-                syncVersionPill(UI_VERSION_CODE);
+                syncVersionPill();
                 if ('serviceWorker' in navigator && window.location && window.location.protocol !== 'file:') {
                     navigator.serviceWorker.addEventListener('controllerchange', () => {
                         if (window.__altaQuizSwReloading) return;
                         window.__altaQuizSwReloading = true;
                         window.location.reload();
                     });
-                    navigator.serviceWorker.addEventListener('message', (ev) => {
-                        const d = ev && ev.data;
-                        if (d && d.type === 'ALTA_SW_UPDATED' && d.version) {
-                            const rVer = String(d.version).trim().replace(/^v/i, '');
-                            if (rVer && rVer !== UI_VERSION_CODE) showUiUpdateBanner(rVer);
-                        }
-                    });
                     navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
                         if (!reg) return;
-                        if (reg.waiting) {
-                            waitingSwWorker = reg.waiting;
-                            showUiUpdateBanner(remoteUiVer || 'Baru');
-                        }
-                        reg.addEventListener('updatefound', () => {
-                            const nw = reg.installing;
-                            if (!nw) return;
-                            nw.addEventListener('statechange', () => {
-                                if (nw.state === 'installed' && navigator.serviceWorker.controller) {
-                                    waitingSwWorker = nw;
-                                    showUiUpdateBanner(remoteUiVer || 'Baru');
-                                }
-                            });
-                        });
+                        if (window.ALTA_UPDATER) window.ALTA_UPDATER.bindServiceWorkerUpdates(reg);
                         try { reg.update(); } catch (_) {}
                     }).catch(() => {});
                 }
                 const applyBtn = document.getElementById('qz-btn-apply-update');
                 if (applyBtn) {
                     applyBtn.addEventListener('click', async () => {
-                        try {
-                            if (typeof caches !== 'undefined' && caches.keys) {
-                                const keys = await caches.keys();
-                                await Promise.all(keys.map(k => caches.delete(k).catch(() => false)));
-                            }
-                        } catch (_) {}
-                        if (waitingSwWorker) {
-                            try { waitingSwWorker.postMessage({ type: 'SKIP_WAITING' }); } catch (_) {}
+                        if (window.ALTA_UPDATER) {
+                            await window.ALTA_UPDATER.applyCleanUpdate();
+                        } else {
+                            window.location.reload();
                         }
-                        setTimeout(() => { window.location.reload(); }, 180);
                     });
                 }
                 const installBtn = document.getElementById('btn-pwa-install');
@@ -1638,15 +1589,10 @@
                         updateConnectivityPill();
                         render();
                     });
-                    window.addEventListener('focus', () => { checkUiVersion(false); });
-                    document.addEventListener('visibilitychange', () => {
-                        if (!document.hidden) checkUiVersion(false);
-                    });
                     setInterval(() => {
                         if (typeof document !== 'undefined' && document.hidden) return;
                         checkServerConnectivity();
-                        checkUiVersion(false);
-                    }, 25000);
+                    }, 30000);
                 }
 
                 const clockEl = document.getElementById('qz-wita-clock');

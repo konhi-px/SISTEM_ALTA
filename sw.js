@@ -1,10 +1,11 @@
 /* SISTEM - ALTA Canonical Service Worker (Single SW Source • 0-KV Hybrid Strategy) */
-const ALTA_SW_VERSION = '2026.12.18-v2.5.3';
-const ALTA_SW_CACHE = 'alta-pwa-v2.5.3';
+const ALTA_SW_VERSION = 'v2.5.4';
+const ALTA_SW_CACHE = 'alta-pwa-v2.5.4';
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
   './kuis.html',
+  './alta-updater.js',
   './alta-social.js',
   './manifest.json',
   './public/icon.svg',
@@ -77,6 +78,8 @@ function isApiNetworkOnlyRequest(url) {
     path.startsWith('/presence') ||
     path.startsWith('/chat/') ||
     path.startsWith('/admin/') ||
+    path === '/system/version' ||
+    path.startsWith('/system/') ||
     path.startsWith('/live-message/') ||
     path.startsWith('/bugs/') ||
     path.startsWith('/player/') ||
