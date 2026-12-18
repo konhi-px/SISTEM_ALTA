@@ -1364,7 +1364,7 @@
             border: 1px solid rgba(51, 65, 85, 0.85);
             border-radius: 8px;
             padding: 6px 8px;
-            max-height: 82px;
+            max-height: 74px;
             overflow-y: auto;
             display: flex;
             flex-direction: column;
@@ -1394,12 +1394,15 @@
                 grid-template-columns: 1fr;
                 gap: 6px;
             }
+            .arena-fighter-stage.is-target { order: 1; }
             .arena-vs-emblem {
+                order: 2;
                 width: 44px;
                 height: 20px;
                 justify-self: center;
                 font-size: 9px;
             }
+            .arena-fighter-stage.is-you { order: 3; }
             .arena-stage-shell { padding: 8px; }
             .arena-fighter-stage { padding: 7px; }
             .arena-avatar-svg { width: 38px; height: 38px; }
@@ -29404,6 +29407,7 @@
             let confirmLeaveOpen = false;
             let activeActionText = '';
             let feedbackState = null; // { seq, playerPopup, enemyPopup, playerShake, enemyShake, playerStatuses, enemyStatuses }
+            let prevVitals = null; // { roomId, oppId, actorHpPct, actorMpPct, oppHpPct, oppMpPct }
             let fxSeq = 0;
             let fxClearTimer = null;
 
@@ -29540,9 +29544,13 @@
                 const inv = (char && Array.isArray(char.inventory)) ? char.inventory : [];
                 const found = inv.find(it => it && (it.id === eqArtId || it.catalogId === eqArtId));
                 if (found && found.name) return String(found.name);
-                if (typeof ALTA_KV_CATALOG !== 'undefined' && typeof ALTA_KV_CATALOG.findItemById === 'function') {
-                    const cat = ALTA_KV_CATALOG.findItemById(eqArtId);
+                if (typeof ALTA_KV_CATALOG !== 'undefined' && typeof ALTA_KV_CATALOG.getGearDef === 'function') {
+                    const cat = ALTA_KV_CATALOG.getGearDef(eqArtId, true);
                     if (cat && cat.name) return String(cat.name);
+                }
+                if (typeof ITEM_CATALOG !== 'undefined' && Array.isArray(ITEM_CATALOG)) {
+                    const localCat = ITEM_CATALOG.find(it => it && it.id === eqArtId);
+                    if (localCat && localCat.name) return String(localCat.name);
                 }
                 return String(eqArtId).replace(/^(art_|artifact_|item_)/i, '').replace(/[_-]+/g, ' ').trim();
             }
@@ -29735,6 +29743,7 @@
                             ? `Mengaktifkan Artefak ke ${tName}...`
                             : `Menyerang ${tName}...`));
                 renderArena();
+                let pendingVfx = null;
                 try {
                     const res = await fetch(`${API_BASE}/api/arena/action`, {
                         method: 'POST',
@@ -29759,18 +29768,18 @@
                     const logs = Array.isArray(data.roundLogs) ? data.roundLogs : [];
                     parseRoundFeedback(logs, actionType, actor ? actor.name : '');
 
-                    // Putar VFX HTML terisolasi HANYA pada duel pemain / Final 3 / eliminasi
+                    // Jadwalkan VFX HTML terisolasi SETELAH renderArena() selesai agar iframe tidak ter-reload di tengah animasi
                     const hasElim = logs.some(l => /tereliminasi|gugur/i.test(String(l)));
                     if (typeof ALTA_VFX_HOST !== 'undefined' && (actionType === 'skill' || actionType === 'artifact' || data.isFinal3 || hasElim)) {
                         const vfxItemId = actionType === 'artifact' ? eqArt : (activeSkill ? (activeSkill.catalogId || activeSkill.id) : '');
-                        ALTA_VFX_HOST.play({
+                        pendingVfx = {
                             frameId: 'alta-arena-vfx-frame',
                             guardToken: guard.token,
                             itemId: vfxItemId,
                             label: data.isFinal3 ? '🔥 FINAL 3 ARENA!' : (actionType === 'artifact' ? '🧿 ARTEFAK!' : '✨ SKILL ARENA!'),
                             color: data.isFinal3 ? '#f43f5e' : '#f5c542',
                             forceSimpleBurst: true
-                        });
+                        };
                     }
 
                     if (data.rewardSummary) {
@@ -29796,6 +29805,9 @@
                     activeActionText = '';
                     renderArena();
                     renderStatic();
+                    if (pendingVfx && typeof ALTA_VFX_HOST !== 'undefined') {
+                        ALTA_VFX_HOST.play(pendingVfx);
+                    }
                 }
             }
 
@@ -29807,12 +29819,31 @@
                 selectedTargetId = '';
                 confirmLeaveOpen = false;
                 feedbackState = null;
+                prevVitals = null;
                 activeActionText = '';
                 refreshLobby(true);
             }
 
             function tickLocal() {
-                // Sinkronisasi ringan jika ada cooldown aktif tanpa beban CPU
+                if (!activeRoom || activeRoom.settled || !worldState || !worldState.player) return;
+                const accId = normalizeAltaAccountId(worldState.accountId);
+                const actor = (activeRoom.combatants || []).find(c => c && c.id === accId);
+                if (!actor || actor.eliminated || actor.hp <= 0) return;
+                const activeSkill = (worldState.player.skills || []).find(s => s && s.type === 'Aktif') || null;
+                if (!activeSkill) return;
+                const cdSec = getSkillCooldownSec(actor, activeSkill);
+                const metaEl = document.getElementById('arena-skill-cd-meta');
+                const reasonEl = document.getElementById('arena-skill-reason');
+                const btnEl = document.getElementById('arena-skill-btn');
+                const actorMp = Math.max(0, Number(actor.mp) || 0);
+                const skillCost = 25;
+                if (metaEl) metaEl.textContent = `${skillCost} MP${cdSec > 0 ? ` • CD ${cdSec}d` : ''}`;
+                if (reasonEl && actorMp >= skillCost) {
+                    const ready = !busy && cdSec === 0;
+                    reasonEl.textContent = cdSec > 0 ? `Cooldown ${cdSec}d` : (busy ? 'Menunggu aksi...' : 'Siap dilepas');
+                    reasonEl.classList.toggle('ok', ready);
+                    if (btnEl) btnEl.disabled = !ready;
+                }
             }
 
             function setSlots(v) {
@@ -29926,6 +29957,20 @@
                 const actorMpPct = actor ? Math.max(0, Math.min(100, (actor.mp / Math.max(1, actor.maxMp)) * 100)) : 0;
                 const oppHpPct = opp ? Math.max(0, Math.min(100, (opp.hp / Math.max(1, opp.maxHp)) * 100)) : 0;
                 const oppMpPct = opp ? Math.max(0, Math.min(100, (opp.mp / Math.max(1, opp.maxMp)) * 100)) : 0;
+                const sameRoom = prevVitals && prevVitals.roomId === activeRoom.roomId;
+                const sameOpp = sameRoom && opp && prevVitals.oppId === opp.id;
+                const prevActorHpPct = sameRoom ? prevVitals.actorHpPct : actorHpPct;
+                const prevActorMpPct = sameRoom ? prevVitals.actorMpPct : actorMpPct;
+                const prevOppHpPct = sameOpp ? prevVitals.oppHpPct : oppHpPct;
+                const prevOppMpPct = sameOpp ? prevVitals.oppMpPct : oppMpPct;
+                prevVitals = {
+                    roomId: activeRoom.roomId,
+                    oppId: opp ? opp.id : '',
+                    actorHpPct,
+                    actorMpPct,
+                    oppHpPct,
+                    oppMpPct
+                };
 
                 const pBadges = (fx && Array.isArray(fx.playerStatuses)) ? fx.playerStatuses : [];
                 const eBadges = (fx && Array.isArray(fx.enemyStatuses)) ? fx.enemyStatuses : [];
@@ -29969,12 +30014,12 @@
 
                         <div class="arena-vs-grid">
                             ${actor ? `
-                            <div class="arena-fighter-stage ${actor.eliminated ? 'is-eliminated' : ''} ${fx && fx.playerShake ? 'arena-shake' : ''}">
+                            <div class="arena-fighter-stage is-you ${actor.eliminated ? 'is-eliminated' : ''} ${fx && fx.playerShake ? 'arena-shake' : ''}">
                                 <div class="arena-fx-flash ${fx && fx.playerShake ? 'is-active' : ''}"></div>
                                 ${fx && fx.playerPopup ? `<div class="arena-float-dmg ${fx.playerPopup.cls}">${escapeHtml(fx.playerPopup.text)}</div>` : ''}
                                 <div class="arena-fighter-top">
                                     <span class="arena-side-tag you">KAMU</span>
-                                    <span class="text-[9.5px] font-bold text-amber-300 whitespace-nowrap">Rank ${escapeHtml(actor.rankTier || 'F')} • K:${actor.kills || 0}</span>
+                                    <span class="text-[9.5px] font-bold text-amber-300 whitespace-nowrap">[Rank ${escapeHtml(actor.rankTier || 'F')}] • Kill ${actor.kills || 0}</span>
                                 </div>
                                 <div class="arena-avatar-row">
                                     <div class="arena-avatar-svg">
@@ -29983,8 +30028,8 @@
                                     </div>
                                     <div class="min-w-0 flex-1 space-y-1">
                                         <div class="text-[11px] font-extrabold text-cyan-100 truncate">${escapeHtml(actor.name)}</div>
-                                        <div class="arena-bar-track"><div class="arena-bar-fill hp-you" style="width:${actorHpPct}%;"></div></div>
-                                        <div class="arena-bar-track mp"><div class="arena-bar-fill mp" style="width:${actorMpPct}%;"></div></div>
+                                        <div class="arena-bar-track"><div class="arena-bar-fill hp-you" data-target-w="${actorHpPct.toFixed(1)}%" style="width:${(prevActorHpPct).toFixed(1)}%;"></div></div>
+                                        <div class="arena-bar-track mp"><div class="arena-bar-fill mp" data-target-w="${actorMpPct.toFixed(1)}%" style="width:${(prevActorMpPct).toFixed(1)}%;"></div></div>
                                     </div>
                                 </div>
                                 <div class="arena-stat-line">
@@ -30004,7 +30049,7 @@
                                 ${fx && fx.enemyPopup ? `<div class="arena-float-dmg ${fx.enemyPopup.cls}">${escapeHtml(fx.enemyPopup.text)}</div>` : ''}
                                 <div class="arena-fighter-top">
                                     <span class="arena-side-tag target">TARGET</span>
-                                    <span class="text-[9.5px] font-bold text-amber-300 whitespace-nowrap">Rank ${escapeHtml(opp.rankTier || 'F')} • K:${opp.kills || 0}</span>
+                                    <span class="text-[9.5px] font-bold text-amber-300 whitespace-nowrap">[Rank ${escapeHtml(opp.rankTier || 'F')}] • Kill ${opp.kills || 0}</span>
                                 </div>
                                 <div class="arena-avatar-row">
                                     <div class="arena-avatar-svg enemy">
@@ -30013,13 +30058,13 @@
                                     </div>
                                     <div class="min-w-0 flex-1 space-y-1">
                                         <div class="text-[11px] font-extrabold text-rose-100 truncate">${escapeHtml(opp.name)}</div>
-                                        <div class="arena-bar-track"><div class="arena-bar-fill hp-enemy" style="width:${oppHpPct}%;"></div></div>
-                                        <div class="arena-bar-track mp"><div class="arena-bar-fill mp" style="width:${oppMpPct}%;"></div></div>
+                                        <div class="arena-bar-track"><div class="arena-bar-fill hp-enemy" data-target-w="${oppHpPct.toFixed(1)}%" style="width:${(prevOppHpPct).toFixed(1)}%;"></div></div>
+                                        <div class="arena-bar-track mp"><div class="arena-bar-fill mp" data-target-w="${oppMpPct.toFixed(1)}%" style="width:${(prevOppMpPct).toFixed(1)}%;"></div></div>
                                     </div>
                                 </div>
                                 <div class="arena-stat-line">
                                     <span class="text-rose-300 font-bold">HP ${opp.hp}/${opp.maxHp}</span>
-                                    <span class="text-sky-300 font-bold">MP ${opp.mp}/${opp.maxMp}</span>
+                                    <span class="text-sky-300 font-bold">MP ${opp.mp ?? 0}/${opp.maxMp ?? 100}</span>
                                 </div>
                                 <div class="arena-status-row">
                                     ${eBadges.map(b => `<span class="arena-status-chip ${b.cls}">${escapeHtml(b.label)}</span>`).join('')}
@@ -30047,11 +30092,11 @@
                                         <div class="arena-action-reason ${canAct ? 'ok' : ''}">${escapeHtml(atkReason)}</div>
                                     </div>
                                     <div class="arena-action-slot">
-                                        <button type="button" onclick="ALTA_SURVIVAL_ARENA.sendAction('skill')" ${skillReady ? '' : 'disabled'} class="sys-btn arena-action-btn font-bold text-amber-200">
+                                        <button type="button" id="arena-skill-btn" onclick="ALTA_SURVIVAL_ARENA.sendAction('skill')" ${skillReady ? '' : 'disabled'} class="sys-btn arena-action-btn font-bold text-amber-200">
                                             <span class="text-[11px] truncate max-w-full">✨ ${escapeHtml(skillName)}</span>
-                                            <span class="arena-action-meta">${skillCost} MP${skillCdSec > 0 ? ` • CD ${skillCdSec}d` : ''}</span>
+                                            <span id="arena-skill-cd-meta" class="arena-action-meta">${skillCost} MP${skillCdSec > 0 ? ` • CD ${skillCdSec}d` : ''}</span>
                                         </button>
-                                        <div class="arena-action-reason ${skillReady ? 'ok' : ''}">${escapeHtml(skillReason)}</div>
+                                        <div id="arena-skill-reason" class="arena-action-reason ${skillReady ? 'ok' : ''}">${escapeHtml(skillReason)}</div>
                                     </div>
                                     <div class="arena-action-slot">
                                         <button type="button" onclick="ALTA_SURVIVAL_ARENA.sendAction('artifact')" ${artReady ? '' : 'disabled'} class="sys-btn arena-action-btn font-bold text-purple-200">
@@ -30124,6 +30169,20 @@
                     </div>
                 `;
                 mountVfxFrameInStage();
+                if (typeof requestAnimationFrame === 'function') {
+                    requestAnimationFrame(() => {
+                        const bars = root.querySelectorAll('.arena-bar-fill[data-target-w]');
+                        bars.forEach(el => {
+                            const tw = el.getAttribute('data-target-w');
+                            if (tw) el.style.width = tw;
+                        });
+                    });
+                } else {
+                    root.querySelectorAll('.arena-bar-fill[data-target-w]').forEach(el => {
+                        const tw = el.getAttribute('data-target-w');
+                        if (tw) el.style.width = tw;
+                    });
+                }
             }
 
             function initArena() {
