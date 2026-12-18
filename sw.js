@@ -1,11 +1,12 @@
 /* SISTEM - ALTA Canonical Service Worker (Single SW Source • 0-KV Hybrid Strategy) */
-const ALTA_SW_VERSION = 'v2.5.7';
-const ALTA_SW_CACHE = 'alta-pwa-v2.5.7';
+const ALTA_SW_VERSION = 'v2.6.0';
+const ALTA_SW_CACHE = 'alta-pwa-v2.6.0';
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
   './kuis.html',
   './alta-updater.js',
+  './alta-account.js',
   './alta-install-prompt.js',
   './alta-social.js',
   './manifest.json',
@@ -77,7 +78,15 @@ function isApiNetworkOnlyRequest(url) {
     path.startsWith('/bugs/') ||
     path.startsWith('/player/') ||
     path.startsWith('/artifacts/') ||
-    path.startsWith('/catalog/')
+    path.startsWith('/catalog/') ||
+    path.startsWith('/account/') ||
+    path.startsWith('/quiz/') ||
+    path.startsWith('/tower/') ||
+    path.startsWith('/pvp/') ||
+    path.startsWith('/arena/') ||
+    path.startsWith('/events/') ||
+    path.startsWith('/online/') ||
+    path.startsWith('/permissions/')
   ) {
     return true;
   }

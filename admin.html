@@ -2508,7 +2508,7 @@
         <!-- BUAT / GANTI KUNCI PLAYER (OTOMATIS) -->
         <div class="card">
             <label class="lbl" for="pk-target-id">ID Akun Player (Friend Code)</label>
-            <input type="text" id="pk-target-id" class="mono" placeholder="contoh: ALTA-TN7XK9">
+            <input type="text" id="pk-target-id" class="mono" placeholder="contoh: ALTA-XXXXXX">
 
             <label class="lbl" for="pk-target-name">Nama Karakter (Opsional)</label>
             <input type="text" id="pk-target-name" placeholder="Nama pemain di game...">
@@ -2611,7 +2611,7 @@
                         </div>
                         <div style="flex:1">
                             <label class="lbl" for="pr-age">Usia</label>
-                            <input type="text" id="pr-age" placeholder="17 Tahun">
+                            <input type="text" id="pr-age" placeholder="Opsional">
                         </div>
                     </div>
                     <label class="lbl" for="pr-title">Gelar Karakter</label>
@@ -2965,7 +2965,7 @@
 
         <div class="card">
             <label class="lbl" for="mod-account-id">ID Akun / Friend Code Target</label>
-            <input type="text" id="mod-account-id" class="mono" placeholder="contoh: ALTA-TN7XK9 atau player_2">
+            <input type="text" id="mod-account-id" class="mono" placeholder="contoh: ALTA-XXXXXX atau player_2">
 
             <div class="row">
                 <div style="flex:2">
@@ -6046,7 +6046,9 @@
             auditPill.className = `pill ${isOk ? 'pill-ok' : 'pill-err'}`;
         }
         if (formulaEl) {
-            formulaEl.textContent = `Total 8-Kantong: ${sumG.toLocaleString('id-ID')} G (Brankas ${adminG.toLocaleString('id-ID')} + Menara ${towerG.toLocaleString('id-ID')} + Kuis ${quizG.toLocaleString('id-ID')} + Pemain ${playerG.toLocaleString('id-ID')} + Musnah ${destG.toLocaleString('id-ID')} + Klaim ${pendingG.toLocaleString('id-ID')} + Escrow ${pvpEscrowG.toLocaleString('id-ID')} + Arsip ${archiveG.toLocaleString('id-ID')})`;
+            const accCnt = Number.isFinite(Number(audit.loadedPlayers)) ? Number(audit.loadedPlayers) : 0;
+            const accTag = (!audit.auditError && accCnt === 0) ? ' · 0 akun terdaftar (valid)' : '';
+            formulaEl.textContent = `Total 8-Kantong: ${sumG.toLocaleString('id-ID')} G (Brankas ${adminG.toLocaleString('id-ID')} + Menara ${towerG.toLocaleString('id-ID')} + Kuis ${quizG.toLocaleString('id-ID')} + Pemain ${playerG.toLocaleString('id-ID')} + Musnah ${destG.toLocaleString('id-ID')} + Klaim ${pendingG.toLocaleString('id-ID')} + Escrow ${pvpEscrowG.toLocaleString('id-ID')} + Arsip ${archiveG.toLocaleString('id-ID')})${accTag}`;
         }
         if (diffEl) {
             const recShort = audit.recordedHash ? String(audit.recordedHash).slice(0, 14) + '...' : 'NONE';
@@ -9850,7 +9852,7 @@
 
         document.getElementById('pr-acc-id').value = accId;
         document.getElementById('pr-name').value = pl.name || docMeta.playerName || '';
-        document.getElementById('pr-age').value = pl.age || '17 Tahun';
+        document.getElementById('pr-age').value = pl.age || '';
         document.getElementById('pr-title').value = pl.title || 'Pendatang Baru';
         document.getElementById('pr-job').value = pl.job || 'Warrior';
         document.getElementById('pr-element').value = pl.element || 'Api';
@@ -9914,7 +9916,7 @@
         const pl = baseSave.player;
         baseSave.accountId = accId;
         pl.name = name;
-        pl.age = String(document.getElementById('pr-age').value || '').trim() || '17 Tahun';
+        pl.age = String(document.getElementById('pr-age').value || '').trim();
         pl.title = String(document.getElementById('pr-title').value || '').trim() || 'Pendatang Baru';
         pl.job = document.getElementById('pr-job').value || 'Warrior';
         pl.element = document.getElementById('pr-element').value || 'Api';
@@ -10438,7 +10440,7 @@
     async function issueNewPlayerKeyFromForm() {
         if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Master');
         const rawId = String(document.getElementById('pk-target-id').value || '').trim().toUpperCase();
-        if (!rawId) return setMsg('pk-msg', 'Masukkan ID Akun Player (contoh: ALTA-TN7XK9).', true);
+        if (!rawId) return setMsg('pk-msg', 'Masukkan ID Akun Player (contoh: ALTA-XXXXXX).', true);
         const customName = String(document.getElementById('pk-target-name').value || '').trim();
         const customKey = normalizePlayerKeyInput(document.getElementById('pk-custom-key').value);
         if (customKey && !/^ALTA-KEY-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(customKey)) {

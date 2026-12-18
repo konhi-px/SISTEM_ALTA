@@ -1,11 +1,11 @@
 {
-  "version": "v2.5.7",
-  "uiVersion": "v2.5.7",
-  "buildId": "20261218-4",
-  "note": "Pop-up Instal Aplikasi lintas semua browser",
-  "forceReload": false,
-  "updatedAt": 1797635850000,
-  "updatedAtWita": "2026-12-19 07:17:30 WITA",
+  "version": "v2.6.0",
+  "uiVersion": "v2.6.0",
+  "buildId": "20261219-1",
+  "note": "Hapus total akun template & sistem akun baru unik terisolasi per pemain",
+  "forceReload": true,
+  "updatedAt": 1797636900000,
+  "updatedAtWita": "2026-12-19 07:35:00 WITA",
   "minCompatible": "15.0.0",
-  "swCache": "alta-pwa-v2.5.7"
+  "swCache": "alta-pwa-v2.6.0"
 }

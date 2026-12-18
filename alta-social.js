@@ -231,9 +231,16 @@
             if ((method === 'GET' || method === 'HEAD') && !allowCache) {
                 fullUrl += (fullUrl.includes('?') ? '&' : '?') + `t=${Date.now()}`;
             }
+            const reqHeaders = {};
+            if (opts.body) reqHeaders['Content-Type'] = 'application/json';
+            try {
+                if (globalScope.ALTA_ACCOUNT && typeof globalScope.ALTA_ACCOUNT.getAuthHeaders === 'function') {
+                    Object.assign(reqHeaders, globalScope.ALTA_ACCOUNT.getAuthHeaders());
+                }
+            } catch (e) {}
             const resp = await fetch(fullUrl, {
                 method,
-                headers: opts.body ? { 'Content-Type': 'application/json' } : undefined,
+                headers: Object.keys(reqHeaders).length ? reqHeaders : undefined,
                 body: opts.body ? JSON.stringify(opts.body) : undefined,
                 cache: allowCache ? 'default' : 'no-store',
                 keepalive: Boolean(opts.keepalive),

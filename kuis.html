@@ -14,6 +14,7 @@
     <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
     <link rel="apple-touch-icon" sizes="512x512" href="./icon-512.png">
     <script src="./alta-updater.js"></script>
+    <script src="./alta-account.js"></script>
     <script>window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__ALTA_DEFERRED_INSTALL_PROMPT=e;});</script>
     <script src="./alta-install-prompt.js" defer></script>
     <style>
@@ -909,6 +910,9 @@
                         const prev = window.localStorage.getItem(STORAGE_KEY);
                         if (prev && prev !== serialized) window.localStorage.setItem(STORAGE_BACKUP_KEY, prev);
                         window.localStorage.setItem(STORAGE_KEY, serialized);
+                        if (typeof window !== 'undefined' && window.ALTA_ACCOUNT && typeof window.ALTA_ACCOUNT.syncActiveSaveSnapshot === 'function') {
+                            window.ALTA_ACCOUNT.syncActiveSaveSnapshot(snapshot);
+                        }
                     } catch (e) {}
 
                     await idbPutRecord({
@@ -930,6 +934,9 @@
                 const serialized = JSON.stringify(snapshot);
                 try {
                     window.localStorage.setItem(STORAGE_KEY, serialized);
+                    if (typeof window !== 'undefined' && window.ALTA_ACCOUNT && typeof window.ALTA_ACCOUNT.syncActiveSaveSnapshot === 'function') {
+                        window.ALTA_ACCOUNT.syncActiveSaveSnapshot(snapshot);
+                    }
                     return true;
                 } catch (e) {
                     return false;
@@ -937,9 +944,17 @@
             }
 
             async function loadBestSavedWorldState() {
+                if (typeof window !== 'undefined' && window.ALTA_ACCOUNT && typeof window.ALTA_ACCOUNT.loadActiveScopedSave === 'function') {
+                    const scoped = window.ALTA_ACCOUNT.loadActiveScopedSave();
+                    if (scoped && scoped.player) return scoped;
+                }
                 const rawCandidates = [];
                 try {
-                    [STORAGE_KEY, STORAGE_BACKUP_KEY, STORAGE_RECOVERY_KEY].forEach(k => {
+                    const activeKey = (typeof window !== 'undefined' && window.ALTA_ACCOUNT && typeof window.ALTA_ACCOUNT.getScopedSaveKey === 'function')
+                        ? window.ALTA_ACCOUNT.getScopedSaveKey()
+                        : '';
+                    const keysToRead = activeKey ? [activeKey] : [STORAGE_KEY, STORAGE_BACKUP_KEY, STORAGE_RECOVERY_KEY];
+                    keysToRead.forEach(k => {
                         const raw = window.localStorage.getItem(k);
                         if (raw) rawCandidates.push(raw);
                     });
@@ -1435,9 +1450,13 @@
                     }
 
                     const quizTxId = `QZTX-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
+                    const quizHeaders = { 'Content-Type': 'application/json' };
+                    if (typeof window !== 'undefined' && window.ALTA_ACCOUNT && typeof window.ALTA_ACCOUNT.getAuthHeaders === 'function') {
+                        Object.assign(quizHeaders, window.ALTA_ACCOUNT.getAuthHeaders(accId));
+                    }
                     const res = await fetch(`${API_BASE}/api/quiz/claim`, {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
+                        headers: quizHeaders,
                         body: JSON.stringify({
                             accountId: accId,
                             quizId: q.id,
@@ -1664,6 +1683,16 @@
                     });
                 }
 
+                if (typeof window !== 'undefined' && window.ALTA_ACCOUNT) {
+                    window.ALTA_ACCOUNT.clearTemplateOrUnauthLocalState();
+                    if (!window.ALTA_ACCOUNT.hasValidLocalSession()) {
+                        window.ALTA_ACCOUNT.openRegisterModal({
+                            allowClose: false,
+                            onReady: () => { window.location.reload(); }
+                        });
+                        return;
+                    }
+                }
                 worldState = await loadBestSavedWorldState();
                 updateChainPublicSummary();
                 await checkServerConnectivity();
