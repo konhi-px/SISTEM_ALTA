@@ -30,7 +30,7 @@
             <div class="brand-sub" id="auth-state-label">Memeriksa sesi...</div>
         </div>
         <div class="topbar-actions">
-            <span id="topbar-version-pill" class="pill pill-cyan mono" data-alta-version title="Versi Sistem / UI Resmi">v2.7.1</span>
+            <span id="topbar-version-pill" class="pill pill-cyan mono" data-alta-version title="Versi Sistem / UI Resmi">v2.8.0</span>
             <span id="adm-conn-pill" class="pill pill-emerald mono" title="Status Koneksi Panel Admin (Online-Only)">🟢 ONLINE</span>
             <button type="button" class="online-badge-btn" id="topbar-online-badge" onclick="showOnlinePlayersModal()" title="Lihat Player Online Real-Time">
                 <span>🟢</span><span id="topbar-online-count" class="mono">0</span><span>Online</span>
@@ -102,6 +102,9 @@
         </button>
         <button type="button" class="menu-item" data-nav="sec-customization" onclick="openScreen('sec-customization', '🎨 Kustomisasi, Skin & Tema')">
             <span>🎨 Kustomisasi, Skin &amp; Tema</span>
+        </button>
+        <button type="button" class="menu-item" data-nav="sec-interview" onclick="openScreen('sec-interview', '🎤 Ruang Wawancara & HRD')">
+            <span>🎤 Ruang Wawancara &amp; HRD</span>
         </button>
         <button type="button" class="menu-item" data-nav="sec-player-keys" onclick="openScreen('sec-player-keys', '🗝️ Kunci Player')">
             <span>🗝️ Kunci Player</span>
@@ -371,8 +374,8 @@
             </div>
             <div class="stat-grid-2">
                 <div>
-                    <label class="lbl" for="sys-ver-input">Nomor Versi (mis. v2.7.1)</label>
-                    <input type="text" id="sys-ver-input" class="mono" maxlength="16" placeholder="v2.7.1" autocomplete="off">
+                    <label class="lbl" for="sys-ver-input">Nomor Versi (mis. v2.8.0)</label>
+                    <input type="text" id="sys-ver-input" class="mono" maxlength="16" placeholder="v2.8.0" autocomplete="off">
                 </div>
                 <div>
                     <label class="lbl" for="sys-ver-note">Catatan Singkat (Opsional)</label>
@@ -1943,6 +1946,152 @@
     </section>
 
     <!-- =====================================================
+         3I. RUANG WAWANCARA & HRD (HYBRID AI + PvP + CHAOS)
+         ===================================================== -->
+    <section class="screen" id="sec-interview">
+        <div class="sec-head row">
+            <div>
+                <h2>🎤 Ruang Wawancara &amp; HRD</h2>
+                <p>Kontrol penuh mini-game diorama wawancara, 5 mode, ekonomi tertutup 10M, Event Chaos serentak, 13 gelar receh, &amp; Bank Roasting.</p>
+            </div>
+            <div class="row-wrap">
+                <a href="./wawancara.html" class="btn btn-sm btn-cyan">↗ Buka Mini-Game</a>
+                <button type="button" class="btn btn-sm" onclick="refreshInterviewAdminScreen()">↻ Segarkan</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="row" style="margin-bottom:8px;">
+                <strong style="color:#fde68a;">A. Kontrol Utama, Mode &amp; Persona HRD</strong>
+                <span class="pill pill-ok mono" id="int-live-ver-pill">vLive 1</span>
+            </div>
+            <div class="toggle-row">
+                <div><strong>Ruang Wawancara Aktif</strong><span>Matikan untuk menutup sementara / mode pemeliharaan</span></div>
+                <input type="checkbox" id="int-enabled" class="switch" checked>
+            </div>
+            <label class="lbl" for="int-maint-msg">Pesan Tutup Sementara</label>
+            <input type="text" id="int-maint-msg" maxlength="180" placeholder="Ruang Wawancara sedang istirahat...">
+
+            <div class="stat-grid-2" style="margin-top:8px;">
+                <div class="toggle-row"><strong>Solo Pelamar</strong><input type="checkbox" id="int-mode-solo-app" class="switch" checked></div>
+                <div class="toggle-row"><strong>Solo Jadi HRD</strong><input type="checkbox" id="int-mode-solo-hrd" class="switch" checked></div>
+                <div class="toggle-row"><strong>Pass-and-Play (1 HP)</strong><input type="checkbox" id="int-mode-pass" class="switch" checked></div>
+                <div class="toggle-row"><strong>Duel 2 Pelamar vs AI</strong><input type="checkbox" id="int-mode-duel" class="switch" checked></div>
+                <div class="toggle-row"><strong>Online Room (Worker)</strong><input type="checkbox" id="int-mode-online" class="switch"></div>
+                <div class="toggle-row"><strong>TTS Suara Default ON</strong><input type="checkbox" id="int-tts-default" class="switch" checked></div>
+            </div>
+
+            <div class="stat-grid-2" style="margin-top:8px;">
+                <div><label class="lbl" for="int-hrd-name">Nama HRD</label><input type="text" id="int-hrd-name" maxlength="36" value="HRD ALTA"></div>
+                <div><label class="lbl" for="int-hrd-dept">Divisi / Label Panggung</label><input type="text" id="int-hrd-dept" maxlength="48" value="DIVISI REKRUTMEN ALTA"></div>
+                <div>
+                    <label class="lbl" for="int-hrd-mood">Mood Default HRD</label>
+                    <select id="int-hrd-mood">
+                        <option value="judes">😒 Judes</option>
+                        <option value="ramah">😊 Ramah</option>
+                        <option value="curiga">🤨 Curiga</option>
+                        <option value="panik">😱 Panik</option>
+                    </select>
+                </div>
+                <div><label class="lbl" for="int-turn-sec">Timer AFK HRD (10–60 dtk)</label><input type="number" id="int-turn-sec" min="10" max="60" value="25"></div>
+                <div><label class="lbl" for="int-cooldown-sec">Cooldown Kirim (dtk)</label><input type="number" id="int-cooldown-sec" min="1" max="30" value="3"></div>
+            </div>
+            <button type="button" class="btn btn-primary btn-full" data-kv-admin-btn style="margin-top:8px;" onclick="saveInterviewMainSettings()">💾 Simpan Kontrol Utama &amp; Persona</button>
+            <div id="int-main-msg" class="status-text"></div>
+        </div>
+
+        <div class="card">
+            <strong style="color:#86efac;">B. Ekonomi Wawancara Real-Time (Drift 0 G)</strong>
+            <p class="muted" style="margin:4px 0 8px;">Semua tiket masuk langsung ke <strong>Brankas Admin</strong>. Hadiah hanya ditarik dari kantong yang dipilih (bila kosong, otomatis 0 G &amp; tetap dapat gelar).</p>
+            <div class="stat-grid-2">
+                <div><label class="lbl" for="int-fee-gold">Biaya Tiket Masuk (G)</label><input type="number" id="int-fee-gold" min="0" max="500000" value="0"></div>
+                <div><label class="lbl" for="int-rew-acc">Hadiah DITERIMA (G)</label><input type="number" id="int-rew-acc" min="0" max="500000" value="0"></div>
+                <div><label class="lbl" for="int-rew-int">Hadiah MAGANG (G)</label><input type="number" id="int-rew-int" min="0" max="500000" value="0"></div>
+                <div><label class="lbl" for="int-daily-limit">Batas Klaim Harian / Pemain</label><input type="number" id="int-daily-limit" min="0" max="50" value="3"></div>
+                <div style="grid-column:1 / -1;">
+                    <label class="lbl" for="int-rew-wallet">Kantong Sumber Hadiah</label>
+                    <select id="int-rew-wallet">
+                        <option value="vault">Brankas Admin (adminVaultGold)</option>
+                        <option value="tower_quiz">Kas Menara &amp; Kuis (quizPoolGold + towerPoolGold)</option>
+                    </select>
+                </div>
+            </div>
+            <button type="button" class="btn btn-primary btn-full" data-kv-admin-btn style="margin-top:8px;" onclick="saveInterviewEconomy()">💰 Simpan Ekonomi Wawancara</button>
+            <div id="int-econ-msg" class="status-text"></div>
+        </div>
+
+        <div class="card">
+            <div class="row" style="margin-bottom:8px;">
+                <strong style="color:#fcd34d;">C. Pemicu Event Chaos Live (Serentak)</strong>
+                <span id="int-chaos-status" class="pill mono">Tidak ada Event Chaos aktif</span>
+            </div>
+            <div class="row-wrap" style="margin-bottom:8px;align-items:center;">
+                <label class="lbl" for="int-chaos-minutes" style="margin:0;">Durasi (menit):</label>
+                <input type="number" id="int-chaos-minutes" min="1" max="30" value="3" style="width:84px;">
+                <button type="button" class="btn btn-sm btn-err" data-kv-admin-btn onclick="clearInterviewChaos()">⏹ Hentikan Event</button>
+            </div>
+            <div class="row-wrap">
+                <button type="button" class="btn btn-sm btn-primary" data-kv-admin-btn onclick="triggerInterviewChaos('orang_dalam')">✨ Orang Dalam</button>
+                <button type="button" class="btn btn-sm btn-cyan" data-kv-admin-btn onclick="triggerInterviewChaos('party')">🎉 Party</button>
+                <button type="button" class="btn btn-sm btn-err" data-kv-admin-btn onclick="triggerInterviewChaos('kebakaran')">🔥 Kebakaran</button>
+                <button type="button" class="btn btn-sm" data-kv-admin-btn onclick="triggerInterviewChaos('ceo_lewat')">👔 CEO Lewat</button>
+                <button type="button" class="btn btn-sm" data-kv-admin-btn onclick="triggerInterviewChaos('meteor')">☄️ Meteor</button>
+            </div>
+            <div id="int-chaos-msg" class="status-text"></div>
+        </div>
+
+        <div class="card">
+            <strong style="color:#c4b5fd;">D. Kelola 13 Gelar Receh, Bank Roasting &amp; Filter Kata</strong>
+            <div id="int-crud-msg" class="status-text"></div>
+            <h4 style="margin:8px 0 4px;">Tambah / Edit Gelar</h4>
+            <div class="stat-grid-2">
+                <input type="text" id="int-ttl-id" class="mono" placeholder="ID (kosong = otomatis)">
+                <input type="text" id="int-ttl-name" placeholder="Nama gelar receh">
+                <input type="text" id="int-ttl-icon" placeholder="Ikon emoji (mis. 🤝)">
+                <select id="int-ttl-rarity"><option>Umum</option><option>Langka</option><option>Epik</option><option>Legendaris</option><option>Mitos</option></select>
+                <select id="int-ttl-verdict"><option>DITERIMA</option><option>MAGANG</option><option>DITOLAK</option><option>DIUSIR</option></select>
+                <input type="text" id="int-ttl-desc" placeholder="Deskripsi singkat lucu">
+            </div>
+            <button type="button" class="btn btn-cyan btn-sm" style="margin-top:6px;" data-kv-admin-btn onclick="saveInterviewTitleItem()">+ Simpan Gelar</button>
+            <div id="int-titles-list" style="margin-top:8px;max-height:220px;overflow-y:auto;"></div>
+
+            <h4 style="margin:14px 0 4px;">Tambah Aturan Roasting</h4>
+            <div class="stat-grid-2">
+                <input type="text" id="int-rr-name" placeholder="Nama aturan">
+                <input type="text" id="int-rr-keywords" placeholder="kata kunci (pisah koma)">
+                <select id="int-rr-mood"><option value="judes">judes</option><option value="ramah">ramah</option><option value="curiga">curiga</option><option value="panik">panik</option></select>
+                <select id="int-rr-verdict"><option>DITERIMA</option><option>MAGANG</option><option>DITOLAK</option><option>DIUSIR</option></select>
+                <input type="text" id="int-rr-title" class="mono" placeholder="titleId opsional">
+            </div>
+            <textarea id="int-rr-replies" rows="2" placeholder="Balasan HRD (1 baris = 1 variasi)" style="margin-top:6px;width:100%;"></textarea>
+            <button type="button" class="btn btn-cyan btn-sm" style="margin-top:6px;" data-kv-admin-btn onclick="saveInterviewRoastRule()">+ Tambah Aturan Roasting</button>
+            <div id="int-roast-list" style="margin-top:8px;max-height:180px;overflow-y:auto;"></div>
+
+            <h4 style="margin:14px 0 4px;">Kata Terlarang (pisah koma)</h4>
+            <textarea id="int-blocked-words" rows="2" style="width:100%;"></textarea>
+            <button type="button" class="btn btn-sm" style="margin-top:6px;" data-kv-admin-btn onclick="saveInterviewBlockedWords()">💾 Simpan Filter Kata</button>
+        </div>
+
+        <div class="card">
+            <strong style="color:#67e8f9;">E. Arsip, Statistik &amp; Ekspor Config</strong>
+            <div class="stat-grid-2" style="margin-top:8px;">
+                <div class="acc-stat"><span class="lbl-sm">DITERIMA</span><span class="val-sm mono" id="int-stat-accept">0</span></div>
+                <div class="acc-stat"><span class="lbl-sm">MAGANG</span><span class="val-sm mono" id="int-stat-intern">0</span></div>
+                <div class="acc-stat"><span class="lbl-sm">DITOLAK</span><span class="val-sm mono" id="int-stat-reject">0</span></div>
+                <div class="acc-stat"><span class="lbl-sm">DIUSIR</span><span class="val-sm mono" id="int-stat-kick">0</span></div>
+                <div class="acc-stat"><span class="lbl-sm">Tiket Masuk Brankas</span><span class="val-sm mono" id="int-stat-fee">0 G</span></div>
+                <div class="acc-stat"><span class="lbl-sm">Hadiah Dibayarkan</span><span class="val-sm mono" id="int-stat-rew">0 G</span></div>
+            </div>
+            <div id="int-reports-list" style="margin-top:8px;max-height:160px;overflow-y:auto;"></div>
+            <div class="row-wrap" style="margin-top:10px;">
+                <button type="button" class="btn btn-sm btn-cyan" onclick="copyMergedInterviewJson()">📋 Salin interview-config.json</button>
+                <button type="button" class="btn btn-sm btn-primary" onclick="downloadMergedInterviewJson()">⬇️ Unduh interview-config.json</button>
+            </div>
+            <div id="int-export-msg" class="status-text"></div>
+        </div>
+    </section>
+
+    <!-- =====================================================
          5. LAYAR KUNCI PLAYER (OTOMATIS, INSPEKTOR, EDIT 100%, & PEMULIHAN)
          ===================================================== -->
     <section class="screen" id="sec-player-keys">
@@ -3029,6 +3178,7 @@
 
     <script src="./js/admin-auth.js"></script>
     <script src="./js/admin-economy.js"></script>
+    <script src="./js/admin-interview.js"></script>
     <script src="./js/admin-tools.js"></script>
 </body>
                 </html>

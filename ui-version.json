@@ -1,10 +1,10 @@
 {
-  "version": "2.7.1",
-  "buildId": "20261218-3",
-  "note": "Pemisahan modul JS ke ./js/ dan CSS ke ./css/ (refactor murni v2.7.1)",
+  "version": "2.8.0",
+  "buildId": "20261218-4",
+  "note": "Integrasi mini-game diorama Ruang Wawancara ALTA (Hybrid AI + PvP), Event Chaos Live, dan kontrol penuh di admin.html",
   "forceReload": false,
-  "updatedAt": 1797673000000,
-  "updatedAtWita": "2026-12-18 17:20:00 WITA",
+  "updatedAt": 1797673800000,
+  "updatedAtWita": "2026-12-18 17:30:00 WITA",
   "minCompatible": "15.0.0",
-  "swCache": "alta-pwa-v2.7.1"
+  "swCache": "alta-pwa-v2.8.0"
 }

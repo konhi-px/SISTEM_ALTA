@@ -3257,6 +3257,10 @@
                 switchAppMode('quiz');
                 return;
             }
+            if (raw === 'wawancara') {
+                window.location.href = './wawancara.html';
+                return;
+            }
             const parts = raw.split(':');
             const view = parts[1] || 'status';
             const sub = parts[2] || '';

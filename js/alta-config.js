@@ -3552,6 +3552,14 @@
                     if (data && data.ok && Number.isFinite(Number(data.customVersion)) && typeof ALTA_CUSTOMIZATION !== 'undefined') {
                         ALTA_CUSTOMIZATION.handlePingVersion(Number(data.customVersion));
                     }
+                    if (data && data.ok && Number.isFinite(Number(data.interviewVersion))) {
+                        const prevIntV = Number(window.__altaLastInterviewVer || 0);
+                        const nextIntV = Number(data.interviewVersion);
+                        if (nextIntV > 0 && nextIntV !== prevIntV) {
+                            window.__altaLastInterviewVer = nextIntV;
+                            if (typeof window.refreshLobbyWawancaraBadge === 'function') window.refreshLobbyWawancaraBadge();
+                        }
+                    }
                 } catch (e) {
                     if (e && e.name === 'TypeError' && typeof ALTA_NETWORK !== 'undefined') ALTA_NETWORK.setOnline(false);
                 }
@@ -4730,4 +4738,51 @@
             }
             openModal('modal-update-logs');
         }
+
+        // Sinkronisasi status ON/OFF & Event Chaos tombol lobi Ruang Wawancara (0 polling)
+        (function () {
+            const API_BASE_INT = 'https://alta-social-backend.opguwehmc.workers.dev';
+            async function refreshLobbyWawancaraBadge() {
+                const badge = document.getElementById('lobby-wawancara-badge');
+                const sub = document.getElementById('lobby-wawancara-sub');
+                if (!badge) return;
+                try {
+                    const res = await fetch(`${API_BASE_INT}/api/interview/live?t=${Date.now()}`, { cache: 'no-store' });
+                    if (!res.ok) return;
+                    const d = await res.json().catch(() => null);
+                    const m = (d && d.merged) || {};
+                    if (m.enabled === false) {
+                        badge.textContent = 'TUTUP';
+                        badge.className = 'px-1.5 py-0.5 rounded bg-rose-950/90 border border-rose-400/50 text-rose-300 text-[9px] font-black shrink-0';
+                        if (sub) sub.textContent = '· Istirahat';
+                    } else if (m.activeChaosEvent && Number(m.activeChaosEvent.expiresAt) > Date.now()) {
+                        badge.textContent = `${m.activeChaosEvent.icon || '⚡'} CHAOS`;
+                        badge.className = 'px-1.5 py-0.5 rounded bg-amber-950/90 border border-amber-400/70 text-amber-200 text-[9px] font-black shrink-0';
+                        if (sub) sub.textContent = `· ${m.activeChaosEvent.name || 'Event Live'}`;
+                    } else {
+                        badge.textContent = 'BUKA';
+                        badge.className = 'px-1.5 py-0.5 rounded bg-emerald-950/90 border border-emerald-400/50 text-emerald-300 text-[9px] font-black shrink-0';
+                        if (sub) sub.textContent = '· AI & PvP';
+                    }
+                } catch (_) {}
+            }
+            window.refreshLobbyWawancaraBadge = refreshLobbyWawancaraBadge;
+            if (typeof BroadcastChannel === 'function') {
+                try {
+                    const ch = new BroadcastChannel('alta_config_sync');
+                    ch.addEventListener('message', (ev) => {
+                        const t = ev && ev.data && ev.data.type;
+                        if (t === 'INTERVIEW_CONFIG_UPDATED' || t === 'INTERVIEW_CHAOS_UPDATED') {
+                            refreshLobbyWawancaraBadge();
+                        }
+                    });
+                } catch (_) {}
+            }
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', () => setTimeout(refreshLobbyWawancaraBadge, 600));
+            } else {
+                setTimeout(refreshLobbyWawancaraBadge, 600);
+            }
+        })();
+
 

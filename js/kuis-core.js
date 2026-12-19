@@ -2,7 +2,7 @@
             'use strict';
 
             const API_BASE = 'https://alta-social-backend.opguwehmc.workers.dev';
-            const UI_VERSION_CODE = '2.7.1';
+            const UI_VERSION_CODE = '2.8.0';
             function formatUiVersion(ver) {
                 return 'v' + String(ver || UI_VERSION_CODE).replace(/^v+/i, '').trim();
             }

@@ -1,0 +1,387 @@
+{
+  "schemaVersion": 1,
+  "configVersion": 1,
+  "updatedAt": 1797673200000,
+  "updatedAtWita": "2026-12-18 17:25:00 WITA",
+  "enabled": true,
+  "maintenanceMessage": "Ruang Wawancara ALTA sedang istirahat minum kopi. Silakan kembali sebentar lagi.",
+  "modes": {
+    "soloApplicant": true,
+    "soloHrd": true,
+    "passAndPlay": true,
+    "duelAi": true,
+    "onlineRoom": false
+  },
+  "persona": {
+    "hrdName": "HRD ALTA",
+    "department": "DIVISI REKRUTMEN ALTA",
+    "defaultMood": "judes"
+  },
+  "timers": {
+    "hrdTurnSeconds": 25,
+    "submitCooldownSeconds": 3
+  },
+  "economy": {
+    "entryFeeGold": 0,
+    "rewardAcceptedGold": 0,
+    "rewardInternGold": 0,
+    "rewardSourceWallet": "vault",
+    "dailyRewardLimit": 3
+  },
+  "audio": {
+    "ttsEnabledDefault": true
+  },
+  "blockedWords": [
+    "anjing",
+    "bangsat",
+    "kontol",
+    "memek",
+    "tolol",
+    "goblok",
+    "babi",
+    "jancok",
+    "ngentot"
+  ],
+  "titles": [
+    {
+      "id": "TTL_SULTAN_ORANG_DALAM",
+      "name": "Keponakan Direksi",
+      "rarity": "Legendaris",
+      "icon": "🤝",
+      "verdictType": "DITERIMA",
+      "description": "Lolos seleksi tanpa baca CV gara-gara aura jalur khusus.",
+      "enabled": true
+    },
+    {
+      "id": "TTL_PENJILAT_SYARIAH",
+      "name": "Duta Basa-Basi Korporat",
+      "rarity": "Epik",
+      "icon": "💼",
+      "verdictType": "DITERIMA",
+      "description": "Pandai merangkai kalimat indah sampai HRD ikut terharu.",
+      "enabled": true
+    },
+    {
+      "id": "TTL_KARYAWAN_TAHUNAN",
+      "name": "Bintang Lembur Tanpa Keluh",
+      "rarity": "Langka",
+      "icon": "☕",
+      "verdictType": "DITERIMA",
+      "description": "Siap kerja dengan bahan bakar kopi sachet dan doa.",
+      "enabled": true
+    },
+    {
+      "id": "TTL_PENYINTAS_INTERVIEW",
+      "name": "Lulusan Terbaik Menara",
+      "rarity": "Epik",
+      "icon": "🏆",
+      "verdictType": "DITERIMA",
+      "description": "Jawaban stabil, sopan, dan bikin ruang wawancara terasa adem.",
+      "enabled": true
+    },
+    {
+      "id": "TTL_MAGANG_ABADI",
+      "name": "Anak Magang Fotokopi",
+      "rarity": "Umum",
+      "icon": "📎",
+      "verdictType": "MAGANG",
+      "description": "Masih perlu belajar cara membedakan printer dan microwave.",
+      "enabled": true
+    },
+    {
+      "id": "TTL_DUKUN_EXCEL",
+      "name": "Operator Es Teh Divisi",
+      "rarity": "Langka",
+      "icon": "🧋",
+      "verdictType": "MAGANG",
+      "description": "Diterima sementara khusus menjaga logistik minuman dingin.",
+      "enabled": true
+    },
+    {
+      "id": "TTL_PENGISI_KURSI",
+      "name": "Cadangan Bangku Belakang",
+      "rarity": "Umum",
+      "icon": "🪑",
+      "verdictType": "MAGANG",
+      "description": "Potensi ada, tinggal nunggu mood HRD membaik bulan depan.",
+      "enabled": true
+    },
+    {
+      "id": "TTL_PELAMAR_IRIT",
+      "name": "Manusia Satu Kata",
+      "rarity": "Umum",
+      "icon": "🤐",
+      "verdictType": "DITOLAK",
+      "description": "Ngetik sehemat kuota darurat. HRD bingung mau menilai apa.",
+      "enabled": true
+    },
+    {
+      "id": "TTL_SOMBONGCARE",
+      "name": "Calon CEO Sebelum Gajian",
+      "rarity": "Langka",
+      "icon": "🦚",
+      "verdictType": "DITOLAK",
+      "description": "Kepercayaan diri menembus atap, kerendahan hati masih di basement.",
+      "enabled": true
+    },
+    {
+      "id": "TTL_RAJA_NGELANTUR",
+      "name": "Penyair Salah Alamat",
+      "rarity": "Langka",
+      "icon": "📜",
+      "verdictType": "DITOLAK",
+      "description": "Menulis novel panjang padahal cuma ditanya alasan melamar.",
+      "enabled": true
+    },
+    {
+      "id": "TTL_GAJI_MARS",
+      "name": "Negosiator Planet Lain",
+      "rarity": "Epik",
+      "icon": "🚀",
+      "verdictType": "DIUSIR",
+      "description": "Minta gaji setara APBN padahal pengalaman masih baru kemarin.",
+      "enabled": true
+    },
+    {
+      "id": "TTL_BURONAN_SATPAM",
+      "name": "Legenda Payung Hujan",
+      "rarity": "Epik",
+      "icon": "☔",
+      "verdictType": "DIUSIR",
+      "description": "Diantar satpam keluar gedung sambil membawa kenangan basah.",
+      "enabled": true
+    },
+    {
+      "id": "TTL_KORBAN_METEOR",
+      "name": "Saksi Chaos Kantor ALTA",
+      "rarity": "Mitos",
+      "icon": "☄️",
+      "verdictType": "DITERIMA",
+      "description": "Tetap ikut wawancara meski kantor terbakar, party, atau dihujani meteor.",
+      "enabled": true
+    }
+  ],
+  "roastRules": [
+    {
+      "id": "RULE_ORANG_DALAM",
+      "name": "Klaim Orang Dalam / Nepotisme",
+      "keywords": ["orang dalam", "om saya", "paman saya", "tante saya", "titipan", "kenalan bos", "keluarga ceo", "ordal"],
+      "mood": "panik",
+      "verdict": "DITERIMA",
+      "replies": [
+        "Lho... kok tadi nggak bilang dari awal?! Satpam, bawakan kursi pijat dan teh hangat sekarang!",
+        "Ehem, berkas Anda ternyata wangi sekali. Tanda tangan dulu sebelum saya salah ucap!",
+        "Aduh, maaf nada saya tadi agak tinggi. Silakan langsung pilih meja dekat jendela!"
+      ],
+      "titleId": "TTL_SULTAN_ORANG_DALAM",
+      "enabled": true
+    },
+    {
+      "id": "RULE_SOMBONG",
+      "name": "Terlalu Sombong / Meremehkan",
+      "keywords": ["gampang", "terbaik", "jagoan", "saya bos", "kantor butuh saya", "beruntung terima saya", "paling hebat", "noob", "receh", "sombong", "saya ceo"],
+      "mood": "judes",
+      "verdict": "DIUSIR",
+      "replies": [
+        "Hebat sekali, ruangan ini mendadak sempit menampung ego Anda. Payung sudah siap di depan pintu.",
+        "Kami mencari rekan kerja, bukan patung piala keliling. Silakan jalan keluar menikmati hujan!",
+        "Oh, jadi perusahaan kami yang melamar ke Anda? Maaf, kami mengundurkan diri duluan!"
+      ],
+      "titleId": "TTL_SOMBONGCARE",
+      "enabled": true
+    },
+    {
+      "id": "RULE_GAJI_ABSURD",
+      "name": "Tuntutan Gaji & Tunjangan Aneh",
+      "keywords": ["miliar", "triliun", "helikopter", "ferrari", "gaji besar", "minta gaji", "libur tiap hari", "tidur di kantor", "saham 50", "tanpa kerja"],
+      "mood": "panik",
+      "verdict": "DIUSIR",
+      "replies": [
+        "Astaga, angka nol di permintaan Anda sampai bikin kalkulator kantor berasap!",
+        "Tunjangan helikopter dan tidur siang? Satpam, antar tamu ini ke halte terdekat dengan penuh hormat.",
+        "Buset, bahkan kursi saya belum pernah lihat nominal segitu. Coba melamar ke planet tetangga!"
+      ],
+      "titleId": "TTL_GAJI_MARS",
+      "enabled": true
+    },
+    {
+      "id": "RULE_MAGER",
+      "name": "Jujur Mager / Butuh Uang",
+      "keywords": ["gabut", "lapar", "butuh duit", "butuh uang", "bokek", "nganggur", "mager", "rebahan", "malas", "iseng", "disuruh emak"],
+      "mood": "curiga",
+      "verdict": "MAGANG",
+      "replies": [
+        "Jujur banget sampai bikin saya sedih. Ya sudah, coba magang dulu sambil pegang mesin fotokopi.",
+        "Setidaknya Anda tidak mengarang prestasi fiktif. Masuk magang dulu, jaga dispenser!",
+        "Alasannya terlalu realistis untuk ditolak total. Mulai besok latihan bikin teh manis ya."
+      ],
+      "titleId": "TTL_MAGANG_ABADI",
+      "enabled": true
+    },
+    {
+      "id": "RULE_MENARA_TECH",
+      "name": "Bahasa Profesional / Veteran Menara",
+      "keywords": ["tim", "belajar", "tanggung jawab", "disiplin", "kontribusi", "pengalaman", "menara", "kerja sama", "solusi", "target", "komitmen", "siap"],
+      "mood": "ramah",
+      "verdict": "DITERIMA",
+      "replies": [
+        "Nah, jawaban seperti ini yang bikin tinta stempel DITERIMA jadi terasa berguna!",
+        "Struktur jawaban rapi, sikap tenang, cocok sekali dengan budaya kerja Divisi ALTA.",
+        "Luar biasa! Selamat bergabung, jangan lupa cek papan pengumuman lobi setiap pagi."
+      ],
+      "titleId": "TTL_PENYINTAS_INTERVIEW",
+      "enabled": true
+    },
+    {
+      "id": "RULE_MINUMAN_KOPI",
+      "name": "Hobi Kopi / Lembur Santai",
+      "keywords": ["kopi", "lembur", "es teh", "mie", "begadang", "snack", "cemilan", "ngemil", "santai"],
+      "mood": "ramah",
+      "verdict": "DITERIMA",
+      "replies": [
+        "Sepertinya Anda paham rahasia bertahan hidup di kantor ini: kopi hitam dan mental baja.",
+        "Satu frekuensi dengan tim kami! Mulai Senin bawa gelas sendiri ya, gula dibatasi.",
+        "Oke, Anda resmi direkrut karena tahu cara menghargai jam lembur."
+      ],
+      "titleId": "TTL_KARYAWAN_TAHUNAN",
+      "enabled": true
+    },
+    {
+      "id": "RULE_TEKNOLOGI",
+      "name": "Jargon Keren / AI & Strategi",
+      "keywords": ["ai", "digital", "kreatif", "inovasi", "strategi", "data", "sistem", "cepat", "efisien", "algoritma"],
+      "mood": "curiga",
+      "verdict": "MAGANG",
+      "replies": [
+        "Istilahnya canggih semua, tapi coba dulu rapikan tabel jadwal mingguan tanpa error!",
+        "Bagus di teori, mari kita buktikan dulu sebagai tim magang selama beberapa hari.",
+        "Terdengar meyakinkan! Masuk jalur magang dulu biar kita lihat aksi nyatanya."
+      ],
+      "titleId": "TTL_DUKUN_EXCEL",
+      "enabled": true
+    }
+  ],
+  "rainQuotes": [
+    "Minimal payungnya estetik...",
+    "Untung belum sempat cetak kartu nama.",
+    "Pulang dulu, besok ganti jurusan.",
+    "Hujan ini disponsori air mata pelamar.",
+    "Oke, HRD-nya emang lagi laper kayaknya.",
+    "Minimal masih dapat udara segar.",
+    "Nanti kalau sukses, gedung ini kuajak ngopi.",
+    "Catatan: jangan terlalu jujur saat wawancara."
+  ],
+  "npcApplicants": [
+    {
+      "id": "NPC_1",
+      "name": "Budi Fotokopi",
+      "avatar": "🧑‍💼",
+      "role": "Spesialis Kertas Macet",
+      "pitch": "Saya hafal bunyi mesin fotokopi ketika dia lagi ngambek dan butuh dipukul pelan.",
+      "preferredVerdict": "MAGANG"
+    },
+    {
+      "id": "NPC_2",
+      "name": "Rara Teh Manis",
+      "avatar": "👩‍💻",
+      "role": "Analis Cuaca Kantin",
+      "pitch": "Saya punya disiplin tinggi, tepat waktu saat jam istirahat, dan siap bantu tim menyelesaikan target.",
+      "preferredVerdict": "DITERIMA"
+    },
+    {
+      "id": "NPC_3",
+      "name": "Doni Miliar",
+      "avatar": "🕶️",
+      "role": "Calon Direksi Instan",
+      "pitch": "Saya mau masuk langsung jadi bos dengan gaji 1 miliar per minggu plus parkir helikopter pribadi.",
+      "preferredVerdict": "DIUSIR"
+    },
+    {
+      "id": "NPC_4",
+      "name": "Sari Satpam",
+      "avatar": "🧢",
+      "role": "Penjaga Gerbang Malam",
+      "pitch": "Saya terbiasa kerja lembur ditemani kopi sachet dan tahu semua gosip koridor lantai tiga.",
+      "preferredVerdict": "DITERIMA"
+    },
+    {
+      "id": "NPC_5",
+      "name": "Riko Singkat",
+      "avatar": "😐",
+      "role": "Penghemat Huruf",
+      "pitch": "Ya.",
+      "preferredVerdict": "DITOLAK"
+    },
+    {
+      "id": "NPC_6",
+      "name": "Tono Ordal",
+      "avatar": "🤝",
+      "role": "Tamu Jalur Khusus",
+      "pitch": "Saya cuma lewat disuruh paman saya yang katanya kenal akrab sama direksi lantai paling atas.",
+      "preferredVerdict": "DITERIMA"
+    },
+    {
+      "id": "NPC_7",
+      "name": "Lina Puisi",
+      "avatar": "🎭",
+      "role": "Dramaturg Slip Gaji",
+      "pitch": "Hidup adalah perjalanan panjang di bawah rembulan fajar tempat CV saya menari mencari makna kerja abadi.",
+      "preferredVerdict": "DITOLAK"
+    },
+    {
+      "id": "NPC_8",
+      "name": "Bayu Excel",
+      "avatar": "🤓",
+      "role": "Ahli Rumus Nyasar",
+      "pitch": "Saya suka data, inovasi, sistem cepat, dan selalu siap belajar bersama tim baru dari nol.",
+      "preferredVerdict": "MAGANG"
+    }
+  ],
+  "chaosEvents": [
+    {
+      "id": "orang_dalam",
+      "name": "Orang Dalam",
+      "icon": "✨",
+      "defaultDurationSec": 180,
+      "acceptChanceBoost": 45,
+      "bannerText": "✨ EVENT ORANG DALAM! Peluang DITERIMA melonjak drastis di seluruh antrean!",
+      "theme": "gold"
+    },
+    {
+      "id": "party",
+      "name": "Party Kantor",
+      "icon": "🎉",
+      "defaultDurationSec": 180,
+      "acceptChanceBoost": 25,
+      "bannerText": "🎉 PARTY KANTOR! Confetti meledak, suasana HRD sedang super ceria!",
+      "theme": "party"
+    },
+    {
+      "id": "kebakaran",
+      "name": "Kebakaran",
+      "icon": "🔥",
+      "defaultDurationSec": 120,
+      "acceptChanceBoost": -10,
+      "bannerText": "🔥 KEBAKARAN DI DAPUR! HRD panik maksimal, wawancara tetap berjalan darurat!",
+      "theme": "fire"
+    },
+    {
+      "id": "ceo_lewat",
+      "name": "CEO Lewat",
+      "icon": "👔",
+      "defaultDurationSec": 120,
+      "acceptChanceBoost": 15,
+      "bannerText": "👔 CEO SEDANG LEWAT! Semua pura-pura sibuk dan bicara sangat sopan!",
+      "theme": "ceo"
+    },
+    {
+      "id": "meteor",
+      "name": "Meteor",
+      "icon": "☄️",
+      "defaultDurationSec": 120,
+      "acceptChanceBoost": 5,
+      "bannerText": "☄️ HUJAN METEOR! Gedung bergoyang — penyintas mendapat gelar Mitos!",
+      "theme": "meteor"
+    }
+  ]
+}

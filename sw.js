@@ -1,14 +1,16 @@
-const ALTA_SW_CACHE = 'alta-pwa-v2.7.1';
+const ALTA_SW_CACHE = 'alta-pwa-v2.8.0';
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
   './kuis.html',
+  './wawancara.html',
   './admin.html',
   './alta-social.js',
   './alta-updater.js',
   './css/alta-theme.css',
   './css/alta-tailwind.css',
   './css/kuis.css',
+  './css/wawancara.css',
   './css/admin.css',
   './css/admin-modal.css',
   './js/alta-fx-guard.js',
@@ -19,8 +21,14 @@ const APP_SHELL_ASSETS = [
   './js/alta-player-ui.js',
   './js/alta-gameplay.js',
   './js/kuis-core.js',
+  './js/wawancara-data.js',
+  './js/wawancara-audio.js',
+  './js/wawancara-sync.js',
+  './js/wawancara-engine.js',
+  './js/wawancara-ui.js',
   './js/admin-auth.js',
   './js/admin-economy.js',
+  './js/admin-interview.js',
   './js/admin-tools.js',
   './manifest.json',
   './public/icon.svg',
@@ -72,6 +80,8 @@ function isApiNetworkOnlyRequest(url) {
   if (
     path.endsWith('/customization-config.json') ||
     path === '/customization-config.json' ||
+    path.endsWith('/interview-config.json') ||
+    path === '/interview-config.json' ||
     path.endsWith('/ui-version.json') ||
     path === '/ui-version.json'
   ) {
@@ -117,7 +127,7 @@ self.addEventListener('fetch', (event) => {
       : req;
     event.respondWith(
       fetch(fetchReq).then((resp) => {
-        if (resp && resp.ok && url.origin === self.location.origin && !url.pathname.endsWith('ui-version.json') && !url.pathname.endsWith('customization-config.json')) {
+        if (resp && resp.ok && url.origin === self.location.origin && !url.pathname.endsWith('ui-version.json') && !url.pathname.endsWith('customization-config.json') && !url.pathname.endsWith('interview-config.json')) {
           const clone = resp.clone();
           caches.open(ALTA_SW_CACHE).then((c) => c.put(req, clone)).catch(() => {});
         }

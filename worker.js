@@ -81,6 +81,13 @@ const CUSTOMIZATION_BASELINE_FILE = 'customization-config.json';
 const CUSTOMIZATION_BASELINE_CACHE_MS = 60000;
 let _custBaselineMemCache = { at: 0, doc: null };
 
+const INTERVIEW_LIVE_KEY = 'config:interview_live';
+const INTERVIEW_BASELINE_FILE = 'interview-config.json';
+const INTERVIEW_ROOM_PREFIX = 'interview:room:';
+const INTERVIEW_ROOM_TTL_SEC = 600;
+const INTERVIEW_BASELINE_CACHE_MS = 60000;
+let _interviewBaselineMemCache = { at: 0, doc: null };
+
 const ONLINE_USERS_CACHE_URL = 'https://internal.alta/online-users';
 const ONLINE_USERS_TTL_MS = 300000; // 5 menit (0-KV)
 const ONLINE_USERS_TTL_SEC = 300;
@@ -2397,6 +2404,253 @@ async function loadCustomizationBaselineAndLive(kv, now = Date.now(), forceBasel
         live,
         merged: mergeCustomizationConfig(baseline, live)
     };
+}
+
+// ============================================================================
+// HYBRID RUANG WAWANCARA ALTA (BASELINE GITHUB + OVERRIDE LIVE WORKER)
+// ============================================================================
+function createDefaultInterviewBaseline(now = Date.now()) {
+    return {
+        schemaVersion: 1,
+        configVersion: 1,
+        updatedAt: now,
+        enabled: true,
+        maintenanceMessage: 'Ruang Wawancara ALTA sedang ditutup sementara.',
+        modes: { soloApplicant: true, soloHrd: true, passAndPlay: true, duelAi: true, onlineRoom: false },
+        persona: { hrdName: 'HRD ALTA', department: 'DIVISI REKRUTMEN ALTA', defaultMood: 'judes' },
+        timers: { hrdTurnSeconds: 25, submitCooldownSeconds: 3 },
+        economy: { entryFeeGold: 0, rewardAcceptedGold: 0, rewardInternGold: 0, rewardSourceWallet: 'vault', dailyRewardLimit: 3 },
+        audio: { ttsEnabledDefault: true },
+        blockedWords: [],
+        titles: [],
+        roastRules: [],
+        rainQuotes: ['Minimal payungnya estetik...'],
+        npcApplicants: [],
+        chaosEvents: [
+            { id: 'orang_dalam', name: 'Orang Dalam', icon: '✨', defaultDurationSec: 180, acceptChanceBoost: 45, bannerText: '✨ EVENT ORANG DALAM! Peluang DITERIMA melonjak!', theme: 'gold' },
+            { id: 'party', name: 'Party Kantor', icon: '🎉', defaultDurationSec: 180, acceptChanceBoost: 25, bannerText: '🎉 PARTY KANTOR! Confetti meledak!', theme: 'party' },
+            { id: 'kebakaran', name: 'Kebakaran', icon: '🔥', defaultDurationSec: 120, acceptChanceBoost: -10, bannerText: '🔥 KEBAKARAN DI DAPUR! HRD panik maksimal!', theme: 'fire' },
+            { id: 'ceo_lewat', name: 'CEO Lewat', icon: '👔', defaultDurationSec: 120, acceptChanceBoost: 15, bannerText: '👔 CEO SEDANG LEWAT! Semua pura-pura sibuk!', theme: 'ceo' },
+            { id: 'meteor', name: 'Meteor', icon: '☄️', defaultDurationSec: 120, acceptChanceBoost: 5, bannerText: '☄️ HUJAN METEOR! Gedung bergoyang!', theme: 'meteor' }
+        ]
+    };
+}
+
+function createEmptyInterviewLive(now = Date.now()) {
+    return {
+        schemaVersion: 1,
+        liveVersion: 1,
+        updatedAt: now,
+        updatedAtWita: formatWitaDateTime(now),
+        activeChaosEvent: null,
+        stats: { DITERIMA: 0, DITOLAK: 0, MAGANG: 0, DIUSIR: 0, totalFeeToVault: 0, totalRewardPaid: 0 },
+        recentReports: [],
+        integrityHash: ''
+    };
+}
+
+function sanitizeInterviewTitle(t, idx) {
+    if (!t || typeof t !== 'object') return null;
+    const id = sanitizePlainText(t.id || `TTL_CUSTOM_${idx}`, 48).toUpperCase().replace(/[^A-Z0-9_-]/g, '_');
+    const name = sanitizePlainText(t.name || '', 48);
+    if (!id || !name) return null;
+    const verdicts = ['DITERIMA', 'MAGANG', 'DITOLAK', 'DIUSIR'];
+    const vRaw = String(t.verdictType || 'MAGANG').toUpperCase();
+    return {
+        id,
+        name,
+        rarity: sanitizePlainText(t.rarity || 'Umum', 24),
+        icon: sanitizePlainText(t.icon || '🏅', 8),
+        verdictType: verdicts.includes(vRaw) ? vRaw : 'MAGANG',
+        description: sanitizePlainText(t.description || '', 160),
+        enabled: t.enabled !== false
+    };
+}
+
+function sanitizeInterviewRoastRule(r, idx) {
+    if (!r || typeof r !== 'object') return null;
+    const id = sanitizePlainText(r.id || `RULE_CUSTOM_${idx}`, 48).toUpperCase().replace(/[^A-Z0-9_-]/g, '_');
+    const kws = Array.isArray(r.keywords)
+        ? Array.from(new Set(r.keywords.map(k => sanitizePlainText(k, 40).toLowerCase()).filter(Boolean))).slice(0, 30)
+        : [];
+    const replies = Array.isArray(r.replies)
+        ? r.replies.map(x => sanitizePlainText(x, 220)).filter(Boolean).slice(0, 8)
+        : [];
+    if (!id || !kws.length || !replies.length) return null;
+    const verdicts = ['DITERIMA', 'MAGANG', 'DITOLAK', 'DIUSIR'];
+    const moods = ['ramah', 'curiga', 'judes', 'panik'];
+    const vRaw = String(r.verdict || 'MAGANG').toUpperCase();
+    const mRaw = String(r.mood || 'judes').toLowerCase();
+    return {
+        id,
+        name: sanitizePlainText(r.name || id, 60),
+        keywords: kws,
+        mood: moods.includes(mRaw) ? mRaw : 'judes',
+        verdict: verdicts.includes(vRaw) ? vRaw : 'MAGANG',
+        replies,
+        titleId: sanitizePlainText(r.titleId || '', 48).toUpperCase().replace(/[^A-Z0-9_-]/g, '_'),
+        enabled: r.enabled !== false
+    };
+}
+
+function sanitizeInterviewLivePatch(srcRaw, existingLive, now = Date.now(), baseline = null) {
+    const prev = (existingLive && typeof existingLive === 'object') ? { ...createEmptyInterviewLive(now), ...existingLive } : createEmptyInterviewLive(now);
+    const src = (srcRaw && typeof srcRaw === 'object') ? srcRaw : {};
+    const next = { ...prev, updatedAt: now, updatedAtWita: formatWitaDateTime(now) };
+
+    if (src.enabled !== undefined) next.enabled = Boolean(src.enabled);
+    if (src.maintenanceMessage !== undefined) next.maintenanceMessage = sanitizePlainText(src.maintenanceMessage, 180);
+
+    if (src.modes && typeof src.modes === 'object') {
+        const nextModes = { ...(prev.modes && typeof prev.modes === 'object' ? prev.modes : {}) };
+        ['soloApplicant', 'soloHrd', 'passAndPlay', 'duelAi', 'onlineRoom'].forEach(k => {
+            if (src.modes[k] !== undefined) nextModes[k] = Boolean(src.modes[k]);
+        });
+        next.modes = nextModes;
+    }
+
+    if (src.persona && typeof src.persona === 'object') {
+        const p = { ...(prev.persona && typeof prev.persona === 'object' ? prev.persona : {}) };
+        if (src.persona.hrdName !== undefined) p.hrdName = sanitizePlainText(src.persona.hrdName || 'HRD ALTA', 36);
+        if (src.persona.department !== undefined) p.department = sanitizePlainText(src.persona.department || 'DIVISI REKRUTMEN ALTA', 48);
+        if (src.persona.defaultMood !== undefined) {
+            const m = String(src.persona.defaultMood).toLowerCase();
+            p.defaultMood = ['ramah', 'curiga', 'judes', 'panik'].includes(m) ? m : 'judes';
+        }
+        next.persona = p;
+    }
+
+    if (src.timers && typeof src.timers === 'object') {
+        const t = { ...(prev.timers && typeof prev.timers === 'object' ? prev.timers : {}) };
+        if (src.timers.hrdTurnSeconds !== undefined) t.hrdTurnSeconds = Math.floor(clampNumber(src.timers.hrdTurnSeconds, 10, 60, 25));
+        if (src.timers.submitCooldownSeconds !== undefined) t.submitCooldownSeconds = Math.floor(clampNumber(src.timers.submitCooldownSeconds, 1, 30, 3));
+        next.timers = t;
+    }
+
+    if (src.economy && typeof src.economy === 'object') {
+        const ec = { ...(prev.economy && typeof prev.economy === 'object' ? prev.economy : {}) };
+        if (src.economy.entryFeeGold !== undefined) ec.entryFeeGold = Math.floor(clampNumber(src.economy.entryFeeGold, 0, 500000, 0));
+        if (src.economy.rewardAcceptedGold !== undefined) ec.rewardAcceptedGold = Math.floor(clampNumber(src.economy.rewardAcceptedGold, 0, 500000, 0));
+        if (src.economy.rewardInternGold !== undefined) ec.rewardInternGold = Math.floor(clampNumber(src.economy.rewardInternGold, 0, 500000, 0));
+        if (src.economy.dailyRewardLimit !== undefined) ec.dailyRewardLimit = Math.floor(clampNumber(src.economy.dailyRewardLimit, 0, 50, 3));
+        if (src.economy.rewardSourceWallet !== undefined) {
+            const w = String(src.economy.rewardSourceWallet);
+            ec.rewardSourceWallet = ['vault', 'tower_quiz', 'quiz', 'tower'].includes(w) ? w : 'vault';
+        }
+        next.economy = ec;
+    }
+
+    if (src.audio && typeof src.audio === 'object') {
+        next.audio = { ...(prev.audio || {}), ttsEnabledDefault: Boolean(src.audio.ttsEnabledDefault !== false) };
+    }
+
+    if (Array.isArray(src.blockedWords)) {
+        next.blockedWords = Array.from(new Set(src.blockedWords.map(w => sanitizePlainText(w, 32).toLowerCase()).filter(Boolean))).slice(0, 120);
+    }
+    if (Array.isArray(src.titles)) {
+        next.titles = src.titles.slice(0, 40).map((t, i) => sanitizeInterviewTitle(t, i)).filter(Boolean);
+    }
+    if (Array.isArray(src.roastRules)) {
+        next.roastRules = src.roastRules.slice(0, 60).map((r, i) => sanitizeInterviewRoastRule(r, i)).filter(Boolean);
+    }
+    if (Array.isArray(src.rainQuotes)) {
+        next.rainQuotes = src.rainQuotes.map(q => sanitizePlainText(q, 140)).filter(Boolean).slice(0, 40);
+    }
+
+    if (src.clearChaos === true) {
+        next.activeChaosEvent = null;
+    } else if (src.triggerChaos && typeof src.triggerChaos === 'object') {
+        const cid = sanitizePlainText(src.triggerChaos.id || '', 32).toLowerCase();
+        const catalog = (baseline && Array.isArray(baseline.chaosEvents) && baseline.chaosEvents.length)
+            ? baseline.chaosEvents
+            : createDefaultInterviewBaseline(now).chaosEvents;
+        const found = catalog.find(c => c.id === cid);
+        if (found) {
+            const durMin = clampNumber(src.triggerChaos.durationMinutes, 1, 30, Math.max(1, Math.round((found.defaultDurationSec || 180) / 60)));
+            const durSec = Math.floor(durMin * 60);
+            next.activeChaosEvent = {
+                id: found.id,
+                name: found.name,
+                icon: found.icon,
+                bannerText: found.bannerText,
+                theme: found.theme || found.id,
+                acceptChanceBoost: Number(found.acceptChanceBoost) || 0,
+                startedAt: now,
+                expiresAt: now + durSec * 1000
+            };
+        }
+    }
+
+    next.stats = (prev.stats && typeof prev.stats === 'object')
+        ? {
+            DITERIMA: Math.max(0, parseInt(prev.stats.DITERIMA, 10) || 0),
+            DITOLAK: Math.max(0, parseInt(prev.stats.DITOLAK, 10) || 0),
+            MAGANG: Math.max(0, parseInt(prev.stats.MAGANG, 10) || 0),
+            DIUSIR: Math.max(0, parseInt(prev.stats.DIUSIR, 10) || 0),
+            totalFeeToVault: Math.max(0, Math.floor(Number(prev.stats.totalFeeToVault) || 0)),
+            totalRewardPaid: Math.max(0, Math.floor(Number(prev.stats.totalRewardPaid) || 0))
+        }
+        : { DITERIMA: 0, DITOLAK: 0, MAGANG: 0, DIUSIR: 0, totalFeeToVault: 0, totalRewardPaid: 0 };
+    next.recentReports = Array.isArray(prev.recentReports) ? prev.recentReports.slice(0, 60) : [];
+    return next;
+}
+
+async function computeInterviewLiveHash(liveDoc) {
+    const copy = JSON.parse(JSON.stringify(liveDoc || {}));
+    delete copy.integrityHash;
+    return sha256Hex(`ALTA_INTERVIEW_LIVE_V1|${canonicalStringify(copy)}`);
+}
+
+function mergeInterviewConfig(baselineRaw, liveRaw, now = Date.now()) {
+    const b = { ...createDefaultInterviewBaseline(now), ...(baselineRaw && typeof baselineRaw === 'object' ? baselineRaw : {}) };
+    const l = (liveRaw && typeof liveRaw === 'object') ? liveRaw : null;
+    const out = {
+        schemaVersion: 1,
+        configVersion: Math.max(1, parseInt(b.configVersion, 10) || 1),
+        liveVersion: l ? Math.max(1, parseInt(l.liveVersion, 10) || 1) : 1,
+        updatedAt: (l && Number(l.updatedAt)) || Number(b.updatedAt) || now,
+        enabled: (l && l.enabled !== undefined) ? Boolean(l.enabled) : (b.enabled !== false),
+        maintenanceMessage: sanitizePlainText((l && l.maintenanceMessage) || b.maintenanceMessage || '', 180),
+        modes: { ...(createDefaultInterviewBaseline(now).modes), ...(b.modes || {}), ...((l && l.modes) || {}) },
+        persona: { ...(createDefaultInterviewBaseline(now).persona), ...(b.persona || {}), ...((l && l.persona) || {}) },
+        timers: { ...(createDefaultInterviewBaseline(now).timers), ...(b.timers || {}), ...((l && l.timers) || {}) },
+        economy: { ...(createDefaultInterviewBaseline(now).economy), ...(b.economy || {}), ...((l && l.economy) || {}) },
+        audio: { ...(createDefaultInterviewBaseline(now).audio), ...(b.audio || {}), ...((l && l.audio) || {}) },
+        blockedWords: Array.isArray(l && l.blockedWords) ? l.blockedWords : (Array.isArray(b.blockedWords) ? b.blockedWords : []),
+        titles: Array.isArray(l && l.titles) && l.titles.length ? l.titles : (Array.isArray(b.titles) ? b.titles : []),
+        roastRules: Array.isArray(l && l.roastRules) && l.roastRules.length ? l.roastRules : (Array.isArray(b.roastRules) ? b.roastRules : []),
+        rainQuotes: Array.isArray(l && l.rainQuotes) && l.rainQuotes.length ? l.rainQuotes : (Array.isArray(b.rainQuotes) ? b.rainQuotes : []),
+        npcApplicants: Array.isArray(l && l.npcApplicants) && l.npcApplicants.length ? l.npcApplicants : (Array.isArray(b.npcApplicants) ? b.npcApplicants : []),
+        chaosEvents: Array.isArray(b.chaosEvents) && b.chaosEvents.length ? b.chaosEvents : createDefaultInterviewBaseline(now).chaosEvents,
+        activeChaosEvent: null
+    };
+    if (l && l.activeChaosEvent && typeof l.activeChaosEvent === 'object' && Number(l.activeChaosEvent.expiresAt) > now) {
+        out.activeChaosEvent = l.activeChaosEvent;
+    }
+    return out;
+}
+
+async function loadInterviewBaselineAndLive(kv, now = Date.now(), forceBaseline = false) {
+    let baseline = _interviewBaselineMemCache.doc;
+    if (forceBaseline || !baseline || (now - _interviewBaselineMemCache.at) > INTERVIEW_BASELINE_CACHE_MS) {
+        const fetched = await fetchGithubRawJson(INTERVIEW_BASELINE_FILE).catch(() => null);
+        baseline = (fetched && typeof fetched === 'object') ? fetched : createDefaultInterviewBaseline(now);
+        _interviewBaselineMemCache = { at: now, doc: baseline };
+    }
+    const rawLive = await kvGetJson(kv, INTERVIEW_LIVE_KEY).catch(() => null);
+    const live = (rawLive && typeof rawLive === 'object')
+        ? { ...createEmptyInterviewLive(now), ...rawLive, liveVersion: Math.max(1, parseInt(rawLive.liveVersion, 10) || 1) }
+        : createEmptyInterviewLive(now);
+    return {
+        baseline,
+        live,
+        merged: mergeInterviewConfig(baseline, live, now)
+    };
+}
+
+function getWitaDateKey(ts = Date.now()) {
+    const s = formatWitaDateTime(ts);
+    return String(s || '').slice(0, 10);
 }
 
 function getRankOrderIndex(tierId, ecosystem) {
@@ -4727,19 +4981,25 @@ export default {
                     return jsonResponse({ ok: false, error: 'Format accountId tidak valid.' }, 400);
                 }
                 const now = Date.now();
-                const [res, liveCust] = await Promise.all([
+                const [res, liveCust, liveInt] = await Promise.all([
                     writeOnlineUserPing(ctx, { ...body, accountId: accId }, now),
-                    kvGetJson(kv, CUSTOMIZATION_LIVE_KEY).catch(() => null)
+                    kvGetJson(kv, CUSTOMIZATION_LIVE_KEY).catch(() => null),
+                    kvGetJson(kv, INTERVIEW_LIVE_KEY).catch(() => null)
                 ]);
                 const customVersion = Math.max(1, parseInt(liveCust && liveCust.liveVersion, 10) || 1);
+                const interviewVersion = Math.max(1, parseInt(liveInt && liveInt.liveVersion, 10) || 1);
                 return jsonResponse({
                     ok: true,
                     zeroKv: true,
                     onlineCount: res ? res.onlineCount : 0,
                     customVersion,
+                    interviewVersion,
                     entry: res ? res.entry : null,
                     serverTime: now
-                }, 200, { 'X-Alta-Customization-Version': String(customVersion) });
+                }, 200, {
+                    'X-Alta-Customization-Version': String(customVersion),
+                    'X-Alta-Interview-Version': String(interviewVersion)
+                });
             }
 
             if (path === '/api/online/count' && request.method === 'GET') {
@@ -5336,6 +5596,361 @@ export default {
                     'Cache-Control': 'no-store, no-cache, private, max-age=0',
                     'Vary': 'Origin',
                     'X-Alta-Customization-Version': String(nextLive.liveVersion)
+                });
+            }
+
+            // ---------- RUANG WAWANCARA ALTA (HYBRID CONFIG, CHAOS, TX & ONLINE ROOM) ----------
+            if (path === '/api/interview/live' && request.method === 'GET') {
+                const now = Date.now();
+                const { baseline, live, merged } = await loadInterviewBaselineAndLive(kv, now, false);
+                const includeStats = url.searchParams.get('includeStats') === '1';
+                let isAdminReq = false;
+                if (includeStats) {
+                    const auth = await checkAdminOrMasterAuth(request, env, kv, true).catch(() => ({ ok: false }));
+                    isAdminReq = Boolean(auth && auth.ok);
+                }
+                const publicLive = {
+                    schemaVersion: 1,
+                    liveVersion: live.liveVersion || 1,
+                    updatedAt: live.updatedAt || now,
+                    updatedAtWita: live.updatedAtWita || formatWitaDateTime(now),
+                    enabled: live.enabled,
+                    maintenanceMessage: live.maintenanceMessage,
+                    modes: live.modes,
+                    persona: live.persona,
+                    timers: live.timers,
+                    economy: live.economy,
+                    audio: live.audio,
+                    blockedWords: live.blockedWords,
+                    titles: live.titles,
+                    roastRules: live.roastRules,
+                    rainQuotes: live.rainQuotes,
+                    activeChaosEvent: (live.activeChaosEvent && Number(live.activeChaosEvent.expiresAt) > now) ? live.activeChaosEvent : null,
+                    integrityHash: live.integrityHash || ''
+                };
+                if (isAdminReq) {
+                    publicLive.stats = live.stats || { DITERIMA: 0, DITOLAK: 0, MAGANG: 0, DIUSIR: 0, totalFeeToVault: 0, totalRewardPaid: 0 };
+                    publicLive.recentReports = Array.isArray(live.recentReports) ? live.recentReports : [];
+                }
+                return jsonResponse({
+                    ok: true,
+                    liveVersion: publicLive.liveVersion,
+                    live: publicLive,
+                    baseline,
+                    merged,
+                    serverTime: now
+                }, 200, {
+                    'Cache-Control': 'no-store, no-cache, private, max-age=0',
+                    'Vary': 'Origin',
+                    'X-Alta-Interview-Version': String(publicLive.liveVersion)
+                });
+            }
+
+            if (path === '/api/interview/live' && (request.method === 'POST' || request.method === 'PUT')) {
+                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
+                const body = await request.json().catch(() => null);
+                if (!body || typeof body !== 'object') {
+                    return jsonResponse({ ok: false, error: 'Payload konfigurasi wawancara tidak valid.' }, 400);
+                }
+                const now = Date.now();
+                const curData = await loadInterviewBaselineAndLive(kv, now, false);
+                const nextLive = sanitizeInterviewLivePatch(body, curData.live, now, curData.baseline);
+                nextLive.liveVersion = Math.max(1, parseInt(curData.live.liveVersion, 10) || 1) + 1;
+                nextLive.integrityHash = await computeInterviewLiveHash(nextLive);
+                await kv.setItem(INTERVIEW_LIVE_KEY, JSON.stringify(nextLive));
+                await purgeHybridEdgeKeys(request, [INTERVIEW_LIVE_KEY]);
+                const merged = mergeInterviewConfig(curData.baseline, nextLive, now);
+                return jsonResponse({
+                    ok: true,
+                    saved: true,
+                    liveVersion: nextLive.liveVersion,
+                    live: nextLive,
+                    baseline: curData.baseline,
+                    merged,
+                    serverTime: now
+                }, 200, {
+                    'Cache-Control': 'no-store, no-cache, private, max-age=0',
+                    'Vary': 'Origin',
+                    'X-Alta-Interview-Version': String(nextLive.liveVersion)
+                });
+            }
+
+            if (path === '/api/interview/tx' && request.method === 'POST') {
+                const body = await request.json().catch(() => null);
+                const accId = normalizeAccountId(body && (body.accountId || body.playerId));
+                const rawSecret = body && (body.playerSecret || body.playerKey || request.headers.get('X-Player-Secret') || '');
+                const action = String((body && body.action) || 'complete').trim().toLowerCase();
+                if (!isValidAccountId(accId)) {
+                    return jsonResponse({ ok: false, error: 'accountId / playerId tidak valid.' }, 400);
+                }
+                if (action !== 'enter' && action !== 'complete') {
+                    return jsonResponse({ ok: false, error: 'Action wawancara tidak valid.' }, 400);
+                }
+                const now = Date.now();
+                const [{ ecosystem }, { vault }, playerDoc, intData] = await Promise.all([
+                    getValidatedEcosystem(request, ctx, kv),
+                    loadGoldVaultWithMintTick(kv, now),
+                    kvGetJson(kv, `player:${accId}`).catch(() => null),
+                    loadInterviewBaselineAndLive(kv, now, false)
+                ]);
+                if (!playerDoc || typeof playerDoc !== 'object') {
+                    return jsonResponse({ ok: false, error: 'Akun pemain belum terdaftar di server.' }, 404);
+                }
+                const authCheck = await verifyPlayerSecretForPurchase(kv, accId, rawSecret, playerDoc);
+                if (!authCheck.ok) {
+                    return jsonResponse({ ok: false, code: authCheck.code, error: authCheck.error }, authCheck.status);
+                }
+                if (playerDoc.cheatFlagged) {
+                    return jsonResponse({ ok: false, cheatFlagged: true, error: 'Akun ditandai anti-cheat.' }, 403);
+                }
+
+                const merged = intData.merged;
+                const live = intData.live;
+                const econ = merged.economy || {};
+                const serverFee = Math.max(0, Math.floor(Number(econ.entryFeeGold) || 0));
+                const serverRewAcc = Math.max(0, Math.floor(Number(econ.rewardAcceptedGold) || 0));
+                const serverRewInt = Math.max(0, Math.floor(Number(econ.rewardInternGold) || 0));
+
+                const checkExp = (val, srv) => val === undefined || val === null || Math.floor(Number(val)) === srv;
+                if (
+                    !checkExp(body.expectedEntryFee, serverFee) ||
+                    !checkExp(body.expectedRewardAccepted, serverRewAcc) ||
+                    !checkExp(body.expectedRewardIntern, serverRewInt)
+                ) {
+                    return jsonResponse({
+                        ok: false,
+                        code: 'CONFIG_CHANGED',
+                        error: 'Pengaturan biaya/hadiah wawancara baru diubah Admin. Silakan coba ulang.',
+                        liveVersion: live.liveVersion,
+                        config: merged
+                    }, 409);
+                }
+
+                const txIdBase = sanitizePlainText((body && body.txId) || `INT_${now.toString(36)}`, 64);
+                const fullTxId = `${txIdBase}_${action.toUpperCase()}`;
+                if (hasProcessedTx(vault, fullTxId)) {
+                    return jsonResponse({
+                        ok: true,
+                        duplicate: true,
+                        gold: getAuthoritativePlayerGold(playerDoc),
+                        interviewTitles: Array.isArray(playerDoc.interviewTitles) ? playerDoc.interviewTitles : [],
+                        serverTime: now
+                    }, 200);
+                }
+
+                let goldMoved = false;
+                let rewardGold = 0;
+                let walletEmpty = false;
+                let dailyLimitReached = false;
+                let rewardSource = '';
+
+                if (action === 'enter') {
+                    if (!merged.enabled) {
+                        return jsonResponse({ ok: false, error: 'Ruang Wawancara sedang ditutup sementara oleh Admin.' }, 403);
+                    }
+                    const pGold = getAuthoritativePlayerGold(playerDoc);
+                    if (pGold < serverFee) {
+                        return jsonResponse({ ok: false, error: `Gold tidak cukup untuk tiket masuk (${serverFee} G, saldo ${pGold} G).` }, 400);
+                    }
+                    if (serverFee > 0) {
+                        syncGoldIntoPlayerDoc(playerDoc, pGold - serverFee);
+                        vault.adminVaultGold += serverFee;
+                        vault.ledgerVersion += 1;
+                        vault.updatedAt = now;
+                        recordProcessedTx(vault, fullTxId, { type: 'INTERVIEW_FEE', accountId: accId, gold: serverFee });
+                        goldMoved = true;
+                        live.stats = live.stats || { DITERIMA: 0, DITOLAK: 0, MAGANG: 0, DIUSIR: 0, totalFeeToVault: 0, totalRewardPaid: 0 };
+                        live.stats.totalFeeToVault = Math.max(0, Math.floor(Number(live.stats.totalFeeToVault) || 0)) + serverFee;
+                    }
+                } else {
+                    const verdicts = ['DITERIMA', 'DITOLAK', 'MAGANG', 'DIUSIR'];
+                    const verdict = verdicts.includes(String(body.verdict || '').toUpperCase())
+                        ? String(body.verdict).toUpperCase()
+                        : 'MAGANG';
+                    const titleId = sanitizePlainText(body.titleId || '', 64).toUpperCase().replace(/[^A-Z0-9_-]/g, '_');
+
+                    // Simpan koleksi gelar terisolasi di dokumen pemain
+                    const titlesSet = new Set(Array.isArray(playerDoc.interviewTitles) ? playerDoc.interviewTitles : []);
+                    if (titleId) titlesSet.add(titleId);
+                    playerDoc.interviewTitles = Array.from(titlesSet).slice(0, 60);
+
+                    // Hitung batas klaim hadiah harian WITA
+                    const todayKey = getWitaDateKey(now);
+                    const dailyLimit = Math.max(0, Math.floor(Number(econ.dailyRewardLimit) || 0));
+                    const pDaily = (playerDoc.interviewDaily && typeof playerDoc.interviewDaily === 'object') ? playerDoc.interviewDaily : { date: todayKey, count: 0 };
+                    const usedToday = pDaily.date === todayKey ? (parseInt(pDaily.count, 10) || 0) : 0;
+
+                    const wantGold = verdict === 'DITERIMA' ? serverRewAcc : (verdict === 'MAGANG' ? serverRewInt : 0);
+                    if (wantGold > 0) {
+                        if (usedToday >= dailyLimit) {
+                            dailyLimitReached = true;
+                        } else {
+                            const walletMode = String(econ.rewardSourceWallet || 'vault');
+                            if (walletMode === 'vault') {
+                                if (vault.adminVaultGold >= wantGold) {
+                                    vault.adminVaultGold -= wantGold;
+                                    rewardGold = wantGold;
+                                    rewardSource = 'Brankas Admin';
+                                } else {
+                                    walletEmpty = true;
+                                }
+                            } else {
+                                const poolTotal = (vault.quizPoolGold || 0) + (vault.towerPoolGold || 0);
+                                if (poolTotal >= wantGold) {
+                                    let rem = wantGold;
+                                    const cutQuiz = Math.min(vault.quizPoolGold || 0, rem);
+                                    vault.quizPoolGold = (vault.quizPoolGold || 0) - cutQuiz;
+                                    rem -= cutQuiz;
+                                    if (rem > 0) {
+                                        vault.towerPoolGold = (vault.towerPoolGold || 0) - rem;
+                                    }
+                                    rewardGold = wantGold;
+                                    rewardSource = 'Kas Menara & Kuis';
+                                } else {
+                                    walletEmpty = true;
+                                }
+                            }
+                            if (rewardGold > 0) {
+                                syncGoldIntoPlayerDoc(playerDoc, getAuthoritativePlayerGold(playerDoc) + rewardGold);
+                                vault.ledgerVersion += 1;
+                                vault.updatedAt = now;
+                                recordProcessedTx(vault, fullTxId, { type: 'INTERVIEW_REWARD', accountId: accId, gold: rewardGold, source: rewardSource });
+                                playerDoc.interviewDaily = { date: todayKey, count: usedToday + 1 };
+                                goldMoved = true;
+                            }
+                        }
+                    }
+
+                    // Update statistik & laporan ringkas
+                    live.stats = live.stats || { DITERIMA: 0, DITOLAK: 0, MAGANG: 0, DIUSIR: 0, totalFeeToVault: 0, totalRewardPaid: 0 };
+                    live.stats[verdict] = (parseInt(live.stats[verdict], 10) || 0) + 1;
+                    live.stats.totalRewardPaid = Math.max(0, Math.floor(Number(live.stats.totalRewardPaid) || 0)) + rewardGold;
+                    const rep = {
+                        at: now,
+                        witaTime: formatWitaDateTime(now),
+                        verdict,
+                        mode: sanitizePlainText(body.mode || 'soloApplicant', 24),
+                        titleId,
+                        rewardGold
+                    };
+                    live.recentReports = [rep].concat(Array.isArray(live.recentReports) ? live.recentReports : []).slice(0, 50);
+                }
+
+                playerDoc.stateRevision = (Math.max(0, parseInt(playerDoc.stateRevision, 10) || 0)) + 1;
+                playerDoc.updatedAt = now;
+                await kv.setItem(`player:${accId}`, JSON.stringify(playerDoc));
+
+                if (goldMoved) {
+                    await sealVaultHash(kv, vault);
+                    await kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault));
+                    await appendChainBlock(kv, env, action === 'enter' ? 'INTERVIEW_TICKET' : 'INTERVIEW_REWARD', {
+                        txId: fullTxId,
+                        accountId: accId,
+                        action,
+                        feeGold: action === 'enter' ? serverFee : 0,
+                        rewardGold,
+                        rewardSource
+                    }, vault, ecosystem, now).catch(() => {});
+                }
+
+                live.updatedAt = now;
+                live.updatedAtWita = formatWitaDateTime(now);
+                live.integrityHash = await computeInterviewLiveHash(live);
+                await kv.setItem(INTERVIEW_LIVE_KEY, JSON.stringify(live));
+                await purgeHybridEdgeKeys(request, [`player:${accId}`, INTERVIEW_LIVE_KEY].concat(goldMoved ? [ECONOMY_VAULT_KEY] : []));
+
+                return jsonResponse({
+                    ok: true,
+                    action,
+                    feeGold: action === 'enter' ? serverFee : 0,
+                    rewardGold,
+                    rewardSource,
+                    walletEmpty,
+                    dailyLimitReached,
+                    gold: getAuthoritativePlayerGold(playerDoc),
+                    interviewTitles: Array.isArray(playerDoc.interviewTitles) ? playerDoc.interviewTitles : [],
+                    liveVersion: live.liveVersion,
+                    serverTime: now
+                }, 200, { 'X-Alta-Interview-Version': String(live.liveVersion) });
+            }
+
+            if (
+                (path === '/api/interview/room/create' || path === '/api/interview/room/join' || path === '/api/interview/room/action') &&
+                request.method === 'POST'
+            ) {
+                const now = Date.now();
+                const intData = await loadInterviewBaselineAndLive(kv, now, false);
+                if (!intData.merged.modes || !intData.merged.modes.onlineRoom) {
+                    return jsonResponse({ ok: false, code: 'ONLINE_ROOM_DISABLED', error: 'Mode Online Room sedang dimatikan Admin.' }, 403);
+                }
+                const body = await request.json().catch(() => null);
+                const accId = normalizeAccountId(body && (body.accountId || body.playerId));
+                const rawSecret = body && (body.playerSecret || body.playerKey || request.headers.get('X-Player-Secret') || '');
+                if (!isValidAccountId(accId)) return jsonResponse({ ok: false, error: 'accountId tidak valid.' }, 400);
+                const playerDoc = await kvGetJson(kv, `player:${accId}`).catch(() => null);
+                if (!playerDoc) return jsonResponse({ ok: false, error: 'Akun pemain tidak ditemukan.' }, 404);
+                const authCheck = await verifyPlayerSecretForPurchase(kv, accId, rawSecret, playerDoc);
+                if (!authCheck.ok) return jsonResponse({ ok: false, code: authCheck.code, error: authCheck.error }, authCheck.status);
+
+                if (path === '/api/interview/room/create') {
+                    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+                    let code = '';
+                    for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+                    const room = {
+                        code,
+                        createdAt: now,
+                        lastActionAt: now,
+                        members: [{ accountId: accId, name: sanitizePlainText(body.playerName || 'Host', 28), role: sanitizePlainText(body.role || 'hrd', 16) }],
+                        events: []
+                    };
+                    await kv.setItem(`${INTERVIEW_ROOM_PREFIX}${code}`, JSON.stringify(room), { expirationTtl: INTERVIEW_ROOM_TTL_SEC });
+                    return jsonResponse({ ok: true, roomCode: code, room, serverTime: now }, 200);
+                }
+
+                const code = String((body && body.roomCode) || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+                if (code.length !== 4) return jsonResponse({ ok: false, error: 'Kode room wajib 4 karakter.' }, 400);
+                const room = await kvGetJson(kv, `${INTERVIEW_ROOM_PREFIX}${code}`).catch(() => null);
+                if (!room) return jsonResponse({ ok: false, error: 'Room tidak ditemukan atau sudah kedaluwarsa.' }, 404);
+
+                if (path === '/api/interview/room/join') {
+                    if (!room.members.some(m => m.accountId === accId)) {
+                        if (room.members.length >= 6) return jsonResponse({ ok: false, error: 'Room penuh.' }, 400);
+                        room.members.push({ accountId: accId, name: sanitizePlainText(body.playerName || 'Tamu', 28), role: sanitizePlainText(body.role || 'pelamar', 16) });
+                    }
+                    room.lastActionAt = now;
+                    await kv.setItem(`${INTERVIEW_ROOM_PREFIX}${code}`, JSON.stringify(room), { expirationTtl: INTERVIEW_ROOM_TTL_SEC });
+                    return jsonResponse({ ok: true, roomCode: code, room, serverTime: now }, 200);
+                }
+
+                // Cooldown 2 detik per aksi room
+                if (now - (Number(room.lastActionAt) || 0) < 1500) {
+                    return jsonResponse({ ok: false, code: 'COOLDOWN', error: 'Tunggu sebentar sebelum mengirim aksi berikutnya.' }, 429);
+                }
+                const evType = body.actionType === 'verdict' ? 'verdict' : 'answer';
+                const ev = {
+                    id: `${now.toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+                    at: now,
+                    type: evType,
+                    by: accId,
+                    byName: sanitizePlainText(playerDoc.playerName || accId, 28),
+                    text: evType === 'answer' ? sanitizePlainText((body.payload && body.payload.text) || '', 220) : '',
+                    verdict: evType === 'verdict' ? sanitizePlainText((body.payload && body.payload.verdict) || 'MAGANG', 16).toUpperCase() : ''
+                };
+                room.events = (Array.isArray(room.events) ? room.events : []).concat([ev]).slice(-20);
+                room.lastActionAt = now;
+                await kv.setItem(`${INTERVIEW_ROOM_PREFIX}${code}`, JSON.stringify(room), { expirationTtl: INTERVIEW_ROOM_TTL_SEC });
+                return jsonResponse({ ok: true, room, serverTime: now }, 200);
+            }
+
+            if (path === '/api/interview/room/state' && request.method === 'GET') {
+                const code = String(url.searchParams.get('code') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+                if (code.length !== 4) return jsonResponse({ ok: false, error: 'Kode room tidak valid.' }, 400);
+                const room = await kvGetJson(kv, `${INTERVIEW_ROOM_PREFIX}${code}`).catch(() => null);
+                if (!room) return jsonResponse({ ok: false, error: 'Room kedaluwarsa.' }, 404);
+                return jsonResponse({ ok: true, room, serverTime: Date.now() }, 200, {
+                    'Cache-Control': 'no-store, no-cache, private, max-age=0',
+                    'Vary': 'Origin'
                 });
             }
 
@@ -9287,19 +9902,25 @@ export default {
                     online: isOnline,
                     lastSeen: isOnline ? now : Math.max(0, Number(body && body.lastSeen) || (now - PRESENCE_ONLINE_WINDOW_MS - 1000))
                 };
-                const [, ptr, onlinePing] = await Promise.all([
+                const [, ptr, onlinePing, liveInt] = await Promise.all([
                     kv.setItem(`presence:${accountId}`, JSON.stringify(payload), { expirationTtl: 86400 }),
                     getCatalogDrivePointerCached(request, ctx, kv).catch(() => null),
-                    writeOnlineUserPing(ctx, { ...payload, rankTier: body && body.rankTier }, now).catch(() => null)
+                    writeOnlineUserPing(ctx, { ...payload, rankTier: body && body.rankTier }, now).catch(() => null),
+                    kvGetJson(kv, INTERVIEW_LIVE_KEY).catch(() => null)
                 ]);
                 const catVer = ptr ? (Number(ptr.catalogVersion) || 0) : 0;
+                const interviewVersion = Math.max(1, parseInt(liveInt && liveInt.liveVersion, 10) || 1);
                 return jsonResponse({
                     ok: true,
                     presence: payload,
                     onlineCount: onlinePing ? onlinePing.onlineCount : 0,
                     catalogVersion: catVer,
+                    interviewVersion,
                     serverTime: now
-                }, 200, catVer ? { 'X-Alta-Catalog-Version': String(catVer) } : null);
+                }, 200, {
+                    ...(catVer ? { 'X-Alta-Catalog-Version': String(catVer) } : {}),
+                    'X-Alta-Interview-Version': String(interviewVersion)
+                });
             }
 
             if (path === '/presence' && request.method === 'GET') {

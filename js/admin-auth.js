@@ -22,6 +22,7 @@
         'sec-bug-ai': '🤖 Bug AI',
         'sec-world-rules': '⚙️ Aturan Dunia',
         'sec-customization': '🎨 Kustomisasi, Skin & Tema',
+        'sec-interview': '🎤 Ruang Wawancara & HRD',
         'sec-kv-gifts': '🎁 Kirim Hadiah',
         'sec-kv-buff': '⚡ BANTU - BUFF',
         'sec-unique-tickets': '🏆 Tiket Eksklusif',
@@ -361,6 +362,7 @@
         if (targetId === 'sec-bug-ai' && typeof runBugAiAnalysis === 'function') runBugAiAnalysis(true);
         if (targetId === 'sec-world-rules' && typeof refreshWorldRulesScreen === 'function') refreshWorldRulesScreen();
         if (targetId === 'sec-customization' && typeof refreshCustomizationScreen === 'function') refreshCustomizationScreen();
+        if (targetId === 'sec-interview' && typeof refreshInterviewAdminScreen === 'function') refreshInterviewAdminScreen();
         if (targetId === 'sec-kv-gifts') refreshKvGiftsScreen();
         if (targetId === 'sec-kv-buff') refreshKvBuffScreen();
         if (targetId === 'sec-unique-tickets') refreshUniqueTicketsAdmin();

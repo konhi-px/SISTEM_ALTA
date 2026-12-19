@@ -1,0 +1,897 @@
+/* ==========================================================================
+   ALTA INTERVIEW UI — Render Aman (100% textContent / DOM node, anti-XSS),
+   Diorama SVG 4 Ekspresi, Stempel Raksasa, Cutscene Hujan, 5 Event Chaos,
+   Galeri x/13 terisolasi per playerId, Pass-and-Play, Room 2-Tab & Online.
+   ========================================================================== */
+(function (global) {
+    'use strict';
+
+    const data = global.ALTA_INTERVIEW_DATA;
+    const audio = global.ALTA_INTERVIEW_AUDIO;
+    const sync = global.ALTA_INTERVIEW_SYNC;
+    const eng = global.ALTA_INTERVIEW_ENGINE;
+
+    let chaosTimerId = null;
+    let toastTimer = null;
+    let currentMood = 'judes';
+    let lastChaosId = '';
+    let localPassRole = 'pelamar';
+
+    function $(id) { return document.getElementById(id); }
+
+    function clearEl(el) {
+        while (el && el.firstChild) el.removeChild(el.firstChild);
+    }
+
+    function el(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined && text !== null) node.textContent = String(text);
+        return node;
+    }
+
+    function showToast(msg, isErr) {
+        const t = $('ww-toast');
+        if (!t) return;
+        t.textContent = String(msg || '');
+        t.classList.toggle('is-err', Boolean(isErr));
+        t.classList.add('is-show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.remove('is-show'), 3200);
+    }
+
+    function loadVersionBadge() {
+        fetch(`./ui-version.json?t=${Date.now()}`, { cache: 'no-store' })
+            .then(r => (r.ok ? r.json() : null))
+            .then(d => {
+                if (d && d.version) {
+                    const clean = 'v' + String(d.version).replace(/^v+/i, '').trim();
+                    const pill = $('ww-version-pill');
+                    if (pill) pill.textContent = clean;
+                }
+            })
+            .catch(() => {});
+    }
+
+    function updateMuteBtn() {
+        const btn = $('ww-btn-mute');
+        if (!btn) return;
+        const muted = audio.isMuted();
+        btn.textContent = muted ? '🔇' : '🔊';
+        btn.setAttribute('aria-label', muted ? 'Nyalakan suara' : 'Bisukan suara');
+        btn.title = muted ? 'Suara Mati (Klik untuk nyalakan)' : 'Suara Aktif (Klik untuk bisukan)';
+    }
+
+    function updateGalleryBadge() {
+        const cfg = data.getConfig();
+        const player = data.readLocalPlayerContext();
+        const enabledTitles = (cfg.titles || []).filter(t => t && t.enabled !== false);
+        const total = enabledTitles.length || 13;
+        const unlocked = data.getUnlockedTitles(player.accountId);
+        const validCount = enabledTitles.length
+            ? unlocked.filter(id => enabledTitles.some(t => t.id === id)).length
+            : unlocked.length;
+        const badge = $('ww-gallery-count');
+        if (badge) badge.textContent = `${validCount}/${total}`;
+    }
+
+    function setHrdMood(mood) {
+        const allowed = ['ramah', 'curiga', 'judes', 'panik'];
+        currentMood = allowed.includes(mood) ? mood : 'judes';
+        const svg = $('ww-hrd-svg');
+        if (svg) svg.setAttribute('data-mood', currentMood);
+        const moodPill = $('ww-hrd-mood-pill');
+        const labels = {
+            ramah: '😊 Ramah',
+            curiga: '🤨 Curiga',
+            judes: '😒 Judes',
+            panik: '😱 Panik'
+        };
+        if (moodPill) moodPill.textContent = labels[currentMood] || labels.judes;
+    }
+
+    function applyConfigToUi(cfg, reason) {
+        const persona = cfg.persona || {};
+        const nameEl = $('ww-hrd-nameplate');
+        if (nameEl) nameEl.textContent = persona.hrdName || 'HRD ALTA';
+        const deptEl = $('ww-hrd-dept');
+        if (deptEl) deptEl.textContent = persona.department || 'DIVISI REKRUTMEN ALTA';
+        if (reason === 'init' || reason === 'baseline') {
+            audio.setDefaultEnabled(cfg.audio && cfg.audio.ttsEnabledDefault);
+            updateMuteBtn();
+            setHrdMood(persona.defaultMood || 'judes');
+        }
+
+        // Player info & fee pill
+        const player = data.readLocalPlayerContext();
+        const pName = $('ww-player-name');
+        if (pName) pName.textContent = player.playerName;
+        const pGold = $('ww-player-gold');
+        if (pGold) pGold.textContent = `🪙 ${player.gold.toLocaleString('id-ID')}`;
+        const pAcc = $('ww-player-acc');
+        if (pAcc) pAcc.textContent = player.accountId || 'TAMU LOKAL';
+
+        const fee = Number(cfg.economy && cfg.economy.entryFeeGold) || 0;
+        const rAcc = Number(cfg.economy && cfg.economy.rewardAcceptedGold) || 0;
+        const rInt = Number(cfg.economy && cfg.economy.rewardInternGold) || 0;
+        const econEl = $('ww-econ-bar');
+        if (econEl) {
+            const parts = [
+                fee > 0 ? `Tiket: ${fee.toLocaleString('id-ID')} G` : 'Tiket: GRATIS',
+                rAcc > 0 ? `DITERIMA: +${rAcc.toLocaleString('id-ID')} G` : 'DITERIMA: Gelar',
+                rInt > 0 ? `MAGANG: +${rInt.toLocaleString('id-ID')} G` : 'MAGANG: Gelar'
+            ];
+            econEl.textContent = parts.join(' • ');
+        }
+
+        // Maintenance lock screen
+        const maint = $('ww-maintenance');
+        const mainPlay = $('ww-play-area');
+        if (maint && mainPlay) {
+            if (!cfg.enabled) {
+                maint.classList.remove('hidden');
+                mainPlay.classList.add('hidden');
+                const mTxt = $('ww-maintenance-text');
+                if (mTxt) mTxt.textContent = cfg.maintenanceMessage || 'Ruang Wawancara sedang ditutup sementara oleh Admin.';
+            } else {
+                maint.classList.add('hidden');
+                mainPlay.classList.remove('hidden');
+            }
+        }
+
+        // Mode toggles
+        const modeMap = {
+            soloApplicant: 'ww-tab-soloApplicant',
+            soloHrd: 'ww-tab-soloHrd',
+            passAndPlay: 'ww-tab-passAndPlay',
+            duelAi: 'ww-tab-duelAi',
+            onlineRoom: 'ww-tab-onlineRoom'
+        };
+        Object.keys(modeMap).forEach(k => {
+            const btn = $(modeMap[k]);
+            if (!btn) return;
+            const enabled = Boolean(cfg.modes && cfg.modes[k]);
+            btn.classList.toggle('hidden', k === 'onlineRoom' && !enabled);
+            btn.disabled = !enabled;
+            btn.classList.toggle('is-disabled', !enabled);
+        });
+
+        // Update active chaos visuals
+        renderChaosBanner();
+        updateGalleryBadge();
+    }
+
+    function renderChaosBanner() {
+        const ev = data.getActiveChaosEvent();
+        const stage = $('ww-stage');
+        const banner = $('ww-chaos-banner');
+        const layer = $('ww-chaos-layer');
+        if (!stage || !banner || !layer) return;
+
+        if (!ev) {
+            stage.setAttribute('data-chaos', '');
+            banner.classList.add('hidden');
+            clearEl(layer);
+            lastChaosId = '';
+            return;
+        }
+
+        stage.setAttribute('data-chaos', ev.id);
+        banner.classList.remove('hidden');
+        const secLeft = Math.max(0, Math.ceil((Number(ev.expiresAt) - Date.now()) / 1000));
+        const mm = String(Math.floor(secLeft / 60)).padStart(2, '0');
+        const ss = String(secLeft % 60).padStart(2, '0');
+        banner.textContent = `${ev.icon} ${ev.bannerText || ev.name} (${mm}:${ss})`;
+
+        if (lastChaosId !== ev.id) {
+            lastChaosId = ev.id;
+            buildChaosParticles(layer, ev.id);
+            if (ev.id === 'kebakaran') {
+                setHrdMood('panik');
+                audio.playSfx('siren');
+            } else if (ev.id === 'meteor') {
+                setHrdMood('panik');
+                audio.playSfx('meteor');
+            } else if (ev.id === 'party') {
+                setHrdMood('ramah');
+                audio.playSfx('party');
+            } else if (ev.id === 'ceo_lewat') {
+                setHrdMood('panik');
+                audio.playSfx('bell');
+            } else {
+                audio.playSfx('bell');
+            }
+        }
+    }
+
+    function buildChaosParticles(layer, id) {
+        clearEl(layer);
+        if (id === 'party') {
+            const colors = ['#facc15', '#34d399', '#38bdf8', '#fb7185', '#c084fc'];
+            for (let i = 0; i < 20; i++) {
+                const p = el('span', 'ww-confetti');
+                p.style.left = `${(i * 5 + Math.random() * 4)}%`;
+                p.style.background = colors[i % colors.length];
+                p.style.animationDelay = `${(Math.random() * 1.6).toFixed(2)}s`;
+                layer.appendChild(p);
+            }
+        } else if (id === 'orang_dalam') {
+            for (let i = 0; i < 10; i++) {
+                const p = el('span', 'ww-sparkle', '✦');
+                p.style.left = `${8 + i * 9}%`;
+                p.style.top = `${15 + (i % 4) * 18}%`;
+                p.style.animationDelay = `${(i * 0.22).toFixed(2)}s`;
+                layer.appendChild(p);
+            }
+        } else if (id === 'kebakaran') {
+            for (let i = 0; i < 7; i++) {
+                const f = el('span', 'ww-flame');
+                f.style.left = `${i * 15}%`;
+                f.style.animationDelay = `${(i * 0.14).toFixed(2)}s`;
+                layer.appendChild(f);
+            }
+        } else if (id === 'ceo_lewat') {
+            const c = el('div', 'ww-ceo-walk', '👔');
+            layer.appendChild(c);
+        } else if (id === 'meteor') {
+            for (let i = 0; i < 5; i++) {
+                const m = el('span', 'ww-meteor');
+                m.style.left = `${12 + i * 18}%`;
+                m.style.animationDelay = `${(i * 0.5).toFixed(2)}s`;
+                layer.appendChild(m);
+            }
+        }
+    }
+
+    function renderQueue() {
+        const box = $('ww-queue-strip');
+        if (!box) return;
+        clearEl(box);
+        const st = eng.getState();
+        const items = st.queue || [];
+        const label = el('span', 'ww-queue-label', `Antrean (${items.length}):`);
+        box.appendChild(label);
+        items.forEach((n, idx) => {
+            const chip = el('span', `ww-queue-chip${idx === 0 ? ' is-front' : ''}`, `${n.avatar || '🧑'} ${n.name}`);
+            box.appendChild(chip);
+        });
+    }
+
+    function appendChat(role, sender, text) {
+        const log = $('ww-chat-log');
+        if (!log) return;
+        const row = el('div', `ww-bubble-row is-${role}`);
+        const card = el('div', 'ww-bubble');
+        const head = el('div', 'ww-bubble-sender', sender);
+        const body = el('div', 'ww-bubble-text', text); // Aman anti-XSS (textContent)
+        card.appendChild(head);
+        card.appendChild(body);
+        row.appendChild(card);
+        log.appendChild(row);
+        while (log.children.length > 18) {
+            log.removeChild(log.firstChild);
+        }
+        log.scrollTop = log.scrollHeight;
+    }
+
+    function triggerStamp(verdict) {
+        const overlay = $('ww-stamp-overlay');
+        const stamp = $('ww-stamp-text');
+        const stage = $('ww-stage');
+        if (!overlay || !stamp) return;
+        const meta = eng.getVerdictMeta(verdict);
+        stamp.textContent = meta.stamp;
+        stamp.setAttribute('data-verdict', verdict);
+        overlay.classList.remove('hidden');
+        overlay.classList.remove('is-slam');
+        void overlay.offsetWidth;
+        overlay.classList.add('is-slam');
+        if (stage) {
+            stage.classList.remove('is-shake');
+            void stage.offsetWidth;
+            stage.classList.add('is-shake');
+        }
+        audio.playSfx('stamp');
+        setTimeout(() => audio.playSfx(meta.sfx), 180);
+    }
+
+    function hideStamp() {
+        const overlay = $('ww-stamp-overlay');
+        if (overlay) overlay.classList.add('hidden');
+    }
+
+    function showRainCutscene(verdict, titleObj) {
+        const cs = $('ww-rain-cutscene');
+        const qEl = $('ww-rain-quote');
+        const tEl = $('ww-rain-tag');
+        const cfg = data.getConfig();
+        if (!cs) return;
+        const quotes = Array.isArray(cfg.rainQuotes) && cfg.rainQuotes.length
+            ? cfg.rainQuotes
+            : ['Minimal payungnya estetik...'];
+        const quote = quotes[Math.floor(Math.random() * quotes.length)];
+        if (qEl) qEl.textContent = `"${quote}"`;
+        if (tEl) tEl.textContent = `${verdict} • ${titleObj ? `${titleObj.icon} ${titleObj.name}` : 'Pulang kehujanan'}`;
+        cs.classList.remove('hidden');
+    }
+
+    function hideRainCutscene() {
+        const cs = $('ww-rain-cutscene');
+        if (cs) cs.classList.add('hidden');
+    }
+
+    function updateHrdTimerUi(secLeft, total) {
+        const bar = $('ww-hrd-timer-fill');
+        const txt = $('ww-hrd-timer-text');
+        if (txt) txt.textContent = `${secLeft}d`;
+        if (bar) {
+            const pct = total > 0 ? Math.max(0, Math.min(100, (secLeft / total) * 100)) : 0;
+            bar.style.width = `${pct}%`;
+            bar.classList.toggle('is-urgent', secLeft <= 6);
+        }
+    }
+
+    function renderResultCard(res) {
+        const card = $('ww-result-card');
+        if (!card) return;
+        clearEl(card);
+        card.classList.remove('hidden');
+
+        const meta = eng.getVerdictMeta(res.verdict);
+        const top = el('div', 'ww-res-top');
+        const badge = el('span', 'ww-res-badge', meta.stamp);
+        badge.style.borderColor = meta.color;
+        badge.style.color = meta.color;
+        top.appendChild(badge);
+        if (res.autoSwitched) {
+            top.appendChild(el('span', 'ww-res-auto', '🤖 Auto-Switch AI'));
+        }
+        card.appendChild(top);
+
+        if (res.title) {
+            const tRow = el('div', 'ww-res-title', `Gelar: ${res.title.icon || '🏅'} ${res.title.name} (${res.title.rarity || 'Umum'})`);
+            card.appendChild(tRow);
+        }
+        if (res.goldNote) {
+            card.appendChild(el('div', 'ww-res-gold', res.goldNote));
+        }
+
+        const actions = el('div', 'ww-res-actions');
+        const btnNext = el('button', 'ww-btn ww-btn-gold', '↻ Sesi Berikutnya');
+        btnNext.type = 'button';
+        btnNext.onclick = () => startRound();
+        actions.appendChild(btnNext);
+
+        if (res.verdict === 'DITOLAK' || res.verdict === 'DIUSIR') {
+            const btnRain = el('button', 'ww-btn ww-btn-ghost', '☔ Putar Cutscene Hujan');
+            btnRain.type = 'button';
+            btnRain.onclick = () => showRainCutscene(res.verdict, res.title);
+            actions.appendChild(btnRain);
+        }
+        card.appendChild(actions);
+    }
+
+    function hideResultCard() {
+        const card = $('ww-result-card');
+        if (card) card.classList.add('hidden');
+    }
+
+    function renderModeControls() {
+        const box = $('ww-controls');
+        if (!box) return;
+        clearEl(box);
+        const st = eng.getState();
+        const cfg = data.getConfig();
+        const player = data.readLocalPlayerContext();
+
+        // Hide timer unless HRD turn
+        const timerWrap = $('ww-hrd-timer-wrap');
+        if (timerWrap) timerWrap.classList.toggle('hidden', st.phase !== 'hrd_turn');
+
+        if (st.mode === 'soloApplicant') {
+            const inp = el('textarea', 'ww-textarea');
+            inp.id = 'ww-answer-input';
+            inp.maxLength = 260;
+            inp.rows = 2;
+            inp.placeholder = 'Tulis jawabanmu untuk HRD... (misal jujur, sombong, 1 kata, atau bawa nama om)';
+            const row = el('div', 'ww-btn-row');
+            const submitBtn = el('button', 'ww-btn ww-btn-gold', '📨 Kirim Jawaban');
+            submitBtn.type = 'button';
+            submitBtn.onclick = () => handleApplicantSubmit(inp.value);
+            row.appendChild(submitBtn);
+            box.appendChild(inp);
+            box.appendChild(row);
+            return;
+        }
+
+        if (st.mode === 'soloHrd') {
+            if (!st.currentApplicant) {
+                const startBtn = el('button', 'ww-btn ww-btn-gold ww-full', '🔔 Panggil Pelamar Berikutnya');
+                startBtn.type = 'button';
+                startBtn.onclick = () => callNextNpcForHrd();
+                box.appendChild(startBtn);
+                return;
+            }
+            const info = el('div', 'ww-mini-hint', `Giliran Anda sebagai ${cfg.persona.hrdName}: tentukan nasib ${st.currentApplicant.name}! Jika diam sampai waktu habis, AI otomatis mengambil alih.`);
+            box.appendChild(info);
+            box.appendChild(buildHrdDecisionGrid((verdict) => finalizeHrdDecision(verdict, false)));
+            return;
+        }
+
+        if (st.mode === 'passAndPlay') {
+            if (st.phase === 'curtain') {
+                const curtain = el('div', 'ww-curtain');
+                curtain.appendChild(el('div', 'ww-curtain-title', localPassRole === 'pelamar' ? '📱 Serahkan HP ke PELAMAR' : '📱 Serahkan HP ke HRD'));
+                const openBtn = el('button', 'ww-btn ww-btn-gold', 'Saya Siap!');
+                openBtn.type = 'button';
+                openBtn.onclick = () => {
+                    st.phase = localPassRole === 'pelamar' ? 'answering' : 'hrd_turn';
+                    renderModeControls();
+                    if (st.phase === 'hrd_turn') {
+                        eng.startHrdTimer(updateHrdTimerUi, () => handleHrdAutoSwitch());
+                    }
+                };
+                curtain.appendChild(openBtn);
+                box.appendChild(curtain);
+                return;
+            }
+            if (st.phase === 'answering') {
+                const inp = el('textarea', 'ww-textarea');
+                inp.maxLength = 240;
+                inp.rows = 2;
+                inp.placeholder = 'Pemain 1 (Pelamar): ketik jawaban lucumu lalu serahkan HP ke HRD!';
+                const sendBtn = el('button', 'ww-btn ww-btn-gold ww-full', '🙈 Kirim & Tutup Layar untuk HRD');
+                sendBtn.type = 'button';
+                sendBtn.onclick = () => {
+                    const txt = data.maskBlockedWords(inp.value, cfg.blockedWords).text;
+                    if (!txt) return showToast('Tulis jawaban dulu ya!', true);
+                    st.lastAnswer = txt;
+                    localPassRole = 'hrd';
+                    st.phase = 'curtain';
+                    renderModeControls();
+                };
+                box.appendChild(inp);
+                box.appendChild(sendBtn);
+                return;
+            }
+            if (st.phase === 'hrd_turn') {
+                box.appendChild(el('div', 'ww-bubble-preview', `Jawaban Pelamar: "${st.lastAnswer}"`));
+                box.appendChild(buildHrdDecisionGrid((v) => finalizeHrdDecision(v, false)));
+                return;
+            }
+        }
+
+        if (st.mode === 'duelAi') {
+            if (st.duelTurnIdx < 2) {
+                const label = st.duelTurnIdx === 0 ? 'Pelamar 1' : 'Pelamar 2';
+                const nameInp = el('input', 'ww-input');
+                nameInp.maxLength = 24;
+                nameInp.placeholder = `Nama ${label}`;
+                nameInp.value = st.duelTurnIdx === 0 ? player.playerName : 'Rival Meja Sebelah';
+                const ansInp = el('textarea', 'ww-textarea');
+                ansInp.maxLength = 220;
+                ansInp.rows = 2;
+                ansInp.placeholder = `${label}: yakinkan Juri AI kenapa kamu lebih layak!`;
+                const nextBtn = el('button', 'ww-btn ww-btn-gold ww-full', st.duelTurnIdx === 0 ? '➡️ Simpan & Giliran Pelamar 2' : '⚖️ Minta Putusan Juri AI');
+                nextBtn.type = 'button';
+                nextBtn.onclick = () => {
+                    const nm = data.cleanText(nameInp.value, 24) || label;
+                    const ans = data.cleanText(ansInp.value, 220);
+                    if (!ans) return showToast('Isi jawaban dulu ya!', true);
+                    st.duelApplicants.push({ name: nm, answer: ans });
+                    appendChat('player', `🎤 ${nm}`, data.maskBlockedWords(ans, cfg.blockedWords).text);
+                    if (st.duelTurnIdx === 0) {
+                        st.duelTurnIdx = 1;
+                        renderModeControls();
+                    } else {
+                        resolveDuelAi();
+                    }
+                };
+                box.appendChild(nameInp);
+                box.appendChild(ansInp);
+                box.appendChild(nextBtn);
+                return;
+            }
+        }
+
+        if (st.mode === 'room2Tab' || st.mode === 'onlineRoom') {
+            const sState = sync.getState();
+            if (!sState.roomCode) {
+                const row = el('div', 'ww-btn-row');
+                const codeInp = el('input', 'ww-input');
+                codeInp.maxLength = 4;
+                codeInp.placeholder = 'KODE 4 HURUF';
+                const btnCreate = el('button', 'ww-btn ww-btn-gold', st.mode === 'onlineRoom' ? '🌐 Buat Room Online' : '🪟 Buat Room 2-Tab');
+                btnCreate.type = 'button';
+                btnCreate.onclick = async () => {
+                    if (st.mode === 'onlineRoom') {
+                        const r = await sync.createOnlineRoom(player, 'hrd');
+                        if (!r.ok) return showToast(r.error, true);
+                        showToast(`Room Online ${r.roomCode} dibuat! Bagikan kodenya.`);
+                    } else {
+                        const r = sync.openBroadcastRoom(codeInp.value, 'hrd', player.playerName);
+                        if (!r.ok) return showToast(r.error, true);
+                        showToast(`Room 2-Tab ${r.roomCode} siap! Buka tab kedua dengan kode sama.`);
+                    }
+                    renderModeControls();
+                };
+                const btnJoin = el('button', 'ww-btn ww-btn-cyan', 'Masuk');
+                btnJoin.type = 'button';
+                btnJoin.onclick = async () => {
+                    const code = sync.sanitizeCode(codeInp.value);
+                    if (code.length !== 4) return showToast('Masukkan kode 4 karakter.', true);
+                    if (st.mode === 'onlineRoom') {
+                        const r = await sync.joinOnlineRoom(code, player, 'pelamar');
+                        if (!r.ok) return showToast(r.error, true);
+                        showToast(`Gabung Room Online ${code}!`);
+                    } else {
+                        const r = sync.openBroadcastRoom(code, 'pelamar', player.playerName);
+                        if (!r.ok) return showToast(r.error, true);
+                        showToast(`Terhubung ke Room 2-Tab ${code}!`);
+                    }
+                    renderModeControls();
+                };
+                box.appendChild(codeInp);
+                row.appendChild(btnCreate);
+                row.appendChild(btnJoin);
+                box.appendChild(row);
+                box.appendChild(el('div', 'ww-mini-hint', st.mode === 'onlineRoom'
+                    ? 'Polling server hanya aktif selama Anda di dalam room ini.'
+                    : 'Room 2-Tab berjalan 100% lokal (0 kuota server).'));
+                return;
+            }
+
+            const top = el('div', 'ww-room-bar');
+            top.appendChild(el('span', 'ww-room-code', `ROOM: ${sState.roomCode} (${sState.transport === 'online' ? 'Online' : '2-Tab'})`));
+            const leaveBtn = el('button', 'ww-btn ww-btn-ghost ww-sm', 'Keluar');
+            leaveBtn.type = 'button';
+            leaveBtn.onclick = () => { sync.leaveRoom(); eng.stopHrdTimer(); renderModeControls(); };
+            top.appendChild(leaveBtn);
+            box.appendChild(top);
+
+            const inp = el('textarea', 'ww-textarea');
+            inp.maxLength = 220;
+            inp.rows = 2;
+            inp.placeholder = 'Kirim jawaban sebagai Pelamar ke room ini...';
+            const sendBtn = el('button', 'ww-btn ww-btn-gold ww-full', '📨 Kirim ke Room');
+            sendBtn.type = 'button';
+            sendBtn.onclick = async () => {
+                const text = data.maskBlockedWords(inp.value, cfg.blockedWords).text;
+                if (!text) return showToast('Tulis pesan dulu ya!', true);
+                appendChat('player', `🧑 ${player.playerName}`, text);
+                inp.value = '';
+                if (sState.transport === 'broadcast') {
+                    sync.sendBroadcast('APPLICANT_ANSWER', { playerName: player.playerName, text });
+                } else {
+                    const r = await sync.sendOnlineAction(player, 'answer', { text });
+                    if (!r.ok) showToast(r.error, true);
+                }
+            };
+            box.appendChild(inp);
+            box.appendChild(sendBtn);
+            box.appendChild(buildHrdDecisionGrid(async (v) => {
+                if (sState.transport === 'broadcast') {
+                    sync.sendBroadcast('HRD_VERDICT', { verdict: v, by: player.playerName });
+                } else {
+                    await sync.sendOnlineAction(player, 'verdict', { verdict: v });
+                }
+                finalizeHrdDecision(v, false);
+            }));
+            return;
+        }
+
+        const startBtn = el('button', 'ww-btn ww-btn-gold ww-full', '🎬 Mulai Sesi Baru');
+        startBtn.type = 'button';
+        startBtn.onclick = () => startRound();
+        box.appendChild(startBtn);
+    }
+
+    function buildHrdDecisionGrid(onPick) {
+        const grid = el('div', 'ww-decision-grid');
+        const defs = [
+            { v: 'DITERIMA', label: '✅ DITERIMA', cls: 'is-accept' },
+            { v: 'MAGANG', label: '📎 MAGANG', cls: 'is-intern' },
+            { v: 'DITOLAK', label: '❌ DITOLAK', cls: 'is-reject' },
+            { v: 'DIUSIR', label: '🚪 DIUSIR', cls: 'is-kick' }
+        ];
+        defs.forEach(d => {
+            const b = el('button', `ww-stamp-btn ${d.cls}`, d.label);
+            b.type = 'button';
+            b.onclick = () => onPick(d.v);
+            grid.appendChild(b);
+        });
+        return grid;
+    }
+
+    async function handleApplicantSubmit(rawText) {
+        const st = eng.getState();
+        const cfg = data.getConfig();
+        if (!cfg.enabled) return showToast('Ruang Wawancara sedang ditutup Admin.', true);
+        if (!eng.canSubmitNow()) return showToast('Tunggu sebentar sebelum mengirim jawaban lagi.', true);
+
+        const text = data.cleanText(rawText, 260);
+        if (!text) return showToast('Tulis jawabanmu dulu!', true);
+
+        eng.applySubmitCooldown();
+        st.activeTxId = eng.newTxId();
+        const player = data.readLocalPlayerContext();
+
+        // Bayar tiket masuk otoritatif bila > 0 G
+        const fee = Number(cfg.economy.entryFeeGold) || 0;
+        if (fee > 0) {
+            const enterRes = await eng.sendWorkerTx('enter', {});
+            if (!enterRes.ok) {
+                if (enterRes.code === 'CONFIG_CHANGED') {
+                    applyConfigToUi(data.getConfig(), 'config_changed');
+                }
+                return showToast(enterRes.error || 'Gagal membayar tiket masuk.', true);
+            }
+        }
+
+        const evalRes = eng.evaluateAnswer(text);
+        appendChat('player', `🧑 ${player.playerName}`, evalRes.cleanText);
+        audio.speak(evalRes.cleanText, 'player');
+
+        setHrdMood(evalRes.mood);
+        appendChat('hrd', `👔 ${cfg.persona.hrdName}`, evalRes.reply);
+        setTimeout(() => audio.speak(evalRes.reply, evalRes.mood === 'panik' ? 'panik' : 'hrd'), 220);
+
+        await finishRoundWithVerdict(evalRes.verdict, evalRes.title, false);
+    }
+
+    function callNextNpcForHrd() {
+        const st = eng.getState();
+        const cfg = data.getConfig();
+        if (!st.queue.length) st.queue = eng.buildQueue();
+        const npc = st.queue.shift();
+        st.currentApplicant = npc;
+        st.phase = 'hrd_turn';
+        st.activeTxId = eng.newTxId();
+        renderQueue();
+        hideStamp();
+        hideResultCard();
+        hideRainCutscene();
+        setHrdMood('curiga');
+        audio.playSfx('bell');
+        appendChat('player', `${npc.avatar || '🧑'} ${npc.name} (${npc.role})`, npc.pitch);
+        audio.speak(npc.pitch, 'player');
+        renderModeControls();
+        eng.startHrdTimer(updateHrdTimerUi, () => handleHrdAutoSwitch());
+    }
+
+    function handleHrdAutoSwitch() {
+        const st = eng.getState();
+        const cfg = data.getConfig();
+        const sample = st.currentApplicant ? st.currentApplicant.pitch : st.lastAnswer;
+        const evalRes = eng.evaluateAnswer(sample || 'Saya ingin bekerja.');
+        appendChat('hrd', `🤖 ${cfg.persona.hrdName} (Auto-Switch)`, `Waktu HRD habis! AI mengambil alih: ${evalRes.reply}`);
+        finalizeHrdDecision(evalRes.verdict, true);
+    }
+
+    async function finalizeHrdDecision(verdict, autoSwitched) {
+        eng.stopHrdTimer();
+        const st = eng.getState();
+        const cfg = data.getConfig();
+        const title = eng.findTitleByVerdict(verdict, data.getActiveChaosEvent());
+        if (st.mode === 'passAndPlay' && st.lastAnswer) {
+            appendChat('player', '🧑 Pelamar', st.lastAnswer);
+        }
+        const meta = eng.getVerdictMeta(verdict);
+        setHrdMood(meta.mood);
+        if (!autoSwitched) {
+            appendChat('hrd', `👔 ${cfg.persona.hrdName}`, `Keputusan akhir dijatuhkan: ${meta.stamp}!`);
+        }
+        await finishRoundWithVerdict(verdict, title, Boolean(autoSwitched));
+    }
+
+    async function resolveDuelAi() {
+        const st = eng.getState();
+        const cfg = data.getConfig();
+        const a = st.duelApplicants[0];
+        const b = st.duelApplicants[1];
+        const evA = eng.evaluateAnswer(a.answer);
+        const evB = eng.evaluateAnswer(b.answer);
+        const winner = evA.score >= evB.score ? { who: a, ev: evA } : { who: b, ev: evB };
+        const loser = evA.score >= evB.score ? { who: b, ev: evB } : { who: a, ev: evA };
+        setHrdMood('ramah');
+        appendChat('hrd', `⚖️ Juri AI ${cfg.persona.hrdName}`, `Pemenang duel: ${winner.who.name} (${winner.ev.score} poin) mengalahkan ${loser.who.name} (${loser.ev.score} poin)! ${winner.ev.reply}`);
+        audio.speak(`Pemenang duel adalah ${winner.who.name}`, 'hrd');
+        st.duelTurnIdx = 0;
+        st.duelApplicants = [];
+        await finishRoundWithVerdict(winner.ev.verdict, winner.ev.title, false);
+    }
+
+    async function finishRoundWithVerdict(verdict, titleObj, autoSwitched) {
+        const st = eng.getState();
+        const player = data.readLocalPlayerContext();
+        st.phase = 'result';
+        st.lastVerdict = verdict;
+        st.lastTitle = titleObj;
+        st.lastAutoSwitched = autoSwitched;
+
+        triggerStamp(verdict);
+        data.recordLocalStat(player.accountId, verdict);
+        if (titleObj && titleObj.id) {
+            data.unlockTitleLocal(player.accountId, titleObj.id);
+        }
+
+        let goldNote = '';
+        const cfg = data.getConfig();
+        const txRes = await eng.sendWorkerTx('complete', {
+            verdict,
+            titleId: (titleObj && titleObj.id) || '',
+            mode: st.mode
+        });
+        if (txRes && txRes.ok) {
+            if (Number(txRes.rewardGold) > 0) {
+                goldNote = `+${Number(txRes.rewardGold).toLocaleString('id-ID')} Gold cair ke akun (sumber: ${txRes.rewardSource || 'Brankas'})!`;
+            } else if (txRes.walletEmpty) {
+                goldNote = 'Hadiah Gold 0 G (saldo kantong sumber belum cukup — gelar tetap terbuka!).';
+            } else if (txRes.dailyLimitReached) {
+                goldNote = 'Batas hadiah Gold harian tercapai — gelar & stempel tetap tercatat!';
+            }
+            applyConfigToUi(data.getConfig(), 'after_tx');
+        } else if (txRes && txRes.code === 'CONFIG_CHANGED') {
+            goldNote = 'Pengaturan ekonomi diperbarui Admin — hadiah dihitung ulang.';
+            applyConfigToUi(data.getConfig(), 'config_changed');
+        }
+
+        updateGalleryBadge();
+        renderResultCard({ verdict, title: titleObj, autoSwitched, goldNote });
+        renderModeControls();
+
+        if (verdict === 'DIUSIR') {
+            setTimeout(() => showRainCutscene(verdict, titleObj), 950);
+        }
+    }
+
+    function startRound() {
+        eng.stopHrdTimer();
+        hideStamp();
+        hideResultCard();
+        hideRainCutscene();
+        const st = eng.getState();
+        const cfg = data.getConfig();
+        st.currentApplicant = null;
+        st.lastAnswer = '';
+        st.duelApplicants = [];
+        st.duelTurnIdx = 0;
+        st.question = eng.nextQuestion();
+        st.queue = eng.buildQueue();
+        localPassRole = 'pelamar';
+        st.phase = st.mode === 'passAndPlay' ? 'answering' : (st.mode === 'soloHrd' ? 'idle' : 'answering');
+
+        renderQueue();
+        const qBox = $('ww-question-bar');
+        if (qBox) qBox.textContent = `Pertanyaan: "${st.question}"`;
+        setHrdMood(cfg.persona.defaultMood || 'judes');
+        renderModeControls();
+
+        if (st.mode === 'soloApplicant') {
+            appendChat('hrd', `👔 ${cfg.persona.hrdName}`, st.question);
+        }
+    }
+
+    function switchMode(newMode) {
+        const cfg = data.getConfig();
+        if (newMode !== 'room2Tab' && cfg.modes && cfg.modes[newMode] === false) {
+            return showToast('Mode ini sedang dimatikan oleh Admin.', true);
+        }
+        eng.stopHrdTimer();
+        sync.leaveRoom();
+        const st = eng.getState();
+        st.mode = newMode;
+        document.querySelectorAll('.ww-mode-btn').forEach(btn => {
+            btn.classList.toggle('is-active', btn.getAttribute('data-mode') === newMode);
+        });
+        startRound();
+    }
+
+    function openGalleryModal() {
+        const modal = $('ww-gallery-modal');
+        const list = $('ww-gallery-list');
+        if (!modal || !list) return;
+        clearEl(list);
+        const cfg = data.getConfig();
+        const player = data.readLocalPlayerContext();
+        const unlocked = new Set(data.getUnlockedTitles(player.accountId));
+        const titles = (cfg.titles || []).filter(t => t && t.enabled !== false);
+        const sub = $('ww-gallery-sub');
+        const count = titles.filter(t => unlocked.has(t.id)).length;
+        if (sub) sub.textContent = `Akun: ${player.accountId || 'Tamu Lokal'} • Terbuka ${count}/${titles.length}`;
+
+        titles.forEach(t => {
+            const has = unlocked.has(t.id);
+            const card = el('div', `ww-gal-card${has ? ' is-unlocked' : ''}`);
+            card.appendChild(el('div', 'ww-gal-ico', has ? (t.icon || '🏅') : '🔒'));
+            const meta = el('div', 'ww-gal-meta');
+            meta.appendChild(el('div', 'ww-gal-name', has ? t.name : 'Gelar Terkunci'));
+            meta.appendChild(el('div', 'ww-gal-desc', has ? t.description : `Stempel: ${t.verdictType || 'RAHASIA'} • ${t.rarity || 'Umum'}`));
+            card.appendChild(meta);
+            list.appendChild(card);
+        });
+        modal.classList.remove('hidden');
+    }
+
+    function closeGalleryModal() {
+        const modal = $('ww-gallery-modal');
+        if (modal) modal.classList.add('hidden');
+    }
+
+    function handleIncomingRoomMsg(msg) {
+        if (!msg || typeof msg !== 'object') return;
+        const st = eng.getState();
+        const cfg = data.getConfig();
+        if (msg.type === 'PEER_JOIN') {
+            showToast(`${msg.playerName || 'Teman'} masuk ke Room!`);
+            appendChat('hrd', '🚪 Sistem Room', `${msg.playerName || 'Teman'} bergabung sebagai ${msg.role || 'pemain'}.`);
+        } else if (msg.type === 'APPLICANT_ANSWER' && msg.payload) {
+            const safeTxt = data.maskBlockedWords(msg.payload.text, cfg.blockedWords).text;
+            st.lastAnswer = safeTxt;
+            appendChat('player', `🧑 ${data.cleanText(msg.payload.playerName || 'Pelamar', 28)}`, safeTxt);
+            st.phase = 'hrd_turn';
+            eng.startHrdTimer(updateHrdTimerUi, () => handleHrdAutoSwitch());
+            renderModeControls();
+        } else if (msg.type === 'HRD_VERDICT' && msg.payload) {
+            finalizeHrdDecision(String(msg.payload.verdict || 'MAGANG').toUpperCase(), false);
+        } else if (msg.type === 'ONLINE_STATE' && msg.room) {
+            const evs = Array.isArray(msg.room.events) ? msg.room.events : [];
+            const last = evs[evs.length - 1];
+            if (last && last.id !== global.__wwLastOnlineEvId) {
+                global.__wwLastOnlineEvId = last.id;
+                if (last.type === 'answer') {
+                    appendChat('player', `🧑 ${data.cleanText(last.byName || 'Pelamar', 28)}`, data.maskBlockedWords(last.text, cfg.blockedWords).text);
+                } else if (last.type === 'verdict') {
+                    finalizeHrdDecision(String(last.verdict || 'MAGANG').toUpperCase(), false);
+                }
+            }
+        }
+    }
+
+    async function boot() {
+        loadVersionBadge();
+        updateMuteBtn();
+        sync.setMessageHandler(handleIncomingRoomMsg);
+
+        // Bind top controls
+        const btnMute = $('ww-btn-mute');
+        if (btnMute) btnMute.onclick = () => { audio.toggleMute(); updateMuteBtn(); };
+        const btnGal = $('ww-btn-gallery');
+        if (btnGal) btnGal.onclick = openGalleryModal;
+        const btnGalClose = $('ww-gallery-close');
+        if (btnGalClose) btnGalClose.onclick = closeGalleryModal;
+        const btnRefresh = $('ww-btn-refresh');
+        if (btnRefresh) btnRefresh.onclick = async () => {
+            await data.loadLiveOverride({ force: true, reason: 'manual_refresh' });
+            showToast('Pengaturan & status Event terbaru dimuat.');
+        };
+        const btnRainClose = $('ww-rain-close');
+        if (btnRainClose) btnRainClose.onclick = hideRainCutscene;
+
+        document.querySelectorAll('.ww-mode-btn').forEach(btn => {
+            btn.onclick = () => switchMode(btn.getAttribute('data-mode'));
+        });
+
+        data.onConfigChange((cfg, reason) => applyConfigToUi(cfg, reason));
+        const cfg = await data.init();
+        applyConfigToUi(cfg, 'init');
+        startRound();
+
+        chaosTimerId = setInterval(() => {
+            renderChaosBanner();
+        }, 1000);
+    }
+
+    global.addEventListener('pagehide', () => {
+        if (chaosTimerId) clearInterval(chaosTimerId);
+        eng.stopHrdTimer();
+        sync.leaveRoom();
+        audio.stopAll();
+    });
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', boot);
+    } else {
+        boot();
+    }
+})(window);
