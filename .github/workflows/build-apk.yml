@@ -28,12 +28,14 @@ jobs:
 
       - name: Siapkan folder web & aset PWA
         run: |
-          mkdir -p www/public www/icons
-          for f in index.html kuis.html alta-social.js manifest.json sw.js ui-version.json \
-                   catalog.json ecosystem.json economy_ledger.json chain_ledger.json \
+          mkdir -p www/public www/icons www/css www/js
+          for f in index.html kuis.html wawancara.html admin.html alta-social.js alta-updater.js manifest.json sw.js ui-version.json \
+                   catalog.json customization-config.json interview-config.json ecosystem.json economy_ledger.json chain_ledger.json \
                    events.json gifts.json banlist.json release.json seizures.json; do
             if [ -f "$f" ]; then cp "$f" www/; fi
           done
+          if [ -d css ]; then cp -r css/* www/css/; fi
+          if [ -d js ]; then cp -r js/* www/js/; fi
           if [ -d icons ]; then cp -r icons/* www/icons/; fi
           if [ -d public ]; then
             for item in public/*; do
