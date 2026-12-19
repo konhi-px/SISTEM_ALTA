@@ -12,6 +12,8 @@
     "duelAi": true,
     "onlineRoom": false
   },
+  "aiMode": "smart_local",
+  "roastLevel": "komedi",
   "persona": {
     "hrdName": "HRD ALTA",
     "department": "DIVISI REKRUTMEN ALTA",

@@ -36,18 +36,23 @@
         <button type="button" onclick="ALTA_VERSION_SYNC.applyUpdateNow()" class="sys-btn px-2.5 py-1 rounded text-[10px] font-black text-amber-200 border-amber-400/70 shrink-0">🔄 Perbarui UI</button>
     </div>
 
-    <!-- SAKELAR DUAL-MODE HEADER (MENARA RPG <-> KUIS BERJENJANG) -->
-    <div id="alta-dual-mode-bar" class="dual-mode-bar flex-wrap">
-        <div class="flex items-center gap-1.5 min-w-0">
-            <div class="dual-mode-brand truncate">SISTEM // ALTA</div>
-            <button type="button" id="ui-build-version-btn" onclick="openUpdateLogsModal()" title="Klik untuk melihat catatan pembaruan" class="px-1.5 py-0.5 rounded bg-slate-900 border border-cyan-500/40 font-mono text-[9px] font-bold text-cyan-300 hover:border-cyan-300 shrink-0"><span id="ui-build-version-top" data-alta-version>v2.8.0</span></button>
-            <span id="ui-online-pill" class="px-1.5 py-0.5 rounded bg-emerald-950/80 border border-emerald-500/40 font-mono text-[9px] font-bold text-emerald-300 shrink-0">🟢 <span id="ui-online-count">0</span> Player Online</span>
+    <!-- SAKELAR NAVIGASI UTAMA (MENARA RPG <-> KUIS <-> WAWANCARA) -->
+    <div id="alta-dual-mode-bar" class="dual-mode-bar flex-col items-stretch gap-1.5">
+        <div class="flex items-center justify-between gap-1.5 w-full min-w-0">
+            <div class="flex items-center gap-1.5 min-w-0">
+                <div class="dual-mode-brand truncate">SISTEM // ALTA</div>
+                <button type="button" id="ui-build-version-btn" onclick="openUpdateLogsModal()" title="Klik untuk melihat catatan pembaruan" class="px-1.5 py-0.5 rounded bg-slate-900 border border-cyan-500/40 font-mono text-[9px] font-bold text-cyan-300 hover:border-cyan-300 shrink-0"><span id="ui-build-version-top" data-alta-version>v2.8.1</span></button>
+                <span id="ui-online-pill" class="px-1.5 py-0.5 rounded bg-emerald-950/80 border border-emerald-500/40 font-mono text-[9px] font-bold text-emerald-300 shrink-0">🟢 <span id="ui-online-count">0</span> Online</span>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+                <button type="button" id="btn-open-master-key" onclick="openMasterKeyModal()" title="Kunci Master Admin" class="dual-mode-btn dual-mode-ico">🔑</button>
+                <button type="button" id="btn-open-bug-report" onclick="openBugReportModal()" title="Lapor Bug" class="dual-mode-btn dual-mode-ico">🐞</button>
+            </div>
         </div>
-        <div class="dual-mode-switch-group shrink-0 ml-auto">
-            <button type="button" id="btn-mode-menara" onclick="switchAppMode('menara')" class="dual-mode-btn is-active">[ ⚔️ MENARA ]</button>
-            <button type="button" id="btn-mode-quiz" onclick="switchAppMode('quiz')" class="dual-mode-btn">[ 🧠 KUIS ]</button>
-            <button type="button" id="btn-open-master-key" onclick="openMasterKeyModal()" title="Kunci Master Admin" class="dual-mode-btn px-2">🔑</button>
-            <button type="button" id="btn-open-bug-report" onclick="openBugReportModal()" title="Lapor Bug" class="dual-mode-btn px-2">🐞</button>
+        <div class="dual-mode-nav-grid w-full">
+            <button type="button" id="btn-mode-menara" onclick="switchAppMode('menara')" class="dual-mode-btn is-active">⚔️ MENARA</button>
+            <button type="button" id="btn-mode-quiz" onclick="switchAppMode('quiz')" class="dual-mode-btn">🧠 KUIS</button>
+            <a id="btn-nav-wawancara" href="./wawancara.html" class="dual-mode-btn dual-mode-btn-interview">🎤 WAWANCARA</a>
         </div>
     </div>
     <nav id="alta-screen-nav-bar" aria-label="Navigasi Layar 1 Fitur" class="alta-screen-nav-bar">
@@ -171,7 +176,6 @@
                                 <button type="button" onclick="selectScreenFromDropdown('menara:chars:guild')" class="sys-btn px-2 py-1 rounded text-[10px]">🏛️ Guild</button>
                                 <button type="button" onclick="selectScreenFromDropdown('menara:dungeon:pvp')" class="sys-btn px-2 py-1 rounded text-[10px]">⚔️ PvP</button>
                                 <button type="button" onclick="selectScreenFromDropdown('quiz')" class="sys-btn px-2 py-1 rounded text-[10px]">🧠 Kuis</button>
-                                <a href="./wawancara.html" class="sys-btn px-2 py-1 rounded text-[10px] inline-block">🎤 Wawancara</a>
                             </div>
                         </div>
                         <div class="alta-3d-overlay-bar">
@@ -180,11 +184,6 @@
                         </div>
                     </div>
                 </div>
-
-                <a id="btn-lobby-wawancara" href="./wawancara.html" class="flex items-center justify-between gap-2 rounded-lg bg-gradient-to-r from-amber-950/75 via-slate-900/90 to-cyan-950/70 border border-amber-400/50 hover:border-amber-300 px-3 py-2 font-mono text-[11px] text-amber-100 transition-colors">
-                    <span class="font-bold tracking-wide truncate">🎤 Ruang Wawancara ALTA <span id="lobby-wawancara-sub" class="text-[10px] font-normal text-slate-300">· AI &amp; PvP</span></span>
-                    <span id="lobby-wawancara-badge" class="px-1.5 py-0.5 rounded bg-emerald-950/90 border border-emerald-400/50 text-emerald-300 text-[9px] font-black shrink-0">BUKA</span>
-                </a>
 
                 <div id="edit-mode-banner" class="rounded-lg bg-amber-950/80 border border-amber-400/45 px-3 py-1.5 text-center font-mono text-[11px] font-bold text-amber-200 tracking-wider">
                     🔓 MODE EDIT 1X — ATUR KARAKTER SEBELUM DIKUNCI
@@ -1687,7 +1686,7 @@
     <div id="modal-update-logs" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-3">
         <div class="status-frame rounded-xl w-full max-w-[460px] p-4 sm:p-5 space-y-3 font-mono text-xs max-h-[88dvh] overflow-y-auto border border-cyan-500/50">
             <div class="flex items-center justify-between pb-2 border-b border-cyan-500/35">
-                <span class="sys-title font-bold text-sm tracking-wider text-cyan-300">📜 CATATAN PEMBARUAN (<span id="modal-update-ver-label" data-alta-version>v2.8.0</span>)</span>
+                <span class="sys-title font-bold text-sm tracking-wider text-cyan-300">📜 CATATAN PEMBARUAN (<span id="modal-update-ver-label" data-alta-version>v2.8.1</span>)</span>
                 <button type="button" onclick="closeModal('modal-update-logs')" class="text-slate-400 hover:text-white text-base px-1">✕</button>
             </div>
             <div id="modal-update-logs-list" class="space-y-2 text-[11px]"></div>

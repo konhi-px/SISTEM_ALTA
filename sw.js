@@ -1,4 +1,4 @@
-const ALTA_SW_CACHE = 'alta-pwa-v2.8.0';
+const ALTA_SW_CACHE = 'alta-pwa-v2.8.1';
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
@@ -24,6 +24,7 @@ const APP_SHELL_ASSETS = [
   './js/wawancara-data.js',
   './js/wawancara-audio.js',
   './js/wawancara-sync.js',
+  './js/wawancara-ai.js',
   './js/wawancara-engine.js',
   './js/wawancara-ui.js',
   './js/admin-auth.js',

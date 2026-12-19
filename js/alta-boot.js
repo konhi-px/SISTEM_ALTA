@@ -54,8 +54,8 @@
         }
         const IDB_NAME = 'SISTEM_ALTA_IDB_V1';
         const IDB_STORE = 'saves';
-        const BUILD_VERSION = 'v2.8.0';
-        const UI_VERSION_CODE = '2.8.0';
+        const BUILD_VERSION = 'v2.8.1';
+        const UI_VERSION_CODE = '2.8.1';
         function formatAltaVersion(raw) {
             return 'v' + String(raw || UI_VERSION_CODE).replace(/^v+/i, '').trim();
         }

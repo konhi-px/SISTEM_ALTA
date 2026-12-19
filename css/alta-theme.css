@@ -1239,6 +1239,42 @@
             color: #e0f2fe;
             box-shadow: 0 0 12px rgba(56, 189, 248, 0.28);
         }
+        .dual-mode-nav-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0.35rem;
+        }
+        .dual-mode-nav-grid .dual-mode-btn {
+            text-align: center;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 36px;
+            padding: 0.35rem 0.25rem;
+            font-size: clamp(9.5px, 2.7vw, 10.5px);
+            text-decoration: none;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .dual-mode-ico {
+            padding: 0.28rem 0.45rem;
+            min-width: 30px;
+            min-height: 28px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .dual-mode-btn-interview.is-chaos {
+            border-color: #fbbf24;
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.3), rgba(190, 24, 93, 0.24));
+            color: #fef3c7;
+            box-shadow: 0 0 12px rgba(251, 191, 36, 0.35);
+        }
+        .dual-mode-btn-interview.is-closed {
+            opacity: 0.62;
+            border-color: rgba(251, 113, 133, 0.5);
+            color: #fda4af;
+        }
         .quiz-card {
             background: rgba(10, 12, 18, 0.94);
             border: 1px solid rgba(56, 189, 248, 0.35);

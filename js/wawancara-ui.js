@@ -1,6 +1,7 @@
 /* ==========================================================================
-   ALTA INTERVIEW UI — Render Aman (100% textContent / DOM node, anti-XSS),
-   Diorama SVG 4 Ekspresi, Stempel Raksasa, Cutscene Hujan, 5 Event Chaos,
+   ALTA INTERVIEW UI v2.8.1 — Render Aman (100% textContent / DOM node, anti-XSS),
+   Diorama SVG 6 Ekspresi + TTS Mouth + Stamp Arm + Applicant Avatar,
+   Multi-Turn Smart Local v2, Event Chaos Drawer, (i) Info Popover,
    Galeri x/13 terisolasi per playerId, Pass-and-Play, Room 2-Tab & Online.
    ========================================================================== */
 (function (global) {
@@ -16,6 +17,29 @@
     let currentMood = 'judes';
     let lastChaosId = '';
     let localPassRole = 'pelamar';
+    let isSubmitting = false;
+
+    const HUMAN_HRD_VERDICT_LINES = {
+        DITERIMA: [
+            'Oke, berkas Anda saya sahkan. Selamat bergabung di meja ALTA!',
+            'Tidak perlu ragu lagi — saya kasih stempel hijau untuk Anda.',
+            'Cocok! Mulai bersiap untuk hari pertama Anda.'
+        ],
+        MAGANG: [
+            'Kita coba jalur magang dulu supaya kemampuan Anda makin terasah.',
+            'Potensi ada, tinggal pembuktian di lapangan. Gas magang!',
+            'Masuk tim magang dulu sambil kenalan sama mesin fotokopi.'
+        ],
+        DITOLAK: [
+            'Untuk sesi ini belum klik, terima kasih sudah mampir dengan berani.',
+            'Berkas saya tahan dulu untuk periode rekrutmen berikutnya.',
+            'Kali ini belum cocok ritmenya — jangan patah semangat, coba lagi nanti.'
+        ],
+        DIUSIR: [
+            'Maaf, sesi ini saya tutup secepat kilat. Payung sudah disiapkan di lobi!',
+            'Satpam, tolong arahkan tamu ini keluar lewat pintu utama.'
+        ]
+    };
 
     function $(id) { return document.getElementById(id); }
 
@@ -28,6 +52,11 @@
         if (className) node.className = className;
         if (text !== undefined && text !== null) node.textContent = String(text);
         return node;
+    }
+
+    function pickOne(arr, fallback) {
+        if (!Array.isArray(arr) || !arr.length) return fallback;
+        return arr[Math.floor(Math.random() * arr.length)];
     }
 
     function showToast(msg, isErr) {
@@ -76,7 +105,7 @@
     }
 
     function setHrdMood(mood) {
-        const allowed = ['ramah', 'curiga', 'judes', 'panik'];
+        const allowed = ['ramah', 'curiga', 'judes', 'panik', 'ngantuk', 'ceo'];
         currentMood = allowed.includes(mood) ? mood : 'judes';
         const svg = $('ww-hrd-svg');
         if (svg) svg.setAttribute('data-mood', currentMood);
@@ -85,9 +114,67 @@
             ramah: '😊 Ramah',
             curiga: '🤨 Curiga',
             judes: '😒 Judes',
-            panik: '😱 Panik'
+            panik: '😱 Panik',
+            ngantuk: '😴 Ngantuk',
+            ceo: '😎 Mode CEO'
         };
         if (moodPill) moodPill.textContent = labels[currentMood] || labels.judes;
+    }
+
+    function setHrdSpeaking(flag) {
+        const svg = $('ww-hrd-svg');
+        if (svg) svg.classList.toggle('is-speaking', Boolean(flag));
+    }
+
+    function setApplicantState(stateName, emoji) {
+        const wrap = $('ww-applicant-avatar');
+        const em = $('ww-applicant-emoji');
+        if (em && emoji) em.textContent = String(emoji);
+        if (!wrap) return;
+        const safe = ['idle', 'accepted', 'rejected', 'kicked'].includes(stateName) ? stateName : 'idle';
+        wrap.setAttribute('data-state', safe);
+    }
+
+    function triggerArmSlam() {
+        const svg = $('ww-hrd-svg');
+        if (!svg) return;
+        svg.classList.remove('is-stamping');
+        void svg.offsetWidth;
+        svg.classList.add('is-stamping');
+        setTimeout(() => svg.classList.remove('is-stamping'), 480);
+    }
+
+    function updateFollowUpHeader() {
+        const st = eng.getState();
+        const badge = $('ww-chat-turn-badge');
+        const forceBtn = $('ww-btn-force-verdict');
+        const active = st.mode === 'soloApplicant' && st.awaitingFollowUp && st.phase !== 'result';
+        if (badge) {
+            badge.classList.toggle('hidden', !active);
+            if (active) badge.textContent = `Lanjutan ${Math.min(2, Math.max(1, st.turnIndex - 1))}/2`;
+        }
+        if (forceBtn) {
+            forceBtn.classList.toggle('hidden', !active);
+        }
+    }
+
+    function buildInfoPopoverText(cfg) {
+        const econ = cfg.economy || {};
+        const fee = Number(econ.entryFeeGold) || 0;
+        const rAcc = Number(econ.rewardAcceptedGold) || 0;
+        const rInt = Number(econ.rewardInternGold) || 0;
+        const lim = Number(econ.dailyRewardLimit) || 0;
+        const walletLabel = econ.rewardSourceWallet === 'vault' ? 'Brankas Admin' : 'Kas Menara & Kuis';
+        const aiLabel = cfg.aiMode === 'hybrid_llm' ? 'Hybrid LLM (fallback lokal)' : 'Smart Local v2 (0 kuota)';
+        const roastLabel = String(cfg.roastLevel || 'komedi').toUpperCase();
+        return [
+            `Tiket Masuk: ${fee > 0 ? fee.toLocaleString('id-ID') + ' G' : 'GRATIS'}`,
+            `Hadiah DITERIMA: ${rAcc > 0 ? '+' + rAcc.toLocaleString('id-ID') + ' G' : 'Gelar Eksklusif'}`,
+            `Hadiah MAGANG: ${rInt > 0 ? '+' + rInt.toLocaleString('id-ID') + ' G' : 'Gelar Eksklusif'}`,
+            `Batas Harian Gold: ${lim > 0 ? lim + 'x / hari' : 'Tanpa bonus Gold'}`,
+            `Sumber Hadiah: ${walletLabel}`,
+            `AI: ${aiLabel} • Gaya: ${roastLabel}`
+        ].join('\n');
     }
 
     function applyConfigToUi(cfg, reason) {
@@ -102,27 +189,30 @@
             setHrdMood(persona.defaultMood || 'judes');
         }
 
-        // Player info & fee pill
+        // Player info & status pill
         const player = data.readLocalPlayerContext();
         const pName = $('ww-player-name');
         if (pName) pName.textContent = player.playerName;
         const pGold = $('ww-player-gold');
         if (pGold) pGold.textContent = `🪙 ${player.gold.toLocaleString('id-ID')}`;
         const pAcc = $('ww-player-acc');
-        if (pAcc) pAcc.textContent = player.accountId || 'TAMU LOKAL';
+        if (pAcc) {
+            const connected = Boolean(player.hasServerAuth);
+            pAcc.textContent = connected ? 'TERHUBUNG' : 'TAMU LOKAL';
+            pAcc.classList.toggle('is-connected', connected);
+            pAcc.classList.toggle('is-guest', !connected);
+            pAcc.title = connected && player.accountId ? 'Akun terhubung ke server' : 'Mode tamu lokal';
+        }
+        setApplicantState('idle', player.playerAvatar || '🧑');
 
+        // Compact ticket pill + (i) popover detail
         const fee = Number(cfg.economy && cfg.economy.entryFeeGold) || 0;
-        const rAcc = Number(cfg.economy && cfg.economy.rewardAcceptedGold) || 0;
-        const rInt = Number(cfg.economy && cfg.economy.rewardInternGold) || 0;
         const econEl = $('ww-econ-bar');
         if (econEl) {
-            const parts = [
-                fee > 0 ? `Tiket: ${fee.toLocaleString('id-ID')} G` : 'Tiket: GRATIS',
-                rAcc > 0 ? `DITERIMA: +${rAcc.toLocaleString('id-ID')} G` : 'DITERIMA: Gelar',
-                rInt > 0 ? `MAGANG: +${rInt.toLocaleString('id-ID')} G` : 'MAGANG: Gelar'
-            ];
-            econEl.textContent = parts.join(' • ');
+            econEl.textContent = fee > 0 ? `${fee.toLocaleString('id-ID')}G` : 'GRATIS';
         }
+        const pop = $('ww-info-popover');
+        if (pop) pop.textContent = buildInfoPopoverText(cfg);
 
         // Maintenance lock screen
         const maint = $('ww-maintenance');
@@ -139,7 +229,7 @@
             }
         }
 
-        // Mode toggles
+        // Mode toggles — keep exact symmetric 3x2 grid (Event slot vs Online slot)
         const modeMap = {
             soloApplicant: 'ww-tab-soloApplicant',
             soloHrd: 'ww-tab-soloHrd',
@@ -147,16 +237,22 @@
             duelAi: 'ww-tab-duelAi',
             onlineRoom: 'ww-tab-onlineRoom'
         };
+        const onlineEnabled = Boolean(cfg.modes && cfg.modes.onlineRoom);
         Object.keys(modeMap).forEach(k => {
             const btn = $(modeMap[k]);
             if (!btn) return;
             const enabled = Boolean(cfg.modes && cfg.modes[k]);
-            btn.classList.toggle('hidden', k === 'onlineRoom' && !enabled);
+            if (k === 'onlineRoom') {
+                btn.classList.toggle('hidden', !onlineEnabled);
+            }
             btn.disabled = !enabled;
             btn.classList.toggle('is-disabled', !enabled);
         });
+        const eventBtn = $('ww-btn-event-drawer');
+        if (eventBtn) {
+            eventBtn.classList.toggle('hidden', onlineEnabled);
+        }
 
-        // Update active chaos visuals
         renderChaosBanner();
         updateGalleryBadge();
     }
@@ -166,7 +262,13 @@
         const stage = $('ww-stage');
         const banner = $('ww-chaos-banner');
         const layer = $('ww-chaos-layer');
+        const eventBtn = $('ww-btn-event-drawer');
         if (!stage || !banner || !layer) return;
+
+        if (eventBtn) {
+            eventBtn.classList.toggle('is-chaos-live', Boolean(ev));
+            eventBtn.textContent = ev ? `${ev.icon} Event!` : '🎉 Event';
+        }
 
         if (!ev) {
             stage.setAttribute('data-chaos', '');
@@ -196,7 +298,7 @@
                 setHrdMood('ramah');
                 audio.playSfx('party');
             } else if (ev.id === 'ceo_lewat') {
-                setHrdMood('panik');
+                setHrdMood('ceo');
                 audio.playSfx('bell');
             } else {
                 audio.playSfx('bell');
@@ -243,14 +345,47 @@
         }
     }
 
+    function openEventDrawer() {
+        const modal = $('ww-event-drawer');
+        const body = $('ww-event-drawer-body');
+        if (!modal || !body) return;
+        clearEl(body);
+
+        const cfg = data.getConfig();
+        const active = data.getActiveChaosEvent();
+
+        const aiBox = el('div', 'ww-event-row');
+        aiBox.appendChild(el('div', 'ww-event-row-title', `🧠 Mode AI: ${cfg.aiMode === 'hybrid_llm' ? 'Hybrid LLM' : 'Smart Local v2'}`));
+        aiBox.appendChild(el('div', 'ww-event-row-desc', `Gaya komentar: ${String(cfg.roastLevel || 'komedi').toUpperCase()} • ${cfg.aiMode === 'hybrid_llm' ? 'Otomatis kembali ke Smart Local bila server sibuk.' : '0 kuota server, anti-ulang 20 balasan, percakapan hingga 3 giliran.'}`));
+        body.appendChild(aiBox);
+
+        const statusRow = el('div', `ww-event-row${active ? ' is-active' : ''}`);
+        statusRow.appendChild(el('div', 'ww-event-row-title', active ? `${active.icon} Sedang Aktif: ${active.name}` : '☕ Belum Ada Event Chaos Aktif'));
+        statusRow.appendChild(el('div', 'ww-event-row-desc', active ? (active.bannerText || 'Event kantor sedang berlangsung!') : 'Admin dapat memicu Event Chaos secara live dari Panel Admin.'));
+        body.appendChild(statusRow);
+
+        (cfg.chaosEvents || []).forEach(c => {
+            const isNow = active && active.id === c.id;
+            const row = el('div', `ww-event-row${isNow ? ' is-active' : ''}`);
+            row.appendChild(el('div', 'ww-event-row-title', `${c.icon || '⚡'} ${c.name}${isNow ? ' (AKTIF)' : ''}`));
+            row.appendChild(el('div', 'ww-event-row-desc', `${c.bannerText || ''} • Peluang DITERIMA: ${Number(c.acceptChanceBoost) >= 0 ? '+' : ''}${Number(c.acceptChanceBoost) || 0}%`));
+            body.appendChild(row);
+        });
+
+        modal.classList.remove('hidden');
+    }
+
+    function closeEventDrawer() {
+        const modal = $('ww-event-drawer');
+        if (modal) modal.classList.add('hidden');
+    }
+
     function renderQueue() {
         const box = $('ww-queue-strip');
         if (!box) return;
         clearEl(box);
         const st = eng.getState();
         const items = st.queue || [];
-        const label = el('span', 'ww-queue-label', `Antrean (${items.length}):`);
-        box.appendChild(label);
         items.forEach((n, idx) => {
             const chip = el('span', `ww-queue-chip${idx === 0 ? ' is-front' : ''}`, `${n.avatar || '🧑'} ${n.name}`);
             box.appendChild(chip);
@@ -263,15 +398,20 @@
         const row = el('div', `ww-bubble-row is-${role}`);
         const card = el('div', 'ww-bubble');
         const head = el('div', 'ww-bubble-sender', sender);
-        const body = el('div', 'ww-bubble-text', text); // Aman anti-XSS (textContent)
+        const body = el('div', 'ww-bubble-text', text); // 100% textContent (anti-XSS)
         card.appendChild(head);
         card.appendChild(body);
         row.appendChild(card);
         log.appendChild(row);
-        while (log.children.length > 18) {
+        while (log.children.length > 24) {
             log.removeChild(log.firstChild);
         }
         log.scrollTop = log.scrollHeight;
+    }
+
+    function clearChatLog() {
+        const log = $('ww-chat-log');
+        if (log) clearEl(log);
     }
 
     function triggerStamp(verdict) {
@@ -286,6 +426,7 @@
         overlay.classList.remove('is-slam');
         void overlay.offsetWidth;
         overlay.classList.add('is-slam');
+        triggerArmSlam();
         if (stage) {
             stage.classList.remove('is-shake');
             void stage.offsetWidth;
@@ -309,7 +450,7 @@
         const quotes = Array.isArray(cfg.rainQuotes) && cfg.rainQuotes.length
             ? cfg.rainQuotes
             : ['Minimal payungnya estetik...'];
-        const quote = quotes[Math.floor(Math.random() * quotes.length)];
+        const quote = pickOne(quotes, quotes[0]);
         if (qEl) qEl.textContent = `"${quote}"`;
         if (tEl) tEl.textContent = `${verdict} • ${titleObj ? `${titleObj.icon} ${titleObj.name}` : 'Pulang kehujanan'}`;
         cs.classList.remove('hidden');
@@ -345,9 +486,14 @@
         top.appendChild(badge);
         if (res.autoSwitched) {
             top.appendChild(el('span', 'ww-res-auto', '🤖 Auto-Switch AI'));
+        } else if (res.modeUsed === 'hybrid_llm') {
+            top.appendChild(el('span', 'ww-res-auto', '✨ Hybrid AI'));
         }
         card.appendChild(top);
 
+        if (res.reason) {
+            card.appendChild(el('div', 'ww-res-reason', res.reason));
+        }
         if (res.title) {
             const tRow = el('div', 'ww-res-title', `Gelar: ${res.title.icon || '🏅'} ${res.title.name} (${res.title.rarity || 'Umum'})`);
             card.appendChild(tRow);
@@ -384,23 +530,31 @@
         const cfg = data.getConfig();
         const player = data.readLocalPlayerContext();
 
-        // Hide timer unless HRD turn
         const timerWrap = $('ww-hrd-timer-wrap');
         if (timerWrap) timerWrap.classList.toggle('hidden', st.phase !== 'hrd_turn');
+        updateFollowUpHeader();
 
         if (st.mode === 'soloApplicant') {
+            const comp = el('div', 'ww-composer-row');
             const inp = el('textarea', 'ww-textarea');
             inp.id = 'ww-answer-input';
             inp.maxLength = 260;
             inp.rows = 2;
-            inp.placeholder = 'Tulis jawabanmu untuk HRD... (misal jujur, sombong, 1 kata, atau bawa nama om)';
-            const row = el('div', 'ww-btn-row');
-            const submitBtn = el('button', 'ww-btn ww-btn-gold', '📨 Kirim Jawaban');
+            inp.placeholder = st.awaitingFollowUp
+                ? 'Tulis jawaban lanjutanmu untuk HRD...'
+                : 'Tulis jawabanmu untuk HRD... (jujur, santai, angka, atau serius)';
+            const submitBtn = el('button', 'ww-btn ww-btn-gold ww-btn-send', st.awaitingFollowUp ? 'Balas' : 'Kirim');
             submitBtn.type = 'button';
-            submitBtn.onclick = () => handleApplicantSubmit(inp.value);
-            row.appendChild(submitBtn);
-            box.appendChild(inp);
-            box.appendChild(row);
+            submitBtn.onclick = () => handleApplicantSubmit(inp.value, false);
+            inp.addEventListener('keydown', (ev) => {
+                if (ev.key === 'Enter' && !ev.shiftKey) {
+                    ev.preventDefault();
+                    handleApplicantSubmit(inp.value, false);
+                }
+            });
+            comp.appendChild(inp);
+            comp.appendChild(submitBtn);
+            box.appendChild(comp);
             return;
         }
 
@@ -501,7 +655,7 @@
                 const codeInp = el('input', 'ww-input');
                 codeInp.maxLength = 4;
                 codeInp.placeholder = 'KODE 4 HURUF';
-                const btnCreate = el('button', 'ww-btn ww-btn-gold', st.mode === 'onlineRoom' ? '🌐 Buat Room Online' : '🪟 Buat Room 2-Tab');
+                const btnCreate = el('button', 'ww-btn ww-btn-gold', st.mode === 'onlineRoom' ? '🌐 Buat Room' : '🪟 Buat Room');
                 btnCreate.type = 'button';
                 btnCreate.onclick = async () => {
                     if (st.mode === 'onlineRoom') {
@@ -549,11 +703,12 @@
             top.appendChild(leaveBtn);
             box.appendChild(top);
 
+            const comp = el('div', 'ww-composer-row');
             const inp = el('textarea', 'ww-textarea');
             inp.maxLength = 220;
             inp.rows = 2;
             inp.placeholder = 'Kirim jawaban sebagai Pelamar ke room ini...';
-            const sendBtn = el('button', 'ww-btn ww-btn-gold ww-full', '📨 Kirim ke Room');
+            const sendBtn = el('button', 'ww-btn ww-btn-gold ww-btn-send', 'Kirim');
             sendBtn.type = 'button';
             sendBtn.onclick = async () => {
                 const text = data.maskBlockedWords(inp.value, cfg.blockedWords).text;
@@ -567,8 +722,9 @@
                     if (!r.ok) showToast(r.error, true);
                 }
             };
-            box.appendChild(inp);
-            box.appendChild(sendBtn);
+            comp.appendChild(inp);
+            comp.appendChild(sendBtn);
+            box.appendChild(comp);
             box.appendChild(buildHrdDecisionGrid(async (v) => {
                 if (sState.transport === 'broadcast') {
                     sync.sendBroadcast('HRD_VERDICT', { verdict: v, by: player.playerName });
@@ -603,54 +759,84 @@
         return grid;
     }
 
-    async function handleApplicantSubmit(rawText) {
+    async function handleApplicantSubmit(rawText, forceVerdict) {
+        if (isSubmitting) return;
         const st = eng.getState();
         const cfg = data.getConfig();
         if (!cfg.enabled) return showToast('Ruang Wawancara sedang ditutup Admin.', true);
-        if (!eng.canSubmitNow()) return showToast('Tunggu sebentar sebelum mengirim jawaban lagi.', true);
+        if (!forceVerdict && !eng.canSubmitNow()) return showToast('Tunggu sebentar sebelum mengirim jawaban lagi.', true);
 
-        const text = data.cleanText(rawText, 260);
+        const text = forceVerdict
+            ? (data.cleanText(rawText, 260) || st.lastAnswer || 'Cukup itu saja jawaban saya.')
+            : data.cleanText(rawText, 260);
         if (!text) return showToast('Tulis jawabanmu dulu!', true);
 
-        eng.applySubmitCooldown();
-        st.activeTxId = eng.newTxId();
-        const player = data.readLocalPlayerContext();
+        isSubmitting = true;
+        try {
+            if (!forceVerdict) eng.applySubmitCooldown();
+            if (!st.activeTxId) st.activeTxId = eng.newTxId();
+            const player = data.readLocalPlayerContext();
 
-        // Bayar tiket masuk otoritatif bila > 0 G
-        const fee = Number(cfg.economy.entryFeeGold) || 0;
-        if (fee > 0) {
-            const enterRes = await eng.sendWorkerTx('enter', {});
-            if (!enterRes.ok) {
-                if (enterRes.code === 'CONFIG_CHANGED') {
-                    applyConfigToUi(data.getConfig(), 'config_changed');
+            // Bayar tiket masuk otoritatif HANYA sekali per ronde bila > 0 G
+            const fee = Number(cfg.economy.entryFeeGold) || 0;
+            if (fee > 0 && !st.ticketPaidForRound) {
+                const enterRes = await eng.sendWorkerTx('enter', {});
+                if (!enterRes.ok) {
+                    if (enterRes.code === 'CONFIG_CHANGED') {
+                        applyConfigToUi(data.getConfig(), 'config_changed');
+                    }
+                    showToast(enterRes.error || 'Gagal membayar tiket masuk.', true);
+                    return;
                 }
-                return showToast(enterRes.error || 'Gagal membayar tiket masuk.', true);
+                st.ticketPaidForRound = true;
             }
+
+            const evalRes = await eng.evaluateAnswerSmart(text, {
+                turnIndex: st.turnIndex,
+                prevAnswers: st.prevAnswers,
+                forceVerdict: Boolean(forceVerdict)
+            });
+
+            if (!forceVerdict) {
+                st.lastAnswer = evalRes.cleanText;
+                st.prevAnswers.push(evalRes.cleanText);
+                appendChat('player', `🧑 ${player.playerName}`, evalRes.cleanText);
+                audio.speak(evalRes.cleanText, 'player');
+            }
+
+            setHrdMood(evalRes.mood);
+            appendChat('hrd', `👔 ${cfg.persona.hrdName}`, evalRes.reply);
+            setTimeout(() => audio.speak(evalRes.reply, evalRes.mood === 'panik' ? 'panik' : 'hrd'), 180);
+
+            if (evalRes.isFollowUp && !forceVerdict) {
+                st.awaitingFollowUp = true;
+                st.turnIndex = Math.min(3, st.turnIndex + 1);
+                renderModeControls();
+                return;
+            }
+
+            st.awaitingFollowUp = false;
+            st.lastReason = evalRes.reason || '';
+            st.lastModeUsed = evalRes.modeUsed || 'smart_local';
+            await finishRoundWithVerdict(evalRes.verdict || 'MAGANG', evalRes.title, false, evalRes.reason, evalRes.modeUsed);
+        } finally {
+            isSubmitting = false;
         }
-
-        const evalRes = eng.evaluateAnswer(text);
-        appendChat('player', `🧑 ${player.playerName}`, evalRes.cleanText);
-        audio.speak(evalRes.cleanText, 'player');
-
-        setHrdMood(evalRes.mood);
-        appendChat('hrd', `👔 ${cfg.persona.hrdName}`, evalRes.reply);
-        setTimeout(() => audio.speak(evalRes.reply, evalRes.mood === 'panik' ? 'panik' : 'hrd'), 220);
-
-        await finishRoundWithVerdict(evalRes.verdict, evalRes.title, false);
     }
 
     function callNextNpcForHrd() {
         const st = eng.getState();
-        const cfg = data.getConfig();
         if (!st.queue.length) st.queue = eng.buildQueue();
         const npc = st.queue.shift();
         st.currentApplicant = npc;
         st.phase = 'hrd_turn';
         st.activeTxId = eng.newTxId();
+        st.ticketPaidForRound = false;
         renderQueue();
         hideStamp();
         hideResultCard();
         hideRainCutscene();
+        setApplicantState('idle', npc.avatar || '🧑‍💼');
         setHrdMood('curiga');
         audio.playSfx('bell');
         appendChat('player', `${npc.avatar || '🧑'} ${npc.name} (${npc.role})`, npc.pitch);
@@ -663,12 +849,12 @@
         const st = eng.getState();
         const cfg = data.getConfig();
         const sample = st.currentApplicant ? st.currentApplicant.pitch : st.lastAnswer;
-        const evalRes = eng.evaluateAnswer(sample || 'Saya ingin bekerja.');
-        appendChat('hrd', `🤖 ${cfg.persona.hrdName} (Auto-Switch)`, `Waktu HRD habis! AI mengambil alih: ${evalRes.reply}`);
-        finalizeHrdDecision(evalRes.verdict, true);
+        const evalRes = eng.evaluateAnswer(sample || 'Saya ingin bekerja.', { forceVerdict: true });
+        appendChat('hrd', `🤖 ${cfg.persona.hrdName} (Auto-Switch)`, `Waktu HRD habis! Saya langsung menilai: ${evalRes.reply}`);
+        finalizeHrdDecision(evalRes.verdict || 'MAGANG', true, evalRes.reason);
     }
 
-    async function finalizeHrdDecision(verdict, autoSwitched) {
+    async function finalizeHrdDecision(verdict, autoSwitched, reasonOpt) {
         eng.stopHrdTimer();
         const st = eng.getState();
         const cfg = data.getConfig();
@@ -679,9 +865,10 @@
         const meta = eng.getVerdictMeta(verdict);
         setHrdMood(meta.mood);
         if (!autoSwitched) {
-            appendChat('hrd', `👔 ${cfg.persona.hrdName}`, `Keputusan akhir dijatuhkan: ${meta.stamp}!`);
+            const line = pickOne(HUMAN_HRD_VERDICT_LINES[verdict] || HUMAN_HRD_VERDICT_LINES.MAGANG, 'Sesi dinilai.');
+            appendChat('hrd', `👔 ${cfg.persona.hrdName}`, line);
         }
-        await finishRoundWithVerdict(verdict, title, Boolean(autoSwitched));
+        await finishRoundWithVerdict(verdict, title, Boolean(autoSwitched), reasonOpt || '', 'smart_local');
     }
 
     async function resolveDuelAi() {
@@ -689,25 +876,31 @@
         const cfg = data.getConfig();
         const a = st.duelApplicants[0];
         const b = st.duelApplicants[1];
-        const evA = eng.evaluateAnswer(a.answer);
-        const evB = eng.evaluateAnswer(b.answer);
+        const evA = eng.evaluateAnswer(a.answer, { forceVerdict: true, prevAnswers: [] });
+        const evB = eng.evaluateAnswer(b.answer, { forceVerdict: true, prevAnswers: [] });
         const winner = evA.score >= evB.score ? { who: a, ev: evA } : { who: b, ev: evB };
         const loser = evA.score >= evB.score ? { who: b, ev: evB } : { who: a, ev: evA };
         setHrdMood('ramah');
-        appendChat('hrd', `⚖️ Juri AI ${cfg.persona.hrdName}`, `Pemenang duel: ${winner.who.name} (${winner.ev.score} poin) mengalahkan ${loser.who.name} (${loser.ev.score} poin)! ${winner.ev.reply}`);
+        appendChat('hrd', `⚖️ Juri AI ${cfg.persona.hrdName}`, `Pemenang duel: ${winner.who.name} (${winner.ev.score} poin) unggul tipis atas ${loser.who.name} (${loser.ev.score} poin)! ${winner.ev.reply}`);
         audio.speak(`Pemenang duel adalah ${winner.who.name}`, 'hrd');
         st.duelTurnIdx = 0;
         st.duelApplicants = [];
-        await finishRoundWithVerdict(winner.ev.verdict, winner.ev.title, false);
+        await finishRoundWithVerdict(winner.ev.verdict || 'MAGANG', winner.ev.title, false, winner.ev.reason, winner.ev.modeUsed);
     }
 
-    async function finishRoundWithVerdict(verdict, titleObj, autoSwitched) {
+    async function finishRoundWithVerdict(verdict, titleObj, autoSwitched, reason, modeUsed) {
         const st = eng.getState();
         const player = data.readLocalPlayerContext();
         st.phase = 'result';
+        st.awaitingFollowUp = false;
         st.lastVerdict = verdict;
         st.lastTitle = titleObj;
         st.lastAutoSwitched = autoSwitched;
+
+        if (verdict === 'DITERIMA') setApplicantState('accepted');
+        else if (verdict === 'DITOLAK') setApplicantState('rejected');
+        else if (verdict === 'DIUSIR') setApplicantState('kicked');
+        else setApplicantState('idle');
 
         triggerStamp(verdict);
         data.recordLocalStat(player.accountId, verdict);
@@ -716,7 +909,6 @@
         }
 
         let goldNote = '';
-        const cfg = data.getConfig();
         const txRes = await eng.sendWorkerTx('complete', {
             verdict,
             titleId: (titleObj && titleObj.id) || '',
@@ -737,7 +929,7 @@
         }
 
         updateGalleryBadge();
-        renderResultCard({ verdict, title: titleObj, autoSwitched, goldNote });
+        renderResultCard({ verdict, title: titleObj, autoSwitched, goldNote, reason, modeUsed });
         renderModeControls();
 
         if (verdict === 'DIUSIR') {
@@ -752,8 +944,14 @@
         hideRainCutscene();
         const st = eng.getState();
         const cfg = data.getConfig();
+        const player = data.readLocalPlayerContext();
         st.currentApplicant = null;
         st.lastAnswer = '';
+        st.prevAnswers = [];
+        st.turnIndex = 1;
+        st.awaitingFollowUp = false;
+        st.activeTxId = '';
+        st.ticketPaidForRound = false;
         st.duelApplicants = [];
         st.duelTurnIdx = 0;
         st.question = eng.nextQuestion();
@@ -761,6 +959,7 @@
         localPassRole = 'pelamar';
         st.phase = st.mode === 'passAndPlay' ? 'answering' : (st.mode === 'soloHrd' ? 'idle' : 'answering');
 
+        setApplicantState('idle', player.playerAvatar || '🧑');
         renderQueue();
         const qBox = $('ww-question-bar');
         if (qBox) qBox.textContent = `Pertanyaan: "${st.question}"`;
@@ -781,7 +980,7 @@
         sync.leaveRoom();
         const st = eng.getState();
         st.mode = newMode;
-        document.querySelectorAll('.ww-mode-btn').forEach(btn => {
+        document.querySelectorAll('.ww-mode-btn[data-mode]').forEach(btn => {
             btn.classList.toggle('is-active', btn.getAttribute('data-mode') === newMode);
         });
         startRound();
@@ -798,7 +997,7 @@
         const titles = (cfg.titles || []).filter(t => t && t.enabled !== false);
         const sub = $('ww-gallery-sub');
         const count = titles.filter(t => unlocked.has(t.id)).length;
-        if (sub) sub.textContent = `Akun: ${player.accountId || 'Tamu Lokal'} • Terbuka ${count}/${titles.length}`;
+        if (sub) sub.textContent = `Status: ${player.hasServerAuth ? 'Terhubung' : 'Tamu Lokal'} • Terbuka ${count}/${titles.length}`;
 
         titles.forEach(t => {
             const has = unlocked.has(t.id);
@@ -851,6 +1050,9 @@
     async function boot() {
         loadVersionBadge();
         updateMuteBtn();
+        if (audio && typeof audio.setSpeakStateCallback === 'function') {
+            audio.setSpeakStateCallback(setHrdSpeaking);
+        }
         sync.setMessageHandler(handleIncomingRoomMsg);
 
         // Bind top controls
@@ -868,7 +1070,44 @@
         const btnRainClose = $('ww-rain-close');
         if (btnRainClose) btnRainClose.onclick = hideRainCutscene;
 
-        document.querySelectorAll('.ww-mode-btn').forEach(btn => {
+        // Info popover toggle
+        const btnInfo = $('ww-btn-info');
+        const infoPop = $('ww-info-popover');
+        if (btnInfo && infoPop) {
+            btnInfo.onclick = (ev) => {
+                ev.stopPropagation();
+                const open = infoPop.classList.toggle('hidden') === false;
+                btnInfo.setAttribute('aria-expanded', open ? 'true' : 'false');
+            };
+            document.addEventListener('click', (ev) => {
+                if (!infoPop.classList.contains('hidden') && !infoPop.contains(ev.target) && ev.target !== btnInfo) {
+                    infoPop.classList.add('hidden');
+                    btnInfo.setAttribute('aria-expanded', 'false');
+                }
+            });
+        }
+
+        // Event drawer
+        const btnEvent = $('ww-btn-event-drawer');
+        if (btnEvent) btnEvent.onclick = openEventDrawer;
+        const btnEventClose = $('ww-event-drawer-close');
+        if (btnEventClose) btnEventClose.onclick = closeEventDrawer;
+
+        // Chat header actions
+        const btnChatClear = $('ww-btn-chat-clear');
+        if (btnChatClear) btnChatClear.onclick = () => {
+            clearChatLog();
+            showToast('Log obrolan dibersihkan.');
+        };
+        const btnChatNew = $('ww-btn-chat-new');
+        if (btnChatNew) btnChatNew.onclick = () => startRound();
+        const btnForce = $('ww-btn-force-verdict');
+        if (btnForce) btnForce.onclick = () => {
+            const inp = $('ww-answer-input');
+            handleApplicantSubmit(inp ? inp.value : '', true);
+        };
+
+        document.querySelectorAll('.ww-mode-btn[data-mode]').forEach(btn => {
             btn.onclick = () => switchMode(btn.getAttribute('data-mode'));
         });
 

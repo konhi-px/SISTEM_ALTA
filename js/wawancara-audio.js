@@ -120,7 +120,20 @@
         }
     }
 
-    function speak(text, role) {
+    let speakStateCb = null;
+
+    function setSpeakStateCallback(fn) {
+        speakStateCb = typeof fn === 'function' ? fn : null;
+    }
+
+    function emitSpeakState(isSpeaking) {
+        if (speakStateCb) {
+            try { speakStateCb(Boolean(isSpeaking)); } catch (_) {}
+        }
+    }
+
+    function speak(text, role, onSpeakState) {
+        if (typeof onSpeakState === 'function') onSpeakState(false);
         if (muted) return;
         const clean = String(text || '').replace(/[\u{1F300}-\u{1FAFF}]/gu, '').trim().slice(0, 220);
         if (!clean) return;
@@ -139,14 +152,26 @@
                 utt.pitch = 1.08;
                 utt.rate = 0.98;
             }
+            const notify = (flag) => {
+                if (role === 'hrd' || role === 'panik') emitSpeakState(flag);
+                if (typeof onSpeakState === 'function') {
+                    try { onSpeakState(flag); } catch (_) {}
+                }
+            };
+            utt.onstart = () => notify(true);
+            utt.onend = () => notify(false);
+            utt.onerror = () => notify(false);
             const voices = global.speechSynthesis.getVoices ? global.speechSynthesis.getVoices() : [];
             const idVoice = voices.find(v => String(v.lang || '').toLowerCase().startsWith('id'));
             if (idVoice) utt.voice = idVoice;
             global.speechSynthesis.speak(utt);
-        } catch (_) {}
+        } catch (_) {
+            emitSpeakState(false);
+        }
     }
 
     function stopAll() {
+        emitSpeakState(false);
         try {
             if ('speechSynthesis' in global && global.speechSynthesis) {
                 global.speechSynthesis.cancel();
@@ -161,6 +186,7 @@
 
     global.ALTA_INTERVIEW_AUDIO = {
         setDefaultEnabled,
+        setSpeakStateCallback,
         isMuted,
         toggleMute,
         playSfx,

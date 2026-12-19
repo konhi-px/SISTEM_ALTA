@@ -39,6 +39,8 @@
             enabled: true,
             maintenanceMessage: '',
             modes: { soloApplicant: true, soloHrd: true, passAndPlay: true, duelAi: true, onlineRoom: false },
+            aiMode: 'smart_local',
+            roastLevel: 'komedi',
             persona: { hrdName: 'HRD ALTA', department: 'DIVISI REKRUTMEN ALTA', defaultMood: 'judes' },
             timers: { hrdTurnSeconds: 25, submitCooldownSeconds: 3 },
             economy: { entryFeeGold: 0, rewardAcceptedGold: 0, rewardInternGold: 0, rewardSourceWallet: 'vault', dailyRewardLimit: 3 },
@@ -71,6 +73,8 @@
         if ($('int-hrd-name')) $('int-hrd-name').value = p.hrdName || 'HRD ALTA';
         if ($('int-hrd-dept')) $('int-hrd-dept').value = p.department || 'DIVISI REKRUTMEN ALTA';
         if ($('int-hrd-mood')) $('int-hrd-mood').value = p.defaultMood || 'judes';
+        if ($('int-ai-mode')) $('int-ai-mode').value = cfg.aiMode === 'hybrid_llm' ? 'hybrid_llm' : 'smart_local';
+        if ($('int-roast-level')) $('int-roast-level').value = ['santai', 'komedi', 'pedas'].includes(cfg.roastLevel) ? cfg.roastLevel : 'komedi';
 
         const tm = cfg.timers || {};
         if ($('int-turn-sec')) $('int-turn-sec').value = Number(tm.hrdTurnSeconds) || 25;
@@ -253,6 +257,10 @@
                 duelAi: Boolean($('int-mode-duel') && $('int-mode-duel').checked),
                 onlineRoom: Boolean($('int-mode-online') && $('int-mode-online').checked)
             },
+            aiMode: $('int-ai-mode') && $('int-ai-mode').value === 'hybrid_llm' ? 'hybrid_llm' : 'smart_local',
+            roastLevel: $('int-roast-level') && ['santai', 'komedi', 'pedas'].includes($('int-roast-level').value)
+                ? $('int-roast-level').value
+                : 'komedi',
             persona: {
                 hrdName: $('int-hrd-name') ? $('int-hrd-name').value.trim() : 'HRD ALTA',
                 department: $('int-hrd-dept') ? $('int-hrd-dept').value.trim() : 'DIVISI REKRUTMEN ALTA',

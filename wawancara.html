@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Ruang Wawancara ALTA // Diorama AI &amp; PvP</title>
-    <meta name="description" content="Mini-game diorama Ruang Wawancara ALTA — hadapi HRD ALTA, kumpulkan 13 gelar receh, mode Solo, Pass-and-Play, Duel AI, dan Room 2-Tab.">
+    <meta name="description" content="Mini-game diorama Ruang Wawancara ALTA — hadapi HRD ALTA dengan AI kontekstual, kumpulkan 13 gelar receh, mode Solo, Pass-and-Play, Duel AI, dan Room 2-Tab.">
     <meta name="theme-color" content="#070b14">
     <link rel="manifest" href="./manifest.json">
     <link rel="icon" type="image/svg+xml" href="./public/icon.svg">
@@ -16,32 +16,37 @@
 
     <main class="ww-shell">
         <header class="ww-topbar">
-            <div class="ww-top-row">
-                <a href="./index.html" class="ww-back-btn">← Kembali</a>
+            <div class="ww-top-row ww-top-row-primary">
+                <div class="ww-top-left">
+                    <a href="./index.html" class="ww-back-btn">← Lobi</a>
+                    <span id="ww-version-pill" class="ww-ver-pill mono" data-alta-version>v2.8.1</span>
+                </div>
                 <div class="ww-top-right">
-                    <button type="button" id="ww-btn-gallery" class="ww-chip-btn mono">🏅 <span id="ww-gallery-count">0/13</span></button>
+                    <button type="button" id="ww-btn-gallery" class="ww-chip-btn mono" title="Galeri Gelar">🏅 <span id="ww-gallery-count">0/13</span></button>
                     <button type="button" id="ww-btn-mute" class="ww-chip-btn" aria-label="Bisukan suara">🔊</button>
                     <button type="button" id="ww-btn-refresh" class="ww-chip-btn" title="Segarkan pengaturan live">↻</button>
                 </div>
             </div>
-            <div class="ww-top-row">
-                <span id="ww-version-pill" class="ww-ver-pill mono" data-alta-version>v2.8.0</span>
-                <span id="ww-econ-bar" class="ww-econ-bar mono">Tiket: GRATIS • Hadiah: Gelar</span>
+            <div class="ww-top-row ww-top-row-status mono">
+                <div class="ww-player-meta">
+                    <span id="ww-player-name" class="ww-player-name">Pelamar Tamu</span>
+                    <span id="ww-player-acc" class="ww-player-acc is-guest">TAMU LOKAL</span>
+                </div>
+                <div class="ww-status-right">
+                    <span id="ww-player-gold" class="ww-player-gold">🪙 0</span>
+                    <div class="ww-econ-wrap">
+                        <span id="ww-econ-bar" class="ww-econ-pill">GRATIS</span>
+                        <button type="button" id="ww-btn-info" class="ww-info-btn" aria-label="Info tiket dan hadiah" aria-expanded="false" aria-controls="ww-info-popover">i</button>
+                    </div>
+                </div>
             </div>
+            <div id="ww-info-popover" class="ww-info-popover hidden mono" role="dialog" aria-label="Detail Tiket dan Hadiah"></div>
         </header>
-
-        <section class="ww-player-bar mono">
-            <div class="ww-player-left">
-                <span id="ww-player-name" class="ww-player-name">Pelamar Tamu</span>
-                <span id="ww-player-acc" class="ww-player-acc">TAMU LOKAL</span>
-            </div>
-            <span id="ww-player-gold" class="ww-player-gold">🪙 0</span>
-        </section>
 
         <section id="ww-maintenance" class="ww-maintenance hidden">
             <h2>☕ Ruang Wawancara Ditutup Sementara</h2>
             <p id="ww-maintenance-text">Ruang Wawancara ALTA sedang istirahat sebentar. Silakan kembali lagi nanti.</p>
-            <a href="./index.html" class="ww-btn ww-btn-gold" style="text-decoration:none;display:inline-block;margin:0 auto;">← Kembali ke Lobi</a>
+            <a href="./index.html" class="ww-btn ww-btn-gold ww-maint-back">← Kembali ke Lobi</a>
         </section>
 
         <section id="ww-play-area" class="ww-play-area">
@@ -49,79 +54,197 @@
 
             <!-- Diorama panggung 2.5D CSS + SVG -->
             <div id="ww-stage" class="ww-stage" data-chaos="">
-                <div class="ww-window" aria-hidden="true"></div>
-                <div class="ww-lamp-glow" aria-hidden="true"></div>
-                <div class="ww-lamp-cord" aria-hidden="true"></div>
-                <div class="ww-lamp-shade" aria-hidden="true"></div>
+                <!-- Window: night skyline + drifting clouds + slanted rain -->
+                <div class="ww-window" aria-hidden="true">
+                    <div class="ww-cloud ww-cloud-1"></div>
+                    <div class="ww-cloud ww-cloud-2"></div>
+                    <div class="ww-skyline"></div>
+                    <div class="ww-window-rain"></div>
+                    <div class="ww-window-frame"></div>
+                </div>
+
+                <!-- Swaying ceiling lamp -->
+                <div class="ww-lamp-rig" aria-hidden="true">
+                    <div class="ww-lamp-cord"></div>
+                    <div class="ww-lamp-shade"></div>
+                    <div class="ww-lamp-bulb"></div>
+                    <div class="ww-lamp-glow"></div>
+                </div>
+
+                <!-- Bookshelf & potted plant -->
+                <div class="ww-bookshelf" aria-hidden="true">
+                    <div class="ww-shelf-row">
+                        <span class="ww-book b1"></span>
+                        <span class="ww-book b2"></span>
+                        <span class="ww-book b3"></span>
+                        <span class="ww-book b4"></span>
+                    </div>
+                    <div class="ww-shelf-row">
+                        <span class="ww-book b5"></span>
+                        <span class="ww-book b6"></span>
+                        <span class="ww-book b7"></span>
+                    </div>
+                </div>
+                <div class="ww-plant" aria-hidden="true">
+                    <span class="ww-leaf l1"></span>
+                    <span class="ww-leaf l2"></span>
+                    <span class="ww-leaf l3"></span>
+                    <span class="ww-pot"></span>
+                </div>
 
                 <div class="ww-stage-hud mono">
                     <span id="ww-hrd-dept" class="ww-dept-pill">DIVISI REKRUTMEN ALTA</span>
                     <span id="ww-hrd-mood-pill" class="ww-mood-pill">😒 Judes</span>
                 </div>
 
+                <!-- HRD SVG Character (6 moods + breathing + blinking + glasses glint + TTS mouth + stamp arm) -->
                 <div class="ww-hrd-wrap">
-                    <svg id="ww-hrd-svg" class="ww-hrd-svg" viewBox="0 0 140 124" data-mood="judes" aria-label="Karakter HRD ALTA">
-                        <!-- Bahu & jas -->
-                        <path d="M22 124 C24 88 46 78 70 78 C94 78 116 88 118 124 Z" fill="#1e293b" stroke="#475569" stroke-width="2"/>
-                        <path d="M56 80 L70 112 L84 80" fill="#f8fafc"/>
-                        <path d="M67 84 L73 84 L75 110 L70 118 L65 110 Z" fill="#b91c1c"/>
-                        <!-- Leher & Kepala -->
-                        <rect x="61" y="66" width="18" height="16" rx="6" fill="#f1c29b"/>
-                        <ellipse cx="70" cy="48" rx="28" ry="30" fill="#f5cba7" stroke="#c7956d" stroke-width="1.5"/>
-                        <!-- Rambut rapi -->
-                        <path d="M41 44 C40 18 56 12 72 13 C89 13 101 24 99 44 C94 31 85 27 72 28 C58 28 48 32 41 44 Z" fill="#1c1917"/>
-                        <!-- Kacamata -->
-                        <rect x="49" y="42" width="17" height="12" rx="4" fill="rgba(56,189,248,0.16)" stroke="#f5c542" stroke-width="2"/>
-                        <rect x="74" y="42" width="17" height="12" rx="4" fill="rgba(56,189,248,0.16)" stroke="#f5c542" stroke-width="2"/>
-                        <line x1="66" y1="47" x2="74" y2="47" stroke="#f5c542" stroke-width="2"/>
+                    <svg id="ww-hrd-svg" class="ww-hrd-svg" viewBox="0 0 164 130" data-mood="judes" aria-label="Karakter HRD ALTA">
+                        <defs>
+                            <linearGradient id="wwGlassesGlint" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" stop-color="rgba(255,255,255,0)"/>
+                                <stop offset="48%" stop-color="rgba(255,255,255,0.68)"/>
+                                <stop offset="100%" stop-color="rgba(255,255,255,0)"/>
+                            </linearGradient>
+                            <clipPath id="wwLensLeft">
+                                <rect x="61" y="42" width="17" height="12" rx="4"/>
+                            </clipPath>
+                            <clipPath id="wwLensRight">
+                                <rect x="86" y="42" width="17" height="12" rx="4"/>
+                            </clipPath>
+                        </defs>
 
-                        <!-- Ekspresi 1: Ramah -->
-                        <g class="expr expr-ramah">
-                            <path d="M51 37 Q57 33 64 37" stroke="#1c1917" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-                            <path d="M76 37 Q83 33 89 37" stroke="#1c1917" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-                            <circle cx="57" cy="48" r="2.6" fill="#0f172a"/>
-                            <circle cx="83" cy="48" r="2.6" fill="#0f172a"/>
-                            <path d="M60 61 Q70 70 80 61" stroke="#7c2d12" stroke-width="2.8" fill="none" stroke-linecap="round"/>
-                            <circle cx="50" cy="57" r="4" fill="rgba(251,113,133,0.4)"/>
-                            <circle cx="90" cy="57" r="4" fill="rgba(251,113,133,0.4)"/>
+                        <g class="ww-hrd-body-rig">
+                            <!-- Bahu & jas -->
+                            <path d="M34 128 C36 92 58 80 82 80 C106 80 128 92 130 128 Z" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+                            <path d="M68 82 L82 114 L96 82" fill="#f8fafc"/>
+                            <path d="M79 86 L85 86 L87 112 L82 120 L77 112 Z" fill="#b91c1c"/>
+                            <!-- Pin CEO / VIP -->
+                            <circle class="ww-ceo-pin" cx="103" cy="96" r="4" fill="#facc15" stroke="#fef3c7" stroke-width="1"/>
+
+                            <!-- Leher & Kepala -->
+                            <rect x="73" y="66" width="18" height="16" rx="6" fill="#f1c29b"/>
+                            <ellipse cx="82" cy="48" rx="28" ry="30" fill="#f5cba7" stroke="#c7956d" stroke-width="1.5"/>
+                            <!-- Rambut rapi -->
+                            <path d="M53 44 C52 18 68 12 84 13 C101 13 113 24 111 44 C106 31 97 27 84 28 C70 28 60 32 53 44 Z" fill="#1c1917"/>
+                            <!-- Kacamata -->
+                            <rect x="61" y="42" width="17" height="12" rx="4" fill="rgba(56,189,248,0.18)" stroke="#f5c542" stroke-width="2"/>
+                            <rect x="86" y="42" width="17" height="12" rx="4" fill="rgba(56,189,248,0.18)" stroke="#f5c542" stroke-width="2"/>
+                            <line x1="78" y1="47" x2="86" y2="47" stroke="#f5c542" stroke-width="2"/>
+                            <!-- Glasses glint shimmer -->
+                            <rect class="ww-glint" clip-path="url(#wwLensLeft)" x="42" y="40" width="14" height="18" fill="url(#wwGlassesGlint)"/>
+                            <rect class="ww-glint" clip-path="url(#wwLensRight)" x="67" y="40" width="14" height="18" fill="url(#wwGlassesGlint)"/>
+
+                            <!-- Ekspresi 1: Ramah -->
+                            <g class="expr expr-ramah">
+                                <path d="M63 37 Q69 33 76 37" stroke="#1c1917" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                                <path d="M88 37 Q95 33 101 37" stroke="#1c1917" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                                <g class="ww-blink-eyes">
+                                    <circle cx="69" cy="48" r="2.6" fill="#0f172a"/>
+                                    <circle cx="95" cy="48" r="2.6" fill="#0f172a"/>
+                                </g>
+                                <path class="ww-static-mouth" d="M72 61 Q82 70 92 61" stroke="#7c2d12" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+                                <circle cx="62" cy="57" r="4" fill="rgba(251,113,133,0.4)"/>
+                                <circle cx="102" cy="57" r="4" fill="rgba(251,113,133,0.4)"/>
+                            </g>
+
+                            <!-- Ekspresi 2: Curiga -->
+                            <g class="expr expr-curiga">
+                                <line x1="62" y1="38" x2="76" y2="39" stroke="#1c1917" stroke-width="2.6" stroke-linecap="round"/>
+                                <path d="M88 37 Q95 32 102 36" stroke="#1c1917" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+                                <g class="ww-blink-eyes">
+                                    <circle cx="70" cy="48" r="2.2" fill="#0f172a"/>
+                                    <circle cx="94" cy="48" r="2.2" fill="#0f172a"/>
+                                </g>
+                                <path class="ww-static-mouth" d="M73 63 Q82 60 91 64" stroke="#7c2d12" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+                            </g>
+
+                            <!-- Ekspresi 3: Judes -->
+                            <g class="expr expr-judes">
+                                <line x1="62" y1="35" x2="77" y2="40" stroke="#1c1917" stroke-width="3" stroke-linecap="round"/>
+                                <line x1="102" y1="35" x2="87" y2="40" stroke="#1c1917" stroke-width="3" stroke-linecap="round"/>
+                                <g class="ww-blink-eyes">
+                                    <line x1="65" y1="48" x2="74" y2="48" stroke="#0f172a" stroke-width="2.8" stroke-linecap="round"/>
+                                    <line x1="90" y1="48" x2="99" y2="48" stroke="#0f172a" stroke-width="2.8" stroke-linecap="round"/>
+                                </g>
+                                <path class="ww-static-mouth" d="M72 65 Q82 59 92 65" stroke="#7c2d12" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+                            </g>
+
+                            <!-- Ekspresi 4: Panik -->
+                            <g class="expr expr-panik">
+                                <path d="M62 35 Q69 29 77 34" stroke="#1c1917" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+                                <path d="M87 34 Q95 29 102 35" stroke="#1c1917" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+                                <circle cx="69" cy="48" r="3.6" fill="#fff"/>
+                                <circle cx="69" cy="48" r="1.4" fill="#0f172a"/>
+                                <circle cx="95" cy="48" r="3.6" fill="#fff"/>
+                                <circle cx="95" cy="48" r="1.4" fill="#0f172a"/>
+                                <ellipse class="ww-static-mouth" cx="82" cy="64" rx="7" ry="6" fill="#450a0a" stroke="#7c2d12" stroke-width="2"/>
+                                <path d="M109 34 Q115 44 109 48 Q103 44 109 34 Z" fill="#38bdf8"/>
+                            </g>
+
+                            <!-- Ekspresi 5: Ngantuk -->
+                            <g class="expr expr-ngantuk">
+                                <path d="M63 39 Q69 40 75 39" stroke="#1c1917" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+                                <path d="M89 39 Q95 40 101 39" stroke="#1c1917" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+                                <path d="M65 49 Q69 52 73 49" stroke="#0f172a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+                                <path d="M91 49 Q95 52 99 49" stroke="#0f172a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+                                <circle class="ww-static-mouth" cx="82" cy="63" r="4.2" fill="#5c2112"/>
+                                <text class="ww-zzz" x="108" y="31" font-size="11" font-weight="900" fill="#bae6fd">Z</text>
+                                <text class="ww-zzz ww-zzz-2" x="116" y="21" font-size="8.5" font-weight="900" fill="#7dd3fc">z</text>
+                            </g>
+
+                            <!-- Ekspresi 6: CEO -->
+                            <g class="expr expr-ceo">
+                                <path d="M61 36 L77 35" stroke="#1c1917" stroke-width="2.8" stroke-linecap="round"/>
+                                <path d="M87 35 L103 36" stroke="#1c1917" stroke-width="2.8" stroke-linecap="round"/>
+                                <rect x="61" y="42" width="17" height="12" rx="4" fill="#090d16" stroke="#facc15" stroke-width="2.2"/>
+                                <rect x="86" y="42" width="17" height="12" rx="4" fill="#090d16" stroke="#facc15" stroke-width="2.2"/>
+                                <path d="M72 62 Q82 67 93 60" stroke="#7c2d12" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+                                <text x="109" y="27" font-size="12" fill="#facc15">✦</text>
+                            </g>
+
+                            <!-- TTS Speaking Mouth Overlay -->
+                            <ellipse class="ww-talk-mouth" cx="82" cy="63" rx="6" ry="3.2" fill="#450a0a" stroke="#7c2d12" stroke-width="1.4"/>
                         </g>
 
-                        <!-- Ekspresi 2: Curiga -->
-                        <g class="expr expr-curiga">
-                            <line x1="50" y1="38" x2="64" y2="39" stroke="#1c1917" stroke-width="2.6" stroke-linecap="round"/>
-                            <path d="M76 37 Q83 32 90 36" stroke="#1c1917" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-                            <circle cx="58" cy="48" r="2.2" fill="#0f172a"/>
-                            <circle cx="82" cy="48" r="2.2" fill="#0f172a"/>
-                            <path d="M61 63 Q70 60 79 64" stroke="#7c2d12" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-                        </g>
-
-                        <!-- Ekspresi 3: Judes -->
-                        <g class="expr expr-judes">
-                            <line x1="50" y1="35" x2="65" y2="40" stroke="#1c1917" stroke-width="3" stroke-linecap="round"/>
-                            <line x1="90" y1="35" x2="75" y2="40" stroke="#1c1917" stroke-width="3" stroke-linecap="round"/>
-                            <line x1="53" y1="48" x2="62" y2="48" stroke="#0f172a" stroke-width="2.8" stroke-linecap="round"/>
-                            <line x1="78" y1="48" x2="87" y2="48" stroke="#0f172a" stroke-width="2.8" stroke-linecap="round"/>
-                            <path d="M60 65 Q70 59 80 65" stroke="#7c2d12" stroke-width="2.8" fill="none" stroke-linecap="round"/>
-                        </g>
-
-                        <!-- Ekspresi 4: Panik -->
-                        <g class="expr expr-panik">
-                            <path d="M50 35 Q57 29 65 34" stroke="#1c1917" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-                            <path d="M75 34 Q83 29 90 35" stroke="#1c1917" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-                            <circle cx="57" cy="48" r="3.6" fill="#fff"/>
-                            <circle cx="57" cy="48" r="1.4" fill="#0f172a"/>
-                            <circle cx="83" cy="48" r="3.6" fill="#fff"/>
-                            <circle cx="83" cy="48" r="1.4" fill="#0f172a"/>
-                            <ellipse cx="70" cy="64" rx="7" ry="6" fill="#450a0a" stroke="#7c2d12" stroke-width="2"/>
-                            <path d="M97 34 Q103 44 97 48 Q91 44 97 34 Z" fill="#38bdf8"/>
+                        <!-- Stamp Slam Arm -->
+                        <g class="ww-stamp-arm" transform="translate(122, 76)">
+                            <rect x="-4" y="0" width="9" height="24" rx="4" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+                            <rect x="-9" y="22" width="19" height="9" rx="3" fill="#b91c1c" stroke="#fef3c7" stroke-width="1.2"/>
+                            <rect x="-5" y="14" width="11" height="9" rx="3" fill="#78350f"/>
                         </g>
                     </svg>
                 </div>
 
+                <!-- Applicant Avatar (hopping / jumping / walkout) -->
+                <div id="ww-applicant-avatar" class="ww-applicant-avatar" data-state="idle" aria-hidden="true">
+                    <span id="ww-applicant-emoji" class="ww-applicant-emoji">🧑</span>
+                    <span class="ww-applicant-umbrella">☔</span>
+                </div>
+
+                <!-- Desk + Folders + Glowing Laptop + Steaming SVG Coffee Mug + Dimensional Nameplate -->
                 <div class="ww-desk">
-                    <div class="ww-desk-paper" aria-hidden="true"></div>
+                    <div class="ww-folders" aria-hidden="true">
+                        <span class="ww-folder f1"></span>
+                        <span class="ww-folder f2"></span>
+                        <span class="ww-folder f3"></span>
+                    </div>
+                    <div class="ww-laptop" aria-hidden="true">
+                        <span class="ww-laptop-screen"></span>
+                        <span class="ww-laptop-base"></span>
+                    </div>
                     <div id="ww-hrd-nameplate" class="ww-nameplate mono">HRD ALTA</div>
-                    <div class="ww-desk-mug" aria-hidden="true">☕</div>
+                    <div class="ww-mug-wrap" aria-hidden="true">
+                        <svg viewBox="0 0 38 40" class="ww-mug-svg">
+                            <path class="ww-steam s1" d="M12 11 Q10 6 13 2" fill="none" stroke="rgba(226,232,240,0.72)" stroke-width="1.8" stroke-linecap="round"/>
+                            <path class="ww-steam s2" d="M19 10 Q21 5 18 1" fill="none" stroke="rgba(226,232,240,0.65)" stroke-width="1.8" stroke-linecap="round"/>
+                            <path class="ww-steam s3" d="M25 11 Q23 7 26 3" fill="none" stroke="rgba(226,232,240,0.58)" stroke-width="1.6" stroke-linecap="round"/>
+                            <path d="M28 19 C34 19 34 31 28 31" fill="none" stroke="#e2e8f0" stroke-width="3" stroke-linecap="round"/>
+                            <rect x="7" y="15" width="22" height="21" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+                            <rect x="9" y="17" width="18" height="4" rx="2" fill="#451a03"/>
+                            <rect x="11" y="25" width="14" height="5" rx="1.5" fill="#f5c542"/>
+                        </svg>
+                    </div>
                 </div>
 
                 <div id="ww-chaos-layer" class="ww-chaos-layer" aria-hidden="true"></div>
@@ -134,18 +257,23 @@
                     <div class="ww-rain-walker" aria-hidden="true">🚶☔</div>
                     <div id="ww-rain-quote" class="ww-rain-quote">"Minimal payungnya estetik..."</div>
                     <div id="ww-rain-tag" class="ww-rain-tag mono">DIUSIR</div>
-                    <button type="button" id="ww-rain-close" class="ww-btn ww-btn-ghost ww-sm" style="position:relative;z-index:2;">Tutup Cutscene</button>
+                    <button type="button" id="ww-rain-close" class="ww-btn ww-btn-ghost ww-sm ww-rain-btn">Tutup Cutscene</button>
                 </div>
             </div>
 
-            <div id="ww-queue-strip" class="ww-queue-strip mono" aria-label="Antrean Pelamar"></div>
+            <div class="ww-queue-wrap">
+                <span class="ww-queue-tag mono">ANTREAN</span>
+                <div id="ww-queue-strip" class="ww-queue-strip mono" aria-label="Antrean Pelamar"></div>
+            </div>
 
+            <!-- Symmetric 3x2 Mode Grid -->
             <nav class="ww-mode-bar" aria-label="Pilih Mode Wawancara">
                 <button type="button" id="ww-tab-soloApplicant" class="ww-mode-btn is-active" data-mode="soloApplicant">🎤 Pelamar</button>
                 <button type="button" id="ww-tab-soloHrd" class="ww-mode-btn" data-mode="soloHrd">👔 Jadi HRD</button>
                 <button type="button" id="ww-tab-passAndPlay" class="ww-mode-btn" data-mode="passAndPlay">📱 1 HP</button>
                 <button type="button" id="ww-tab-duelAi" class="ww-mode-btn" data-mode="duelAi">⚔️ Duel AI</button>
                 <button type="button" id="ww-tab-room2Tab" class="ww-mode-btn" data-mode="room2Tab">🪟 2-Tab</button>
+                <button type="button" id="ww-btn-event-drawer" class="ww-mode-btn ww-event-slot-btn">🎉 Event</button>
                 <button type="button" id="ww-tab-onlineRoom" class="ww-mode-btn hidden" data-mode="onlineRoom">🌐 Online</button>
             </nav>
 
@@ -157,13 +285,40 @@
                 <span id="ww-hrd-timer-text">25d</span>
             </div>
 
-            <div id="ww-chat-log" class="ww-chat-log" aria-live="polite"></div>
+            <!-- Chat Section with Clear / New / Force Verdict controls -->
+            <div class="ww-chat-box">
+                <div class="ww-chat-head mono">
+                    <div class="ww-chat-head-left">
+                        <span class="ww-chat-title">💬 Log</span>
+                        <span id="ww-chat-turn-badge" class="ww-turn-badge hidden">Lanjutan 1/2</span>
+                    </div>
+                    <div class="ww-chat-head-actions">
+                        <button type="button" id="ww-btn-force-verdict" class="ww-mini-btn is-gold hidden">⚖️ Langsung Nilai</button>
+                        <button type="button" id="ww-btn-chat-clear" class="ww-mini-btn" title="Bersihkan chat">Bersihkan</button>
+                        <button type="button" id="ww-btn-chat-new" class="ww-mini-btn" title="Pertanyaan baru">Baru</button>
+                    </div>
+                </div>
+                <div class="ww-chat-fade-wrap">
+                    <div id="ww-chat-log" class="ww-chat-log" aria-live="polite"></div>
+                </div>
+            </div>
 
             <div id="ww-result-card" class="ww-result-card hidden"></div>
 
             <div id="ww-controls" class="ww-controls"></div>
         </section>
     </main>
+
+    <!-- Drawer Event Chaos -->
+    <div id="ww-event-drawer" class="ww-modal hidden" role="dialog" aria-modal="true" aria-labelledby="ww-event-drawer-title">
+        <div class="ww-modal-card ww-drawer-card">
+            <div class="ww-modal-head">
+                <h3 id="ww-event-drawer-title">🎉 Status Event &amp; Mode AI</h3>
+                <button type="button" id="ww-event-drawer-close" class="ww-chip-btn">✕</button>
+            </div>
+            <div id="ww-event-drawer-body" class="ww-event-drawer-body"></div>
+        </div>
+    </div>
 
     <!-- Modal Galeri 13 Gelar Receh -->
     <div id="ww-gallery-modal" class="ww-modal hidden" role="dialog" aria-modal="true" aria-labelledby="ww-gallery-title">
@@ -180,6 +335,7 @@
     <script src="./js/wawancara-data.js"></script>
     <script src="./js/wawancara-audio.js"></script>
     <script src="./js/wawancara-sync.js"></script>
+    <script src="./js/wawancara-ai.js"></script>
     <script src="./js/wawancara-engine.js"></script>
     <script src="./js/wawancara-ui.js"></script>
 </body>

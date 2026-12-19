@@ -27,6 +27,8 @@
             duelAi: true,
             onlineRoom: false
         },
+        aiMode: 'smart_local',
+        roastLevel: 'komedi',
         persona: {
             hrdName: 'HRD ALTA',
             department: 'DIVISI REKRUTMEN ALTA',
@@ -120,6 +122,10 @@
             enabled: (l && l.enabled !== undefined) ? Boolean(l.enabled) : (b.enabled !== false),
             maintenanceMessage: cleanText((l && l.maintenanceMessage) || b.maintenanceMessage || DEFAULT_FALLBACK.maintenanceMessage, 180),
             modes: Object.assign({}, DEFAULT_FALLBACK.modes, b.modes || {}, (l && l.modes) || {}),
+            aiMode: ((l && l.aiMode) || b.aiMode) === 'hybrid_llm' ? 'hybrid_llm' : 'smart_local',
+            roastLevel: ['santai', 'komedi', 'pedas'].includes(String((l && l.roastLevel) || b.roastLevel || '').toLowerCase())
+                ? String((l && l.roastLevel) || b.roastLevel).toLowerCase()
+                : 'komedi',
             persona: Object.assign({}, DEFAULT_FALLBACK.persona, b.persona || {}, (l && l.persona) || {}),
             timers: Object.assign({}, DEFAULT_FALLBACK.timers, b.timers || {}, (l && l.timers) || {}),
             economy: Object.assign({}, DEFAULT_FALLBACK.economy, b.economy || {}, (l && l.economy) || {}),
@@ -147,7 +153,7 @@
 
         out.persona.hrdName = cleanText(out.persona.hrdName || 'HRD ALTA', 36);
         out.persona.department = cleanText(out.persona.department || 'DIVISI REKRUTMEN ALTA', 48);
-        const validMoods = ['ramah', 'curiga', 'judes', 'panik'];
+        const validMoods = ['ramah', 'curiga', 'judes', 'panik', 'ngantuk', 'ceo'];
         out.persona.defaultMood = validMoods.includes(String(out.persona.defaultMood).toLowerCase())
             ? String(out.persona.defaultMood).toLowerCase()
             : 'judes';

@@ -1,10 +1,10 @@
 {
-  "version": "2.8.0",
-  "buildId": "20261218-4",
-  "note": "Integrasi mini-game diorama Ruang Wawancara ALTA (Hybrid AI + PvP), Event Chaos Live, dan kontrol penuh di admin.html",
+  "version": "2.8.1",
+  "buildId": "20261218-5",
+  "note": "Upgrade Ruang Wawancara ALTA v2.8.1: tombol khusus lobi, diorama hidup 6 ekspresi + animasi TTS, Smart Local v2 AI kontekstual multi-turn, dan proxy LLM opsional.",
   "forceReload": false,
-  "updatedAt": 1797673800000,
-  "updatedAtWita": "2026-12-18 17:30:00 WITA",
+  "updatedAt": 1797674700000,
+  "updatedAtWita": "2026-12-18 17:45:00 WITA",
   "minCompatible": "15.0.0",
-  "swCache": "alta-pwa-v2.8.0"
+  "swCache": "alta-pwa-v2.8.1"
 }

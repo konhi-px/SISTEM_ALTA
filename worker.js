@@ -2417,6 +2417,8 @@ function createDefaultInterviewBaseline(now = Date.now()) {
         enabled: true,
         maintenanceMessage: 'Ruang Wawancara ALTA sedang ditutup sementara.',
         modes: { soloApplicant: true, soloHrd: true, passAndPlay: true, duelAi: true, onlineRoom: false },
+        aiMode: 'smart_local',
+        roastLevel: 'komedi',
         persona: { hrdName: 'HRD ALTA', department: 'DIVISI REKRUTMEN ALTA', defaultMood: 'judes' },
         timers: { hrdTurnSeconds: 25, submitCooldownSeconds: 3 },
         economy: { entryFeeGold: 0, rewardAcceptedGold: 0, rewardInternGold: 0, rewardSourceWallet: 'vault', dailyRewardLimit: 3 },
@@ -2509,13 +2511,21 @@ function sanitizeInterviewLivePatch(srcRaw, existingLive, now = Date.now(), base
         next.modes = nextModes;
     }
 
+    if (src.aiMode !== undefined) {
+        next.aiMode = String(src.aiMode) === 'hybrid_llm' ? 'hybrid_llm' : 'smart_local';
+    }
+    if (src.roastLevel !== undefined) {
+        const rl = String(src.roastLevel).toLowerCase();
+        next.roastLevel = ['santai', 'komedi', 'pedas'].includes(rl) ? rl : 'komedi';
+    }
+
     if (src.persona && typeof src.persona === 'object') {
         const p = { ...(prev.persona && typeof prev.persona === 'object' ? prev.persona : {}) };
         if (src.persona.hrdName !== undefined) p.hrdName = sanitizePlainText(src.persona.hrdName || 'HRD ALTA', 36);
         if (src.persona.department !== undefined) p.department = sanitizePlainText(src.persona.department || 'DIVISI REKRUTMEN ALTA', 48);
         if (src.persona.defaultMood !== undefined) {
             const m = String(src.persona.defaultMood).toLowerCase();
-            p.defaultMood = ['ramah', 'curiga', 'judes', 'panik'].includes(m) ? m : 'judes';
+            p.defaultMood = ['ramah', 'curiga', 'judes', 'panik', 'ngantuk', 'ceo'].includes(m) ? m : 'judes';
         }
         next.persona = p;
     }
@@ -2612,6 +2622,10 @@ function mergeInterviewConfig(baselineRaw, liveRaw, now = Date.now()) {
         enabled: (l && l.enabled !== undefined) ? Boolean(l.enabled) : (b.enabled !== false),
         maintenanceMessage: sanitizePlainText((l && l.maintenanceMessage) || b.maintenanceMessage || '', 180),
         modes: { ...(createDefaultInterviewBaseline(now).modes), ...(b.modes || {}), ...((l && l.modes) || {}) },
+        aiMode: ((l && l.aiMode) || b.aiMode) === 'hybrid_llm' ? 'hybrid_llm' : 'smart_local',
+        roastLevel: ['santai', 'komedi', 'pedas'].includes(String((l && l.roastLevel) || b.roastLevel || '').toLowerCase())
+            ? String((l && l.roastLevel) || b.roastLevel).toLowerCase()
+            : 'komedi',
         persona: { ...(createDefaultInterviewBaseline(now).persona), ...(b.persona || {}), ...((l && l.persona) || {}) },
         timers: { ...(createDefaultInterviewBaseline(now).timers), ...(b.timers || {}), ...((l && l.timers) || {}) },
         economy: { ...(createDefaultInterviewBaseline(now).economy), ...(b.economy || {}), ...((l && l.economy) || {}) },
@@ -5952,6 +5966,107 @@ export default {
                     'Cache-Control': 'no-store, no-cache, private, max-age=0',
                     'Vary': 'Origin'
                 });
+            }
+
+            // Optional rate-limited LLM proxy (API key strictly from Cloudflare Secret env.INTERVIEW_LLM_API_KEY)
+            if (path === '/api/interview/ai' && request.method === 'POST') {
+                const body = await request.json().catch(() => null);
+                if (!body || typeof body !== 'object') {
+                    return jsonResponse({ ok: false, error: 'Payload AI tidak valid.' }, 400);
+                }
+                const now = Date.now();
+                const curData = await loadInterviewBaselineAndLive(kv, now);
+                const llmKey = String((env && env.INTERVIEW_LLM_API_KEY) || '').trim();
+                if (curData.merged.aiMode !== 'hybrid_llm' || !llmKey) {
+                    return jsonResponse({ ok: true, fallback: true, mode: 'smart_local', reason: !llmKey ? 'LLM secret belum dipasang' : 'Mode smart_local aktif', serverTime: now }, 200);
+                }
+
+                const accId = normalizeAccountId(body.accountId || '');
+                const rawSecret = body.playerSecret || body.playerKey || request.headers.get('X-Player-Secret') || '';
+                if (!accId) {
+                    return jsonResponse({ ok: false, error: 'accountId wajib valid.' }, 400);
+                }
+                const playerDoc = await kvGetJson(kv, `player:${accId}`).catch(() => null);
+                const secCheck = await verifyPlayerSecretForPurchase(kv, accId, rawSecret, playerDoc);
+                if (!secCheck.ok) {
+                    return jsonResponse({ ok: false, code: secCheck.code, error: secCheck.error }, secCheck.status || 401);
+                }
+
+                // Per-player rate limit (max 6 req / 60s)
+                const rlKey = `int_ai_rl:${accId}`;
+                const rlRec = await kvGetJson(kv, rlKey).catch(() => null);
+                const winStart = (rlRec && Number(rlRec.resetAt) > now) ? Number(rlRec.windowStart) : now;
+                const resetAt = (rlRec && Number(rlRec.resetAt) > now) ? Number(rlRec.resetAt) : (now + 60000);
+                const count = (rlRec && Number(rlRec.resetAt) > now) ? (parseInt(rlRec.count, 10) || 0) : 0;
+                if (count >= 6) {
+                    return jsonResponse({ ok: true, fallback: true, mode: 'smart_local', reason: 'rate_limited', serverTime: now }, 200);
+                }
+                await kv.setItem(rlKey, JSON.stringify({ windowStart: winStart, resetAt, count: count + 1 }), { expirationTtl: 90 }).catch(() => {});
+
+                const qText = sanitizePlainText(body.question || '', 180);
+                const ansText = sanitizePlainText(body.answer || '', 260);
+                const topic = sanitizePlainText(body.topic || 'umum', 32);
+                const turnIdx = Math.max(1, Math.min(3, parseInt(body.turnIndex, 10) || 1));
+                const forceVerdict = Boolean(body.forceVerdict);
+                const roast = ['santai', 'komedi', 'pedas'].includes(String(body.roastLevel || '').toLowerCase()) ? String(body.roastLevel).toLowerCase() : 'komedi';
+                const chaosId = sanitizePlainText(body.chaosId || '', 32);
+
+                const sysPrompt = `Kamu adalah HRD ALTA (Bahasa Indonesia natural, gaya ${roast}, tanpa kalimat robotik). Kembalikan JSON ketat dengan kunci: reply (string max 240), mood (ramah|curiga|judes|panik|ngantuk|ceo), verdict (DITERIMA|MAGANG|DITOLAK|DIUSIR atau "" jika tanya balik), followUp (string opsional max 160), reason (string max 140), suggestedTitle (string max 48). Turn ${turnIdx}/3, forceVerdict=${forceVerdict}, chaos=${chaosId || 'none'}.`;
+                const userPrompt = `Topik: ${topic}\nPertanyaan: ${qText}\nJawaban pelamar: ${ansText}`;
+                const llmUrl = String((env && env.INTERVIEW_LLM_URL) || 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions').trim();
+                const llmModel = String((env && env.INTERVIEW_LLM_MODEL) || 'gemini-2.0-flash').trim();
+
+                const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+                const tId = ctrl ? setTimeout(() => ctrl.abort(), 5000) : null;
+                try {
+                    const upstream = await fetch(llmUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${llmKey}`
+                        },
+                        signal: ctrl ? ctrl.signal : undefined,
+                        body: JSON.stringify({
+                            model: llmModel,
+                            temperature: 0.85,
+                            max_tokens: 220,
+                            response_format: { type: 'json_object' },
+                            messages: [
+                                { role: 'system', content: sysPrompt },
+                                { role: 'user', content: userPrompt }
+                            ]
+                        })
+                    });
+                    if (tId) clearTimeout(tId);
+                    if (!upstream.ok) {
+                        return jsonResponse({ ok: true, fallback: true, mode: 'smart_local', reason: `upstream_${upstream.status}`, serverTime: now }, 200);
+                    }
+                    const upJson = await upstream.json().catch(() => null);
+                    const rawContent = upJson && upJson.choices && upJson.choices[0] && upJson.choices[0].message && upJson.choices[0].message.content;
+                    let parsed = null;
+                    try { parsed = typeof rawContent === 'string' ? JSON.parse(rawContent) : null; } catch (_) {}
+                    if (!parsed || typeof parsed !== 'object' || !parsed.reply) {
+                        return jsonResponse({ ok: true, fallback: true, mode: 'smart_local', reason: 'invalid_json', serverTime: now }, 200);
+                    }
+                    const allowedMoods = ['ramah', 'curiga', 'judes', 'panik', 'ngantuk', 'ceo'];
+                    const allowedVerdicts = ['DITERIMA', 'MAGANG', 'DITOLAK', 'DIUSIR'];
+                    const cleanMood = allowedMoods.includes(String(parsed.mood || '').toLowerCase()) ? String(parsed.mood).toLowerCase() : 'judes';
+                    const cleanVerdictRaw = String(parsed.verdict || '').toUpperCase();
+                    const cleanData = {
+                        reply: sanitizePlainText(parsed.reply, 280),
+                        mood: cleanMood,
+                        verdict: allowedVerdicts.includes(cleanVerdictRaw) ? cleanVerdictRaw : (forceVerdict ? 'MAGANG' : ''),
+                        followUp: forceVerdict ? '' : sanitizePlainText(parsed.followUp || '', 170),
+                        reason: sanitizePlainText(parsed.reason || '', 160),
+                        suggestedTitle: sanitizePlainText(parsed.suggestedTitle || '', 56)
+                    };
+                    return jsonResponse({ ok: true, fallback: false, mode: 'hybrid_llm', data: cleanData, serverTime: now }, 200, {
+                        'Cache-Control': 'no-store, no-cache, private, max-age=0'
+                    });
+                } catch (_) {
+                    if (tId) clearTimeout(tId);
+                    return jsonResponse({ ok: true, fallback: true, mode: 'smart_local', reason: 'timeout_or_error', serverTime: now }, 200);
+                }
             }
 
             // ---------- EVENT & PESAN LIVE SERVER (WITA + MODIFIER + HADIAH 1:1) ----------

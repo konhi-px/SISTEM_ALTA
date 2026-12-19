@@ -4743,26 +4743,25 @@
         (function () {
             const API_BASE_INT = 'https://alta-social-backend.opguwehmc.workers.dev';
             async function refreshLobbyWawancaraBadge() {
-                const badge = document.getElementById('lobby-wawancara-badge');
-                const sub = document.getElementById('lobby-wawancara-sub');
-                if (!badge) return;
+                const btn = document.getElementById('btn-nav-wawancara');
+                if (!btn) return;
                 try {
                     const res = await fetch(`${API_BASE_INT}/api/interview/live?t=${Date.now()}`, { cache: 'no-store' });
                     if (!res.ok) return;
                     const d = await res.json().catch(() => null);
                     const m = (d && d.merged) || {};
+                    btn.classList.remove('is-closed', 'is-chaos');
                     if (m.enabled === false) {
-                        badge.textContent = 'TUTUP';
-                        badge.className = 'px-1.5 py-0.5 rounded bg-rose-950/90 border border-rose-400/50 text-rose-300 text-[9px] font-black shrink-0';
-                        if (sub) sub.textContent = '· Istirahat';
+                        btn.textContent = '☕ TUTUP';
+                        btn.classList.add('is-closed');
+                        btn.title = m.maintenanceMessage || 'Ruang Wawancara sedang ditutup sementara.';
                     } else if (m.activeChaosEvent && Number(m.activeChaosEvent.expiresAt) > Date.now()) {
-                        badge.textContent = `${m.activeChaosEvent.icon || '⚡'} CHAOS`;
-                        badge.className = 'px-1.5 py-0.5 rounded bg-amber-950/90 border border-amber-400/70 text-amber-200 text-[9px] font-black shrink-0';
-                        if (sub) sub.textContent = `· ${m.activeChaosEvent.name || 'Event Live'}`;
+                        btn.textContent = `${m.activeChaosEvent.icon || '⚡'} WAWANCARA`;
+                        btn.classList.add('is-chaos');
+                        btn.title = `Event Live: ${m.activeChaosEvent.name || 'Chaos'}`;
                     } else {
-                        badge.textContent = 'BUKA';
-                        badge.className = 'px-1.5 py-0.5 rounded bg-emerald-950/90 border border-emerald-400/50 text-emerald-300 text-[9px] font-black shrink-0';
-                        if (sub) sub.textContent = '· AI & PvP';
+                        btn.textContent = '🎤 WAWANCARA';
+                        btn.title = 'Masuk ke Ruang Wawancara ALTA';
                     }
                 } catch (_) {}
             }

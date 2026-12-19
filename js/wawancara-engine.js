@@ -1,18 +1,20 @@
 /* ==========================================================================
-   ALTA INTERVIEW ENGINE — Antrean Hidup, Roasting Kata Kunci, Duel 2 Pelamar,
-   Hybrid Auto-Switch AFK Timer, dan Transaksi Server Otoritatif.
+   ALTA INTERVIEW ENGINE v2.8.1 — Antrean Hidup, Smart Local v2 Multi-Turn AI,
+   Duel 2 Pelamar, Hybrid Auto-Switch AFK Timer, dan Transaksi Server Otoritatif.
    ========================================================================== */
 (function (global) {
     'use strict';
 
-    const HRD_QUESTIONS = [
-        'Kenapa Anda ingin bekerja di Divisi ALTA?',
-        'Ceritakan satu kelebihan Anda yang paling tidak biasa.',
-        'Jika besok ada lembur mendadak saat hujan deras, apa rencana Anda?',
-        'Berapa ekspektasi gaji atau tunjangan yang menurut Anda masuk akal?',
-        'Apa alasan paling jujur Anda meninggalkan tempat sebelumnya?',
-        'Kalau disuruh memilih: kopi sachet, tidur siang, atau target KPI?'
-    ];
+    const HRD_QUESTIONS = (global.ALTA_INTERVIEW_AI && Array.isArray(global.ALTA_INTERVIEW_AI.QUESTION_BANK))
+        ? global.ALTA_INTERVIEW_AI.QUESTION_BANK.map(q => q.text)
+        : [
+            'Kenapa Anda ingin bekerja di Divisi ALTA?',
+            'Ceritakan satu kelebihan Anda yang paling tidak biasa.',
+            'Jika besok ada lembur mendadak saat hujan deras, apa rencana Anda?',
+            'Berapa ekspektasi gaji atau tunjangan yang menurut Anda masuk akal?',
+            'Apa alasan paling jujur Anda meninggalkan tempat sebelumnya?',
+            'Kalau disuruh memilih: kopi sachet, tidur siang, atau target KPI?'
+        ];
 
     const VERDICT_META = {
         DITERIMA: { stamp: 'DITERIMA', mood: 'ramah', color: '#34d399', sfx: 'accepted' },
@@ -25,6 +27,12 @@
         mode: 'soloApplicant', // 'soloApplicant' | 'soloHrd' | 'passAndPlay' | 'duelAi' | 'room2Tab' | 'onlineRoom'
         phase: 'idle', // 'idle' | 'answering' | 'hrd_turn' | 'result' | 'cutscene' | 'curtain'
         question: HRD_QUESTIONS[0],
+        currentQuestionObj: null,
+        turnIndex: 1,
+        prevAnswers: [],
+        awaitingFollowUp: false,
+        lastReason: '',
+        lastModeUsed: 'smart_local',
         queue: [],
         currentApplicant: null,
         duelApplicants: [],
@@ -49,8 +57,23 @@
         return arr[Math.floor(Math.random() * arr.length)];
     }
 
+    function nextQuestionObj() {
+        const ai = global.ALTA_INTERVIEW_AI;
+        if (ai && typeof ai.pickQuestion === 'function') {
+            const prevId = state.currentQuestionObj ? state.currentQuestionObj.id : '';
+            const qObj = ai.pickQuestion(prevId);
+            state.currentQuestionObj = qObj;
+            state.question = qObj.text;
+            return qObj;
+        }
+        const txt = pickRandom(HRD_QUESTIONS, HRD_QUESTIONS[0]);
+        state.question = txt;
+        state.currentQuestionObj = { id: 'Q_LEGACY', topic: 'umum', text: txt, keywords: [] };
+        return state.currentQuestionObj;
+    }
+
     function nextQuestion() {
-        return pickRandom(HRD_QUESTIONS, HRD_QUESTIONS[0]);
+        return nextQuestionObj().text;
     }
 
     function buildQueue() {
@@ -87,127 +110,94 @@
         };
     }
 
-    function evaluateAnswer(rawAnswer) {
+    function evaluateAnswer(rawAnswer, opts) {
         const data = global.ALTA_INTERVIEW_DATA;
+        const ai = global.ALTA_INTERVIEW_AI;
         const cfg = data.getConfig();
-        const masked = data.maskBlockedWords(rawAnswer, cfg.blockedWords);
-        const text = masked.text;
-        const lower = text.toLowerCase();
-        const words = text ? text.split(/\s+/).filter(Boolean) : [];
         const chaos = data.getActiveChaosEvent();
+        const o = opts || {};
 
-        let verdict = 'MAGANG';
-        let mood = cfg.persona.defaultMood || 'judes';
-        let reply = '';
-        let titleObj = null;
-
-        // 1. Jika ada kata terlarang
-        if (masked.flagged) {
-            verdict = 'DIUSIR';
-            mood = 'panik';
-            reply = 'Waduh, bahasa Anda bikin sensor ruangan menyala! Satpam, silakan antar tamu ini keluar gedung!';
-            titleObj = findTitleById('TTL_BURONAN_SATPAM') || findTitleByVerdict('DIUSIR', chaos);
-            return { cleanText: text, verdict, mood, reply, title: titleObj, score: -30, flagged: true };
+        if (ai && typeof ai.analyzeAnswer === 'function' && typeof ai.composeSmartLocalReply === 'function') {
+            const qObj = o.questionObj || state.currentQuestionObj || ai.findQuestionByText(state.question);
+            const analysis = ai.analyzeAnswer(rawAnswer, qObj, o.prevAnswers || state.prevAnswers, cfg.blockedWords);
+            const res = ai.composeSmartLocalReply(analysis, {
+                cfg,
+                chaos,
+                turnIndex: o.turnIndex || state.turnIndex || 1,
+                forceVerdict: Boolean(o.forceVerdict)
+            });
+            return {
+                cleanText: analysis.cleanText,
+                isFollowUp: Boolean(res.isFollowUp),
+                followUpQuestion: res.followUpQuestion || '',
+                verdict: res.verdict,
+                mood: res.mood,
+                reply: res.reply,
+                reason: res.reason || '',
+                title: res.title || (res.verdict ? findTitleByVerdict(res.verdict, chaos) : null),
+                score: res.score,
+                flagged: Boolean(analysis.flagged),
+                modeUsed: res.modeUsed || 'smart_local',
+                analysis
+            };
         }
 
-        // 2. Jawaban kosong / 1 kata super irit
-        if (words.length <= 1 || text.length < 4) {
-            verdict = 'DITOLAK';
-            mood = 'judes';
-            reply = words.length === 0
-                ? 'Hening sekali... apa CV Anda ketinggalan di halte? Silakan ulangi di kesempatan lain.'
-                : `"${text}"? Hemat kata sekali seperti kuota sekarat! Ruang wawancara butuh kalimat, bukan kode sandi.`;
-            titleObj = findTitleById('TTL_PELAMAR_IRIT') || findTitleByVerdict('DITOLAK', chaos);
-            return { cleanText: text, verdict, mood, reply, title: titleObj, score: 8, flagged: false };
-        }
+        // Minimal defensive fallback if AI script failed to load
+        const masked = data.maskBlockedWords(rawAnswer, cfg.blockedWords);
+        const verdict = masked.flagged ? 'DIUSIR' : 'MAGANG';
+        return {
+            cleanText: masked.text,
+            isFollowUp: false,
+            followUpQuestion: '',
+            verdict,
+            mood: VERDICT_META[verdict].mood,
+            reply: masked.flagged
+                ? 'Bahasa Anda memicu alarm ruangan — silakan keluar dulu.'
+                : `"${masked.text.slice(0, 30)}" saya catat. Mari lanjut dari jalur magang dulu.`,
+            reason: 'Penilaian cadangan lokal.',
+            title: findTitleByVerdict(verdict, chaos),
+            score: masked.flagged ? 5 : 55,
+            flagged: masked.flagged,
+            modeUsed: 'smart_local'
+        };
+    }
 
-        // 3. Cek bank aturan kata kunci roasting dari config
-        const rules = (cfg.roastRules || []).filter(r => r && r.enabled !== false);
-        let matchedRule = null;
-        let bestHits = 0;
-        for (let i = 0; i < rules.length; i++) {
-            const r = rules[i];
-            const kws = Array.isArray(r.keywords) ? r.keywords : [];
-            let hits = 0;
-            for (let j = 0; j < kws.length; j++) {
-                const kw = String(kws[j] || '').toLowerCase().trim();
-                if (kw && lower.includes(kw)) hits += 1;
-            }
-            if (hits > bestHits) {
-                bestHits = hits;
-                matchedRule = r;
-            }
-        }
+    async function evaluateAnswerSmart(rawAnswer, opts) {
+        const data = global.ALTA_INTERVIEW_DATA;
+        const ai = global.ALTA_INTERVIEW_AI;
+        const cfg = data.getConfig();
+        const chaos = data.getActiveChaosEvent();
+        const o = opts || {};
 
-        let score = Math.min(85, 30 + words.length * 2.5);
-        if (matchedRule) {
-            verdict = String(matchedRule.verdict || 'MAGANG').toUpperCase();
-            if (!VERDICT_META[verdict]) verdict = 'MAGANG';
-            mood = String(matchedRule.mood || VERDICT_META[verdict].mood).toLowerCase();
-            reply = pickRandom(matchedRule.replies, 'Menarik sekali jawaban Anda.');
-            titleObj = matchedRule.titleId ? findTitleById(matchedRule.titleId) : null;
-            if (verdict === 'DITERIMA') score += 35;
-            else if (verdict === 'MAGANG') score += 10;
-            else if (verdict === 'DITOLAK') score -= 18;
-            else score -= 32;
-        } else if (words.length >= 28) {
-            // Jawaban terlalu panjang & ngelantur
-            verdict = 'DITOLAK';
-            mood = 'curiga';
-            reply = 'Wah, panjang sekali seperti novel tiga jilid. Saya cuma tanya alasan melamar, bukan kisah perjalanan hidup sejak SD.';
-            titleObj = findTitleById('TTL_RAJA_NGELANTUR') || findTitleByVerdict('DITOLAK', chaos);
-            score = 22;
-        } else {
-            // Netral — dipengaruhi panjang & sedikit keacakan
-            const boost = chaos ? Number(chaos.acceptChanceBoost) || 0 : 0;
-            const roll = Math.random() * 100 + boost;
-            if (roll >= 72) {
-                verdict = 'DITERIMA';
-                mood = 'ramah';
-                reply = 'Jawaban yang unik dan berani. Mood saya lagi bagus hari ini — selamat bergabung!';
-                score += 22;
-            } else if (roll >= 34) {
-                verdict = 'MAGANG';
-                mood = 'curiga';
-                reply = 'Hmm, belum cukup bikin terpesona, tapi masih ada harapan. Masuk jalur magang dulu ya.';
-            } else {
-                verdict = 'DITOLAK';
-                mood = 'judes';
-                reply = 'Terima kasih sudah mampir. Berkas Anda kami simpan di laci paling bawah dekat dispenser.';
-                score -= 10;
-            }
+        if (ai && typeof ai.callHybridLlmOrLocal === 'function') {
+            const player = data.readLocalPlayerContext();
+            const qObj = o.questionObj || state.currentQuestionObj || ai.findQuestionByText(state.question);
+            const res = await ai.callHybridLlmOrLocal({
+                rawText: rawAnswer,
+                questionObj: qObj,
+                prevAnswers: o.prevAnswers || state.prevAnswers,
+                cfg,
+                chaos,
+                player,
+                turnIndex: o.turnIndex || state.turnIndex || 1,
+                forceVerdict: Boolean(o.forceVerdict)
+            });
+            return {
+                cleanText: (res.analysis && res.analysis.cleanText) || data.maskBlockedWords(rawAnswer, cfg.blockedWords).text,
+                isFollowUp: Boolean(res.isFollowUp),
+                followUpQuestion: res.followUpQuestion || '',
+                verdict: res.verdict,
+                mood: res.mood,
+                reply: res.reply,
+                reason: res.reason || '',
+                title: res.title || (res.verdict ? findTitleByVerdict(res.verdict, chaos) : null),
+                score: res.score,
+                flagged: Boolean(res.analysis && res.analysis.flagged),
+                modeUsed: res.modeUsed || 'smart_local',
+                analysis: res.analysis
+            };
         }
-
-        // Pengaruh Chaos Event aktif!
-        if (chaos) {
-            if (chaos.id === 'orang_dalam' && verdict !== 'DITERIMA' && Math.random() * 100 < 60) {
-                verdict = 'DITERIMA';
-                mood = 'ramah';
-                reply = `✨ [EVENT ORANG DALAM] ${reply} Tapi tunggu... aura jalur khusus Anda menyilaukan! Saya ubah jadi DITERIMA!`;
-                titleObj = findTitleById('TTL_SULTAN_ORANG_DALAM') || findTitleByVerdict('DITERIMA', chaos);
-                score += 40;
-            } else if (chaos.id === 'party' && verdict === 'DITOLAK') {
-                verdict = 'MAGANG';
-                mood = 'ramah';
-                reply = '🎉 [PARTY KANTOR] Harusnya ditolak sih, tapi karena lagi ada confetti dan kue ulang tahun, masuk magang dulu!';
-                titleObj = findTitleById('TTL_DUKUN_EXCEL') || findTitleByVerdict('MAGANG', chaos);
-                score += 20;
-            } else if (chaos.id === 'kebakaran') {
-                mood = 'panik';
-                reply = `🔥 [KEBAKARAN] ${reply} — Tolong cepat, dapur lantai dua berasap!`;
-            } else if (chaos.id === 'ceo_lewat') {
-                mood = 'panik';
-                if (verdict === 'DIUSIR') verdict = 'DITOLAK';
-                reply = `👔 [CEO LEWAT] Ssht, bicara pelan! ${reply}`;
-            } else if (chaos.id === 'meteor') {
-                mood = 'panik';
-                titleObj = findTitleById('TTL_KORBAN_METEOR') || titleObj;
-                reply = `☄️ [METEOR] Gedung bergoyang! ${reply}`;
-            }
-        }
-
-        if (!titleObj) titleObj = findTitleByVerdict(verdict, chaos);
-        return { cleanText: text, verdict, mood, reply, title: titleObj, score: Math.round(score), flagged: false };
+        return evaluateAnswer(rawAnswer, opts);
     }
 
     function stopHrdTimer() {
@@ -261,7 +251,6 @@
         const rewAcc = Number(cfg.economy.rewardAcceptedGold) || 0;
         const rewInt = Number(cfg.economy.rewardInternGold) || 0;
 
-        // Jika offline / tamu tanpa kunci server, skip server tx saat biaya & hadiah 0 G
         if (!player.hasServerAuth) {
             if (fee > 0 && action === 'enter') {
                 return { ok: false, offlineGuest: true, error: 'Tiket berbayar memerlukan akun yang sudah disinkronkan di game utama.' };
@@ -323,8 +312,10 @@
         getState,
         getVerdictMeta,
         nextQuestion,
+        nextQuestionObj,
         buildQueue,
         evaluateAnswer,
+        evaluateAnswerSmart,
         findTitleByVerdict,
         startHrdTimer,
         stopHrdTimer,
