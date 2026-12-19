@@ -20,7 +20,7 @@
             <div class="ww-top-row ww-top-row-primary">
                 <div class="ww-top-left">
                     <a href="./index.html" class="ww-back-btn">← Lobi</a>
-                    <span id="ww-version-pill" class="ww-ver-pill mono" data-alta-version>v2.11.0</span>
+                    <span id="ww-version-pill" class="ww-ver-pill mono" data-alta-version>v2.10.1</span>
                 </div>
                 <div class="ww-top-right">
                     <button type="button" id="ww-btn-pt" class="ww-chip-btn ww-pt-btn mono" title="Portal PT SISTEM ALTA">🏢 PT</button>
@@ -209,22 +209,68 @@
                             <ellipse class="ww-talk-mouth" cx="82" cy="63" rx="6" ry="3.2" fill="#450a0a" stroke="#7c2d12" stroke-width="1.4"/>
                         </g>
 
-                        <!-- Stamp Slam Arm -->
-                        <g class="ww-stamp-arm" transform="translate(122, 76)">
+                        <!-- Stamp Slam Arm (hidden when idle, visible only during .is-stamping) -->
+                        <g class="ww-stamp-arm" transform="translate(122, 76)" aria-hidden="true">
                             <rect x="-4" y="0" width="9" height="24" rx="4" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
-                            <rect x="-9" y="22" width="19" height="9" rx="3" fill="#b91c1c" stroke="#fef3c7" stroke-width="1.2"/>
                             <rect x="-5" y="14" width="11" height="9" rx="3" fill="#78350f"/>
+                            <rect x="-9" y="22" width="19" height="9" rx="3" fill="#b91c1c" stroke="#fef3c7" stroke-width="1.2"/>
                         </g>
                     </svg>
                 </div>
 
-                <!-- Applicant Avatar (hopping / jumping / walkout) -->
+                <!-- Full Proportional SVG Applicant Rig (zero pasted emojis) -->
                 <div id="ww-applicant-avatar" class="ww-applicant-avatar" data-state="idle" aria-hidden="true">
-                    <span id="ww-applicant-emoji" class="ww-applicant-emoji">🧑</span>
-                    <span class="ww-applicant-umbrella">☔</span>
+                    <svg class="ww-applicant-svg" viewBox="0 0 64 96" aria-hidden="true">
+                        <ellipse class="ww-app-shadow" cx="32" cy="89" rx="18" ry="5" fill="rgba(0,0,0,0.45)"/>
+                        <g class="ww-app-rig">
+                            <!-- Legs -->
+                            <g class="ww-app-leg-l">
+                                <rect x="23" y="61" width="7" height="21" rx="3.5" fill="#1e293b"/>
+                                <path d="M21 80 H31 C33 80 34 84 31 85 H21 C19 85 19 80 21 80 Z" fill="#0f172a" stroke="#475569" stroke-width="1"/>
+                            </g>
+                            <g class="ww-app-leg-r">
+                                <rect x="34" y="61" width="7" height="21" rx="3.5" fill="#1e293b"/>
+                                <path d="M33 80 H43 C45 80 46 84 43 85 H33 C31 85 31 80 33 80 Z" fill="#0f172a" stroke="#475569" stroke-width="1"/>
+                            </g>
+                            <!-- Torso / Shirt / Lanyard -->
+                            <rect x="20" y="37" width="24" height="27" rx="7" fill="#0ea5e9" stroke="#0369a1" stroke-width="1.4"/>
+                            <path d="M28 37 L32 46 L36 37 Z" fill="#e0f2fe"/>
+                            <line x1="32" y1="45" x2="32" y2="57" stroke="#facc15" stroke-width="1.6"/>
+                            <rect x="29" y="54" width="6" height="8" rx="1.2" fill="#f8fafc" stroke="#94a3b8" stroke-width="0.9"/>
+                            <!-- Back/Left Arm -->
+                            <g class="ww-app-arm-l">
+                                <rect x="13" y="39" width="7" height="20" rx="3.5" fill="#0284c7"/>
+                                <circle cx="16.5" cy="60" r="3.4" fill="#f5cba7"/>
+                            </g>
+                            <!-- Right Arm holding CV folder -->
+                            <g class="ww-app-arm-r">
+                                <rect x="44" y="39" width="7" height="20" rx="3.5" fill="#0284c7"/>
+                                <circle cx="47.5" cy="60" r="3.4" fill="#f5cba7"/>
+                                <rect class="ww-app-cv" x="45" y="51" width="12" height="15" rx="1.6" fill="#fef3c7" stroke="#b45309" stroke-width="1"/>
+                                <line x1="47.5" y1="55" x2="54.5" y2="55" stroke="#92400e" stroke-width="1"/>
+                                <line x1="47.5" y1="58.5" x2="53.5" y2="58.5" stroke="#b45309" stroke-width="0.9"/>
+                            </g>
+                            <!-- Neck & Head -->
+                            <rect x="28" y="32" width="8" height="7" rx="3" fill="#e8b891"/>
+                            <circle cx="32" cy="21" r="13" fill="#f5cba7" stroke="#c7956d" stroke-width="1.2"/>
+                            <!-- Hair -->
+                            <path d="M19 20 C19 8 28 5 35 6 C42 7 46 13 45 21 C42 14 36 12 30 13 C25 14 21 16 19 20 Z" fill="#27272a"/>
+                            <!-- Face -->
+                            <circle cx="28" cy="21" r="1.7" fill="#0f172a"/>
+                            <circle cx="37" cy="21" r="1.7" fill="#0f172a"/>
+                            <path class="ww-app-mouth-idle" d="M29 26 Q32.5 29 36 26" stroke="#7c2d12" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+                            <path class="ww-app-mouth-sad" d="M29 28 Q32.5 25 36 28" stroke="#7c2d12" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+                        </g>
+                        <!-- Open SVG Umbrella attached directly to rig on reject/kick -->
+                        <g class="ww-app-umbrella-svg">
+                            <line x1="46" y1="57" x2="40" y2="5" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/>
+                            <path d="M46 57 Q48 61 51 59" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+                            <path d="M12 10 Q38 -14 62 6 Q55 3 49 7 Q43 3 37 7 Q31 3 25 7 Q19 3 12 10 Z" fill="#38bdf8" stroke="#0284c7" stroke-width="1.4"/>
+                        </g>
+                    </svg>
                 </div>
 
-                <!-- Desk + Folders + Glowing Laptop + Steaming SVG Coffee Mug + Dimensional Nameplate -->
+                <!-- Desk + Folders + Glowing Laptop + Steaming SVG Coffee Mug + Settled Corner Stamp + Dimensional Nameplate -->
                 <div class="ww-desk">
                     <div class="ww-folders" aria-hidden="true">
                         <span class="ww-folder f1"></span>
@@ -236,6 +282,11 @@
                         <span class="ww-laptop-base"></span>
                     </div>
                     <div id="ww-hrd-nameplate" class="ww-nameplate mono">HRD ALTA</div>
+                    <!-- Settled verdict paper + mini corner stamp (ONLY visible after verdict) -->
+                    <div id="ww-desk-paper" class="ww-desk-paper hidden" aria-hidden="true">
+                        <span class="ww-paper-lines"></span>
+                        <span id="ww-paper-stamp" class="ww-paper-stamp mono">OK</span>
+                    </div>
                     <div class="ww-mug-wrap" aria-hidden="true">
                         <svg viewBox="0 0 38 40" class="ww-mug-svg">
                             <path class="ww-steam s1" d="M12 11 Q10 6 13 2" fill="none" stroke="rgba(226,232,240,0.72)" stroke-width="1.8" stroke-linecap="round"/>
@@ -255,11 +306,270 @@
                     <div id="ww-stamp-text" class="ww-stamp-text mono" data-verdict="MAGANG">MAGANG</div>
                 </div>
 
-                <div id="ww-rain-cutscene" class="ww-rain-cutscene hidden">
-                    <div class="ww-rain-walker" aria-hidden="true">🚶☔</div>
-                    <div id="ww-rain-quote" class="ww-rain-quote">"Minimal payungnya estetik..."</div>
-                    <div id="ww-rain-tag" class="ww-rain-tag mono">DIUSIR</div>
-                    <button type="button" id="ww-rain-close" class="ww-btn ww-btn-ghost ww-sm ww-rain-btn">Tutup Cutscene</button>
+                <!-- 3 Full Cinematic Animated SVG/CSS Cutscenes (rain | accepted | intern) -->
+                <div id="ww-rain-cutscene" class="ww-rain-cutscene hidden" data-scene="rain">
+                    <!-- Scene 1: DITOLAK / DIUSIR — Jalan Malam Kehujanan -->
+                    <svg class="ww-scene-svg ww-scene-rain" viewBox="0 0 360 250" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                        <defs>
+                            <linearGradient id="wwCsNightSky" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#050914"/>
+                                <stop offset="55%" stop-color="#0f1d38"/>
+                                <stop offset="100%" stop-color="#1b2b48"/>
+                            </linearGradient>
+                            <radialGradient id="wwCsLampCone" cx="50%" cy="0%" r="90%">
+                                <stop offset="0%" stop-color="rgba(253,224,71,0.52)"/>
+                                <stop offset="55%" stop-color="rgba(253,224,71,0.12)"/>
+                                <stop offset="100%" stop-color="rgba(253,224,71,0)"/>
+                            </radialGradient>
+                        </defs>
+                        <rect width="360" height="250" fill="url(#wwCsNightSky)"/>
+                        <!-- Moving night clouds -->
+                        <g class="ww-cs-cloud-1" opacity="0.42">
+                            <path d="M18 46 Q28 32 46 34 Q58 20 82 28 Q100 26 106 42 Q112 52 96 54 H22 Q10 54 18 46 Z" fill="#1e293b"/>
+                        </g>
+                        <g class="ww-cs-cloud-2" opacity="0.34">
+                            <path d="M190 34 Q202 22 220 26 Q234 12 256 22 Q272 20 278 36 Q282 44 268 46 H194 Q182 46 190 34 Z" fill="#23324d"/>
+                        </g>
+                        <!-- Distant skyline -->
+                        <path d="M0 176 V132 H34 V146 H56 V112 H88 V176 Z M240 176 V120 H276 V138 H302 V102 H338 V128 H360 V176 Z" fill="#091122" opacity="0.72"/>
+                        <!-- ALTA Building Silhouette & Glass Door -->
+                        <rect x="6" y="54" width="112" height="132" rx="3" fill="#0d172c" stroke="#243554" stroke-width="1.5"/>
+                        <rect x="20" y="66" width="84" height="22" rx="3" fill="#0f2547" stroke="#38bdf8" stroke-width="1.2"/>
+                        <text x="62" y="81" text-anchor="middle" fill="#fde68a" font-size="12" font-weight="900" letter-spacing="3">ALTA</text>
+                        <rect x="20" y="98" width="18" height="14" rx="1" fill="#facc15" opacity="0.32"/>
+                        <rect x="46" y="98" width="18" height="14" rx="1" fill="#38bdf8" opacity="0.22"/>
+                        <rect x="72" y="98" width="18" height="14" rx="1" fill="#facc15" opacity="0.45"/>
+                        <!-- Glass lobby door -->
+                        <rect x="34" y="132" width="54" height="54" rx="2" fill="#0f2944" stroke="#64748b" stroke-width="1.8"/>
+                        <line x1="61" y1="132" x2="61" y2="186" stroke="#94a3b8" stroke-width="1.4"/>
+                        <rect x="38" y="136" width="20" height="48" fill="rgba(253,224,71,0.16)"/>
+                        <rect x="64" y="136" width="20" height="48" fill="rgba(56,189,248,0.16)"/>
+                        <!-- Yellow Street Lamp -->
+                        <polygon points="274,66 346,186 202,186" fill="url(#wwCsLampCone)"/>
+                        <rect x="272" y="64" width="4" height="126" fill="#334155"/>
+                        <path d="M274 66 Q262 56 250 62" fill="none" stroke="#475569" stroke-width="3.5" stroke-linecap="round"/>
+                        <ellipse cx="250" cy="65" rx="9" ry="4" fill="#1e293b"/>
+                        <circle cx="250" cy="68" r="5" fill="#fef08a"/>
+                        <!-- Sidewalk & curb -->
+                        <rect x="0" y="186" width="360" height="12" fill="#2c3a4f"/>
+                        <rect x="0" y="198" width="360" height="52" fill="#162032"/>
+                        <line x1="0" y1="186" x2="360" y2="186" stroke="#475569" stroke-width="2"/>
+                        <!-- Rippling puddles -->
+                        <g class="ww-cs-puddle" transform="translate(150, 212)">
+                            <ellipse cx="0" cy="0" rx="34" ry="7" fill="rgba(56,189,248,0.2)"/>
+                            <ellipse class="ww-cs-ripple r1" cx="0" cy="0" rx="10" ry="2.2" fill="none" stroke="rgba(186,230,253,0.72)" stroke-width="1.2"/>
+                            <ellipse class="ww-cs-ripple r2" cx="8" cy="1" rx="8" ry="1.8" fill="none" stroke="rgba(253,224,71,0.52)" stroke-width="1.1"/>
+                        </g>
+                        <g class="ww-cs-puddle" transform="translate(274, 218)">
+                            <ellipse cx="0" cy="0" rx="28" ry="6" fill="rgba(250,204,21,0.16)"/>
+                            <ellipse class="ww-cs-ripple r3" cx="-4" cy="0" rx="9" ry="2" fill="none" stroke="rgba(254,240,138,0.68)" stroke-width="1.1"/>
+                        </g>
+                        <!-- Complete SVG Character WALKING & HOLDING umbrella handle directly above head -->
+                        <g class="ww-cs-walker-group" transform="translate(115, 114)">
+                            <ellipse cx="42" cy="86" rx="20" ry="5" fill="rgba(0,0,0,0.48)"/>
+                            <g class="ww-cs-walker-bob">
+                                <!-- Back leg -->
+                                <g class="ww-cs-leg-back">
+                                    <rect x="33" y="54" width="8" height="24" rx="4" fill="#1e293b"/>
+                                    <path d="M31 76 H43 C46 76 46 81 42 82 H31 C29 82 29 76 31 76 Z" fill="#0f172a"/>
+                                </g>
+                                <!-- Front leg -->
+                                <g class="ww-cs-leg-front">
+                                    <rect x="42" y="54" width="8" height="24" rx="4" fill="#334155"/>
+                                    <path d="M40 76 H53 C56 76 56 81 52 82 H40 C38 82 38 76 40 76 Z" fill="#0f172a" stroke="#475569" stroke-width="0.9"/>
+                                </g>
+                                <!-- Back arm swinging -->
+                                <g class="ww-cs-arm-swing">
+                                    <rect x="27" y="34" width="7" height="20" rx="3.5" fill="#0369a1"/>
+                                    <circle cx="30.5" cy="54" r="3.4" fill="#f5cba7"/>
+                                </g>
+                                <!-- Coat / Torso -->
+                                <rect x="30" y="30" width="24" height="27" rx="7" fill="#0ea5e9" stroke="#0284c7" stroke-width="1.2"/>
+                                <path d="M37 30 L42 39 L47 30 Z" fill="#e0f2fe"/>
+                                <!-- Briefcase/CV held softly in back hand -->
+                                <g class="ww-cs-arm-swing">
+                                    <rect x="19" y="50" width="14" height="12" rx="2" fill="#78350f" stroke="#b45309" stroke-width="1"/>
+                                    <line x1="23" y1="50" x2="29" y2="50" stroke="#fde68a" stroke-width="1.2"/>
+                                </g>
+                                <!-- Head looking forward -->
+                                <rect x="38" y="25" width="8" height="6" rx="2.5" fill="#e8b891"/>
+                                <circle cx="42" cy="16" r="11.5" fill="#f5cba7" stroke="#c7956d" stroke-width="1"/>
+                                <path d="M30.5 15 C30 5 39 3 46 4 C52 5 54 10 53 16 C49 10 43 9 37 10 C34 11 32 13 30.5 15 Z" fill="#18181b"/>
+                                <circle cx="45.5" cy="15.5" r="1.5" fill="#0f172a"/>
+                                <path d="M41 21 Q45 19 48 21" stroke="#7c2d12" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+                                <!-- Umbrella shaft & canopy anchored RIGHT IN THE CHARACTER'S FRONT HAND -->
+                                <g class="ww-cs-umbrella-hold">
+                                    <!-- Shaft passing vertically from canopy down to hand at (56, 36) -->
+                                    <line x1="56" y1="-22" x2="56" y2="41" stroke="#cbd5e1" stroke-width="2.4" stroke-linecap="round"/>
+                                    <path d="M56 41 Q56 47 51 45" fill="none" stroke="#f59e0b" stroke-width="2.6" stroke-linecap="round"/>
+                                    <!-- Open Umbrella Canopy centered directly above character -->
+                                    <path d="M8 -8 Q36 -40 84 -8 Q74 -12 65 -6 Q56 -12 46 -6 Q36 -12 26 -6 Q17 -12 8 -8 Z" fill="#0284c7" stroke="#bae6fd" stroke-width="1.4"/>
+                                    <path d="M46 -26 Q56 -16 56 -6" fill="none" stroke="rgba(224,242,254,0.35)" stroke-width="1.2"/>
+                                    <path d="M46 -26 Q34 -16 26 -6" fill="none" stroke="rgba(224,242,254,0.35)" stroke-width="1.2"/>
+                                    <circle cx="56" cy="-24" r="2.2" fill="#e2e8f0"/>
+                                    <!-- Front arm & hand explicitly gripping handle at (56, 36) -->
+                                    <path d="M47 34 Q52 38 56 36" fill="none" stroke="#0284c7" stroke-width="6" stroke-linecap="round"/>
+                                    <circle cx="56" cy="36" r="3.8" fill="#f5cba7" stroke="#c7956d" stroke-width="0.9"/>
+                                </g>
+                            </g>
+                        </g>
+                        <!-- 2-layer animated SVG rain streaks (back slow + front fast) -->
+                        <g class="ww-cs-rain-layer ww-cs-rain-back" stroke="rgba(148,197,255,0.28)" stroke-width="1.1" stroke-linecap="round">
+                            <line x1="22" y1="0" x2="14" y2="28"/><line x1="68" y1="20" x2="60" y2="48"/>
+                            <line x1="118" y1="-10" x2="110" y2="18"/><line x1="166" y1="30" x2="158" y2="58"/>
+                            <line x1="214" y1="5" x2="206" y2="33"/><line x1="262" y1="40" x2="254" y2="68"/>
+                            <line x1="310" y1="12" x2="302" y2="40"/><line x1="348" y1="35" x2="340" y2="63"/>
+                            <line x1="42" y1="90" x2="34" y2="118"/><line x1="94" y1="110" x2="86" y2="138"/>
+                            <line x1="146" y1="95" x2="138" y2="123"/><line x1="196" y1="125" x2="188" y2="153"/>
+                            <line x1="242" y1="100" x2="234" y2="128"/><line x1="292" y1="120" x2="284" y2="148"/>
+                            <line x1="330" y1="105" x2="322" y2="133"/>
+                        </g>
+                        <g class="ww-cs-rain-layer ww-cs-rain-front" stroke="rgba(186,230,253,0.52)" stroke-width="1.5" stroke-linecap="round">
+                            <line x1="36" y1="10" x2="24" y2="48"/><line x1="104" y1="-20" x2="92" y2="18"/>
+                            <line x1="184" y1="8" x2="172" y2="46"/><line x1="252" y1="-15" x2="240" y2="23"/>
+                            <line x1="322" y1="22" x2="310" y2="60"/><line x1="74" y1="130" x2="62" y2="168"/>
+                            <line x1="158" y1="142" x2="146" y2="180"/><line x1="226" y1="124" x2="214" y2="162"/>
+                            <line x1="300" y1="148" x2="288" y2="186"/>
+                        </g>
+                    </svg>
+
+                    <!-- Scene 2: DITERIMA — Selebrasi Lolos (Lobi Emas + ID Card + Konfeti) -->
+                    <svg class="ww-scene-svg ww-scene-accepted" viewBox="0 0 360 250" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                        <defs>
+                            <linearGradient id="wwCsGoldBg" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#1e1b0a"/>
+                                <stop offset="48%" stop-color="#453009"/>
+                                <stop offset="100%" stop-color="#784d0e"/>
+                            </linearGradient>
+                            <radialGradient id="wwCsSpot" cx="50%" cy="32%" r="58%">
+                                <stop offset="0%" stop-color="rgba(254,240,138,0.48)"/>
+                                <stop offset="100%" stop-color="rgba(254,240,138,0)"/>
+                            </radialGradient>
+                        </defs>
+                        <rect width="360" height="250" fill="url(#wwCsGoldBg)"/>
+                        <ellipse cx="180" cy="110" rx="165" ry="120" fill="url(#wwCsSpot)"/>
+                        <!-- Gold lobby pillars & arch -->
+                        <rect x="24" y="28" width="22" height="172" fill="#2c1d05" opacity="0.65"/>
+                        <rect x="314" y="28" width="22" height="172" fill="#2c1d05" opacity="0.65"/>
+                        <rect x="86" y="42" width="188" height="30" rx="6" fill="#1c1406" stroke="#facc15" stroke-width="1.6"/>
+                        <text x="180" y="61" text-anchor="middle" fill="#fef08a" font-size="11.5" font-weight="900" letter-spacing="2">PT SISTEM ALTA</text>
+                        <!-- Floor -->
+                        <rect x="0" y="196" width="360" height="54" fill="#291a04"/>
+                        <line x1="0" y1="196" x2="360" y2="196" stroke="#facc15" stroke-width="2" opacity="0.6"/>
+                        <!-- Jumping Celebrating Character holding Golden ID Card -->
+                        <g transform="translate(138, 92)">
+                            <ellipse class="ww-cs-jump-shadow" cx="42" cy="108" rx="22" ry="5" fill="rgba(0,0,0,0.42)"/>
+                            <g class="ww-cs-jump-rig">
+                                <!-- Legs -->
+                                <rect x="30" y="64" width="8" height="24" rx="4" fill="#1e293b" transform="rotate(-12 34 64)"/>
+                                <rect x="46" y="64" width="8" height="24" rx="4" fill="#1e293b" transform="rotate(12 50 64)"/>
+                                <!-- Arms raised in triumph -->
+                                <path d="M29 36 L11 14" stroke="#10b981" stroke-width="7" stroke-linecap="round"/>
+                                <circle cx="10" cy="12" r="4" fill="#f5cba7"/>
+                                <path d="M55 36 L73 14" stroke="#10b981" stroke-width="7" stroke-linecap="round"/>
+                                <circle cx="74" cy="12" r="4" fill="#f5cba7"/>
+                                <!-- Golden ID CARD raised high in right hand -->
+                                <g transform="translate(62, -16) rotate(12)">
+                                    <rect width="26" height="17" rx="3" fill="#facc15" stroke="#fef9c3" stroke-width="1.4"/>
+                                    <rect x="3" y="3" width="7" height="10" rx="1" fill="#78350f"/>
+                                    <line x1="12" y1="6" x2="22" y2="6" stroke="#78350f" stroke-width="1.5"/>
+                                    <line x1="12" y1="10" x2="20" y2="10" stroke="#92400e" stroke-width="1.2"/>
+                                </g>
+                                <!-- Torso -->
+                                <rect x="28" y="34" width="28" height="32" rx="8" fill="#059669" stroke="#6ee7b7" stroke-width="1.2"/>
+                                <path d="M36 34 L42 46 L48 34 Z" fill="#f8fafc"/>
+                                <!-- Head beaming -->
+                                <circle cx="42" cy="19" r="13" fill="#f5cba7" stroke="#c7956d" stroke-width="1"/>
+                                <path d="M29 18 C29 6 38 3 46 4 C52 5 55 11 54 18 C50 11 43 9 36 11 C32 12 30 14 29 18 Z" fill="#18181b"/>
+                                <path d="M34 17 Q37 14 40 17" stroke="#0f172a" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+                                <path d="M44 17 Q47 14 50 17" stroke="#0f172a" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+                                <path d="M36 24 Q42 30 48 24" stroke="#7c2d12" stroke-width="2" fill="none" stroke-linecap="round"/>
+                            </g>
+                        </g>
+                        <!-- Falling rotating confetti -->
+                        <g class="ww-cs-confetti-layer">
+                            <rect class="ww-cs-cf c1" x="44" y="10" width="8" height="12" rx="1.5" fill="#facc15"/>
+                            <rect class="ww-cs-cf c2" x="88" y="-12" width="7" height="10" rx="1.5" fill="#34d399"/>
+                            <rect class="ww-cs-cf c3" x="132" y="22" width="8" height="11" rx="1.5" fill="#38bdf8"/>
+                            <rect class="ww-cs-cf c4" x="218" y="-6" width="8" height="12" rx="1.5" fill="#fb7185"/>
+                            <rect class="ww-cs-cf c5" x="266" y="16" width="7" height="11" rx="1.5" fill="#fde047"/>
+                            <rect class="ww-cs-cf c6" x="308" y="-18" width="8" height="10" rx="1.5" fill="#c084fc"/>
+                            <rect class="ww-cs-cf c7" x="64" y="72" width="6" height="9" rx="1.5" fill="#f8fafc"/>
+                            <rect class="ww-cs-cf c8" x="288" y="64" width="6" height="10" rx="1.5" fill="#34d399"/>
+                        </g>
+                    </svg>
+
+                    <!-- Scene 3: MAGANG — Koridor Lembur (Rak Arsip + Meja Pojok + Tumpukan Map) -->
+                    <svg class="ww-scene-svg ww-scene-intern" viewBox="0 0 360 250" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                        <defs>
+                            <linearGradient id="wwCsDuskBg" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#3b2116"/>
+                                <stop offset="55%" stop-color="#6b3a1e"/>
+                                <stop offset="100%" stop-color="#2c1912"/>
+                            </linearGradient>
+                        </defs>
+                        <rect width="360" height="250" fill="url(#wwCsDuskBg)"/>
+                        <!-- Archive shelves background -->
+                        <rect x="18" y="34" width="88" height="156" rx="3" fill="#231710" stroke="#785233" stroke-width="2"/>
+                        <line x1="18" y1="74" x2="106" y2="74" stroke="#785233" stroke-width="3"/>
+                        <line x1="18" y1="114" x2="106" y2="114" stroke="#785233" stroke-width="3"/>
+                        <line x1="18" y1="154" x2="106" y2="154" stroke="#785233" stroke-width="3"/>
+                        <rect x="24" y="44" width="16" height="28" fill="#d97706"/>
+                        <rect x="44" y="46" width="16" height="26" fill="#0284c7"/>
+                        <rect x="66" y="42" width="18" height="30" fill="#dc2626"/>
+                        <rect x="26" y="84" width="22" height="28" fill="#059669"/>
+                        <rect x="54" y="82" width="18" height="30" fill="#ca8a04"/>
+                        <rect x="76" y="88" width="20" height="24" fill="#64748b"/>
+                        <rect x="24" y="124" width="18" height="28" fill="#7c3aed"/>
+                        <rect x="46" y="126" width="20" height="26" fill="#f59e0b"/>
+                        <!-- Corner desk + warm dusk lamp -->
+                        <rect x="246" y="138" width="102" height="58" rx="3" fill="#3a2315" stroke="#92623a" stroke-width="2"/>
+                        <rect x="256" y="116" width="44" height="22" rx="2" fill="#1e293b" stroke="#64748b" stroke-width="1.5"/>
+                        <rect x="260" y="120" width="36" height="14" fill="#fde68a" opacity="0.55"/>
+                        <path d="M322 138 V102 H308" fill="none" stroke="#94a3b8" stroke-width="3"/>
+                        <polygon points="308,104 282,138 334,138" fill="rgba(253,224,71,0.18)"/>
+                        <circle cx="308" cy="102" r="5" fill="#fef08a"/>
+                        <!-- Corridor floor -->
+                        <rect x="0" y="190" width="360" height="60" fill="#1d130e"/>
+                        <line x1="0" y1="190" x2="360" y2="190" stroke="#92623a" stroke-width="2"/>
+                        <!-- Sweating Intern hugging tall wobbling stack of folders -->
+                        <g transform="translate(132, 102)">
+                            <ellipse cx="46" cy="92" rx="24" ry="5" fill="rgba(0,0,0,0.45)"/>
+                            <g class="ww-cs-intern-walk">
+                                <rect x="34" y="60" width="8" height="26" rx="4" fill="#1e293b"/>
+                                <rect x="48" y="60" width="8" height="26" rx="4" fill="#334155"/>
+                                <rect x="31" y="30" width="28" height="33" rx="7" fill="#d97706" stroke="#fde68a" stroke-width="1.1"/>
+                                <!-- Head looking tired with sweat drop -->
+                                <circle cx="45" cy="16" r="12" fill="#f5cba7" stroke="#c7956d" stroke-width="1"/>
+                                <path d="M33 15 C33 5 41 2 48 4 C54 5 57 10 56 16 C51 10 45 9 39 10 C36 11 34 13 33 15 Z" fill="#1c1917"/>
+                                <line x1="39" y1="15" x2="43" y2="16" stroke="#0f172a" stroke-width="1.6"/>
+                                <line x1="47" y1="16" x2="51" y2="15" stroke="#0f172a" stroke-width="1.6"/>
+                                <ellipse cx="45" cy="22" rx="3" ry="1.8" fill="#7c2d12"/>
+                                <path class="ww-cs-sweat" d="M60 8 Q64 16 60 19 Q56 16 60 8 Z" fill="#38bdf8"/>
+                                <!-- Tall wobbling stack of folders hugged in front -->
+                                <g transform="translate(52, -18)">
+                                    <g class="ww-cs-folder-stack">
+                                        <rect x="0" y="64" width="32" height="9" rx="1.5" fill="#e2e8f0" stroke="#64748b" stroke-width="0.9"/>
+                                        <rect x="2" y="55" width="30" height="9" rx="1.5" fill="#fde68a" stroke="#b45309" stroke-width="0.9"/>
+                                        <rect x="-2" y="46" width="34" height="9" rx="1.5" fill="#bae6fd" stroke="#0369a1" stroke-width="0.9"/>
+                                        <rect x="3" y="37" width="30" height="9" rx="1.5" fill="#fecaca" stroke="#b91c1c" stroke-width="0.9"/>
+                                        <rect x="-1" y="28" width="33" height="9" rx="1.5" fill="#bbf7d0" stroke="#15803d" stroke-width="0.9"/>
+                                        <rect x="2" y="19" width="30" height="9" rx="1.5" fill="#fef08a" stroke="#a16207" stroke-width="0.9"/>
+                                        <rect x="0" y="10" width="31" height="9" rx="1.5" fill="#ddd6fe" stroke="#6d28d9" stroke-width="0.9"/>
+                                    </g>
+                                </g>
+                                <!-- Hugging arms -->
+                                <path d="M52 38 Q62 46 66 42" fill="none" stroke="#b45309" stroke-width="6" stroke-linecap="round"/>
+                                <circle cx="66" cy="42" r="3.4" fill="#f5cba7"/>
+                            </g>
+                        </g>
+                    </svg>
+
+                    <div class="ww-rain-hud">
+                        <div id="ww-rain-quote" class="ww-rain-quote">"Minimal payungnya estetik..."</div>
+                        <div id="ww-rain-tag" class="ww-rain-tag mono">DIUSIR</div>
+                        <button type="button" id="ww-rain-close" class="ww-btn ww-btn-ghost ww-sm ww-rain-btn">Tutup Cutscene</button>
+                    </div>
                 </div>
             </div>
 

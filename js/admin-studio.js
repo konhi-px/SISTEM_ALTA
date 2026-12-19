@@ -147,7 +147,7 @@
         clearEl(box);
 
         // Weekly Target Studio Editor (Part 3)
-        const wt = weeklyTargetCache || { title: 'Uji Portal Resmi PT SISTEM ALTA v2.11.0', desc: '', progress: 40, rewardLabel: '' };
+        const wt = weeklyTargetCache || { title: 'Uji Portal Resmi PT SISTEM ALTA v2.10.1', desc: '', progress: 40, rewardLabel: '' };
         const wtBox = el('div', 'it-row');
         const wtHead = el('div', 'it-row-head');
         wtHead.appendChild(el('strong', '', '🎯 Target Studio Mingguan (Portal Utama)'));

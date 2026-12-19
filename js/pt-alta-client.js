@@ -980,7 +980,7 @@
         const head = el('div', 'pt-card-head');
         head.appendChild(el('span', 'pt-card-title', '📢 Pengumuman & Target Studio Mingguan'));
         const wt = (summary && summary.weeklyTarget) || {
-            title: 'Uji Portal Resmi PT SISTEM ALTA v2.11.0',
+            title: 'Uji Portal Resmi PT SISTEM ALTA v2.10.1',
             desc: 'Coba seluruh pilar portal & laporkan bug lewat QA Bounty.',
             progress: 40,
             rewardLabel: 'Gelar Tester Emas'
@@ -1151,7 +1151,7 @@
         ], { label: 'Buka Etalase', onClick: () => global.ALTA_STUDIO && global.ALTA_STUDIO.openShowcaseModal('catalog') }));
         bind('pt-ftr-drive', () => openSimpleInfoModal('☁️ Backup & Versi Portal', [
             'Backup otomatis Google Drive pribadi (4 jam) & perlindungan save SISTEM_ALTA_CANON_V6 tetap terjaga.',
-            'Versi aktif portal: v2.11.0 (alta-pwa-v2.11.0).'
+            'Versi aktif portal: v2.10.1 (alta-pwa-v2.10.1).'
         ], { label: '🔑 Kelola Akun', onClick: openAccountModal }));
         bind('pt-apply-update-btn', () => {
             if (global.ALTA_VERSION_SYNC && typeof global.ALTA_VERSION_SYNC.applyUpdateNow === 'function') {

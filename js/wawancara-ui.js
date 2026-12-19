@@ -18,6 +18,7 @@
     let lastChaosId = '';
     let localPassRole = 'pelamar';
     let isSubmitting = false;
+    let roundSeq = 0;
 
     const HUMAN_HRD_VERDICT_LINES = {
         DITERIMA: [
@@ -67,6 +68,15 @@
         t.classList.add('is-show');
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => t.classList.remove('is-show'), 3200);
+    }
+
+    function hideToast() {
+        const t = $('ww-toast');
+        if (t) {
+            t.classList.remove('is-show');
+            t.textContent = '';
+        }
+        clearTimeout(toastTimer);
     }
 
     function loadVersionBadge() {
@@ -126,10 +136,8 @@
         if (svg) svg.classList.toggle('is-speaking', Boolean(flag));
     }
 
-    function setApplicantState(stateName, emoji) {
+    function setApplicantState(stateName) {
         const wrap = $('ww-applicant-avatar');
-        const em = $('ww-applicant-emoji');
-        if (em && emoji) em.textContent = String(emoji);
         if (!wrap) return;
         const safe = ['idle', 'accepted', 'rejected', 'kicked'].includes(stateName) ? stateName : 'idle';
         wrap.setAttribute('data-state', safe);
@@ -203,7 +211,7 @@
             pAcc.classList.toggle('is-guest', !connected);
             pAcc.title = connected && player.accountId ? 'Akun terhubung ke server' : 'Mode tamu lokal';
         }
-        setApplicantState('idle', player.playerAvatar || '🧑');
+        setApplicantState('idle');
 
         // Compact ticket pill + (i) popover detail
         const fee = Number(cfg.economy && cfg.economy.entryFeeGold) || 0;
@@ -449,9 +457,19 @@
         overlay.classList.add('is-slam');
         triggerArmSlam();
         if (stage) {
+            stage.setAttribute('data-verdict', verdict);
             stage.classList.remove('is-shake');
             void stage.offsetWidth;
             stage.classList.add('is-shake');
+        }
+        // Settle tiny stamp cleanly onto the desk paper corner after slam
+        const paper = $('ww-desk-paper');
+        const paperStamp = $('ww-paper-stamp');
+        if (paper && paperStamp) {
+            const shortCode = verdict === 'DITERIMA' ? 'OK' : (verdict === 'MAGANG' ? 'MGN' : (verdict === 'DIUSIR' ? 'OUT' : 'NO'));
+            paperStamp.textContent = shortCode;
+            paperStamp.setAttribute('data-verdict', verdict);
+            paper.classList.remove('hidden');
         }
         audio.playSfx('stamp');
         setTimeout(() => audio.playSfx(meta.sfx), 180);
@@ -460,7 +478,22 @@
     function hideStamp() {
         const overlay = $('ww-stamp-overlay');
         if (overlay) overlay.classList.add('hidden');
+        const stage = $('ww-stage');
+        if (stage) stage.removeAttribute('data-verdict');
+        const paper = $('ww-desk-paper');
+        if (paper) paper.classList.add('hidden');
     }
+
+    const ACCEPTED_QUOTES = [
+        'Resmi! ID Card emas aktif — selamat datang di tim PT SISTEM ALTA!',
+        'Stempel hijau turun. Meja kerja dan kopi kantor menunggu!',
+        'Jawaban tajam, energi pas. Langsung tanda tangan kontrak!'
+    ];
+    const INTERN_QUOTES = [
+        'Selamat datang di jalur magang! Rak arsip lantai 2 sudah menunggu.',
+        'Potensinya oke, mari asah stamina lewat tumpukan map lembur dulu.',
+        'Mulai dari magang dulu — bukti kerja nyata membuka kursi tetap.'
+    ];
 
     function showRainCutscene(verdict, titleObj) {
         const cs = $('ww-rain-cutscene');
@@ -468,12 +501,27 @@
         const tEl = $('ww-rain-tag');
         const cfg = data.getConfig();
         if (!cs) return;
-        const quotes = Array.isArray(cfg.rainQuotes) && cfg.rainQuotes.length
+        const v = String(verdict || 'DIUSIR').toUpperCase();
+        let scene = 'rain';
+        let quotePool = Array.isArray(cfg.rainQuotes) && cfg.rainQuotes.length
             ? cfg.rainQuotes
             : ['Minimal payungnya estetik...'];
-        const quote = pickOne(quotes, quotes[0]);
+        let fallbackTag = 'Pulang kehujanan';
+
+        if (v === 'DITERIMA') {
+            scene = 'accepted';
+            quotePool = ACCEPTED_QUOTES;
+            fallbackTag = 'Lolos Seleksi!';
+        } else if (v === 'MAGANG') {
+            scene = 'intern';
+            quotePool = INTERN_QUOTES;
+            fallbackTag = 'Jalur Magang';
+        }
+
+        cs.setAttribute('data-scene', scene);
+        const quote = pickOne(quotePool, quotePool[0]);
         if (qEl) qEl.textContent = `"${quote}"`;
-        if (tEl) tEl.textContent = `${verdict} • ${titleObj ? `${titleObj.icon} ${titleObj.name}` : 'Pulang kehujanan'}`;
+        if (tEl) tEl.textContent = `${v} • ${titleObj ? `${titleObj.icon || '🏅'} ${titleObj.name}` : fallbackTag}`;
         cs.classList.remove('hidden');
     }
 
@@ -529,12 +577,13 @@
         btnNext.onclick = () => startRound();
         actions.appendChild(btnNext);
 
-        if (res.verdict === 'DITOLAK' || res.verdict === 'DIUSIR') {
-            const btnRain = el('button', 'ww-btn ww-btn-ghost', '☔ Putar Cutscene Hujan');
-            btnRain.type = 'button';
-            btnRain.onclick = () => showRainCutscene(res.verdict, res.title);
-            actions.appendChild(btnRain);
-        }
+        const csLabel = res.verdict === 'DITERIMA'
+            ? '🎉 Putar Cutscene'
+            : (res.verdict === 'MAGANG' ? '📁 Putar Cutscene' : '🌧️ Putar Cutscene');
+        const btnRain = el('button', 'ww-btn ww-btn-ghost', csLabel);
+        btnRain.type = 'button';
+        btnRain.onclick = () => showRainCutscene(res.verdict, res.title);
+        actions.appendChild(btnRain);
         card.appendChild(actions);
     }
 
@@ -963,6 +1012,9 @@
     }
 
     function callNextNpcForHrd() {
+        roundSeq += 1;
+        hideToast();
+        clearChatLog();
         const st = eng.getState();
         if (!st.queue.length) st.queue = eng.buildQueue();
         const npc = st.queue.shift();
@@ -974,7 +1026,7 @@
         hideStamp();
         hideResultCard();
         hideRainCutscene();
-        setApplicantState('idle', npc.avatar || '🧑‍💼');
+        setApplicantState('idle');
         setHrdMood('curiga');
         audio.playSfx('bell');
         appendChat('player', `${npc.avatar || '🧑'} ${npc.name} (${npc.role})`, npc.pitch);
@@ -1074,9 +1126,11 @@
             applyConfigToUi(data.getConfig(), 'config_changed');
         }
 
-        // Forced Appeal ("BANDING PAKSA") when rejected/kicked in soloApplicant mode
+        // Forced Appeal ("BANDING PAKSA") when rejected/kicked in soloApplicant mode (guarded by roundSeq so it never leaks into a new round)
+        const thisRoundSeq = roundSeq;
         if (st.mode === 'soloApplicant' && (verdict === 'DITOLAK' || verdict === 'DIUSIR') && typeof eng.submitForcedAppeal === 'function') {
             eng.submitForcedAppeal(verdict, reason).then((ap) => {
+                if (thisRoundSeq !== roundSeq || eng.getState().phase !== 'result') return;
                 if (ap && ap.notice) {
                     appendChat('hrd', '🚨 Sistem Banding Paksa', ap.notice);
                     showToast(ap.notice, false);
@@ -1089,33 +1143,35 @@
         renderModeControls();
 
         if (verdict === 'DIUSIR') {
-            setTimeout(() => showRainCutscene(verdict, titleObj), 950);
+            setTimeout(() => {
+                if (thisRoundSeq === roundSeq && eng.getState().phase === 'result') {
+                    showRainCutscene(verdict, titleObj);
+                }
+            }, 950);
         }
     }
 
     function startRound() {
-        eng.stopHrdTimer();
+        roundSeq += 1;
+        if (typeof eng.resetRoundState === 'function') {
+            eng.resetRoundState();
+        } else {
+            eng.stopHrdTimer();
+        }
+        hideToast();
         hideStamp();
         hideResultCard();
         hideRainCutscene();
+        clearChatLog();
+
         const st = eng.getState();
         const cfg = data.getConfig();
-        const player = data.readLocalPlayerContext();
-        st.currentApplicant = null;
-        st.lastAnswer = '';
-        st.prevAnswers = [];
-        st.turnIndex = 1;
-        st.awaitingFollowUp = false;
-        st.activeTxId = '';
-        st.ticketPaidForRound = false;
-        st.duelApplicants = [];
-        st.duelTurnIdx = 0;
         st.question = eng.nextQuestion();
         st.queue = eng.buildQueue();
         localPassRole = 'pelamar';
         st.phase = st.mode === 'passAndPlay' ? 'answering' : (st.mode === 'soloHrd' ? 'idle' : 'answering');
 
-        setApplicantState('idle', player.playerAvatar || '🧑');
+        setApplicantState('idle');
         renderQueue();
         const qBox = $('ww-question-bar');
         if (qBox) qBox.textContent = `Pertanyaan: "${st.question}"`;

@@ -574,69 +574,136 @@ html, body {
     to { transform: scaleY(1.35) scaleX(1.06); }
 }
 
-/* Stamp Arm Slam */
+/* Stamp Arm Slam — HIDDEN when idle so no stray mini red stamp sits near shoulder/tie */
 .ww-stamp-arm {
     transform-origin: 0 0;
     transform: rotate(-18deg);
-    transition: transform 0.14s ease;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.14s ease, transform 0.14s ease;
 }
 .ww-hrd-svg.is-stamping .ww-stamp-arm {
+    opacity: 1;
     animation: wwArmSlam 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.2);
 }
 @keyframes wwArmSlam {
-    0% { transform: rotate(-78deg) translateY(-10px); }
-    45% { transform: rotate(22deg) translateY(8px); }
-    100% { transform: rotate(-18deg) translateY(0); }
+    0% { opacity: 1; transform: rotate(-78deg) translateY(-10px); }
+    45% { opacity: 1; transform: rotate(22deg) translateY(8px); }
+    85% { opacity: 1; transform: rotate(-10deg) translateY(2px); }
+    100% { opacity: 0; transform: rotate(-18deg) translateY(0); }
 }
 
-/* Applicant Foreground Avatar */
+/* Applicant Foreground Full SVG Rig (zero pasted emojis) */
 .ww-applicant-avatar {
     position: absolute;
-    left: 20px;
-    bottom: 52px;
+    left: 16px;
+    bottom: 42px;
     z-index: 6;
-    display: flex;
-    align-items: center;
+    width: 62px;
+    height: 92px;
     pointer-events: none;
     transition: transform 0.3s ease, opacity 0.3s ease;
 }
-.ww-applicant-emoji {
-    font-size: 32px;
-    filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.55));
-    display: inline-block;
-    animation: wwHop 2.1s ease-in-out infinite;
+.ww-applicant-svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.45));
 }
-.ww-applicant-umbrella {
-    font-size: 20px;
-    margin-left: -6px;
-    margin-top: -18px;
-    opacity: 0;
-    transform: rotate(-12deg);
-    transition: opacity 0.2s ease;
+.ww-app-rig {
+    transform-origin: 32px 86px;
+    animation: wwAppBob 2.2s ease-in-out infinite;
 }
-@keyframes wwHop {
+.ww-app-shadow {
+    transform-origin: 32px 89px;
+    animation: wwAppShadow 2.2s ease-in-out infinite;
+}
+.ww-app-umbrella-svg { opacity: 0; transition: opacity 0.2s ease; }
+.ww-app-mouth-sad { opacity: 0; }
+@keyframes wwAppBob {
     0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-4px); }
+    50% { transform: translateY(-3px); }
 }
-.ww-applicant-avatar[data-state="accepted"] .ww-applicant-emoji {
-    animation: wwJumpHappy 0.45s ease-in-out 3;
+@keyframes wwAppShadow {
+    0%, 100% { transform: scaleX(1); opacity: 0.48; }
+    50% { transform: scaleX(0.9); opacity: 0.34; }
+}
+.ww-applicant-avatar[data-state="accepted"] .ww-app-rig {
+    animation: wwJumpHappy 0.48s ease-in-out 3;
+}
+.ww-applicant-avatar[data-state="accepted"] .ww-app-arm-l {
+    transform-origin: 16px 40px;
+    transform: rotate(-145deg);
+}
+.ww-applicant-avatar[data-state="accepted"] .ww-app-arm-r {
+    transform-origin: 48px 40px;
+    transform: rotate(-140deg);
 }
 @keyframes wwJumpHappy {
     0%, 100% { transform: translateY(0) scale(1); }
-    50% { transform: translateY(-18px) scale(1.14); }
+    50% { transform: translateY(-18px) scale(1.06); }
 }
-.ww-applicant-avatar[data-state="rejected"] .ww-applicant-umbrella,
-.ww-applicant-avatar[data-state="kicked"] .ww-applicant-umbrella {
+.ww-applicant-avatar[data-state="rejected"] .ww-app-umbrella-svg,
+.ww-applicant-avatar[data-state="kicked"] .ww-app-umbrella-svg {
     opacity: 1;
 }
+.ww-applicant-avatar[data-state="rejected"] .ww-app-mouth-idle,
+.ww-applicant-avatar[data-state="kicked"] .ww-app-mouth-idle { opacity: 0; }
+.ww-applicant-avatar[data-state="rejected"] .ww-app-mouth-sad,
+.ww-applicant-avatar[data-state="kicked"] .ww-app-mouth-sad { opacity: 1; }
 .ww-applicant-avatar[data-state="rejected"],
 .ww-applicant-avatar[data-state="kicked"] {
-    animation: wwSlideOut 0.9s ease-in forwards;
+    animation: wwSlideOut 1.1s ease-in forwards;
 }
 @keyframes wwSlideOut {
     0% { transform: translateX(0); opacity: 1; }
-    100% { transform: translateX(-64px); opacity: 0.2; }
+    100% { transform: translateX(-72px); opacity: 0.15; }
 }
+
+/* Settled Paper & Mini Corner Stamp (ONLY visible after a verdict is issued) */
+.ww-desk-paper {
+    position: absolute;
+    right: 60px;
+    top: -14px;
+    width: 44px;
+    height: 30px;
+    background: #fefce8;
+    border: 1px solid #cbd5e1;
+    border-radius: 3px;
+    transform: rotate(-7deg);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    padding: 4px;
+    pointer-events: none;
+    z-index: 6;
+}
+.ww-paper-lines {
+    display: block;
+    width: 100%;
+    height: 10px;
+    background: repeating-linear-gradient(180deg, rgba(71, 85, 105, 0.45) 0 1.5px, transparent 1.5px 4px);
+}
+.ww-paper-stamp {
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    font-size: 6px;
+    font-weight: 900;
+    line-height: 1;
+    padding: 2px 3px;
+    border: 1.5px solid #dc2626;
+    color: #dc2626;
+    border-radius: 2px;
+    transform: rotate(-14deg);
+    letter-spacing: 0.04em;
+    background: rgba(254, 242, 242, 0.72);
+}
+.ww-paper-stamp[data-verdict="DITERIMA"] { border-color: #059669; color: #059669; background: rgba(236, 253, 245, 0.78); }
+.ww-paper-stamp[data-verdict="MAGANG"] { border-color: #d97706; color: #d97706; background: rgba(255, 251, 235, 0.78); }
+.ww-paper-stamp[data-verdict="DITOLAK"] { border-color: #e11d48; color: #e11d48; }
+.ww-paper-stamp[data-verdict="DIUSIR"] { border-color: #dc2626; color: #dc2626; }
 
 /* Desk + Folders + Laptop + Steaming SVG Coffee Mug + Dimensional Nameplate */
 .ww-desk {
@@ -827,48 +894,168 @@ html, body {
     100% { transform: scale(1) rotate(-11deg); opacity: 1; }
 }
 
-/* Rain Walkout Cutscene */
+/* Full Cinematic Animated SVG/CSS Cutscenes (rain | accepted | intern) */
 .ww-rain-cutscene {
     position: absolute;
     inset: 0;
     z-index: 18;
-    background: linear-gradient(180deg, #060a14 0%, #111c33 65%, #1e293b 100%);
+    background: #060a14;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+}
+.ww-scene-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: none;
+    pointer-events: none;
+}
+.ww-rain-cutscene[data-scene="rain"] .ww-scene-rain,
+.ww-rain-cutscene[data-scene="accepted"] .ww-scene-accepted,
+.ww-rain-cutscene[data-scene="intern"] .ww-scene-intern {
+    display: block;
+}
+
+/* Scene 1: Rain Walkout Animations */
+.ww-cs-cloud-1 { animation: wwCsCloudA 18s linear infinite; }
+.ww-cs-cloud-2 { animation: wwCsCloudB 24s linear infinite; }
+@keyframes wwCsCloudA { from { transform: translateX(-20px); } to { transform: translateX(180px); } }
+@keyframes wwCsCloudB { from { transform: translateX(20px); } to { transform: translateX(-160px); } }
+.ww-cs-rain-back { animation: wwCsRainFall 0.9s linear infinite; }
+.ww-cs-rain-front { animation: wwCsRainFall 0.56s linear infinite; }
+@keyframes wwCsRainFall {
+    0% { transform: translate(12px, -36px); opacity: 0.92; }
+    100% { transform: translate(-18px, 68px); opacity: 0.3; }
+}
+.ww-cs-ripple {
+    transform-origin: center;
+    transform-box: fill-box;
+    animation: wwCsRipple 1.5s ease-out infinite;
+}
+.ww-cs-ripple.r2 { animation-delay: 0.55s; }
+.ww-cs-ripple.r3 { animation-delay: 0.9s; }
+@keyframes wwCsRipple {
+    0% { transform: scale(0.4); opacity: 0.9; }
+    100% { transform: scale(2.1); opacity: 0; }
+}
+.ww-cs-walker-group {
+    animation: wwCsWalkAcross 6.4s linear infinite;
+}
+@keyframes wwCsWalkAcross {
+    0% { transform: translate(78px, 114px); }
+    100% { transform: translate(232px, 114px); }
+}
+.ww-cs-walker-bob {
+    animation: wwCsBob 0.55s ease-in-out infinite alternate;
+}
+@keyframes wwCsBob {
+    from { transform: translateY(0); }
+    to { transform: translateY(-3px); }
+}
+.ww-cs-leg-back {
+    transform-origin: 37px 56px;
+    animation: wwCsLegSwingA 0.65s ease-in-out infinite alternate;
+}
+.ww-cs-leg-front {
+    transform-origin: 46px 56px;
+    animation: wwCsLegSwingB 0.65s ease-in-out infinite alternate;
+}
+.ww-cs-arm-swing {
+    transform-origin: 30px 36px;
+    animation: wwCsLegSwingB 0.65s ease-in-out infinite alternate;
+}
+@keyframes wwCsLegSwingA { from { transform: rotate(-18deg); } to { transform: rotate(18deg); } }
+@keyframes wwCsLegSwingB { from { transform: rotate(18deg); } to { transform: rotate(-18deg); } }
+
+/* Scene 2: Accepted Celebration Animations */
+.ww-cs-jump-rig {
+    transform-origin: 42px 92px;
+    animation: wwCsCelebrateJump 0.72s ease-in-out infinite;
+}
+.ww-cs-jump-shadow {
+    transform-origin: 42px 108px;
+    animation: wwCsCelebrateShadow 0.72s ease-in-out infinite;
+}
+@keyframes wwCsCelebrateJump {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-18px); }
+}
+@keyframes wwCsCelebrateShadow {
+    0%, 100% { transform: scaleX(1); opacity: 0.45; }
+    50% { transform: scaleX(0.72); opacity: 0.22; }
+}
+.ww-cs-cf {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: wwCsConfettiDrop 2.4s linear infinite;
+}
+.ww-cs-cf.c2 { animation-delay: 0.35s; animation-duration: 2.8s; }
+.ww-cs-cf.c3 { animation-delay: 0.7s; }
+.ww-cs-cf.c4 { animation-delay: 1.05s; animation-duration: 2.2s; }
+.ww-cs-cf.c5 { animation-delay: 1.4s; }
+.ww-cs-cf.c6 { animation-delay: 0.2s; animation-duration: 2.9s; }
+.ww-cs-cf.c7 { animation-delay: 0.9s; }
+.ww-cs-cf.c8 { animation-delay: 1.65s; }
+@keyframes wwCsConfettiDrop {
+    0% { transform: translateY(-16px) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(235px) rotate(420deg); opacity: 0.2; }
+}
+
+/* Scene 3: Intern Overtime Corridor Animations */
+.ww-cs-intern-walk {
+    animation: wwCsInternWobble 1.6s ease-in-out infinite alternate;
+}
+@keyframes wwCsInternWobble {
+    from { transform: translateX(-8px) translateY(0); }
+    to { transform: translateX(8px) translateY(-2px); }
+}
+.ww-cs-folder-stack {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: wwCsStackTilt 1.1s ease-in-out infinite alternate;
+}
+@keyframes wwCsStackTilt {
+    from { transform: rotate(-4deg); }
+    to { transform: rotate(4.5deg); }
+}
+.ww-cs-sweat {
+    animation: wwCsSweatDrop 1.4s ease-in infinite;
+}
+@keyframes wwCsSweatDrop {
+    0% { transform: translateY(-2px); opacity: 0; }
+    40% { opacity: 1; }
+    100% { transform: translateY(10px); opacity: 0; }
+}
+
+/* Cutscene Overlay HUD */
+.ww-rain-hud {
+    position: relative;
+    z-index: 3;
+    width: 100%;
+    padding: 8px 10px 10px;
+    background: linear-gradient(180deg, transparent 0%, rgba(5, 9, 20, 0.84) 48%, rgba(5, 9, 20, 0.94) 100%);
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 16px;
+    gap: 5px;
     text-align: center;
 }
-.ww-rain-cutscene::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background-image: repeating-linear-gradient(-16deg, rgba(148, 197, 255, 0.25) 0 1px, transparent 1px 16px);
-    animation: wwRain 0.45s linear infinite;
-    pointer-events: none;
-}
-.ww-rain-walker {
-    position: relative;
-    z-index: 2;
-    font-size: 46px;
-    animation: wwWalkOut 2.4s ease-in-out infinite alternate;
-}
-@keyframes wwWalkOut { from { transform: translateX(-28px) translateY(0); } to { transform: translateX(28px) translateY(-4px); } }
 .ww-rain-quote {
-    position: relative;
-    z-index: 2;
     background: rgba(255, 255, 255, 0.94);
     color: #0f172a;
-    padding: 8px 14px;
-    border-radius: 12px;
-    font-size: 13px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    font-size: 12px;
     font-weight: 800;
-    max-width: 280px;
+    max-width: 92%;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
 }
-.ww-rain-tag { position: relative; z-index: 2; font-size: 11px; color: #cbd5e1; font-weight: 700; }
-.ww-rain-btn { position: relative; z-index: 2; }
+.ww-rain-tag { font-size: 10.5px; color: #e2e8f0; font-weight: 800; letter-spacing: 0.04em; }
+.ww-rain-btn { margin-top: 2px; }
 
 /* Queue Strip with horizontal edge fade mask */
 .ww-queue-wrap {

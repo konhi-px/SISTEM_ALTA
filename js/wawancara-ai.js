@@ -9,7 +9,7 @@
     'use strict';
 
     const RING_KEY = 'ALTA_INTERVIEW_AI_RING_V1';
-    const RING_MAX = 20;
+    const RING_MAX = 30;
     const VALID_MOODS = ['ramah', 'curiga', 'judes', 'panik', 'ngantuk', 'ceo'];
     const VALID_ROAST_LEVELS = ['santai', 'komedi', 'pedas'];
     const VALID_VERDICTS = ['DITERIMA', 'MAGANG', 'DITOLAK', 'DIUSIR'];
@@ -63,8 +63,13 @@
     const ARROGANT_WORDS = [
         'gampang', 'terbaik', 'jagoan', 'saya bos', 'kantor butuh saya', 'beruntung terima',
         'paling hebat', 'noob', 'receh', 'sombong', 'saya ceo', 'otomatis lolos', 'terlalu pintar',
-        'level dewa', 'tidak butuh'
+        'level dewa', 'tidak butuh', 'saya admin', 'gue admin', 'aku admin', 'gw admin',
+        'saya owner', 'gue owner', 'aku owner', 'saya pemilik', 'saya dewa', 'saya raja',
+        'saya dev', 'saya developer', 'saya yang punya'
     ];
+
+    const CHALLENGE_IDENTITY_RX = /\b(?:saya|aku|gue|gw|sy|ane)\s+(?:kan\s+|itu\s+|adalah\s+|nih\s+|ini\s+)?(?:admin|owner|bos|boss|ceo|dev|developer|pemilik|raja|dewa|tuhan|moderator|penguji|yang\s+punya)\b/i;
+    const CHALLENGE_BARE_RX = /^(?:admin|owner|bos|boss|ceo|pemilik|moderator|developer|dev|dewa|raja)[!.?,\s]*$/i;
 
     const SLEEPY_WORDS = [
         'ngantuk', 'tidur', 'capek', 'lelah', 'burnout', 'healing', 'rebahan', 'mager',
@@ -131,13 +136,39 @@
         ],
         ngantuk: [
             'Hoamm... "{s}"... tunggu, saya melek dulu sebentar.',
-            'Pelan-pelan bacanya: "{s}" ya... oke, masih nyambung.',
+            'Pelan-pelan bacanya: "{s}" ya... saya coba cerna dulu.',
             'Dengar "{s}" bikin saya makin butuh espresso kedua.'
         ],
         ceo: [
             'Secara strategis, frase "{s}" cukup mengundang rapat dadakan.',
             'Dari kacamata direksi, "{s}" ini ada nilai jualnya — atau risikonya.',
             'Catat di notulen: pelamar barusan melempar kartu "{s}".'
+        ]
+    };
+
+    const SLOT_OPENERS_BY_BUCKET = {
+        reject: [
+            'Serius Anda menjawab "{s}" di sesi resmi ini?',
+            'Aduh, "{s}" itu jawaban sungguhan atau cuma mengetes kesabaran HRD?',
+            'Sebentar — "{s}" sama sekali tidak nyambung dengan pertanyaan saya.',
+            'Catatan merah saya langsung menyala begitu mendengar "{s}".',
+            'Saya tahan dulu senyum saya: "{s}" belum layak masuk berkas penilaian.'
+        ],
+        challenge: [
+            'Oh, "{s}"? Di meja wawancara ini tidak ada jalur pintas pakai klaim jabatan.',
+            'Klaim "{s}" tidak otomatis menembus verifikasi ruang HRD.',
+            'Wah, langsung lempar kartu "{s}"? Sayang sekali pintu ruang ini tidak kenal basa-basi kuasa.',
+            'Noted: "{s}". Di formulir saya, status tidak menggantikan kualitas jawaban.'
+        ],
+        mixed: [
+            'Oke, saya catat dulu poin "{s}" di kertas buram.',
+            'Hmm, "{s}" terdengar agak berani — coba kita lihat bobotnya.',
+            'Baik, "{s}" sudah masuk catatan awal saya.'
+        ],
+        positive: [
+            'Wah, "{s}" — cukup segar dan tepat sasaran di telinga saya.',
+            'Oke, saya suka arah jawaban "{s}" Anda.',
+            'Menarik nih, poin "{s}" langsung nyantol ke pertanyaan tadi.'
         ]
     };
 
@@ -253,6 +284,21 @@
             pedas: [
                 'Mengulang jawaban yang sama cuma bikin skor Anda jalan di tempat.',
                 'Kalau idenya mentok, bilang saja — jangan diulang persis.'
+            ]
+        },
+        challenge: {
+            santai: [
+                'Klaim otoritas seperti itu tidak berlaku sebagai jawaban wawancara.',
+                'Boleh percaya diri, tapi pertanyaan tadi belum dijawab sama sekali.'
+            ],
+            komedi: [
+                'Kursi direksi tidak bisa dibuka pakai kalimat sakti di depan meja HRD.',
+                'Kalau semua masalah selesai dengan mengaku punya kuasa, bagian rekrutmen bisa liburan selamanya.',
+                'Lencana sakti tidak ada di daftar penilaian — sistem hanya membaca jawaban yang relevan.'
+            ],
+            pedas: [
+                'Mengaku pemegang kendali bukan pengganti argumen kerja yang masuk akal.',
+                'Melempar klaim jabatan tanpa menjawab pertanyaan hanya membuang waktu sesi.'
             ]
         },
         arrogant: {
@@ -473,7 +519,11 @@
         if (curSig && prevList.some(p => p === curSig || (p.length >= 6 && curSig.length >= 6 && (p.includes(curSig) || curSig.includes(p))))) {
             patterns.push('repeatInput');
         }
-        if (ARROGANT_WORDS.some(k => lower.includes(k))) patterns.push('arrogant');
+        if (CHALLENGE_IDENTITY_RX.test(text) || CHALLENGE_BARE_RX.test(text.trim())) {
+            patterns.push('challenge');
+            if (!patterns.includes('arrogant')) patterns.push('arrogant');
+        }
+        if (ARROGANT_WORDS.some(k => lower.includes(k)) && !patterns.includes('arrogant')) patterns.push('arrogant');
         if (SLEEPY_WORDS.some(k => lower.includes(k))) patterns.push('sleepy');
         if (SERIOUS_WORDS.some(k => lower.includes(k))) patterns.push('serious');
 
@@ -481,25 +531,31 @@
         const qKws = Array.isArray(q.keywords) ? q.keywords : [];
         let topicHits = 0;
         for (let i = 0; i < qKws.length; i++) {
-            const kw = String(qKws[i] || '').toLowerCase();
-            if (kw && lower.includes(kw)) topicHits += 1;
+            const kw = String(qKws[i] || '').toLowerCase().trim();
+            if (!kw) continue;
+            const hit = (kw.length <= 4 && /^[a-z0-9]+$/.test(kw))
+                ? new RegExp(`\\b${kw}\\b`, 'i').test(lower)
+                : lower.includes(kw);
+            if (hit) topicHits += 1;
         }
 
         let relevance = 'low';
-        if (topicHits >= 2 || (topicHits >= 1 && words.length >= 5) || (q.topic === 'gaji' && patterns.includes('numberUnit'))) {
+        if (patterns.includes('challenge')) {
+            relevance = 'offtopic';
+        } else if (topicHits >= 2 || (topicHits >= 1 && words.length >= 5) || (q.topic === 'gaji' && patterns.includes('numberUnit'))) {
             relevance = 'high';
         } else if (topicHits === 1 || patterns.includes('serious')) {
             relevance = 'medium';
-        } else if (patterns.includes('symbolOnly') || words.length <= 2) {
+        } else if (patterns.includes('symbolOnly') || words.length <= 1) {
             relevance = 'low';
         } else {
             relevance = 'offtopic';
         }
 
         let sentiment = 'neutral';
-        if (patterns.includes('arrogant') || masked.flagged) sentiment = 'chaotic';
+        if (patterns.includes('challenge') || patterns.includes('arrogant') || masked.flagged) sentiment = 'chaotic';
+        else if (patterns.includes('sleepy') || patterns.includes('symbolOnly') || relevance === 'offtopic' || relevance === 'low') sentiment = 'negative';
         else if (patterns.includes('serious') || topicHits >= 2) sentiment = 'positive';
-        else if (patterns.includes('sleepy') || patterns.includes('symbolOnly')) sentiment = 'negative';
 
         let confidence = 35;
         confidence += Math.min(30, words.length * 2.8);
@@ -509,7 +565,9 @@
         if (patterns.includes('oneWord')) confidence -= 24;
         if (patterns.includes('symbolOnly')) confidence -= 32;
         if (patterns.includes('repeatInput')) confidence -= 20;
+        if (patterns.includes('challenge')) confidence -= 28;
         if (patterns.includes('arrogant')) confidence -= 18;
+        if (relevance === 'offtopic' && !patterns.includes('serious')) confidence -= 18;
         confidence = Math.max(5, Math.min(98, Math.round(confidence)));
 
         return {
@@ -533,7 +591,7 @@
         if (analysis.flagged) return byId('TTL_BURONAN_SATPAM') || null;
         if (chaos && chaos.id === 'meteor') return byId('TTL_KORBAN_METEOR') || null;
         if (chaos && chaos.id === 'orang_dalam' && verdict === 'DITERIMA') return byId('TTL_SULTAN_ORANG_DALAM') || null;
-        if (analysis.patterns.includes('arrogant')) return byId('TTL_SOMBONGCARE') || null;
+        if (analysis.patterns.includes('arrogant') || analysis.patterns.includes('challenge')) return byId('TTL_SOMBONGCARE') || null;
         if (analysis.patterns.includes('oneWord') || analysis.patterns.includes('symbolOnly')) return byId('TTL_PELAMAR_IRIT') || null;
         if (analysis.patterns.includes('numberUnit') && analysis.topic === 'gaji' && verdict === 'DIUSIR') return byId('TTL_GAJI_MARS') || null;
         if (analysis.wordCount >= 28) return byId('TTL_RAJA_NGELANTUR') || null;
@@ -550,11 +608,11 @@
     }
 
     function selectPrimaryPattern(analysis) {
-        const priority = ['repeatInput', 'symbolOnly', 'arrogant', 'numberUnit', 'oneWord', 'capsLock', 'elongated', 'sleepy', 'serious', 'slang', 'mixedEn'];
+        const priority = ['repeatInput', 'symbolOnly', 'challenge', 'arrogant', 'numberUnit', 'oneWord', 'capsLock', 'elongated', 'sleepy', 'serious', 'slang', 'mixedEn'];
         for (let i = 0; i < priority.length; i++) {
             if (analysis.patterns.includes(priority[i])) return priority[i];
         }
-        return analysis.relevance === 'offtopic' ? 'offtopic' : 'neutral';
+        return (analysis.relevance === 'offtopic' || analysis.relevance === 'low') ? 'offtopic' : 'neutral';
     }
 
     function composeSmartLocalReply(analysis, opts) {
@@ -616,9 +674,18 @@
         }
 
         const primaryPattern = selectPrimaryPattern(analysis);
+        const isChallenge = analysis.patterns.includes('challenge');
+        const isArrogant = analysis.patterns.includes('arrogant');
+        const isRejectSignal = isChallenge || isArrogant
+            || analysis.patterns.includes('symbolOnly')
+            || analysis.patterns.includes('repeatInput')
+            || analysis.relevance === 'offtopic'
+            || analysis.relevance === 'low'
+            || analysis.sentiment === 'negative'
+            || analysis.sentiment === 'chaotic';
 
-        // Decide whether to ask a multi-turn follow-up (turns 1..2 only)
-        const needsFollowUp = !forceVerdict && turnIndex < 3 && !matchedRule && (
+        // Decide whether to ask a multi-turn follow-up (turns 1..2 only; never stall challenge/arrogant)
+        const needsFollowUp = !forceVerdict && turnIndex < 3 && !matchedRule && !isChallenge && !isArrogant && (
             analysis.patterns.includes('symbolOnly') ||
             analysis.patterns.includes('oneWord') ||
             analysis.patterns.includes('repeatInput') ||
@@ -627,34 +694,135 @@
             (analysis.wordCount <= 3 && turnIndex === 1)
         );
 
-        // Determine mood based on signal + chaos + default
+        // Determine mood based on signal + chaos + default (keep coherent with sentiment/relevance)
         let mood = (cfg.persona && VALID_MOODS.includes(String(cfg.persona.defaultMood).toLowerCase()))
             ? String(cfg.persona.defaultMood).toLowerCase()
             : 'judes';
-        if (analysis.patterns.includes('sleepy')) mood = 'ngantuk';
-        else if (analysis.patterns.includes('serious')) mood = 'ceo';
-        else if (analysis.patterns.includes('arrogant') || analysis.patterns.includes('capsLock')) mood = 'judes';
+        if (isChallenge || isArrogant || analysis.patterns.includes('capsLock')) mood = 'judes';
         else if (analysis.patterns.includes('symbolOnly') || analysis.patterns.includes('oneWord')) mood = 'curiga';
+        else if (analysis.relevance === 'offtopic' || analysis.relevance === 'low') mood = 'judes';
+        else if (analysis.patterns.includes('sleepy')) mood = 'ngantuk';
+        else if (analysis.patterns.includes('serious')) mood = 'ceo';
         else if (analysis.relevance === 'high' && analysis.confidence >= 68) mood = 'ramah';
 
         if (chaos) {
-            if (chaos.id === 'kebakaran' || chaos.id === 'meteor' || chaos.id === 'ceo_lewat') mood = 'panik';
-            else if (chaos.id === 'party' && mood === 'judes') mood = 'ramah';
-            else if (chaos.id === 'orang_dalam' && mood !== 'ceo') mood = 'ramah';
+            if (chaos.id === 'kebakaran' || chaos.id === 'meteor') mood = 'panik';
+            else if (chaos.id === 'ceo_lewat') mood = 'ceo';
+            else if (chaos.id === 'party' && !isRejectSignal && mood === 'judes') mood = 'ramah';
+            else if (chaos.id === 'orang_dalam' && !isChallenge && mood !== 'ceo') mood = 'ramah';
         }
         if (matchedRule && matchedRule.mood && VALID_MOODS.includes(String(matchedRule.mood).toLowerCase())) {
             mood = String(matchedRule.mood).toLowerCase();
         }
-        // Chaos Darurat selalu mengambil alih ekspresi HRD agar panggung sinkron
-        if (chaos && (chaos.id === 'kebakaran' || chaos.id === 'meteor' || chaos.id === 'ceo_lewat')) {
-            mood = chaos.id === 'ceo_lewat' ? 'ceo' : 'panik';
+
+        // Pre-compute final verdict BEFORE picking opener/middle/close so ALL slots share the exact same toneBucket
+        let verdict = 'MAGANG';
+        let score = analysis.confidence;
+        let reason = '';
+        let ruleReply = '';
+        let ruleTitle = null;
+
+        if (!needsFollowUp) {
+            if (matchedRule) {
+                verdict = VALID_VERDICTS.includes(String(matchedRule.verdict || '').toUpperCase())
+                    ? String(matchedRule.verdict).toUpperCase()
+                    : 'MAGANG';
+                ruleReply = pickFresh(matchedRule.replies || [], ring);
+                if (matchedRule.titleId && cfg.titles) {
+                    ruleTitle = cfg.titles.find(t => t && t.id === matchedRule.titleId && t.enabled !== false) || null;
+                }
+                if (verdict === 'DITERIMA') score = Math.max(score, 82);
+                else if (verdict === 'MAGANG') score = Math.max(52, Math.min(74, score));
+                else if (verdict === 'DITOLAK') score = Math.min(44, score);
+                else score = Math.min(24, score);
+                reason = `Poin "${analysis.rawSnippet}" memicu evaluasi khusus (${matchedRule.name || 'Aturan HRD'}).`;
+            } else if (analysis.wordCount >= 28) {
+                verdict = 'DITOLAK';
+                mood = 'ngantuk';
+                score = 32;
+                reason = `Jawaban terlalu panjang (${analysis.wordCount} kata) untuk satu pertanyaan singkat.`;
+            } else if (analysis.patterns.includes('symbolOnly') || analysis.patterns.includes('repeatInput')) {
+                verdict = roastLevel === 'pedas' ? 'DIUSIR' : 'DITOLAK';
+                score = 18;
+                reason = analysis.patterns.includes('repeatInput')
+                    ? `Anda mengulang "${analysis.rawSnippet}" tanpa menambahkan alasan baru.`
+                    : 'Tidak ditemukan kalimat bermakna untuk dinilai.';
+            } else if (isChallenge) {
+                verdict = roastLevel === 'santai' ? 'DITOLAK' : 'DIUSIR';
+                mood = 'judes';
+                score = 14;
+                reason = `Klaim "${analysis.rawSnippet}" tidak menjawab pertanyaan dan bukan syarat lolos seleksi.`;
+            } else if (isArrogant) {
+                verdict = roastLevel === 'santai' ? 'DITOLAK' : 'DIUSIR';
+                mood = 'judes';
+                score = 22;
+                reason = `Nada "${analysis.rawSnippet}" dinilai terlalu tinggi hati.`;
+            } else if (analysis.relevance === 'offtopic' || analysis.relevance === 'low') {
+                verdict = (roastLevel === 'pedas' && analysis.wordCount <= 2) ? 'DIUSIR' : 'DITOLAK';
+                mood = analysis.wordCount <= 1 ? 'curiga' : 'judes';
+                score = Math.min(34, score);
+                reason = `Jawaban "${analysis.rawSnippet}" belum nyambung dengan pertanyaan topik ${analysis.topic}.`;
+            } else {
+                const boost = chaos ? Number(chaos.acceptChanceBoost) || 0 : 0;
+                const total = score + boost * 0.65 + (Math.random() * 14 - 7);
+                if (total >= 74) {
+                    verdict = 'DITERIMA';
+                    reason = analysis.relevance === 'high'
+                        ? `Jawaban "${analysis.rawSnippet}" nyambung dengan topik ${analysis.topic} dan terdengar siap kerja.`
+                        : `Sikap dan ritme jawaban "${analysis.rawSnippet}" berhasil mencuri simpati.`;
+                } else if (total >= 46) {
+                    verdict = 'MAGANG';
+                    reason = analysis.patterns.includes('sleepy')
+                        ? `Kejujuran soal "${analysis.rawSnippet}" patut diapresiasi, cocok mulai dari jalur magang.`
+                        : `Poin "${analysis.rawSnippet}" punya potensi, tapi masih perlu pembuktian di jalur magang.`;
+                } else {
+                    verdict = 'DITOLAK';
+                    reason = `Jawaban "${analysis.rawSnippet}" belum cukup menjawab kebutuhan topik ${analysis.topic}.`;
+                }
+            }
+
+            // Apply active chaos twists softly (never let Orang Dalam override explicit blocked/challenge flags inconsistently without updating reason)
+            if (chaos) {
+                if (chaos.id === 'orang_dalam' && verdict !== 'DITERIMA' && !analysis.flagged && !isChallenge && Math.random() < 0.58) {
+                    verdict = 'DITERIMA';
+                    mood = 'ramah';
+                    score = Math.max(score, 88);
+                    reason = `Aura event Orang Dalam mengangkat jawaban "${analysis.rawSnippet}" langsung lolos!`;
+                } else if (chaos.id === 'party' && verdict === 'DITOLAK' && !isChallenge) {
+                    verdict = 'MAGANG';
+                    mood = 'ramah';
+                    reason = `Suasana Party Kantor menyelamatkan "${analysis.rawSnippet}" menjadi kesempatan magang.`;
+                } else if (chaos.id === 'ceo_lewat' && verdict === 'DIUSIR') {
+                    verdict = 'DITOLAK';
+                    mood = 'panik';
+                    reason = `Karena CEO sedang lewat, penolakan atas "${analysis.rawSnippet}" dibuat lebih halus.`;
+                }
+            }
         }
 
-        // Compose 5 slots (with 20-item anti-repeat ring buffer)
-        const openerRaw = pickFresh(SLOT_OPENERS[mood] || SLOT_OPENERS.judes, ring);
+        // Lock ALL slots (opener, middle pattern note, closing line) to the SAME coherent toneBucket
+        let toneBucket = 'mixed';
+        if (isChallenge) toneBucket = 'challenge';
+        else if (isRejectSignal || (!needsFollowUp && (verdict === 'DITOLAK' || verdict === 'DIUSIR'))) toneBucket = 'reject';
+        else if (!needsFollowUp && verdict === 'DITERIMA') toneBucket = 'positive';
+        else if (analysis.sentiment === 'positive' && analysis.relevance === 'high') toneBucket = 'positive';
+
+        let openerPool = SLOT_OPENERS_BY_BUCKET[toneBucket] || SLOT_OPENERS_BY_BUCKET.mixed;
+        if (toneBucket === 'mixed' && mood && SLOT_OPENERS[mood] && !isRejectSignal) {
+            openerPool = SLOT_OPENERS[mood];
+        }
+        if (toneBucket === 'reject' && mood === 'ngantuk' && !needsFollowUp) {
+            openerPool = SLOT_OPENERS.ngantuk;
+        }
+        const openerRaw = pickFresh(openerPool, ring);
         const opener = openerRaw.replace('{s}', analysis.rawSnippet);
 
-        const patObj = SLOT_PATTERN_NOTES[primaryPattern] || SLOT_PATTERN_NOTES.neutral;
+        // Middle note: never allow neutral praise note ("Cukup mulus...") inside reject/challenge/offtopic buckets
+        let safePatternKey = primaryPattern;
+        if ((toneBucket === 'reject' || toneBucket === 'challenge') && safePatternKey === 'neutral') {
+            safePatternKey = isChallenge ? 'challenge' : 'offtopic';
+        }
+        const patObj = SLOT_PATTERN_NOTES[safePatternKey] || (toneBucket === 'reject' ? SLOT_PATTERN_NOTES.offtopic : SLOT_PATTERN_NOTES.neutral);
         const patPool = patObj[roastLevel] || patObj.komedi;
         const patLine = Array.isArray(patPool) ? pickFresh(patPool, ring) : String(patPool || '');
 
@@ -689,81 +857,9 @@
             };
         }
 
-        // Final verdict computation
-        let verdict = 'MAGANG';
-        let score = analysis.confidence;
-        let reason = '';
-        let ruleReply = '';
-        let ruleTitle = null;
-
-        if (matchedRule) {
-            verdict = VALID_VERDICTS.includes(String(matchedRule.verdict || '').toUpperCase())
-                ? String(matchedRule.verdict).toUpperCase()
-                : 'MAGANG';
-            ruleReply = pickFresh(matchedRule.replies || [], ring);
-            if (matchedRule.titleId && cfg.titles) {
-                ruleTitle = cfg.titles.find(t => t && t.id === matchedRule.titleId && t.enabled !== false) || null;
-            }
-            if (verdict === 'DITERIMA') score = Math.max(score, 82);
-            else if (verdict === 'MAGANG') score = Math.max(52, Math.min(74, score));
-            else if (verdict === 'DITOLAK') score = Math.min(44, score);
-            else score = Math.min(24, score);
-            reason = `Poin "${analysis.rawSnippet}" memicu evaluasi khusus (${matchedRule.name || 'Aturan HRD'}).`;
-        } else if (analysis.wordCount >= 28) {
-            verdict = 'DITOLAK';
-            mood = 'ngantuk';
-            score = 32;
-            reason = `Jawaban terlalu panjang (${analysis.wordCount} kata) untuk satu pertanyaan singkat.`;
-        } else if (analysis.patterns.includes('symbolOnly') || analysis.patterns.includes('repeatInput')) {
-            verdict = roastLevel === 'pedas' ? 'DIUSIR' : 'DITOLAK';
-            score = 18;
-            reason = analysis.patterns.includes('repeatInput')
-                ? `Anda mengulang "${analysis.rawSnippet}" tanpa menambahkan alasan baru.`
-                : 'Tidak ditemukan kalimat bermakna untuk dinilai.';
-        } else if (analysis.patterns.includes('arrogant')) {
-            verdict = roastLevel === 'santai' ? 'DITOLAK' : 'DIUSIR';
-            score = 22;
-            reason = `Nada "${analysis.rawSnippet}" dinilai terlalu tinggi hati.`;
-        } else {
-            const boost = chaos ? Number(chaos.acceptChanceBoost) || 0 : 0;
-            const total = score + boost * 0.65 + (Math.random() * 14 - 7);
-            if (total >= 74) {
-                verdict = 'DITERIMA';
-                reason = analysis.relevance === 'high'
-                    ? `Jawaban "${analysis.rawSnippet}" nyambung dengan topik ${analysis.topic} dan terdengar siap kerja.`
-                    : `Sikap dan ritme jawaban "${analysis.rawSnippet}" berhasil mencuri simpati.`;
-            } else if (total >= 46) {
-                verdict = 'MAGANG';
-                reason = analysis.patterns.includes('sleepy')
-                    ? `Kejujuran soal "${analysis.rawSnippet}" patut diapresiasi, cocok mulai dari jalur magang.`
-                    : `Poin "${analysis.rawSnippet}" punya potensi, tapi masih perlu pembuktian di jalur magang.`;
-            } else {
-                verdict = 'DITOLAK';
-                reason = `Jawaban "${analysis.rawSnippet}" belum cukup menjawab kebutuhan topik ${analysis.topic}.`;
-            }
-        }
-
-        // Apply active chaos twists softly
-        if (chaos) {
-            if (chaos.id === 'orang_dalam' && verdict !== 'DITERIMA' && !analysis.flagged && Math.random() < 0.58) {
-                verdict = 'DITERIMA';
-                mood = 'ramah';
-                score = Math.max(score, 88);
-                reason = `Aura event Orang Dalam mengangkat jawaban "${analysis.rawSnippet}" langsung lolos!`;
-            } else if (chaos.id === 'party' && verdict === 'DITOLAK') {
-                verdict = 'MAGANG';
-                mood = 'ramah';
-                reason = `Suasana Party Kantor menyelamatkan "${analysis.rawSnippet}" menjadi kesempatan magang.`;
-            } else if (chaos.id === 'ceo_lewat' && verdict === 'DIUSIR') {
-                verdict = 'DITOLAK';
-                mood = 'panik';
-                reason = `Karena CEO sedang lewat, penolakan atas "${analysis.rawSnippet}" dibuat lebih halus.`;
-            }
-        }
-
-        // Optional subtle CV skill quip (safe fallback if CV empty)
+        // Optional subtle CV skill quip (only on non-challenge rounds)
         let cvQuip = '';
-        if (cvSkills.length && Math.random() < 0.45) {
+        if (cvSkills.length && toneBucket !== 'challenge' && Math.random() < 0.45) {
             const pickSkill = cvSkills[Math.floor(Math.random() * cvSkills.length)];
             const cvPool = [
                 `Oh ya, di CV Anda tertulis "${pickSkill}" — menarik juga kalau nanti terpakai di PT SISTEM ALTA.`,
@@ -773,16 +869,16 @@
             cvQuip = pickFresh(cvPool, ring);
         }
 
-        // Guarantee anti-repeat closing line
+        // Guarantee anti-repeat closing line matching final verdict
         const closeLine = ruleReply || pickFresh(SLOT_VERDICT_CLOSE[verdict] || SLOT_VERDICT_CLOSE.MAGANG, ring);
         let reply = [opener, patLine, chaosLine, cvQuip, closeLine].filter(Boolean).join(' ');
 
-        // Collision guard against last 20 replies
+        // Collision guard against last RING_MAX replies
         if (ring.includes(normalizeSig(reply))) {
             const altClose = (SLOT_VERDICT_CLOSE[verdict] || ['Oke, cukup jelas.']).find(c => !ring.includes(normalizeSig(opener + ' ' + c))) || closeLine;
-            reply = `${opener} ${altClose} (${analysis.wordCount} kata, fokus ${analysis.topic}).`;
+            reply = `${opener} ${patLine} ${altClose} (${analysis.wordCount} kata, fokus ${analysis.topic}).`;
         }
-        rememberReply(reply, [openerRaw, closeLine]);
+        rememberReply(reply, [openerRaw, patLine, closeLine]);
 
         const titleObj = ruleTitle || pickTitle(cfg, verdict, analysis, chaos);
         return {

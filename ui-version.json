@@ -1,10 +1,10 @@
 {
-  "version": "2.11.0",
-  "buildId": "20261219-3",
-  "note": "PT SISTEM ALTA v2.11.0 (Part 3 Clean-Slate Portal + Studio Finishing): Portal resmi index.html tanpa UI RPG lama, mini profil KTP/CV + frame & gelar non-gold, grid 2x2 4 pilar, Target Studio Mingguan & Memo Bos, promo badge Etalase, Pembukuan Studio, serta evaluasi masa magang.",
+  "version": "2.10.1",
+  "buildId": "20261219-4",
+  "note": "PT SISTEM ALTA v2.10.1 (Part 4 Ruang Wawancara ALTA): 3 cutscene SVG sinematik penuh (Jalan Malam Kehujanan, Selebrasi Lolos, Koridor Lembur), rig SVG pelamar proporsional tanpa emoji tempelan, sembunyikan stempel mini saat idle, konsistensi tone HRD AI + anti-ulang ring buffer, dan bersih log/banding saat ronde baru.",
   "forceReload": false,
-  "updatedAt": 1797681600000,
-  "updatedAtWita": "2026-12-19 12:00:00 WITA",
+  "updatedAt": 1797685200000,
+  "updatedAtWita": "2026-12-19 13:00:00 WITA",
   "minCompatible": "15.0.0",
-  "swCache": "alta-pwa-v2.11.0"
+  "swCache": "alta-pwa-v2.10.1"
 }

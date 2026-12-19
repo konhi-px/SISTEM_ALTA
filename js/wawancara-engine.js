@@ -310,6 +310,27 @@
         return state;
     }
 
+    function resetRoundState() {
+        stopHrdTimer();
+        state.currentApplicant = null;
+        state.lastAnswer = '';
+        state.prevAnswers = [];
+        state.turnIndex = 1;
+        state.awaitingFollowUp = false;
+        state.lastReason = '';
+        state.lastModeUsed = 'smart_local';
+        state.lastVerdict = null;
+        state.lastReply = '';
+        state.lastTitle = null;
+        state.lastGoldDelta = 0;
+        state.lastAutoSwitched = false;
+        state.activeTxId = '';
+        state.ticketPaidForRound = false;
+        state.duelApplicants = [];
+        state.duelTurnIdx = 0;
+        return state;
+    }
+
     function getVerdictMeta(verdict) {
         return VERDICT_META[String(verdict || 'MAGANG').toUpperCase()] || VERDICT_META.MAGANG;
     }
@@ -356,6 +377,7 @@
         HRD_QUESTIONS,
         VERDICT_META,
         getState,
+        resetRoundState,
         getVerdictMeta,
         nextQuestion,
         nextQuestionObj,
