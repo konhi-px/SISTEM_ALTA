@@ -1,7 +1,10 @@
 {
-  "version": "2026.12.18-v2.8",
-  "updatedAt": 1797671500000,
-  "updatedAtWita": "2026-12-18 17:00:00 WITA",
+  "version": "2.7.0",
+  "buildId": "20261218-2",
+  "note": "UI mobile Kuis ALTA rapi & sinkronisasi versi tunggal v2.7.0",
+  "forceReload": false,
+  "updatedAt": 1797672000000,
+  "updatedAtWita": "2026-12-18 17:05:00 WITA",
   "minCompatible": "15.0.0",
-  "swCache": "alta-pwa-v2.8"
+  "swCache": "alta-pwa-v2.7.0"
 }

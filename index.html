@@ -1456,7 +1456,7 @@
     <div id="alta-dual-mode-bar" class="dual-mode-bar flex-wrap">
         <div class="flex items-center gap-1.5 min-w-0">
             <div class="dual-mode-brand truncate">SISTEM // ALTA</div>
-            <button type="button" id="ui-build-version-btn" onclick="openUpdateLogsModal()" title="Klik untuk melihat catatan pembaruan" class="px-1.5 py-0.5 rounded bg-slate-900 border border-cyan-500/40 font-mono text-[9px] font-bold text-cyan-300 hover:border-cyan-300 shrink-0"><span id="ui-build-version-top">v2026.12.18-v2.8</span></button>
+            <button type="button" id="ui-build-version-btn" onclick="openUpdateLogsModal()" title="Klik untuk melihat catatan pembaruan" class="px-1.5 py-0.5 rounded bg-slate-900 border border-cyan-500/40 font-mono text-[9px] font-bold text-cyan-300 hover:border-cyan-300 shrink-0"><span id="ui-build-version-top" data-alta-version>v2.7.0</span></button>
             <span id="ui-online-pill" class="px-1.5 py-0.5 rounded bg-emerald-950/80 border border-emerald-500/40 font-mono text-[9px] font-bold text-emerald-300 shrink-0">🟢 <span id="ui-online-count">0</span> Player Online</span>
         </div>
         <div class="dual-mode-switch-group shrink-0 ml-auto">
@@ -3096,7 +3096,7 @@
     <div id="modal-update-logs" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-3">
         <div class="status-frame rounded-xl w-full max-w-[460px] p-4 sm:p-5 space-y-3 font-mono text-xs max-h-[88dvh] overflow-y-auto border border-cyan-500/50">
             <div class="flex items-center justify-between pb-2 border-b border-cyan-500/35">
-                <span class="sys-title font-bold text-sm tracking-wider text-cyan-300">📜 CATATAN PEMBARUAN (<span id="modal-update-ver-label">v2026.12.18-v2.8</span>)</span>
+                <span class="sys-title font-bold text-sm tracking-wider text-cyan-300">📜 CATATAN PEMBARUAN (<span id="modal-update-ver-label" data-alta-version>v2.7.0</span>)</span>
                 <button type="button" onclick="closeModal('modal-update-logs')" class="text-slate-400 hover:text-white text-base px-1">✕</button>
             </div>
             <div id="modal-update-logs-list" class="space-y-2 text-[11px]"></div>
@@ -3211,8 +3211,11 @@
         }
         const IDB_NAME = 'SISTEM_ALTA_IDB_V1';
         const IDB_STORE = 'saves';
-        const BUILD_VERSION = 'v2026.12.18-v2.8';
-        const UI_VERSION_CODE = '2026.12.18-v2.8';
+        const BUILD_VERSION = 'v2.7.0';
+        const UI_VERSION_CODE = '2.7.0';
+        function formatAltaVersion(raw) {
+            return 'v' + String(raw || UI_VERSION_CODE).replace(/^v+/i, '').trim();
+        }
         const MEMORY_SYSTEM_VERSION = 13;
         const SAVE_SCHEMA = 20;
         const PRE_V19_BACKUP_KEY = 'ALTA_SAVE_BACKUP_PRE_V19';
@@ -7338,8 +7341,8 @@
                 applyLiveThemeConfig(eco);
                 syncDynamicWorldRules(eco);
 
-                // Game Version clickable
-                const verStr = eco.gameVersion ? (String(eco.gameVersion).startsWith('v') ? String(eco.gameVersion) : `v${eco.gameVersion}`) : BUILD_VERSION;
+                // Game Version clickable (sumber tunggal dari ./ui-version.json)
+                const verStr = (typeof window !== 'undefined' && window.__ALTA_UI_VERSION_LABEL) ? window.__ALTA_UI_VERSION_LABEL : formatAltaVersion(BUILD_VERSION);
                 setText('ui-build-version-top', verStr);
                 setText('ui-build-version', verStr);
                 setText('sys-save-version-badge', verStr);
@@ -8675,7 +8678,7 @@
 
         function openUpdateLogsModal() {
             const eco = ALTA_ECOSYSTEM.getEcosystem();
-            const ver = (eco && eco.gameVersion) ? (String(eco.gameVersion).startsWith('v') ? String(eco.gameVersion) : `v${eco.gameVersion}`) : BUILD_VERSION;
+            const ver = (typeof window !== 'undefined' && window.__ALTA_UI_VERSION_LABEL) ? window.__ALTA_UI_VERSION_LABEL : formatAltaVersion(BUILD_VERSION);
             setText('modal-update-ver-label', ver);
             const listEl = document.getElementById('modal-update-logs-list');
             const logs = (eco && Array.isArray(eco.updateLogs) && eco.updateLogs.length > 0)
@@ -21134,9 +21137,7 @@
 
             syncLockNotificationState();
             syncEventNotifDot();
-            const ecoVer = (typeof ALTA_ECOSYSTEM !== 'undefined' && ALTA_ECOSYSTEM.getEcosystem() && ALTA_ECOSYSTEM.getEcosystem().gameVersion)
-                ? (String(ALTA_ECOSYSTEM.getEcosystem().gameVersion).startsWith('v') ? String(ALTA_ECOSYSTEM.getEcosystem().gameVersion) : `v${ALTA_ECOSYSTEM.getEcosystem().gameVersion}`)
-                : BUILD_VERSION;
+            const ecoVer = (typeof window !== 'undefined' && window.__ALTA_UI_VERSION_LABEL) ? window.__ALTA_UI_VERSION_LABEL : formatAltaVersion(BUILD_VERSION);
             const ecoObj = (typeof ALTA_ECOSYSTEM !== 'undefined' && ALTA_ECOSYSTEM.getEcosystem()) || null;
             const ecoSeason = ecoObj && ecoObj.season ? ecoObj.season : null;
             const seasonDisplay = (ecoSeason && (ecoSeason.name || (ecoSeason.number ? `Season ${ecoSeason.number}` : ''))) || `Season ${Math.max(2, Number(worldState.seasonNumber) || 2)}`;
@@ -21812,9 +21813,7 @@
             if (!box) return;
             const eco = (typeof ALTA_ECOSYSTEM !== 'undefined' && ALTA_ECOSYSTEM.getEcosystem) ? ALTA_ECOSYSTEM.getEcosystem() : null;
             const srvLogs = (eco && Array.isArray(eco.updateLogs) && eco.updateLogs.length > 0) ? eco.updateLogs : null;
-            const ecoVer = (eco && eco.gameVersion)
-                ? (String(eco.gameVersion).startsWith('v') ? String(eco.gameVersion) : `v${eco.gameVersion}`)
-                : BUILD_VERSION;
+            const ecoVer = (typeof window !== 'undefined' && window.__ALTA_UI_VERSION_LABEL) ? window.__ALTA_UI_VERSION_LABEL : formatAltaVersion(BUILD_VERSION);
 
             if (srvLogs) {
                 setHtmlIfChanged(box, `
@@ -22067,7 +22066,7 @@
             ];
             let baseline = {
                 schemaVersion: 1,
-                version: '2026.12.18-v2.8',
+                version: '1.0.0',
                 prices: { name: 500, age: 250, title: 400, job: 1000, avatarDefault: 300 },
                 toggles: { name: true, age: true, title: true, job: true, avatar: true, skins: true, canonSingleJobLock: true },
                 rules: { maxNameLen: 28, maxTitleLen: 40, minAge: 1, maxAge: 9999, cooldownSeconds: 10, blockedWords: ['admin', 'moderator', 'system', 'owner', 'gm'] },
@@ -22133,7 +22132,7 @@
                 });
                 return {
                     schemaVersion: 1,
-                    version: b.version || '2026.12.18-v2.8',
+                    version: b.version || '1.0.0',
                     liveVersion: Math.max(1, parseInt(l.liveVersion, 10) || 1),
                     prices,
                     toggles,
@@ -30195,7 +30194,7 @@
         if (typeof window !== 'undefined') window.triggerAltaPwaInstall = triggerAltaPwaInstall;
 
         const ALTA_VERSION_SYNC = (() => {
-            const LOCAL_VER = typeof UI_VERSION_CODE !== 'undefined' ? UI_VERSION_CODE : '2026.12.18-v2.8';
+            const LOCAL_VER = typeof UI_VERSION_CODE !== 'undefined' ? UI_VERSION_CODE : '2.7.0';
             let waitingWorker = null;
             let remoteVersion = '';
             let lastCheckAt = 0;
@@ -30217,9 +30216,18 @@
                     const res = await fetch(`./ui-version.json?t=${now}`, { cache: 'no-store' });
                     if (!res.ok) return false;
                     const data = await res.json().catch(() => null);
-                    const rVer = data && data.version ? String(data.version).trim() : '';
-                    if (rVer && rVer !== LOCAL_VER) {
-                        showBanner(rVer);
+                    const rVerRaw = data && data.version ? String(data.version).trim() : '';
+                    const rVerNorm = rVerRaw.replace(/^v+/i, '').trim();
+                    if (rVerNorm) {
+                        const label = 'v' + rVerNorm;
+                        window.__ALTA_UI_VERSION_LABEL = label;
+                        setText('ui-build-version-top', label);
+                        setText('ui-build-version', label);
+                        setText('sys-save-version-badge', label);
+                        setText('modal-update-ver-label', label);
+                    }
+                    if (rVerNorm && rVerNorm !== LOCAL_VER.replace(/^v+/i, '').trim()) {
+                        showBanner('v' + rVerNorm);
                         return true;
                     }
                 } catch (_) {}

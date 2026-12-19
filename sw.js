@@ -1,4 +1,4 @@
-const ALTA_SW_CACHE = 'alta-pwa-v2.8';
+const ALTA_SW_CACHE = 'alta-pwa-v2.7.0';
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
@@ -52,7 +52,12 @@ function isApiNetworkOnlyRequest(url) {
   ) {
     return true;
   }
-  if (path.endsWith('/customization-config.json') || path === '/customization-config.json') {
+  if (
+    path.endsWith('/customization-config.json') ||
+    path === '/customization-config.json' ||
+    path.endsWith('/ui-version.json') ||
+    path === '/ui-version.json'
+  ) {
     return true;
   }
   if (href.includes('googleapis.com') || href.includes('drive.google.com') || href.includes('usercontent.google.com')) {

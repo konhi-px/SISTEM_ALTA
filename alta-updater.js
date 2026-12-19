@@ -34,9 +34,9 @@
     }
 
     function normalizeVersion(raw) {
-        const clean = String(raw || '').trim();
+        const clean = String(raw || '').replace(/^v+/i, '').trim();
         if (!clean || clean.length > 24 || !VERSION_REGEX.test(clean)) return '';
-        return (clean[0] === 'v' || clean[0] === 'V') ? `v${clean.slice(1)}` : `v${clean}`;
+        return `v${clean}`;
     }
 
     function formatWitaDateTime(tsMs) {
@@ -139,13 +139,13 @@
     }
 
     function getVersion() {
-        return (currentState && currentState.version) || 'v2.5.4';
+        return (currentState && currentState.version) || 'v2.7.0';
     }
 
     function getState() {
         return currentState ? { ...currentState } : {
-            version: 'v2.5.4',
-            buildId: '20261218-1',
+            version: 'v2.7.0',
+            buildId: '20261218-2',
             note: '',
             forceReload: false,
             updatedAt: 0,
@@ -399,6 +399,15 @@
                 }
             }
 
+            const staticState = staticRes ? staticRes.state : null;
+            if (staticState) {
+                return applyVersionState(staticState, {
+                    source: 'static',
+                    staticDeployChanged,
+                    fromLivePoll: opts.reason !== 'init_sync',
+                    silent: Boolean(opts.silent)
+                });
+            }
             if (backendState) {
                 return applyVersionState(backendState, {
                     source: 'backend',
@@ -407,23 +416,9 @@
                     silent: Boolean(opts.silent)
                 });
             }
-
             const cached = readCachedState();
-            const staticState = staticRes ? staticRes.state : null;
-            if (cached && staticState) {
-                const pick = staticState.updatedAt > cached.updatedAt ? staticState : cached;
-                return applyVersionState(pick, {
-                    source: pick === staticState ? 'static' : 'cache',
-                    staticDeployChanged,
-                    fromLivePoll: opts.reason !== 'init_sync',
-                    silent: Boolean(opts.silent)
-                });
-            }
             if (cached) {
                 return applyVersionState(cached, { source: 'cache', staticDeployChanged, silent: Boolean(opts.silent) });
-            }
-            if (staticState) {
-                return applyVersionState(staticState, { source: 'static', staticDeployChanged, silent: Boolean(opts.silent) });
             }
             return currentState;
         })().finally(() => {
@@ -471,8 +466,8 @@
             currentState = initialCached;
         } else {
             currentState = sanitizeState({
-                version: 'v2.5.4',
-                buildId: '20261218-1',
+                version: 'v2.7.0',
+                buildId: '20261218-2',
                 note: '',
                 forceReload: false,
                 updatedAt: 0

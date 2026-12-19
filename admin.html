@@ -697,7 +697,7 @@
             <div class="brand-sub" id="auth-state-label">Memeriksa sesi...</div>
         </div>
         <div class="topbar-actions">
-            <span id="topbar-version-pill" class="pill pill-cyan mono" data-alta-version title="Versi Sistem / UI Resmi">v2026.12.18-v2.8</span>
+            <span id="topbar-version-pill" class="pill pill-cyan mono" data-alta-version title="Versi Sistem / UI Resmi">v2.7.0</span>
             <span id="adm-conn-pill" class="pill pill-emerald mono" title="Status Koneksi Panel Admin (Online-Only)">🟢 ONLINE</span>
             <button type="button" class="online-badge-btn" id="topbar-online-badge" onclick="showOnlinePlayersModal()" title="Lihat Player Online Real-Time">
                 <span>🟢</span><span id="topbar-online-count" class="mono">0</span><span>Online</span>
@@ -1042,8 +1042,8 @@
             </div>
             <div class="stat-grid-2">
                 <div>
-                    <label class="lbl" for="sys-ver-input">Nomor Versi (mis. v2.5.4)</label>
-                    <input type="text" id="sys-ver-input" class="mono" maxlength="16" placeholder="v2.5.4" autocomplete="off">
+                    <label class="lbl" for="sys-ver-input">Nomor Versi (mis. v2.7.0)</label>
+                    <input type="text" id="sys-ver-input" class="mono" maxlength="16" placeholder="v2.7.0" autocomplete="off">
                 </div>
                 <div>
                     <label class="lbl" for="sys-ver-note">Catatan Singkat (Opsional)</label>
@@ -6897,7 +6897,7 @@
         const forceReload = Boolean(document.getElementById('sys-ver-force-reload')?.checked);
         const regex = /^v?\d+\.\d+\.\d+(-[a-zA-Z0-9.]+)?$/;
         if (!rawVer || rawVer.length > 16 || !regex.test(rawVer)) {
-            return setMsg('sys-ver-msg', 'Format versi tidak valid. Contoh: v2.5.4 (maks 16 karakter).', true);
+            return setMsg('sys-ver-msg', 'Format versi tidak valid. Contoh: v2.7.0 (maks 16 karakter).', true);
         }
         const normalizedVer = (rawVer[0] === 'v' || rawVer[0] === 'V') ? `v${rawVer.slice(1)}` : `v${rawVer}`;
         if (btn) btn.disabled = true;
@@ -8824,7 +8824,7 @@
     function getMergedCustomConfigForAdmin() {
         return (cachedCustomHybrid && cachedCustomHybrid.merged) || {
             schemaVersion: 1,
-            version: '2026.12.18-v2.8',
+            version: '1.0.0',
             liveVersion: 1,
             prices: { name: 500, age: 250, title: 400, job: 1000, avatarDefault: 300 },
             toggles: { name: true, age: true, title: true, job: true, avatar: true, skins: true, canonSingleJobLock: true },
@@ -9436,7 +9436,7 @@
         const merged = getMergedCustomConfigForAdmin();
         return {
             schemaVersion: 1,
-            version: merged.version || '2026.12.18-v2.8',
+            version: merged.version || '1.0.0',
             updatedAt: Date.now(),
             updatedAtWita: typeof formatWitaDateTime === 'function' ? formatWitaDateTime(Date.now()) : '',
             prices: merged.prices,

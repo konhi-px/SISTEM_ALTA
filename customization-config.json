@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "2026.12.18-v2.7",
+  "configVersion": 1,
+  "version": "1.0.0",
   "updatedAt": 1797669900000,
   "updatedAtWita": "2026-12-18 16:45:00 WITA",
   "prices": {
