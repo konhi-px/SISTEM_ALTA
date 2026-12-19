@@ -6519,9 +6519,50 @@ export default {
                 const rawProf = stripPhotoFromObj((body && body.profile) || {});
                 const allowedSkills = ['Bug Hunter', 'Raja Kuis', 'Penakluk Menara', 'Ahli Fotokopi', 'Speedrunner', 'Tukang Rebahan', 'Kolektor Kupon', 'Sound Engineer'];
                 const nikCand = cleanStudioText(rawProf.nikFiktif || '', 24);
-                const validNik = /^99\d{2}-\d{4}-\d{4}-\d{4}$/.test(nikCand) ? nikCand : '9900-0000-0000-0000';
-                const mcCand = cleanStudioText(rawProf.memberCode || '', 12).toUpperCase();
-                const validMc = /^ALTA-[A-Z0-9]{4}$/.test(mcCand) ? mcCand : `ALTA-${accId.slice(-4)}`;
+                const validNik = /^99\d{2}-\d{4}-\d{4}-\d{4}$/.test(nikCand) ? nikCand : ((existing && existing.nikFiktif) || '9900-0000-0000-0000');
+                // Lock memberCode permanently once assigned & enforce global uniqueness across DB
+                let validMc = (existing && /^ALTA-[A-Z0-9]{4}$/.test(String(existing.memberCode || '').toUpperCase()))
+                    ? String(existing.memberCode).toUpperCase()
+                    : '';
+                const ensureUniqueMemberCode = async (preferred) => {
+                    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+                    const tryClaim = async (cand) => {
+                        if (!/^ALTA-[A-Z0-9]{4}$/.test(cand)) return '';
+                        const ownerRaw = await kv.getItem(`studio:mcode:${cand}`).catch(() => null);
+                        const ownerId = ownerRaw ? normalizeAccountId(ownerRaw) : '';
+                        if (!ownerId || ownerId === accId) {
+                            await kv.setItem(`studio:mcode:${cand}`, accId);
+                            return cand;
+                        }
+                        return '';
+                    };
+                    if (preferred) {
+                        const claimed = await tryClaim(preferred);
+                        if (claimed) return claimed;
+                    }
+                    for (let attempt = 0; attempt < 16; attempt++) {
+                        let suffix = '';
+                        for (let i = 0; i < 4; i++) suffix += chars[Math.floor(Math.random() * chars.length)];
+                        const claimed = await tryClaim(`ALTA-${suffix}`);
+                        if (claimed) return claimed;
+                    }
+                    return '';
+                };
+                if (validMc) {
+                    const ownerRaw = await kv.getItem(`studio:mcode:${validMc}`).catch(() => null);
+                    if (!ownerRaw) {
+                        await kv.setItem(`studio:mcode:${validMc}`, accId);
+                    } else if (normalizeAccountId(ownerRaw) !== accId) {
+                        validMc = await ensureUniqueMemberCode('');
+                    }
+                } else {
+                    const mcCand = cleanStudioText(rawProf.memberCode || '', 12).toUpperCase();
+                    const pref = /^ALTA-[A-Z0-9]{4}$/.test(mcCand) ? mcCand : `ALTA-${accId.slice(-4)}`;
+                    validMc = await ensureUniqueMemberCode(pref);
+                }
+                if (!validMc) {
+                    return jsonResponse({ ok: false, error: 'Gagal menetapkan memberCode unik. Coba lagi.' }, 409, STUDIO_NO_STORE_HEADERS);
+                }
                 const safeProf = {
                     memberCode: validMc,
                     nikFiktif: validNik,
@@ -7049,15 +7090,15 @@ export default {
                 };
                 const verifyPtPlayer = async (body) => {
                     const aid = normalizeAccountId(body && (body.playerId || body.accountId));
-                    const sec = String((body && body.playerSecret) || '').trim();
+                    const sec = String((body && (body.playerSecret || body.playerKey)) || request.headers.get('X-Player-Secret') || '').trim();
                     if (!isValidAccountId(aid) || sec.length < 6) {
                         return { ok: false, status: 401, error: 'Diperlukan akun terverifikasi (playerId + playerSecret).' };
                     }
                     const pDoc = await kvGetJson(kv, `player:${aid}`).catch(() => null);
                     if (!pDoc) return { ok: false, status: 404, error: 'Akun pemain tidak ditemukan.' };
-                    const storedSec = String(pDoc.playerSecret || pDoc.secret || '').trim();
-                    if (storedSec && storedSec !== sec) {
-                        return { ok: false, status: 403, error: 'playerSecret tidak cocok.' };
+                    const authCheck = await verifyPlayerSecretForPurchase(kv, aid, sec, pDoc);
+                    if (!authCheck.ok) {
+                        return { ok: false, status: authCheck.status || 403, error: authCheck.error || 'playerSecret tidak valid atau tidak cocok.' };
                     }
                     const prof = await kvGetJson(kv, `${STUDIO_PROFILES_PREFIX}${aid}`).catch(() => null);
                     return { ok: true, accountId: aid, playerDoc: pDoc, profile: prof };
@@ -7950,7 +7991,16 @@ export default {
                         }
                         const jobObj = jobs.find(j => j.id === body.jobId) || jobs[jobs.length - 1] || PT_DEFAULT_JOBS[5];
                         const teamId = ptSanitizeId(body.teamId || (teams[0] ? teams[0].id : ''), '');
-                        const mc = cleanStudioText((prof && prof.memberCode) || `ALTA-${aid.slice(-4)}`, 12);
+                        let mc = cleanStudioText((prof && prof.memberCode) || `ALTA-${aid.slice(-4)}`, 12).toUpperCase();
+                        if (!existing && emps.some(e => e && e.memberCode === mc && e.accountId !== aid)) {
+                            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+                            for (let attempt = 0; attempt < 16; attempt++) {
+                                let suf = '';
+                                for (let i = 0; i < 4; i++) suf += chars[Math.floor(Math.random() * chars.length)];
+                                const cand = `ALTA-${suf}`;
+                                if (!emps.some(e => e && e.memberCode === cand)) { mc = cand; break; }
+                            }
+                        }
                         const nextRole = body.roleStatus === 'Magang' ? 'Magang' : 'Karyawan Tetap';
                         const emp = existing ? Object.assign(existing, {
                             status: 'active',
@@ -8268,9 +8318,19 @@ export default {
                                 const jobObj = jobs.find(j => j.name.toLowerCase() === String(l.positionTitle || '').toLowerCase()) || jobs[jobs.length - 1] || PT_DEFAULT_JOBS[5];
                                 const tid = l.teamId || (teams[0] ? teams[0].id : '');
                                 const newRole = body.roleStatus === 'Magang' ? 'Magang' : 'Karyawan Tetap';
+                                let inviteeMc = cleanStudioText(l.inviteeMemberCode || `ALTA-${l.inviteeAccountId.slice(-4)}`, 12).toUpperCase();
+                                if (emps.some(e => e && e.memberCode === inviteeMc && e.accountId !== l.inviteeAccountId)) {
+                                    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+                                    for (let attempt = 0; attempt < 16; attempt++) {
+                                        let suf = '';
+                                        for (let i = 0; i < 4; i++) suf += chars[Math.floor(Math.random() * chars.length)];
+                                        const cand = `ALTA-${suf}`;
+                                        if (!emps.some(e => e && e.memberCode === cand)) { inviteeMc = cand; break; }
+                                    }
+                                }
                                 const newEmp = {
                                     accountId: l.inviteeAccountId,
-                                    memberCode: l.inviteeMemberCode || `ALTA-${l.inviteeAccountId.slice(-4)}`,
+                                    memberCode: inviteeMc,
                                     nickname: l.inviteeName || 'Karyawan Baru',
                                     nikFiktif: '', roleStatus: newRole,
                                     jobId: jobObj.id, companyTitle: l.positionTitle || jobObj.name, teamId: tid,

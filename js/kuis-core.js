@@ -2,7 +2,7 @@
             'use strict';
 
             const API_BASE = 'https://alta-social-backend.opguwehmc.workers.dev';
-            const UI_VERSION_CODE = '2.12.0';
+            const UI_VERSION_CODE = '2.13.0';
             function formatUiVersion(ver) {
                 return 'v' + String(ver || UI_VERSION_CODE).replace(/^v+/i, '').trim();
             }
@@ -1033,10 +1033,16 @@
             let lastUiVerCheckAt = 0;
 
             function showUiUpdateBanner(ver) {
-                remoteUiVer = String(ver || '');
+                const raw = String(ver == null ? '' : ver).trim();
                 const banner = document.getElementById('qz-update-banner');
+                if (!raw || raw === '-' || !/^v?\d+\.\d+\.\d+/.test(raw)) {
+                    remoteUiVer = '';
+                    if (banner) banner.classList.add('hidden');
+                    return;
+                }
+                remoteUiVer = raw;
                 const verEl = document.getElementById('qz-remote-ver');
-                if (verEl) verEl.textContent = remoteUiVer || 'terbaru';
+                if (verEl) verEl.textContent = remoteUiVer;
                 if (banner) banner.classList.remove('hidden');
             }
 
@@ -1051,11 +1057,10 @@
                     const data = await res.json().catch(() => null);
                     const rVerRaw = data && data.version ? String(data.version).trim() : '';
                     const rVerNorm = rVerRaw.replace(/^v+/i, '').trim();
-                    if (rVerNorm) {
-                        const badgeEl = document.getElementById('qz-version-pill');
-                        if (badgeEl) badgeEl.textContent = formatUiVersion(rVerNorm);
-                    }
-                    if (rVerNorm && rVerNorm !== UI_VERSION_CODE.replace(/^v+/i, '').trim()) {
+                    if (!rVerNorm || rVerNorm === '-' || !/^\d+\.\d+\.\d+/.test(rVerNorm)) return false;
+                    const badgeEl = document.getElementById('qz-version-pill');
+                    if (badgeEl) badgeEl.textContent = formatUiVersion(rVerNorm);
+                    if (rVerNorm !== UI_VERSION_CODE.replace(/^v+/i, '').trim()) {
                         showUiUpdateBanner(formatUiVersion(rVerNorm));
                         return true;
                     }

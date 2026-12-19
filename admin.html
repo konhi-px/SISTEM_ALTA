@@ -16,27 +16,27 @@
     <header class="it-header">
         <div class="it-header-row">
             <div class="it-brand">
-                <div class="it-brand-mark">IT</div>
+                <div class="it-brand-mark">PT</div>
                 <div style="min-width:0;">
-                    <div class="it-brand-title" id="topbar-title">PT SISTEM ALTA • IT Console</div>
-                    <div class="it-brand-sub">Konsol Manajemen Perusahaan • 3-Lapis Auth</div>
+                    <div class="it-brand-title" id="topbar-title">PT ALTA ADMIN</div>
+                    <div class="it-brand-sub">Konsol Manajemen • 3-Lapis Auth</div>
                 </div>
             </div>
             <div class="it-header-actions">
-                <span id="topbar-version-pill" class="it-pill mono" data-alta-version>v2.12.0</span>
+                <span id="topbar-version-pill" class="it-pill mono" data-alta-version>v2.13.0</span>
                 <button type="button" class="online-badge-btn" id="topbar-online-badge" onclick="if(typeof showOnlinePlayersModal==='function')showOnlinePlayersModal()" title="Pemain Online">
                     <span>🟢</span><span id="topbar-online-count" class="mono">0</span>
                 </button>
-                <button type="button" id="it-btn-lock" class="it-btn it-btn-sm it-btn-danger">🔒 Kunci / Keluar</button>
+                <button type="button" id="it-btn-lock" class="it-btn it-btn-sm it-btn-danger">Kunci Sesi</button>
             </div>
         </div>
         <div class="it-health-pills">
             <span id="it-pill-ledger" class="it-pill is-ok">Ledger OK</span>
             <span id="it-pill-drift" class="it-pill is-ok">Drift 0G</span>
             <span id="it-pill-chain" class="it-pill is-ok">Chain MATCH</span>
-            <span id="auth-state-label" class="it-pill is-warn">🔒 Terkunci</span>
+            <span id="auth-state-label" class="it-pill is-warn">🔒 TERKUNCI</span>
             <span id="adm-conn-pill" class="it-pill is-ok">ONLINE</span>
-            <span class="it-pill is-warn">10.000.000 G Tertutup</span>
+            <span class="it-pill is-warn">10.000.000 G</span>
         </div>
         <div id="adm-offline-lock-banner" class="hidden" style="max-width:1400px;margin:6px auto 0;padding:8px 10px;border-radius:8px;background:rgba(239,68,68,0.16);border:1px solid rgba(239,68,68,0.45);color:#fecaca;font-size:11px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
             <span id="adm-conn-banner-text">Koneksi backend terputus.</span>
@@ -81,8 +81,38 @@
                 <button type="button" class="it-cat-tab" data-it-cat="system" onclick="ALTA_ADMIN_SHELL.selectCategory('system')">🛡️ Sistem</button>
             </div>
 
+            <!-- v2.13.0 Stack Navigation Bar (← Menu + Single Feature Title) -->
+            <div id="it-stack-bar" class="it-stack-bar hidden">
+                <button type="button" id="it-stack-back" class="it-back-btn" aria-label="Kembali ke Menu">← Menu</button>
+                <div id="it-stack-title" class="it-stack-title">Fitur</div>
+            </div>
+
             <!-- Sub-section chip bar -->
             <div id="it-sub-strip" class="it-sub-strip hidden"></div>
+
+            <!-- v2.13.0 ADMIN HOME MENU (1 Layar = 1 Fitur, 2x2 Grid) -->
+            <section class="screen" id="sec-home">
+                <div class="it-home-wrap">
+                    <div class="it-metric-strip" aria-label="Ringkasan status studio">
+                        <div class="it-metric-cell">
+                            <span class="it-metric-lbl">Kas 8-Kantong</span>
+                            <span class="it-metric-val">10.000.000 G</span>
+                            <span class="it-metric-sub">drift 0 G</span>
+                        </div>
+                        <div class="it-metric-cell">
+                            <span class="it-metric-lbl">Antrean</span>
+                            <span class="it-metric-val" id="it-home-pending">0 item</span>
+                            <span class="it-metric-sub">PENDING manual</span>
+                        </div>
+                        <div class="it-metric-cell">
+                            <span class="it-metric-lbl">Hash Chain</span>
+                            <span class="it-metric-val" id="it-home-hash">MATCH</span>
+                            <span class="it-metric-sub">ALTA-Chain v17</span>
+                        </div>
+                    </div>
+                    <div id="it-home-grid" class="it-menu-grid" aria-label="Menu fitur admin"></div>
+                </div>
+            </section>
 
             <!-- NEW 1: OVERVIEW -->
             <section class="screen" id="sec-overview">
@@ -105,7 +135,7 @@
                     <div class="it-kpi-card">
                         <div class="it-kpi-label">Status Layanan</div>
                         <div class="it-kpi-val">ONLINE</div>
-                        <div class="it-kpi-sub">v2.12.0 • Perusahaan Aktif</div>
+                        <div class="it-kpi-sub">v2.13.0 • Perusahaan Aktif</div>
                     </div>
                 </div>
 
@@ -202,7 +232,7 @@
                 <div class="row-wrap" style="gap:6px;">
                     <span class="pill" id="master-cfg-pill" title="Status &amp; rotasi Kunci Master">MEMERIKSA...</span>
                     <span class="pill pill-cyan mono" id="auth-session-countdown" title="Sisa waktu sesi aktif (2 jam)">00:00:00</span>
-                    <span class="pill mono" id="adm-ui-version-pill" data-alta-version title="Versi Sistem / UI Resmi">v2.12.0</span>
+                    <span class="pill mono" id="adm-ui-version-pill" data-alta-version title="Versi Sistem / UI Resmi">v2.13.0</span>
                 </div>
             </div>
             <div id="master-lockout-banner" class="alert-banner-red hidden"></div>
@@ -410,17 +440,17 @@
         <div class="card" id="card-system-version-control" style="border-color:rgba(34,211,238,0.45);">
             <div class="row" style="margin-bottom:8px;">
                 <strong style="color:#22d3ee;">🧭 Kontrol Versi Sistem</strong>
-                <span class="pill pill-ok mono" id="sys-ver-current-pill" data-alta-version>v2.12.0</span>
+                <span class="pill pill-ok mono" id="sys-ver-current-pill" data-alta-version>v2.13.0</span>
             </div>
             <div class="status-text" style="margin-top:0;margin-bottom:10px;font-size:0.78rem;">
-                Versi aktif saat ini: <strong class="mono" id="sys-ver-active-label" data-alta-version style="color:#67e8f9;">v2.12.0</strong>
+                Versi aktif saat ini: <strong class="mono" id="sys-ver-active-label" data-alta-version style="color:#67e8f9;">v2.13.0</strong>
                 · Terakhir diubah: <span class="mono" id="sys-ver-updated-wita" style="color:#e2e8f0;">-</span>
                 <span style="display:block;font-size:0.7rem;color:#94a3b8;margin-top:2px;">Terpisah dari protokol penyimpanan <span class="mono">ALTA-Chain v17</span>.</span>
             </div>
             <div class="stat-grid-2">
                 <div>
-                    <label class="lbl" for="sys-ver-input">Nomor Versi (mis. v2.12.0)</label>
-                    <input type="text" id="sys-ver-input" class="mono" maxlength="16" placeholder="v2.12.0" autocomplete="off">
+                    <label class="lbl" for="sys-ver-input">Nomor Versi (mis. v2.13.0)</label>
+                    <input type="text" id="sys-ver-input" class="mono" maxlength="16" placeholder="v2.13.0" autocomplete="off">
                 </div>
                 <div>
                     <label class="lbl" for="sys-ver-note">Catatan Singkat (Opsional)</label>
@@ -534,7 +564,7 @@
         <div class="card alta-card-gold">
             <div class="row" style="margin-bottom:8px;">
                 <strong style="color:#67e8f9;">🚀 Versi Game &amp; Catatan Update</strong>
-                <span class="pill pill-ok mono" id="eco-ver-pill" data-alta-version>v2.12.0</span>
+                <span class="pill pill-ok mono" id="eco-ver-pill" data-alta-version>v2.13.0</span>
             </div>
             <input type="hidden" id="eco-update-edit-id" value="">
             <div class="stat-grid-2">

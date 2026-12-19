@@ -15,7 +15,7 @@
 
     let popupEl = null;
     let drawerEl = null;
-    let activeTab = 'idcard';
+    let activeTab = 'home';
     let lastPublic = null;
     let lastMe = null;
     let busy = false;
@@ -294,24 +294,53 @@
         }
     }
 
-    // ---------- DRAWER UI (PART 5 — KANTOR 1:1 NYATA) ----------
-    const TABS = [
-        { id: 'idcard', label: '🪪 ID Card' },
-        { id: 'absen', label: '⏰ Absen & Shift' },
-        { id: 'meetings', label: '📅 Rapat' },
-        { id: 'sop', label: '📘 SOP & KPI' },
-        { id: 'assets', label: '💻 Aset Saya' },
-        { id: 'calendar', label: '🗓️ Kalender' },
-        { id: 'directory', label: '📇 Direktori' },
-        { id: 'activity', label: '🔔 Aktivitas' },
-        { id: 'team', label: '👥 Tim Saya' },
-        { id: 'missions', label: '🎯 Misi Bos' },
-        { id: 'projects', label: '📦 Proyek' },
-        { id: 'letters', label: '📜 Surat' },
-        { id: 'requests', label: '📝 Pengajuan' },
-        { id: 'ranking', label: '🏆 Ranking & Vote' },
-        { id: 'payroll', label: '💰 Slip Gaji' }
+    // ---------- DRAWER UI (v2.13.0 — 1 LAYAR = 1 FITUR, 2x2 GRID MENU) ----------
+    const HOME_ITEMS = [
+        { id: 'idcard', icon: '🪪', title: 'ID Card', sub: 'Kartu karyawan & KPI', defaultTab: 'idcard', subTabs: [] },
+        { id: 'absen', icon: '⏰', title: 'Absen & Shift', sub: 'Masuk, istirahat & lembur', defaultTab: 'absen', subTabs: [] },
+        {
+            id: 'missions', icon: '🎯', title: 'Misi & Proyek', sub: 'Tugas Bos & undangan', defaultTab: 'missions',
+            subTabs: [
+                { id: 'missions', label: '🎯 Misi Bos' },
+                { id: 'projects', label: '📦 Proyek' }
+            ]
+        },
+        {
+            id: 'meetings', icon: '📅', title: 'Rapat & SOP', sub: 'Notulensi & tata tertib', defaultTab: 'meetings',
+            subTabs: [
+                { id: 'meetings', label: '📅 Rapat' },
+                { id: 'sop', label: '📘 SOP & KPI' }
+            ]
+        },
+        {
+            id: 'letters', icon: '📜', title: 'Surat & Reimburse', sub: 'Surat resmi & pengajuan', defaultTab: 'letters',
+            subTabs: [
+                { id: 'letters', label: '📜 Surat' },
+                { id: 'requests', label: '📝 Pengajuan' }
+            ]
+        },
+        { id: 'assets', icon: '💻', title: 'Aset Saya', sub: 'Inventaris & lapor rusak', defaultTab: 'assets', subTabs: [] },
+        {
+            id: 'team', icon: '👥', title: 'Tim & Direktori', sub: 'Tim, kalender & ranking', defaultTab: 'team',
+            subTabs: [
+                { id: 'team', label: '👥 Tim' },
+                { id: 'directory', label: '📇 Direktori' },
+                { id: 'calendar', label: '🗓️ Kalender' },
+                { id: 'activity', label: '🔔 Aktivitas' },
+                { id: 'ranking', label: '🏆 Ranking' }
+            ]
+        },
+        { id: 'payroll', icon: '💰', title: 'Slip Gaji', sub: 'Riwayat gaji & bonus', defaultTab: 'payroll', subTabs: [] }
     ];
+
+    function findHomeGroupForTab(tabId) {
+        for (let i = 0; i < HOME_ITEMS.length; i++) {
+            const g = HOME_ITEMS[i];
+            if (g.id === tabId || g.defaultTab === tabId) return g;
+            if (g.subTabs && g.subTabs.some(s => s.id === tabId)) return g;
+        }
+        return null;
+    }
 
     function ensureDrawer() {
         if (drawerEl) return drawerEl;
@@ -320,23 +349,29 @@
         const card = el('div', 'pt-drawer-card');
 
         const head = el('div', 'pt-drawer-head');
-        head.appendChild(el('h3', 'pt-drawer-title', '🏢 PT SISTEM ALTA — Portal Karyawan'));
+        const headLeft = el('div', 'pt-drawer-head-left');
+        const backBtn = el('button', 'pt-back-btn hidden', '← Kantor');
+        backBtn.type = 'button';
+        backBtn.id = 'pt-client-back-btn';
+        backBtn.setAttribute('aria-label', 'Kembali ke menu Kantor');
+        backBtn.onclick = () => { activeTab = 'home'; renderDrawer(); };
+        const titleEl = el('h3', 'pt-drawer-title', '🏢 Kantor PT ALTA');
+        titleEl.id = 'pt-client-title';
+        headLeft.appendChild(backBtn);
+        headLeft.appendChild(titleEl);
+        head.appendChild(headLeft);
+
         const closeBtn = el('button', 'pt-btn pt-btn-sm', '✕ Tutup');
         closeBtn.type = 'button';
+        closeBtn.style.minHeight = '44px';
+        closeBtn.style.minWidth = '44px';
         closeBtn.onclick = () => ov.classList.add('hidden');
         head.appendChild(closeBtn);
         card.appendChild(head);
 
-        const tabs = el('div', 'pt-drawer-tabs');
-        tabs.id = 'pt-client-tabs';
-        TABS.forEach(t => {
-            const b = el('button', `pt-tab-btn${t.id === activeTab ? ' is-active' : ''}`, t.label);
-            b.type = 'button';
-            b.dataset.ptTab = t.id;
-            b.onclick = () => { activeTab = t.id; renderDrawer(); };
-            tabs.appendChild(b);
-        });
-        card.appendChild(tabs);
+        const subtabs = el('div', 'pt-subtabs hidden');
+        subtabs.id = 'pt-client-subtabs';
+        card.appendChild(subtabs);
 
         const msgBox = el('div', 'pt-card hidden');
         msgBox.id = 'pt-client-msg';
@@ -365,15 +400,67 @@
 
     function renderDrawer() {
         ensureDrawer();
-        document.querySelectorAll('#pt-client-tabs [data-pt-tab]').forEach(b => {
-            b.classList.toggle('is-active', b.dataset.ptTab === activeTab);
-        });
+        const backBtn = document.getElementById('pt-client-back-btn');
+        const titleEl = document.getElementById('pt-client-title');
+        const subtabs = document.getElementById('pt-client-subtabs');
         const body = document.getElementById('pt-client-body');
         if (!body) return;
         clearEl(body);
+        if (subtabs) clearEl(subtabs);
+
         const me = lastMe;
         const emp = me && me.employee;
         const auth = readAuth();
+
+        // 0. HOME: 2x2 GRID MENU (8 Kartu)
+        if (!activeTab || activeTab === 'home') {
+            if (backBtn) backBtn.classList.add('hidden');
+            if (titleEl) titleEl.textContent = '🏢 Kantor PT ALTA';
+            if (subtabs) subtabs.classList.add('hidden');
+
+            const statusCard = el('div', 'pt-card pt-card-gold');
+            const sh = el('div', 'pt-card-head');
+            sh.appendChild(el('span', 'pt-card-title', emp ? `${emp.jobIcon || '🪪'} ${emp.nickname}` : '🏢 Menu Kantor PT ALTA'));
+            sh.appendChild(el('span', `pt-badge ${emp ? 'pt-badge-ok' : 'pt-badge-amber'}`, emp ? (emp.roleStatus || 'Karyawan') : (auth.isVerified ? 'Akun Aktif' : 'Tamu Lokal')));
+            statusCard.appendChild(sh);
+            statusCard.appendChild(el('div', 'pt-muted', emp
+                ? `${emp.memberCode} · ${emp.companyTitle} · ${emp.teamName || 'Tanpa Tim'}`
+                : 'Pilih satu menu di bawah untuk membuka layar fitur secara penuh.'));
+            body.appendChild(statusCard);
+
+            const grid = el('div', 'pt-grid-menu');
+            HOME_ITEMS.forEach(item => {
+                const tile = el('button', 'pt-menu-tile');
+                tile.type = 'button';
+                tile.dataset.ptMenu = item.id;
+                tile.appendChild(el('span', 'pt-menu-tile-ico', item.icon));
+                tile.appendChild(el('span', 'pt-menu-tile-title', item.title));
+                tile.appendChild(el('span', 'pt-menu-tile-sub', item.sub));
+                tile.onclick = () => { activeTab = item.defaultTab; renderDrawer(); };
+                grid.appendChild(tile);
+            });
+            body.appendChild(grid);
+            return;
+        }
+
+        // Sub-screen header: ← Kantor + single feature title
+        const grp = findHomeGroupForTab(activeTab);
+        if (backBtn) backBtn.classList.remove('hidden');
+        if (titleEl) titleEl.textContent = grp ? `${grp.icon} ${grp.title}` : '🏢 Kantor PT ALTA';
+        if (subtabs) {
+            if (grp && grp.subTabs && grp.subTabs.length > 1) {
+                subtabs.classList.remove('hidden');
+                grp.subTabs.forEach(st => {
+                    const sb = el('button', `pt-tab-btn${st.id === activeTab ? ' is-active' : ''}`, st.label);
+                    sb.type = 'button';
+                    sb.dataset.ptTab = st.id;
+                    sb.onclick = () => { activeTab = st.id; renderDrawer(); };
+                    subtabs.appendChild(sb);
+                });
+            } else {
+                subtabs.classList.add('hidden');
+            }
+        }
 
         // 1. ID CARD
         if (activeTab === 'idcard') {
@@ -1386,7 +1473,7 @@
         const head = el('div', 'pt-card-head');
         head.appendChild(el('span', 'pt-card-title', '📢 Pengumuman & Target Studio Mingguan'));
         const wt = (summary && summary.weeklyTarget) || {
-            title: 'Uji Portal Resmi PT SISTEM ALTA v2.12.0',
+            title: 'Uji Portal Resmi PT SISTEM ALTA v2.13.0',
             desc: 'Coba seluruh pilar portal & laporkan bug lewat QA Bounty.',
             progress: 40,
             rewardLabel: 'Gelar Tester Emas'
@@ -1502,7 +1589,12 @@
                 parsed.player.accountId = newId;
                 global.localStorage.setItem(SAVE_KEY, JSON.stringify(parsed));
                 global.localStorage.setItem(PLAYER_KEY_STORAGE, newSec);
+                lastMe = null;
+                if (global.ALTA_PROFILE && typeof global.ALTA_PROFILE.resetInMemoryState === 'function') {
+                    global.ALTA_PROFILE.resetInMemoryState();
+                }
                 renderPortalMiniProfile();
+                loadData().then(() => renderPortalMiniProfile()).catch(() => {});
                 st.textContent = 'Kredensial disimpan aman tanpa menghapus save lama.';
                 setTimeout(() => ov.remove(), 700);
             } catch (_) {
@@ -1536,7 +1628,7 @@
                 global.ALTA_STUDIO.openShowcaseModal('catalog');
             }
         });
-        bind('pt-pillar-office', () => openDrawer('idcard'));
+        bind('pt-pillar-office', () => openDrawer('home'));
         bind('pt-hdr-sound', () => openSimpleInfoModal('🎧 Sound Studio & Radio MP3', [
             'Layanan request lagu & suasana audio kantor PT SISTEM ALTA.',
             'Karyawan dengan Tiket Prioritas Sound Studio dapat mengajukan lagu favorit lewat Etalase atau pesan studio.'
@@ -1558,12 +1650,12 @@
         bind('pt-pillar-hrd', (ev) => {
             if (isEmployeeActive()) {
                 ev.preventDefault();
-                openDrawer('idcard');
+                openDrawer('home');
             }
         });
         bind('pt-ftr-drive', () => openSimpleInfoModal('☁️ Backup & Versi Portal', [
             'Backup otomatis Google Drive pribadi (4 jam) & perlindungan save SISTEM_ALTA_CANON_V6 tetap terjaga.',
-            'Versi aktif portal: v2.12.0 (alta-pwa-v2.12.0).'
+            'Versi aktif portal: v2.13.0 (alta-pwa-v2.13.0).'
         ], { label: '🔑 Kelola Akun', onClick: openAccountModal }));
         bind('pt-apply-update-btn', () => {
             if (global.ALTA_UPDATER && typeof global.ALTA_UPDATER.applyCleanUpdate === 'function') {
@@ -1639,7 +1731,7 @@
     if (typeof document !== 'undefined') {
         const boot = () => {
             const btn = document.getElementById('ww-btn-pt');
-            if (btn) btn.addEventListener('click', () => openDrawer('idcard'));
+            if (btn) btn.addEventListener('click', () => openDrawer('home'));
             checkDeepLinks();
             initPortalHome();
         };

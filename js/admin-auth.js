@@ -163,38 +163,36 @@
     }
 
     function showBigNotify(text, isErr = false) {
+        if (window.ALTA_ADMIN_SHELL && typeof window.ALTA_ADMIN_SHELL.showToast === 'function') {
+            window.ALTA_ADMIN_SHELL.showToast(String(text || ''), Boolean(isErr));
+            return;
+        }
         let overlay = document.getElementById('alta-big-notify');
         if (!overlay) {
             overlay = document.createElement('div');
             overlay.id = 'alta-big-notify';
-            overlay.className = 'big-notify-overlay';
-            overlay.onclick = (e) => { if (e.target === overlay) closeBigNotify(); };
-            overlay.innerHTML = `
-                <div class="big-notify-box" id="alta-big-notify-card">
-                    <div class="big-notify-icon" id="alta-big-notify-icon">🎉</div>
-                    <div class="big-notify-title" id="alta-big-notify-title">Berhasil!</div>
-                    <div class="big-notify-text" id="alta-big-notify-text"></div>
-                    <button type="button" class="btn btn-primary btn-full" style="font-size:0.95rem;padding:11px;" onclick="closeBigNotify()">OK, Mengerti</button>
-                </div>
-            `;
+            overlay.className = 'it-toast';
+            overlay.setAttribute('role', 'status');
             document.body.appendChild(overlay);
         }
-        const card = document.getElementById('alta-big-notify-card');
-        card.className = 'big-notify-box' + (isErr ? ' err' : '');
-        document.getElementById('alta-big-notify-icon').textContent = isErr ? '⚠️' : '🎉';
-        document.getElementById('alta-big-notify-title').textContent = isErr ? 'Perhatian' : 'Berhasil Dirilis!';
-        document.getElementById('alta-big-notify-text').textContent = text;
+        overlay.textContent = String(text || '');
+        overlay.classList.toggle('is-err', Boolean(isErr));
         overlay.classList.add('show');
-
         clearTimeout(bigNotifyTimer);
-        bigNotifyTimer = setTimeout(closeBigNotify, isErr ? 6000 : 4500);
+        bigNotifyTimer = setTimeout(() => overlay.classList.remove('show'), 3000);
     }
 
     function setMsg(id, text, isErr = false, silentPopup = false) {
         const el = document.getElementById(id);
         if (el) {
-            el.textContent = text;
-            el.className = 'status-text ' + (isErr ? 'status-err' : 'status-ok');
+            // Keep login/release success notifications as floating 3s toast, not static box at bottom
+            if (!isErr && (id === 'auth-msg' || id === 'sys-ver-msg')) {
+                el.textContent = '';
+                el.className = 'status-text';
+            } else {
+                el.textContent = text;
+                el.className = 'status-text ' + (isErr ? 'status-err' : 'status-ok');
+            }
         }
         if (text && !silentPopup) showBigNotify(text, isErr);
     }
@@ -433,8 +431,10 @@
                 ? `Sesi 2 Jam (${masterAuthLayer}) · Sisa ${formatHmsClock(remMs)}`
                 : 'Sandi Statis Aktif';
             if (stateLbl) {
-                stateLbl.textContent = `1x Klik Aktif · ${expTxt}`;
-                stateLbl.style.color = '#34d399';
+                stateLbl.textContent = '● AKTIF';
+                stateLbl.className = 'it-pill is-ok';
+                stateLbl.style.color = '';
+                stateLbl.title = expTxt;
             }
             if (setupBox) setupBox.classList.add('hidden');
             if (loginBox) loginBox.classList.add('hidden');
@@ -445,8 +445,10 @@
             if (typeof startAdminHeartbeat === 'function') startAdminHeartbeat();
         } else {
             if (stateLbl) {
-                stateLbl.textContent = 'Terkunci · Buka Menu > Kunci Master';
-                stateLbl.style.color = '#fda4af';
+                stateLbl.textContent = '🔒 TERKUNCI';
+                stateLbl.className = 'it-pill is-warn';
+                stateLbl.style.color = '';
+                stateLbl.title = 'Terkunci · Verifikasi 3-Lapis';
             }
             if (setupBox) setupBox.classList.toggle('hidden', masterConfigured);
             if (loginBox) loginBox.classList.toggle('hidden', !masterConfigured);
@@ -459,6 +461,10 @@
         document.querySelectorAll('[data-kv-admin-btn]').forEach(btn => {
             btn.disabled = !ok;
         });
+
+        if (window.ALTA_ADMIN_SHELL && typeof window.ALTA_ADMIN_SHELL.setLocked === 'function') {
+            window.ALTA_ADMIN_SHELL.setLocked(!ok);
+        }
     }
 
     function updateLockoutBannerUi(lockedUntilMs) {
@@ -538,8 +544,12 @@
             setMsg('auth-msg', 'Kunci Master berhasil dibuat & sesi Cookie 2 jam aktif!');
             syncAdminUiState();
             await syncAdminBootstrap({ silent: true });
-            const restoreId = getSavedScreenId();
-            openScreen(restoreId === 'sec-auth' ? 'sec-gold-vault' : restoreId);
+            if (window.ALTA_ADMIN_SHELL && typeof window.ALTA_ADMIN_SHELL.goHome === 'function') {
+                window.ALTA_ADMIN_SHELL.goHome({ refreshLive: true });
+            } else {
+                const restoreId = getSavedScreenId();
+                openScreen(restoreId === 'sec-auth' ? 'sec-gold-vault' : restoreId);
+            }
         } catch (err) {
             setMsg('auth-msg', err.message, true);
         }
@@ -576,8 +586,12 @@
             setMsg('auth-msg', 'Verifikasi Lapis 1 SHA-256 berhasil! Sesi Cookie 2 jam aktif.');
             syncAdminUiState();
             await syncAdminBootstrap({ silent: true });
-            const restoreId = getSavedScreenId();
-            openScreen(restoreId === 'sec-auth' ? 'sec-gold-vault' : restoreId);
+            if (window.ALTA_ADMIN_SHELL && typeof window.ALTA_ADMIN_SHELL.goHome === 'function') {
+                window.ALTA_ADMIN_SHELL.goHome({ refreshLive: true });
+            } else {
+                const restoreId = getSavedScreenId();
+                openScreen(restoreId === 'sec-auth' ? 'sec-gold-vault' : restoreId);
+            }
         } catch (err) {
             setMsg('auth-msg', err.message, true);
         }
@@ -729,8 +743,12 @@
             setMsg('auth-msg', '🗝️ Verifikasi Lapis 2 (.alta-key) berhasil! Sesi Cookie 2 jam aktif.');
             syncAdminUiState();
             await syncAdminBootstrap({ silent: true });
-            const restoreId = getSavedScreenId();
-            openScreen(restoreId === 'sec-auth' ? 'sec-gold-vault' : restoreId);
+            if (window.ALTA_ADMIN_SHELL && typeof window.ALTA_ADMIN_SHELL.goHome === 'function') {
+                window.ALTA_ADMIN_SHELL.goHome({ refreshLive: true });
+            } else {
+                const restoreId = getSavedScreenId();
+                openScreen(restoreId === 'sec-auth' ? 'sec-gold-vault' : restoreId);
+            }
         } catch (err) {
             setMsg('auth-msg', err.message, true);
         }
@@ -836,8 +854,12 @@
             setMsg('auth-msg', '🧬 Verifikasi Lapis 3 (WebAuthn ES256) berhasil! Sesi Cookie 2 jam aktif.');
             syncAdminUiState();
             await syncAdminBootstrap({ silent: true });
-            const restoreId = getSavedScreenId();
-            openScreen(restoreId === 'sec-auth' ? 'sec-gold-vault' : restoreId);
+            if (window.ALTA_ADMIN_SHELL && typeof window.ALTA_ADMIN_SHELL.goHome === 'function') {
+                window.ALTA_ADMIN_SHELL.goHome({ refreshLive: true });
+            } else {
+                const restoreId = getSavedScreenId();
+                openScreen(restoreId === 'sec-auth' ? 'sec-gold-vault' : restoreId);
+            }
         } catch (err) {
             setMsg('auth-msg', err.message, true);
         }
@@ -873,9 +895,11 @@
             credentials: 'include',
             cache: 'no-store'
         }).catch(() => {});
-        setMsg('auth-msg', autoExpired ? '⏱️ Sesi 2 Jam kedaluwarsa. Panel Admin dikunci otomatis.' : 'Sesi Kunci Master dikunci & cookie dihapus.', Boolean(autoExpired), !autoExpired);
+        setMsg('auth-msg', autoExpired ? '⏱️ Sesi 2 Jam kedaluwarsa. Panel Admin dikunci otomatis.' : 'Sesi Kunci Master dikunci & cookie dihapus.', Boolean(autoExpired), false);
         syncAdminUiState();
-        if (autoExpired) {
+        if (window.ALTA_ADMIN_SHELL && typeof window.ALTA_ADMIN_SHELL.setLocked === 'function') {
+            window.ALTA_ADMIN_SHELL.setLocked(true);
+        } else if (autoExpired) {
             openScreen('sec-auth', '🔑 Kunci Master', { skipScroll: true });
         }
     }

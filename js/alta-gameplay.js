@@ -5193,16 +5193,22 @@
         if (typeof window !== 'undefined') window.triggerAltaPwaInstall = triggerAltaPwaInstall;
 
         const ALTA_VERSION_SYNC = (() => {
-            const LOCAL_VER = typeof UI_VERSION_CODE !== 'undefined' ? UI_VERSION_CODE : '2.12.0';
+            const LOCAL_VER = typeof UI_VERSION_CODE !== 'undefined' ? UI_VERSION_CODE : '2.13.0';
             let waitingWorker = null;
             let remoteVersion = '';
             let lastCheckAt = 0;
 
             function showBanner(ver) {
-                remoteVersion = String(ver || '');
+                const raw = String(ver == null ? '' : ver).trim();
                 const banner = document.getElementById('alta-ui-update-banner');
+                if (!raw || raw === '-' || !/^v?\d+\.\d+\.\d+/.test(raw)) {
+                    remoteVersion = '';
+                    if (banner) banner.classList.add('hidden');
+                    return;
+                }
+                remoteVersion = raw;
                 const verEl = document.getElementById('alta-ui-remote-ver');
-                if (verEl) verEl.textContent = remoteVersion || 'terbaru';
+                if (verEl) verEl.textContent = remoteVersion;
                 if (banner) banner.classList.remove('hidden');
             }
 
@@ -5217,15 +5223,14 @@
                     const data = await res.json().catch(() => null);
                     const rVerRaw = data && data.version ? String(data.version).trim() : '';
                     const rVerNorm = rVerRaw.replace(/^v+/i, '').trim();
-                    if (rVerNorm) {
-                        const label = 'v' + rVerNorm;
-                        window.__ALTA_UI_VERSION_LABEL = label;
-                        setText('ui-build-version-top', label);
-                        setText('ui-build-version', label);
-                        setText('sys-save-version-badge', label);
-                        setText('modal-update-ver-label', label);
-                    }
-                    if (rVerNorm && rVerNorm !== LOCAL_VER.replace(/^v+/i, '').trim()) {
+                    if (!rVerNorm || rVerNorm === '-' || !/^\d+\.\d+\.\d+/.test(rVerNorm)) return false;
+                    const label = 'v' + rVerNorm;
+                    window.__ALTA_UI_VERSION_LABEL = label;
+                    setText('ui-build-version-top', label);
+                    setText('ui-build-version', label);
+                    setText('sys-save-version-badge', label);
+                    setText('modal-update-ver-label', label);
+                    if (rVerNorm !== LOCAL_VER.replace(/^v+/i, '').trim()) {
                         showBanner('v' + rVerNorm);
                         return true;
                     }
@@ -5237,7 +5242,7 @@
                 if (!reg) return;
                 if (reg.waiting) {
                     waitingWorker = reg.waiting;
-                    showBanner(remoteVersion || 'Baru');
+                    if (remoteVersion) showBanner(remoteVersion);
                 }
                 reg.addEventListener('updatefound', () => {
                     const nw = reg.installing;
@@ -5245,7 +5250,7 @@
                     nw.addEventListener('statechange', () => {
                         if (nw.state === 'installed' && navigator.serviceWorker.controller) {
                             waitingWorker = nw;
-                            showBanner(remoteVersion || 'Baru');
+                            if (remoteVersion) showBanner(remoteVersion);
                         }
                     });
                 });

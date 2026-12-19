@@ -1,10 +1,10 @@
 {
-  "version": "2.12.0",
-  "buildId": "20261219-6",
-  "note": "PT SISTEM ALTA v2.12.0 (Part 5): Sistem Kantor 1:1 Nyata — Shift & Lembur (WITA), Istirahat 1x/hari, Ruang Rapat & Notulensi, Buku SOP & lencana SOP Verified, Slip KPI Otomatis, Inventaris Aset Kantor (AST-001..AST-005), Kalender, Direktori privasi-aman, dan Feed Aktivitas 20 terbaru.",
+  "version": "2.13.0",
+  "buildId": "20261219-7",
+  "note": "PT SISTEM ALTA v2.13.0: Overhaul UI 1 Layar = 1 Fitur (Admin & Kantor PT ALTA), perbaikan gerbang login 3-lapis & toast otomatis, kunci memberCode permanen + isolasi akun penuh, fail-closed auth Worker, tombol Kunci Admin direct-link, dan pembersihan banner versi kosong.",
   "forceReload": false,
-  "updatedAt": 1797691200000,
-  "updatedAtWita": "2026-12-19 14:40:00 WITA",
+  "updatedAt": 1797694800000,
+  "updatedAtWita": "2026-12-19 21:40:00 WITA",
   "minCompatible": "15.0.0",
-  "swCache": "alta-pwa-v2.12.0"
+  "swCache": "alta-pwa-v2.13.0"
 }

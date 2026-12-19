@@ -139,13 +139,13 @@
     }
 
     function getVersion() {
-        return (currentState && currentState.version) || 'v2.12.0';
+        return (currentState && currentState.version) || 'v2.13.0';
     }
 
     function getState() {
         return currentState ? { ...currentState } : {
-            version: 'v2.12.0',
-            buildId: '20261219-6',
+            version: 'v2.13.0',
+            buildId: '20261219-7',
             note: '',
             forceReload: false,
             updatedAt: 0,
@@ -219,7 +219,7 @@
 
     function isValidRemoteVersion(versionStr) {
         const raw = String(versionStr == null ? '' : versionStr).trim();
-        if (!raw || raw === '-') return '';
+        if (!raw || raw === '-' || !/^v?\d+\.\d+\.\d+/.test(raw)) return '';
         return normalizeVersion(raw);
     }
 
@@ -489,8 +489,8 @@
             currentState = initialCached;
         } else {
             currentState = sanitizeState({
-                version: 'v2.12.0',
-                buildId: '20261219-6',
+                version: 'v2.13.0',
+                buildId: '20261219-7',
                 note: '',
                 forceReload: false,
                 updatedAt: 0

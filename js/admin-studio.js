@@ -69,7 +69,7 @@
 
     async function fetchQa() {
         try {
-            const res = await fetch(`${API_BASE}/studio/qa?t=${Date.now()}`, { headers: getAuthHeaders(), cache: 'no-store' });
+            const res = await fetch(`${API_BASE}/studio/qa?t=${Date.now()}`, { headers: getAuthHeaders(), credentials: 'include', cache: 'no-store' });
             const d = await res.json().catch(() => null);
             if (res.ok && d && d.ok && Array.isArray(d.tickets)) qaCache = d.tickets;
         } catch (_) {}
@@ -78,7 +78,7 @@
 
     async function fetchAppeals() {
         try {
-            const res = await fetch(`${API_BASE}/studio/appeal?t=${Date.now()}`, { headers: getAuthHeaders(), cache: 'no-store' });
+            const res = await fetch(`${API_BASE}/studio/appeal?t=${Date.now()}`, { headers: getAuthHeaders(), credentials: 'include', cache: 'no-store' });
             const d = await res.json().catch(() => null);
             if (res.ok && d && d.ok && Array.isArray(d.appeals)) appealsCache = d.appeals;
         } catch (_) {}
@@ -147,7 +147,7 @@
         clearEl(box);
 
         // Weekly Target Studio Editor (Part 3)
-        const wt = weeklyTargetCache || { title: 'Uji Portal Resmi PT SISTEM ALTA v2.12.0', desc: '', progress: 40, rewardLabel: '' };
+        const wt = weeklyTargetCache || { title: 'Uji Portal Resmi PT SISTEM ALTA v2.13.0', desc: '', progress: 40, rewardLabel: '' };
         const wtBox = el('div', 'it-row');
         const wtHead = el('div', 'it-row-head');
         wtHead.appendChild(el('strong', '', '🎯 Target Studio Mingguan (Portal Utama)'));
@@ -369,6 +369,7 @@
                             const r = await fetch(`${API_BASE}/studio/qa/bounty`, {
                                 method: 'POST',
                                 headers: getAuthHeaders(),
+                                credentials: 'include',
                                 body: JSON.stringify({
                                     ticketId: t.id,
                                     amountGold: amt,

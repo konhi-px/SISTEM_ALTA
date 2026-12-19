@@ -65,7 +65,7 @@
     }
 
     async function apiGet(path) {
-        const res = await fetch(`${API_BASE}${path}`, { headers: getHeaders(), cache: 'no-store' });
+        const res = await fetch(`${API_BASE}${path}`, { headers: getHeaders(), credentials: 'include', cache: 'no-store' });
         const data = await res.json().catch(() => null);
         return { ok: res.ok, status: res.status, data };
     }
@@ -74,6 +74,7 @@
         const res = await fetch(`${API_BASE}${path}`, {
             method: 'POST',
             headers: getHeaders(),
+            credentials: 'include',
             body: JSON.stringify(body || {})
         });
         const data = await res.json().catch(() => null);
@@ -147,8 +148,8 @@
         render();
     }
 
-    function updateNavBadge() {
-        if (!state || !global.ALTA_ADMIN_SHELL) return;
+    function getSummaryCounts() {
+        if (!state) return { pendingPay: 0, readyAcc: 0, pendingReq: 0, pendingOt: 0, openDmg: 0, empActive: 0, totalPending: 0 };
         const pendingPay = (state.payroll || []).filter(s => s && s.status === 'PENDING').length;
         const readyAcc = (state.letters || []).filter(l => l && l.type === 'REKRUT_SURAT' && l.status === 'READY_FOR_ACC').length;
         const pendingReq = (state.requests || []).filter(r => r && r.status === 'PENDING').length;
@@ -157,9 +158,30 @@
             const list = (a && Array.isArray(a.damageReports)) ? a.damageReports : [];
             return sum + list.filter(r => r && r.status === 'OPEN').length;
         }, 0);
+        const empActive = (state.employees || []).filter(e => e && e.status === 'active').length;
+        return { pendingPay, readyAcc, pendingReq, pendingOt, openDmg, empActive, totalPending: pendingPay + readyAcc + pendingReq + pendingOt + openDmg };
+    }
+
+    function updateNavBadge() {
+        if (!state || !global.ALTA_ADMIN_SHELL) return;
+        const c = getSummaryCounts();
         if (typeof global.ALTA_ADMIN_SHELL.setBadgeCount === 'function') {
-            global.ALTA_ADMIN_SHELL.setBadgeCount('company', pendingPay + readyAcc + pendingReq + pendingOt + openDmg);
+            global.ALTA_ADMIN_SHELL.setBadgeCount('company', c.totalPending);
+            global.ALTA_ADMIN_SHELL.setBadgeCount('payroll', c.pendingPay);
+            global.ALTA_ADMIN_SHELL.setBadgeCount('rekrutmen', c.readyAcc);
+            global.ALTA_ADMIN_SHELL.setBadgeCount('operasional', c.pendingReq + c.pendingOt + c.openDmg);
         }
+        if (typeof global.ALTA_ADMIN_SHELL.updateHomeMetrics === 'function') {
+            global.ALTA_ADMIN_SHELL.updateHomeMetrics(c);
+        }
+    }
+
+    function openSection(tabId) {
+        if (tabId && ADM_TABS.some(t => t.id === tabId)) {
+            activeTab = tabId;
+        }
+        if (state) render();
+        return refreshAll();
     }
 
     function render() {
@@ -1397,5 +1419,5 @@
         box.appendChild(lc);
     }
 
-    global.ALTA_ADMIN_PT = { refreshAll };
+    global.ALTA_ADMIN_PT = { refreshAll, openSection, getSummaryCounts };
 })(window);

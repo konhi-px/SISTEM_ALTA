@@ -9,8 +9,10 @@
     'use strict';
 
     const API_BASE = 'https://alta-social-backend.opguwehmc.workers.dev';
-    const PROFILE_KEY = 'ALTA_PROFILE_V1';
-    const ONBOARD_KEY = 'ALTA_PROFILE_ONBOARD_DONE_V1';
+    const PROFILE_KEY_LEGACY = 'ALTA_PROFILE_V1';
+    const ONBOARD_KEY_LEGACY = 'ALTA_PROFILE_ONBOARD_DONE_V1';
+    const PROFILE_KEY_PREFIX = 'alta_profile_';
+    const ONBOARD_KEY_PREFIX = 'alta_profile_onboard_';
     const SAVE_KEY = 'SISTEM_ALTA_CANON_V6';
     const PLAYER_KEY_STORAGE = 'ALTA_PLAYER_KEY';
     const GALLERY_PREFIX = 'ALTA_INTERVIEW_GALLERY_V1:';
@@ -42,6 +44,7 @@
     let activeTab = 'card';
     let draftProfile = null;
     let photoError = '';
+    let lastLoadedAccountKey = '';
 
     function el(tag, className, text) {
         const node = document.createElement(tag);
@@ -95,7 +98,7 @@
             if (raw) saveObj = JSON.parse(raw);
         } catch (_) {}
         const p = (saveObj && saveObj.player && typeof saveObj.player === 'object') ? saveObj.player : {};
-        const acc = cleanText(p.accountId || '', 24).toUpperCase();
+        const acc = cleanText((saveObj && (saveObj.accountId || saveObj.playerId)) || p.accountId || p.playerId || '', 24).toUpperCase();
         const secret = (() => {
             try { return cleanText(global.localStorage && global.localStorage.getItem(PLAYER_KEY_STORAGE) || '', 48).toUpperCase(); }
             catch (_) { return ''; }
@@ -112,6 +115,25 @@
             quizScore: Math.max(0, parseInt(p.quizCorrect || p.quizWins || (saveObj && saveObj.quiz && saveObj.quiz.correct), 10) || 0),
             qaVerifiedCount: Math.max(0, parseInt(p.qaVerifiedCount, 10) || 0)
         };
+    }
+
+    function getAccountStorageSuffix() {
+        const ctx = readGameContext();
+        return ctx.accountId ? ctx.accountId : 'guest';
+    }
+
+    function getProfileStorageKey() {
+        return PROFILE_KEY_PREFIX + getAccountStorageSuffix();
+    }
+
+    function getOnboardStorageKey() {
+        return ONBOARD_KEY_PREFIX + getAccountStorageSuffix();
+    }
+
+    function resetInMemoryState() {
+        draftProfile = null;
+        photoError = '';
+        lastLoadedAccountKey = getAccountStorageSuffix();
     }
 
     function createAvatarSvg(avatarId) {
@@ -240,26 +262,68 @@
     }
 
     function getProfile() {
+        const curKey = getAccountStorageSuffix();
+        if (lastLoadedAccountKey && lastLoadedAccountKey !== curKey) {
+            resetInMemoryState();
+        }
+        lastLoadedAccountKey = curKey;
+        const scopedKey = getProfileStorageKey();
         try {
-            const raw = global.localStorage && global.localStorage.getItem(PROFILE_KEY);
-            if (!raw) return null;
-            return normalizeProfile(JSON.parse(raw));
+            if (!global.localStorage) return null;
+            let raw = global.localStorage.getItem(scopedKey);
+            if (!raw) {
+                // Safe one-time migration from legacy unscoped key if present & unassigned
+                const legacyRaw = global.localStorage.getItem(PROFILE_KEY_LEGACY);
+                if (legacyRaw) {
+                    const parsedLeg = JSON.parse(legacyRaw);
+                    const legOwner = parsedLeg && parsedLeg.ownerAccountId ? String(parsedLeg.ownerAccountId).toUpperCase() : '';
+                    if (!legOwner || legOwner === curKey) {
+                        const migrated = normalizeProfile(parsedLeg);
+                        migrated.ownerAccountId = curKey;
+                        global.localStorage.setItem(scopedKey, JSON.stringify(migrated));
+                        global.localStorage.removeItem(PROFILE_KEY_LEGACY);
+                        return migrated;
+                    }
+                }
+                return null;
+            }
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.ownerAccountId && String(parsed.ownerAccountId).toUpperCase() !== curKey.toUpperCase()) {
+                return null;
+            }
+            const norm = normalizeProfile(parsed);
+            norm.ownerAccountId = curKey;
+            return norm;
         } catch (_) {
             return null;
         }
     }
 
     function getOrCreateProfile() {
-        return getProfile() || buildDefaultProfile();
+        const existing = getProfile();
+        if (existing) return existing;
+        // Generate memberCode ONLY ONCE and persist immediately so reloads never regenerate it!
+        const created = buildDefaultProfile();
+        return saveProfile(created, { skipOnboardFlag: true });
     }
 
-    function saveProfile(obj) {
-        const normalized = normalizeProfile(obj);
+    function saveProfile(obj, opts) {
+        const curKey = getAccountStorageSuffix();
+        const existing = getProfile();
+        const merged = Object.assign({}, obj || {});
+        // Lock memberCode permanently once created for this account
+        if (existing && /^ALTA-[A-Z0-9]{4}$/.test(String(existing.memberCode || ''))) {
+            merged.memberCode = existing.memberCode;
+        }
+        const normalized = normalizeProfile(merged);
+        normalized.ownerAccountId = curKey;
         normalized.updatedAt = Date.now();
         try {
             if (global.localStorage) {
-                global.localStorage.setItem(PROFILE_KEY, JSON.stringify(normalized));
-                global.localStorage.setItem(ONBOARD_KEY, '1');
+                global.localStorage.setItem(getProfileStorageKey(), JSON.stringify(normalized));
+                if (!opts || !opts.skipOnboardFlag) {
+                    global.localStorage.setItem(getOnboardStorageKey(), '1');
+                }
             }
         } catch (_) {}
         return normalized;
@@ -420,6 +484,9 @@
             }
             if (data.profile && data.profile.roleStatus) {
                 const cur = getOrCreateProfile();
+                if (data.profile.memberCode && /^ALTA-[A-Z0-9]{4}$/.test(String(data.profile.memberCode).toUpperCase())) {
+                    cur.memberCode = String(data.profile.memberCode).toUpperCase();
+                }
                 cur.roleStatus = data.profile.roleStatus;
                 if (data.profile.companyTitle) cur.companyTitle = data.profile.companyTitle;
                 if (data.profile.team !== undefined) cur.team = data.profile.team;
@@ -428,7 +495,15 @@
                 if (data.profile.frameId !== undefined) cur.frameId = data.profile.frameId;
                 if (data.profile.studioTitle !== undefined) cur.studioTitle = data.profile.studioTitle;
                 if (data.profile.soundTickets !== undefined) cur.soundTickets = Math.max(0, Math.min(3, parseInt(data.profile.soundTickets, 10) || 0));
-                saveProfile(cur);
+                const scopedKey = getProfileStorageKey();
+                const merged = normalizeProfile(cur);
+                merged.ownerAccountId = getAccountStorageSuffix();
+                merged.updatedAt = Date.now();
+                try {
+                    if (global.localStorage) {
+                        global.localStorage.setItem(scopedKey, JSON.stringify(merged));
+                    }
+                } catch (_) {}
             }
             return { ok: true, profile: data.profile };
         } catch (_) {
@@ -781,7 +856,7 @@
         const btnSkip = el('button', 'alta-st-btn', 'Lewati / Nanti Saja');
         btnSkip.type = 'button';
         btnSkip.onclick = () => {
-            try { global.localStorage.setItem(ONBOARD_KEY, '1'); } catch (_) {}
+            try { global.localStorage.setItem(getOnboardStorageKey(), '1'); } catch (_) {}
             closeModal();
         };
         btnRow.appendChild(btnSave);
@@ -804,7 +879,7 @@
     function maybeShowOnboarding() {
         try {
             if (getProfile()) return false;
-            if (global.localStorage && global.localStorage.getItem(ONBOARD_KEY) === '1') return false;
+            if (global.localStorage && (global.localStorage.getItem(getOnboardStorageKey()) === '1' || global.localStorage.getItem(ONBOARD_KEY_LEGACY) === '1')) return false;
             setTimeout(() => openProfileModal('edit'), 1600);
             return true;
         } catch (_) {
@@ -864,6 +939,8 @@
         getCvSummaryForInterview,
         compressPhotoTo15Kb,
         syncProfileToServer,
+        resetInMemoryState,
+        getProfileStorageKey,
         openProfileModal,
         closeModal,
         maybeShowOnboarding

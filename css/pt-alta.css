@@ -103,41 +103,127 @@
     border-bottom: 1px solid #1e293b;
 }
 
+.pt-drawer-head-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.pt-back-btn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid #374151;
+    background: #111827;
+    color: #f3f4f6;
+    font-size: 12.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    cursor: pointer;
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+.pt-back-btn:hover {
+    border-color: #f59e0b;
+    color: #fde68a;
+}
+
 .pt-drawer-title {
     font-size: 14px;
     font-weight: 800;
-    color: #fbbf24;
+    color: #f3f4f6;
     margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pt-grid-menu {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.pt-menu-tile {
+    min-height: 88px;
+    padding: 14px 12px;
+    border-radius: 12px;
+    border: 1px solid #1f2937;
+    background: #111827;
+    color: #f3f4f6;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    cursor: pointer;
+    font-family: system-ui, -apple-system, sans-serif;
+    min-width: 0;
+    transition: border-color 0.15s ease, transform 0.12s ease;
+}
+
+.pt-menu-tile:hover {
+    border-color: rgba(245, 158, 11, 0.7);
+}
+
+.pt-menu-tile:active {
+    transform: scale(0.98);
+}
+
+.pt-menu-tile-ico {
+    font-size: 20px;
+    line-height: 1.1;
+}
+
+.pt-menu-tile-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #f3f4f6;
+    line-height: 1.25;
+}
+
+.pt-menu-tile-sub {
+    font-size: 11px;
+    color: #9ca3af;
+    line-height: 1.25;
+}
+
+.pt-subtabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding: 8px 12px;
+    background: #0b0f17;
+    border-bottom: 1px solid #1f2937;
 }
 
 .pt-drawer-tabs {
-    display: flex;
-    gap: 6px;
-    overflow-x: auto;
-    padding: 8px 12px;
-    background: #090e1a;
-    border-bottom: 1px solid #1e293b;
-    scrollbar-width: none;
+    display: none;
 }
-
-.pt-drawer-tabs::-webkit-scrollbar { display: none; }
 
 .pt-tab-btn {
     flex: 0 0 auto;
-    min-height: 36px;
-    padding: 0 11px;
+    min-height: 44px;
+    padding: 0 12px;
     border-radius: 8px;
-    border: 1px solid #334155;
+    border: 1px solid #1f2937;
     background: #111827;
-    color: #cbd5e1;
-    font-size: 11.5px;
+    color: #9ca3af;
+    font-size: 12px;
     font-weight: 700;
     cursor: pointer;
     white-space: nowrap;
 }
 
 .pt-tab-btn.is-active {
-    background: rgba(245, 158, 11, 0.18);
+    background: rgba(245, 158, 11, 0.16);
     border-color: #f59e0b;
     color: #fde68a;
 }
@@ -549,15 +635,17 @@ body.pt-portal-body {
 }
 
 .pt-hdr-icon-btn {
-    min-width: 34px;
-    min-height: 36px;
-    height: 36px;
-    padding: 0 7px;
-    border-radius: 8px;
+    position: relative;
+    z-index: 70;
+    min-width: 44px;
+    min-height: 44px;
+    height: 44px;
+    padding: 0 6px;
+    border-radius: 10px;
     border: 1px solid #1f2937;
     background: #111827;
-    color: #e2e8f0;
-    font-size: 13px;
+    color: #f3f4f6;
+    font-size: 15px;
     font-weight: 700;
     display: inline-flex;
     align-items: center;
@@ -872,18 +960,18 @@ body.pt-portal-body {
 }
 
 @media (max-width: 390px) {
-    .pt-portal-header { padding: 8px 9px; gap: 5px; }
-    .pt-brand-name { font-size: 12px; }
+    .pt-portal-header { padding: 8px 8px; gap: 4px; flex-wrap: nowrap; }
+    .pt-brand-name { font-size: 11.5px; }
     .pt-brand-meta > span:first-child { display: none; }
-    .pt-online-pill { padding: 0 6px; font-size: 9.5px; min-height: 28px; }
-    .pt-hdr-icon-btn { min-width: 30px; min-height: 32px; height: 32px; padding: 0 5px; font-size: 12px; }
+    .pt-online-pill { display: none; }
+    .pt-hdr-icon-btn { min-width: 44px; min-height: 44px; height: 44px; padding: 0 4px; font-size: 14px; }
     .pt-pillar-title { font-size: 12px; }
 }
 
 /* ==========================================================================
-   PART 5 — Sistem Kantor 1:1 Nyata (v2.12.0)
+   PART 5 — Sistem Kantor 1:1 Nyata & 1 Layar = 1 Fitur (v2.13.0)
    Shift, Lembur, Rapat, SOP & KPI, Inventaris, Kalender, Direktori & Feed
-   Mobile-first 360px–390px, zero horizontal overflow.
+   Mobile-first 360px–412px, zero horizontal overflow.
    ========================================================================== */
 .pt-status-strip {
     display: flex;

@@ -930,7 +930,7 @@
         const forceReload = Boolean(document.getElementById('sys-ver-force-reload')?.checked);
         const regex = /^v?\d+\.\d+\.\d+(-[a-zA-Z0-9.]+)?$/;
         if (!rawVer || rawVer.length > 16 || !regex.test(rawVer)) {
-            return setMsg('sys-ver-msg', 'Format versi tidak valid. Contoh: v2.12.0 (maks 16 karakter).', true);
+            return setMsg('sys-ver-msg', 'Format versi tidak valid. Contoh: v2.13.0 (maks 16 karakter).', true);
         }
         const normalizedVer = (rawVer[0] === 'v' || rawVer[0] === 'V') ? `v${rawVer.slice(1)}` : `v${rawVer}`;
         if (btn) btn.disabled = true;
