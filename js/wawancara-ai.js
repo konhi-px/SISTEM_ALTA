@@ -566,6 +566,7 @@
         const roastLevel = VALID_ROAST_LEVELS.includes(String(cfg.roastLevel || '').toLowerCase())
             ? String(cfg.roastLevel).toLowerCase()
             : 'komedi';
+        const cvSkills = Array.isArray(o.cvSkills) ? o.cvSkills.map(s => cleanText(s, 28)).filter(Boolean).slice(0, 2) : [];
         const ring = loadRing();
 
         // 1. Blocked words — instant eject
@@ -760,9 +761,21 @@
             }
         }
 
+        // Optional subtle CV skill quip (safe fallback if CV empty)
+        let cvQuip = '';
+        if (cvSkills.length && Math.random() < 0.45) {
+            const pickSkill = cvSkills[Math.floor(Math.random() * cvSkills.length)];
+            const cvPool = [
+                `Oh ya, di CV Anda tertulis "${pickSkill}" — menarik juga kalau nanti terpakai di PT SISTEM ALTA.`,
+                `Ngomong-ngomong soal "${pickSkill}" di CV Anda, semoga tidak cuma pajangan ya.`,
+                `Catatan tambahan: skill "${pickSkill}" Anda bikin tim HRD melirik dua kali.`
+            ];
+            cvQuip = pickFresh(cvPool, ring);
+        }
+
         // Guarantee anti-repeat closing line
         const closeLine = ruleReply || pickFresh(SLOT_VERDICT_CLOSE[verdict] || SLOT_VERDICT_CLOSE.MAGANG, ring);
-        let reply = [opener, patLine, chaosLine, closeLine].filter(Boolean).join(' ');
+        let reply = [opener, patLine, chaosLine, cvQuip, closeLine].filter(Boolean).join(' ');
 
         // Collision guard against last 20 replies
         if (ring.includes(normalizeSig(reply))) {
@@ -798,7 +811,8 @@
             cfg,
             chaos: p.chaos,
             turnIndex: p.turnIndex,
-            forceVerdict: p.forceVerdict
+            forceVerdict: p.forceVerdict,
+            cvSkills: Array.isArray(p.cvSkills) ? p.cvSkills : []
         });
 
         if (cfg.aiMode !== 'hybrid_llm' || !player.hasServerAuth || !data || !data.API_BASE || analysis.flagged) {

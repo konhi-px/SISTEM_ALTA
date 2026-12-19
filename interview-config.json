@@ -10,7 +10,7 @@
     "soloHrd": true,
     "passAndPlay": true,
     "duelAi": true,
-    "onlineRoom": false
+    "onlineRoom": true
   },
   "aiMode": "smart_local",
   "roastLevel": "komedi",

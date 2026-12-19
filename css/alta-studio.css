@@ -1,0 +1,697 @@
+/* ==========================================================================
+   PT SISTEM ALTA — KTP & CV Digital, Etalase Game, Ulasan & QA Bounty CSS
+   Zero-dependency, mobile-first (360px-412px), zero horizontal overflow.
+   ========================================================================== */
+
+.alta-studio-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 9800;
+    background: rgba(5, 8, 16, 0.82);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    box-sizing: border-box;
+    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+.alta-studio-backdrop.hidden {
+    display: none !important;
+}
+
+.alta-studio-modal {
+    width: 100%;
+    max-width: 560px;
+    max-height: 92vh;
+    background: #0f1522;
+    border: 1px solid #2b3548;
+    border-radius: 14px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    color: #e5e7eb;
+    box-sizing: border-box;
+}
+
+.alta-studio-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 14px;
+    background: linear-gradient(135deg, #141c2e 0%, #1c2438 100%);
+    border-bottom: 1px solid rgba(251, 191, 36, 0.25);
+}
+
+.alta-studio-title-wrap {
+    min-width: 0;
+}
+
+.alta-studio-kicker {
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #fbbf24;
+    line-height: 1.2;
+}
+
+.alta-studio-title {
+    font-size: 15px;
+    font-weight: 800;
+    color: #f8fafc;
+    margin: 2px 0 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.alta-studio-close {
+    min-width: 40px;
+    min-height: 40px;
+    border-radius: 10px;
+    border: 1px solid #334155;
+    background: #1e293b;
+    color: #f1f5f9;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.alta-studio-close:active {
+    transform: scale(0.96);
+}
+
+.alta-studio-tabs {
+    display: flex;
+    gap: 6px;
+    padding: 8px 12px;
+    background: #0b101b;
+    border-bottom: 1px solid #1e293b;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.alta-studio-tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.alta-studio-tab {
+    min-height: 38px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid #263145;
+    background: #111827;
+    color: #94a3b8;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    flex: 1 0 auto;
+}
+
+.alta-studio-tab.is-active {
+    background: rgba(251, 191, 36, 0.14);
+    border-color: #f59e0b;
+    color: #fde68a;
+}
+
+.alta-studio-body {
+    padding: 12px;
+    overflow-y: auto;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-sizing: border-box;
+}
+
+.alta-privacy-note {
+    font-size: 11px;
+    line-height: 1.45;
+    color: #fde68a;
+    background: rgba(245, 158, 11, 0.1);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    border-radius: 10px;
+    padding: 8px 10px;
+}
+
+/* ---- KTP / Corporate ID Card Preview ---- */
+.alta-ktp-card {
+    background: linear-gradient(135deg, #131c31 0%, #0d1322 55%, #1d1a10 100%);
+    border: 1.5px solid rgba(251, 191, 36, 0.55);
+    border-radius: 14px;
+    padding: 12px;
+    box-shadow: inset 0 0 28px rgba(251, 191, 36, 0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.alta-ktp-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border-bottom: 1px dashed rgba(251, 191, 36, 0.3);
+    padding-bottom: 6px;
+}
+
+.alta-ktp-brand {
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    color: #fbbf24;
+    text-transform: uppercase;
+}
+
+.alta-ktp-role {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: rgba(56, 189, 248, 0.16);
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    color: #7dd3fc;
+}
+
+.alta-ktp-main {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+}
+
+.alta-ktp-photo {
+    width: 72px;
+    height: 72px;
+    border-radius: 10px;
+    border: 1.5px solid rgba(251, 191, 36, 0.5);
+    background: #1e293b;
+    overflow: hidden;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.alta-ktp-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.alta-ktp-photo svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.alta-ktp-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.alta-ktp-name {
+    font-size: 16px;
+    font-weight: 900;
+    color: #f8fafc;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.alta-ktp-mono {
+    font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+    font-size: 11px;
+    color: #fcd34d;
+    letter-spacing: 0.04em;
+    word-break: break-all;
+}
+
+.alta-ktp-sub {
+    font-size: 11px;
+    color: #94a3b8;
+    line-height: 1.35;
+}
+
+.alta-ktp-motto {
+    font-size: 11px;
+    font-style: italic;
+    color: #cbd5e1;
+    border-left: 2px solid #f59e0b;
+    padding-left: 8px;
+}
+
+.alta-ktp-skills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.alta-skill-chip {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: #1e293b;
+    border: 1px solid #334155;
+    color: #e2e8f0;
+}
+
+.alta-skill-chip.is-gold {
+    background: rgba(251, 191, 36, 0.14);
+    border-color: rgba(251, 191, 36, 0.45);
+    color: #fde68a;
+}
+
+/* ---- Portfolio Grid ---- */
+.alta-port-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.alta-port-box {
+    background: #111827;
+    border: 1px solid #1f2937;
+    border-radius: 10px;
+    padding: 8px 10px;
+}
+
+.alta-port-lbl {
+    font-size: 10px;
+    color: #94a3b8;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.alta-port-val {
+    font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+    font-size: 14px;
+    font-weight: 800;
+    color: #f8fafc;
+    margin-top: 2px;
+}
+
+/* ---- Form Controls ---- */
+.alta-form-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.alta-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.alta-field-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.alta-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: #cbd5e1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.alta-label-hint {
+    font-size: 10px;
+    color: #64748b;
+    font-weight: 600;
+}
+
+.alta-input,
+.alta-textarea,
+.alta-select {
+    width: 100%;
+    min-height: 42px;
+    padding: 8px 10px;
+    border-radius: 9px;
+    border: 1px solid #334155;
+    background: #0b101b;
+    color: #f1f5f9;
+    font-size: 13px;
+    font-family: inherit;
+    box-sizing: border-box;
+}
+
+.alta-textarea {
+    min-height: 64px;
+    resize: vertical;
+}
+
+.alta-input:focus,
+.alta-textarea:focus,
+.alta-select:focus {
+    outline: none;
+    border-color: #f59e0b;
+}
+
+.alta-nik-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+
+.alta-nik-row .alta-input {
+    font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+    color: #fcd34d;
+    letter-spacing: 0.04em;
+}
+
+/* ---- Avatar Picker (8 lightweight SVG avatars) ---- */
+.alta-avatar-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 7px;
+}
+
+.alta-av-btn {
+    min-height: 52px;
+    border-radius: 10px;
+    border: 1.5px solid #263145;
+    background: #0b101b;
+    padding: 4px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+}
+
+.alta-av-btn svg {
+    width: 38px;
+    height: 38px;
+    display: block;
+}
+
+.alta-av-btn.is-selected {
+    border-color: #f59e0b;
+    background: rgba(245, 158, 11, 0.14);
+}
+
+/* ---- Skill Selector ---- */
+.alta-skill-picker {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.alta-skill-opt {
+    min-height: 38px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    border: 1px solid #263145;
+    background: #0b101b;
+    color: #94a3b8;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: left;
+}
+
+.alta-skill-opt.is-picked {
+    border-color: #f59e0b;
+    background: rgba(251, 191, 36, 0.16);
+    color: #fde68a;
+}
+
+/* ---- Buttons ---- */
+.alta-btn-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.alta-st-btn {
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    border: 1px solid #334155;
+    background: #1e293b;
+    color: #f1f5f9;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex: 1 1 auto;
+    box-sizing: border-box;
+}
+
+.alta-st-btn.is-gold {
+    background: linear-gradient(135deg, #d97706, #f59e0b);
+    border-color: #fbbf24;
+    color: #0b0f17;
+}
+
+.alta-st-btn.is-cyan {
+    background: rgba(14, 165, 233, 0.18);
+    border-color: #38bdf8;
+    color: #bae6fd;
+}
+
+.alta-st-btn.is-danger {
+    background: rgba(239, 68, 68, 0.15);
+    border-color: #ef4444;
+    color: #fecaca;
+}
+
+.alta-st-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.alta-st-btn.is-sm {
+    min-height: 36px;
+    padding: 5px 10px;
+    font-size: 11px;
+    flex: 0 0 auto;
+}
+
+/* ---- Etalase Game Cards ---- */
+.alta-cat-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 9px;
+}
+
+.alta-cat-card {
+    background: #111827;
+    border: 1px solid #1f2937;
+    border-radius: 12px;
+    padding: 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.alta-cat-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.alta-cat-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #f8fafc;
+}
+
+.alta-cat-badge {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 6px;
+    border: 1px solid #334155;
+    background: #1e293b;
+    color: #cbd5e1;
+    white-space: nowrap;
+}
+
+.alta-cat-badge.is-live {
+    border-color: rgba(52, 211, 153, 0.5);
+    background: rgba(16, 185, 129, 0.15);
+    color: #6ee7b7;
+}
+
+.alta-cat-badge.is-beta {
+    border-color: rgba(251, 191, 36, 0.5);
+    background: rgba(245, 158, 11, 0.15);
+    color: #fde68a;
+}
+
+.alta-cat-badge.is-soon {
+    border-color: rgba(148, 163, 184, 0.45);
+    background: rgba(100, 116, 139, 0.18);
+    color: #cbd5e1;
+}
+
+.alta-cat-desc {
+    font-size: 12px;
+    color: #94a3b8;
+    line-height: 1.4;
+}
+
+.alta-cat-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 11px;
+    color: #fcd34d;
+}
+
+/* ---- Reviews & QA Lists ---- */
+.alta-star-row {
+    display: flex;
+    gap: 6px;
+}
+
+.alta-star-btn {
+    min-width: 40px;
+    min-height: 40px;
+    border-radius: 8px;
+    border: 1px solid #334155;
+    background: #0b101b;
+    color: #64748b;
+    font-size: 18px;
+    cursor: pointer;
+}
+
+.alta-star-btn.is-on {
+    border-color: #f59e0b;
+    background: rgba(245, 158, 11, 0.15);
+    color: #fbbf24;
+}
+
+.alta-list-card {
+    background: #0d1320;
+    border: 1px solid #1f2937;
+    border-radius: 10px;
+    padding: 9px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.alta-list-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 11px;
+    color: #cbd5e1;
+    font-weight: 700;
+}
+
+.alta-list-text {
+    font-size: 12px;
+    color: #e2e8f0;
+    line-height: 1.4;
+    word-break: break-word;
+}
+
+.alta-list-meta {
+    font-size: 10px;
+    color: #94a3b8;
+    font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+}
+
+.alta-msg-status {
+    font-size: 11px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(52, 211, 153, 0.4);
+    color: #a7f3d0;
+}
+
+.alta-msg-status.is-err {
+    background: rgba(239, 68, 68, 0.14);
+    border-color: rgba(248, 113, 113, 0.4);
+    color: #fecaca;
+}
+
+.alta-msg-status.hidden {
+    display: none;
+}
+
+/* ---- Header Entry Pills (index.html) ---- */
+.alta-studio-quick-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+}
+
+.alta-studio-pill {
+    min-height: 32px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(251, 191, 36, 0.42);
+    background: rgba(15, 21, 34, 0.92);
+    color: #fde68a;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.alta-studio-pill.is-showcase {
+    border-color: rgba(56, 189, 248, 0.45);
+    color: #bae6fd;
+}
+
+.alta-studio-pill:active {
+    transform: scale(0.96);
+}
+
+.alta-studio-brand-sub {
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(251, 191, 36, 0.85);
+    margin-left: 6px;
+}
+
+@media (max-width: 420px) {
+    .alta-studio-backdrop {
+        padding: 8px;
+    }
+    .alta-field-row {
+        grid-template-columns: 1fr;
+    }
+    .alta-ktp-photo {
+        width: 62px;
+        height: 62px;
+    }
+    .alta-studio-modal {
+        max-height: 94vh;
+    }
+}

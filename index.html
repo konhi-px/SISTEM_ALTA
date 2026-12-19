@@ -20,6 +20,7 @@
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@700;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
     <script src="./js/alta-fx-guard.js"></script>
     <link rel="stylesheet" href="./css/alta-theme.css">
+    <link rel="stylesheet" href="./css/alta-studio.css">
     <link id="tw-compiled" rel="stylesheet" href="./css/alta-tailwind.css">
 </head>
 <body class="px-3 sm:px-4 flex flex-col items-center justify-start">
@@ -40,11 +41,13 @@
     <div id="alta-dual-mode-bar" class="dual-mode-bar flex-col items-stretch gap-1.5">
         <div class="flex items-center justify-between gap-1.5 w-full min-w-0">
             <div class="flex items-center gap-1.5 min-w-0">
-                <div class="dual-mode-brand truncate">SISTEM // ALTA</div>
-                <button type="button" id="ui-build-version-btn" onclick="openUpdateLogsModal()" title="Klik untuk melihat catatan pembaruan" class="px-1.5 py-0.5 rounded bg-slate-900 border border-cyan-500/40 font-mono text-[9px] font-bold text-cyan-300 hover:border-cyan-300 shrink-0"><span id="ui-build-version-top" data-alta-version>v2.8.1</span></button>
-                <span id="ui-online-pill" class="px-1.5 py-0.5 rounded bg-emerald-950/80 border border-emerald-500/40 font-mono text-[9px] font-bold text-emerald-300 shrink-0">🟢 <span id="ui-online-count">0</span> Online</span>
+                <div class="dual-mode-brand truncate">PT SISTEM ALTA</div>
+                <button type="button" id="ui-build-version-btn" onclick="openUpdateLogsModal()" title="Klik untuk melihat catatan pembaruan" class="px-1.5 py-0.5 rounded bg-slate-900 border border-cyan-500/40 font-mono text-[9px] font-bold text-cyan-300 hover:border-cyan-300 shrink-0"><span id="ui-build-version-top" data-alta-version>v2.9.0</span></button>
+                <span id="ui-online-pill" class="px-1.5 py-0.5 rounded bg-emerald-950/80 border border-emerald-500/40 font-mono text-[9px] font-bold text-emerald-300 shrink-0">🟢 <span id="ui-online-count">0</span></span>
             </div>
             <div class="flex items-center gap-1 shrink-0">
+                <button type="button" id="btn-open-idcv" onclick="if(window.ALTA_PROFILE)ALTA_PROFILE.openProfileModal('card')" title="KTP & CV Digital Fiktif" class="alta-studio-pill">🪪 ID/CV</button>
+                <button type="button" id="btn-open-etalase" onclick="if(window.ALTA_STUDIO)ALTA_STUDIO.openShowcaseModal('catalog')" title="Etalase Game, Ulasan & QA Bounty" class="alta-studio-pill is-showcase">🏪 Etalase</button>
                 <button type="button" id="btn-open-master-key" onclick="openMasterKeyModal()" title="Kunci Master Admin" class="dual-mode-btn dual-mode-ico">🔑</button>
                 <button type="button" id="btn-open-bug-report" onclick="openBugReportModal()" title="Lapor Bug" class="dual-mode-btn dual-mode-ico">🐞</button>
             </div>
@@ -136,7 +139,7 @@
                         <span id="ui-rank-header-pill" class="rank-pill shrink-0">🪨 RANK F • ⭐ 0/4</span>
                         <span id="ui-level-50-badge" class="hidden font-mono text-[10px] font-extrabold px-2 py-0.5 rounded bg-amber-500/25 border border-amber-400 text-amber-200 tracking-wider shrink-0">👑 EMAS MENYALA</span>
                     </div>
-                    <div id="ui-header-sub" class="font-mono text-[10px] text-slate-400">Jendela Jiwa &amp; Statistik Karakter</div>
+                    <div id="ui-header-sub" class="font-mono text-[10px] text-slate-400">PT SISTEM ALTA • ALTA Tower (Tier Lisensi / QA)</div>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
                     <button type="button" id="btn-audio-toggle" onclick="toggleAudioMute()" title="Suara Sistem ALTA" class="v13-audio-btn">
@@ -1082,7 +1085,7 @@
 
                     <div id="sys-custom-music-locked" class="pt-2.5 mt-2.5 border-t border-slate-800 space-y-2">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-amber-300 font-bold tracking-wider">🔒 MUSIK MP3 LOKAL (VIP)</span>
+                            <span class="text-amber-300 font-bold tracking-wider">🔒 SOUND STUDIO / RADIO KANTOR (VIP)</span>
                             <span class="text-[10px] px-2 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-700 font-bold">TERKUNCI</span>
                         </div>
                         <p class="text-[10px] text-slate-400 leading-snug">Fitur putar MP3 lokal bebas kuota KV hanya aktif setelah diizinkan Admin atau menebus Tiket VIP Musik.</p>
@@ -1168,7 +1171,7 @@
 
                 <div class="section-box gold-panel rounded-lg p-3.5 space-y-3 font-mono">
                     <div class="pb-1.5 gold-divider">
-                        <h3 class="text-xs font-bold text-amber-300 tracking-widest">REDEEM KODE</h3>
+                        <h3 class="text-xs font-bold text-amber-300 tracking-widest">LISENSI &amp; KUPON STUDIO (REDEEM)</h3>
                     </div>
                     <div class="flex items-center gap-2">
                         <input type="text" id="sys-help-code-input" spellcheck="false" autocomplete="off" autocapitalize="none" autocorrect="off" oninput="this.value=this.value.replace(/\s+/g,'')" onkeydown="if(event.key==='Enter'){event.preventDefault();submitHelpRedeem('system');}" class="sys-input flex-1 min-w-0 rounded px-3 py-2 font-mono text-xs border-amber-400/40" placeholder="Tempel kode...">
@@ -1234,8 +1237,8 @@
 
             <div class="flex items-center justify-between gap-2 pb-2 border-b border-cyan-500/35">
                 <div class="min-w-0">
-                    <h2 class="sys-title font-black text-base sm:text-lg tracking-[0.16em] text-cyan-300 truncate">🧠 KUIS BERJENJANG ALTA</h2>
-                    <div class="text-[10px] text-slate-400">Ujian Satu Arah — Jawab benar untuk maju permanen ke level berikutnya</div>
+                    <h2 class="sys-title font-black text-base sm:text-lg tracking-[0.16em] text-cyan-300 truncate">🧠 ALTA QUIZ LAB</h2>
+                    <div class="text-[10px] text-slate-400">PT SISTEM ALTA • Ujian Satu Arah — Jawab benar untuk maju permanen</div>
                 </div>
                 <div class="text-right shrink-0 space-y-1">
                     <span id="qz-progress-badge" class="inline-block px-2 py-0.5 rounded bg-cyan-950 border border-cyan-400/60 text-cyan-200 font-bold text-[10px]">LEVEL 1</span>
@@ -1686,7 +1689,7 @@
     <div id="modal-update-logs" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-3">
         <div class="status-frame rounded-xl w-full max-w-[460px] p-4 sm:p-5 space-y-3 font-mono text-xs max-h-[88dvh] overflow-y-auto border border-cyan-500/50">
             <div class="flex items-center justify-between pb-2 border-b border-cyan-500/35">
-                <span class="sys-title font-bold text-sm tracking-wider text-cyan-300">📜 CATATAN PEMBARUAN (<span id="modal-update-ver-label" data-alta-version>v2.8.1</span>)</span>
+                <span class="sys-title font-bold text-sm tracking-wider text-cyan-300">📜 CATATAN PEMBARUAN (<span id="modal-update-ver-label" data-alta-version>v2.9.0</span>)</span>
                 <button type="button" onclick="closeModal('modal-update-logs')" class="text-slate-400 hover:text-white text-base px-1">✕</button>
             </div>
             <div id="modal-update-logs-list" class="space-y-2 text-[11px]"></div>
@@ -1750,5 +1753,7 @@
     <script src="./js/alta-storage-chain.js"></script>
     <script src="./js/alta-player-ui.js"></script>
     <script src="./js/alta-gameplay.js"></script>
+    <script src="./js/alta-profile.js"></script>
+    <script src="./js/alta-studio.js"></script>
 </body>
 </html>

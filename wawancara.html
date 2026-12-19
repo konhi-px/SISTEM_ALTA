@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Ruang Wawancara ALTA // Diorama AI &amp; PvP</title>
-    <meta name="description" content="Mini-game diorama Ruang Wawancara ALTA — hadapi HRD ALTA dengan AI kontekstual, kumpulkan 13 gelar receh, mode Solo, Pass-and-Play, Duel AI, dan Room 2-Tab.">
+    <title>Ruang Rekrutmen &amp; HRD // PT SISTEM ALTA</title>
+    <meta name="description" content="PT SISTEM ALTA — Ruang Rekrutmen &amp; HRD: diorama interaktif, Smart Local v2 AI, PvP Online lintas HP, PvP 1 HP, PvP 2-Tab, dan Duel AI.">
     <meta name="theme-color" content="#070b14">
     <link rel="manifest" href="./manifest.json">
     <link rel="icon" type="image/svg+xml" href="./public/icon.svg">
@@ -19,7 +19,7 @@
             <div class="ww-top-row ww-top-row-primary">
                 <div class="ww-top-left">
                     <a href="./index.html" class="ww-back-btn">← Lobi</a>
-                    <span id="ww-version-pill" class="ww-ver-pill mono" data-alta-version>v2.8.1</span>
+                    <span id="ww-version-pill" class="ww-ver-pill mono" data-alta-version>v2.9.0</span>
                 </div>
                 <div class="ww-top-right">
                     <button type="button" id="ww-btn-gallery" class="ww-chip-btn mono" title="Galeri Gelar">🏅 <span id="ww-gallery-count">0/13</span></button>
@@ -264,20 +264,23 @@
             <div class="ww-queue-wrap">
                 <span class="ww-queue-tag mono">ANTREAN</span>
                 <div id="ww-queue-strip" class="ww-queue-strip mono" aria-label="Antrean Pelamar"></div>
+                <button type="button" id="ww-btn-event-drawer" class="ww-event-chip mono" title="Status Event Chaos Live">🎉 Event</button>
             </div>
 
-            <!-- Symmetric 3x2 Mode Grid -->
+            <!-- Symmetric 3x2 Mode Grid (6 tombol penuh tanpa slot kosong) -->
             <nav class="ww-mode-bar" aria-label="Pilih Mode Wawancara">
                 <button type="button" id="ww-tab-soloApplicant" class="ww-mode-btn is-active" data-mode="soloApplicant">🎤 Pelamar</button>
-                <button type="button" id="ww-tab-soloHrd" class="ww-mode-btn" data-mode="soloHrd">👔 Jadi HRD</button>
-                <button type="button" id="ww-tab-passAndPlay" class="ww-mode-btn" data-mode="passAndPlay">📱 1 HP</button>
-                <button type="button" id="ww-tab-duelAi" class="ww-mode-btn" data-mode="duelAi">⚔️ Duel AI</button>
-                <button type="button" id="ww-tab-room2Tab" class="ww-mode-btn" data-mode="room2Tab">🪟 2-Tab</button>
-                <button type="button" id="ww-btn-event-drawer" class="ww-mode-btn ww-event-slot-btn">🎉 Event</button>
-                <button type="button" id="ww-tab-onlineRoom" class="ww-mode-btn hidden" data-mode="onlineRoom">🌐 Online</button>
+                <button type="button" id="ww-tab-soloHrd" class="ww-mode-btn" data-mode="soloHrd">🧑‍💼 Jadi HRD</button>
+                <button type="button" id="ww-tab-onlineRoom" class="ww-mode-btn" data-mode="onlineRoom">⚔️ PvP Online</button>
+                <button type="button" id="ww-tab-passAndPlay" class="ww-mode-btn" data-mode="passAndPlay">📱 PvP 1 HP</button>
+                <button type="button" id="ww-tab-room2Tab" class="ww-mode-btn" data-mode="room2Tab">🪟 PvP 2-Tab</button>
+                <button type="button" id="ww-tab-duelAi" class="ww-mode-btn" data-mode="duelAi">⚡ Duel AI</button>
             </nav>
 
-            <div id="ww-question-bar" class="ww-question-bar">Pertanyaan: "Kenapa Anda ingin bekerja di Divisi ALTA?"</div>
+            <!-- Mini CV Strip dari KTP & CV Digital ALTA (baca-saja) -->
+            <div id="ww-cv-strip" class="ww-cv-strip hidden mono"></div>
+
+            <div id="ww-question-bar" class="ww-question-bar">Pertanyaan: "Kenapa Anda ingin bekerja di PT SISTEM ALTA?"</div>
 
             <div id="ww-hrd-timer-wrap" class="ww-timer-wrap hidden mono">
                 <span>⏱️ Auto-Switch AI:</span>
@@ -332,6 +335,7 @@
         </div>
     </div>
 
+    <script src="./js/alta-profile.js"></script>
     <script src="./js/wawancara-data.js"></script>
     <script src="./js/wawancara-audio.js"></script>
     <script src="./js/wawancara-sync.js"></script>

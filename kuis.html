@@ -3,18 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>KUIS ALTA // Ujian Pengetahuan Berjenjang</title>
-    <meta name="description" content="Halaman khusus KUIS ALTA — Ujian Pengetahuan Berjenjang satu arah terhubung langsung dengan akun SISTEM - ALTA.">
+    <title>ALTA Quiz Lab // PT SISTEM ALTA</title>
+    <meta name="description" content="ALTA Quiz Lab — Ujian Pengetahuan Berjenjang satu arah PT SISTEM ALTA.">
     <meta name="theme-color" content="#090d16">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="KUIS ALTA">
+    <meta name="apple-mobile-web-app-title" content="ALTA Quiz Lab">
     <link rel="manifest" href="./manifest.json">
     <link rel="icon" type="image/svg+xml" href="./public/icon.svg">
     <link rel="apple-touch-icon" href="./public/apple-touch-icon.png">
     <script src="./js/alta-fx-guard.js"></script>
     <link rel="stylesheet" href="./css/kuis.css">
+    <link rel="stylesheet" href="./css/alta-studio.css">
 </head>
 <body>
     <div id="qz-toast" class="toast mono" role="status" aria-live="polite"></div>
@@ -37,7 +38,7 @@
                 </button>
             </div>
             <div class="topbar-row topbar-row-status mono">
-                <span class="badge-chip ver" id="qz-version-pill" data-alta-version>v2.8.1</span>
+                <span class="badge-chip ver" id="qz-version-pill" data-alta-version>v2.9.0</span>
                 <div class="topbar-status-right">
                     <button type="button" id="btn-pwa-install" class="badge-chip pwa hidden">📲 Pasang</button>
                     <span class="badge-chip live" id="qz-live-pill">🟢 <span id="qz-online-count">0</span> Online Live</span>
@@ -48,10 +49,10 @@
         <section class="frame">
             <div class="frame-head">
                 <div class="hero-top-row">
-                    <h1 class="title-main">🧠 KUIS ALTA</h1>
+                    <h1 class="title-main">🧠 ALTA Quiz Lab</h1>
                     <span id="qz-progress-badge" class="level-pill mono">LEVEL 1</span>
                 </div>
-                <div class="sub-main">Ujian Pengetahuan Berjenjang Satu Arah — Jawab benar untuk klaim hadiah &amp; lanjut permanen ke level berikutnya.</div>
+                <div class="sub-main">PT SISTEM ALTA • Ujian Pengetahuan Berjenjang Satu Arah — Jawab benar untuk klaim hadiah &amp; lanjut permanen.</div>
                 <div id="qz-pool-badge" class="pool-line mono">Kas Menara &amp; Kuis: 🪙 0</div>
             </div>
 
@@ -99,5 +100,7 @@
     </main>
 
     <script src="./js/kuis-core.js"></script>
+    <script src="./js/alta-profile.js"></script>
+    <script src="./js/alta-studio.js"></script>
 </body>
 </html>

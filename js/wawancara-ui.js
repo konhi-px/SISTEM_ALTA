@@ -229,7 +229,7 @@
             }
         }
 
-        // Mode toggles — keep exact symmetric 3x2 grid (Event slot vs Online slot)
+        // Mode toggles — keep exact symmetric 3x2 grid (all 6 modes visible, Event chip separate)
         const modeMap = {
             soloApplicant: 'ww-tab-soloApplicant',
             soloHrd: 'ww-tab-soloHrd',
@@ -237,24 +237,45 @@
             duelAi: 'ww-tab-duelAi',
             onlineRoom: 'ww-tab-onlineRoom'
         };
-        const onlineEnabled = Boolean(cfg.modes && cfg.modes.onlineRoom);
         Object.keys(modeMap).forEach(k => {
             const btn = $(modeMap[k]);
             if (!btn) return;
             const enabled = Boolean(cfg.modes && cfg.modes[k]);
-            if (k === 'onlineRoom') {
-                btn.classList.toggle('hidden', !onlineEnabled);
-            }
+            btn.classList.remove('hidden');
             btn.disabled = !enabled;
             btn.classList.toggle('is-disabled', !enabled);
         });
         const eventBtn = $('ww-btn-event-drawer');
         if (eventBtn) {
-            eventBtn.classList.toggle('hidden', onlineEnabled);
+            eventBtn.classList.remove('hidden');
         }
 
+        renderCvStrip();
         renderChaosBanner();
         updateGalleryBadge();
+    }
+
+    function renderCvStrip() {
+        const strip = $('ww-cv-strip');
+        if (!strip) return;
+        const st = eng.getState();
+        if (st.mode !== 'soloApplicant' || !global.ALTA_PROFILE || typeof global.ALTA_PROFILE.getCvSummaryForInterview !== 'function') {
+            strip.classList.add('hidden');
+            return;
+        }
+        const cv = global.ALTA_PROFILE.getCvSummaryForInterview();
+        clearEl(strip);
+        strip.appendChild(el('span', 'ww-cv-tag is-role', cv.roleStatus || 'Pelanggan'));
+        strip.appendChild(el('span', '', `🪪 ${cv.nickname || 'Pelamar'}${cv.memberCode ? ` (${cv.memberCode})` : ''}`));
+        if (Array.isArray(cv.skills) && cv.skills.length) {
+            cv.skills.forEach(s => strip.appendChild(el('span', 'ww-cv-tag', s)));
+        } else {
+            const btnEdit = el('button', 'ww-cv-tag', '+ Isi CV');
+            btnEdit.type = 'button';
+            btnEdit.onclick = () => { if (global.ALTA_PROFILE) global.ALTA_PROFILE.openProfileModal('edit'); };
+            strip.appendChild(btnEdit);
+        }
+        strip.classList.remove('hidden');
     }
 
     function renderChaosBanner() {
@@ -651,75 +672,191 @@
         if (st.mode === 'room2Tab' || st.mode === 'onlineRoom') {
             const sState = sync.getState();
             if (!sState.roomCode) {
+                const panel = el('div', 'ww-room-panel');
+
+                if (st.mode === 'onlineRoom') {
+                    const subRow = el('div', 'ww-room-sub-row');
+                    const subSel = el('select', 'ww-room-select');
+                    [
+                        ['hrd_vs_applicant', 'HRD vs Pelamar'],
+                        ['duel_2p', 'Duel 2 Pelamar']
+                    ].forEach(([val, lbl]) => {
+                        const opt = el('option', '', lbl);
+                        opt.value = val;
+                        subSel.appendChild(opt);
+                    });
+                    const visSel = el('select', 'ww-room-select');
+                    [
+                        ['public', 'Publik'],
+                        ['private', 'Privat']
+                    ].forEach(([val, lbl]) => {
+                        const opt = el('option', '', lbl);
+                        opt.value = val;
+                        visSel.appendChild(opt);
+                    });
+                    subRow.appendChild(subSel);
+                    subRow.appendChild(visSel);
+                    panel.appendChild(subRow);
+
+                    const codeInp = el('input', 'ww-input');
+                    codeInp.maxLength = 4;
+                    codeInp.placeholder = 'KODE 4 HURUF (GABUNG)';
+                    panel.appendChild(codeInp);
+
+                    const row = el('div', 'ww-btn-row');
+                    const btnCreate = el('button', 'ww-btn ww-btn-gold', '⚔️ Buat Room');
+                    btnCreate.type = 'button';
+                    btnCreate.onclick = async () => {
+                        btnCreate.disabled = true;
+                        const r = await sync.createOnlineRoom(player, {
+                            role: subSel.value === 'duel_2p' ? 'pelamar' : 'hrd',
+                            subMode: subSel.value,
+                            isPublic: visSel.value === 'public'
+                        });
+                        btnCreate.disabled = false;
+                        if (!r.ok) return showToast(r.error, true);
+                        global.__wwSeenRoomEvents = {};
+                        showToast(`Room Online ${r.roomCode} dibuat! Bagikan kodenya.`);
+                        renderModeControls();
+                    };
+                    const btnJoin = el('button', 'ww-btn ww-btn-cyan', 'Masuk');
+                    btnJoin.type = 'button';
+                    btnJoin.onclick = async () => {
+                        const code = sync.sanitizeCode(codeInp.value);
+                        if (code.length !== 4) return showToast('Masukkan kode 4 karakter.', true);
+                        btnJoin.disabled = true;
+                        const r = await sync.joinOnlineRoom(code, player, 'pelamar');
+                        btnJoin.disabled = false;
+                        if (!r.ok) return showToast(r.error, true);
+                        global.__wwSeenRoomEvents = {};
+                        showToast(`Gabung Room Online ${code}!`);
+                        renderModeControls();
+                    };
+                    row.appendChild(btnCreate);
+                    row.appendChild(btnJoin);
+                    panel.appendChild(row);
+
+                    // Public Rooms list (manual Refresh, ZERO auto-polling outside room)
+                    const pubHead = el('div', 'ww-room-bar');
+                    pubHead.appendChild(el('span', 'ww-mini-hint', 'Room Terbuka (maks. 10, Refresh manual)'));
+                    const btnRef = el('button', 'ww-btn ww-btn-ghost ww-sm', '↻ Refresh');
+                    btnRef.type = 'button';
+                    const pubList = el('div', 'ww-pub-list');
+                    const loadPub = async () => {
+                        clearEl(pubList);
+                        pubList.appendChild(el('div', 'ww-mini-hint', 'Memuat daftar room...'));
+                        const lr = await sync.listPublicRooms();
+                        clearEl(pubList);
+                        if (!lr.ok || !lr.rooms.length) {
+                            pubList.appendChild(el('div', 'ww-mini-hint', lr.ok ? 'Belum ada room publik menunggu.' : lr.error));
+                            return;
+                        }
+                        lr.rooms.forEach(rm => {
+                            const item = el('div', 'ww-pub-item');
+                            const meta = el('div', 'ww-pub-meta', `${rm.roomCode} • ${rm.hostName || 'Host'} (${rm.subMode === 'duel_2p' ? 'Duel 2P' : 'HRD vs Pelamar'})`);
+                            const bGo = el('button', 'ww-btn ww-btn-cyan ww-sm', 'Gabung');
+                            bGo.type = 'button';
+                            bGo.onclick = async () => {
+                                const jr = await sync.joinOnlineRoom(rm.roomCode, player, 'pelamar');
+                                if (!jr.ok) return showToast(jr.error, true);
+                                global.__wwSeenRoomEvents = {};
+                                showToast(`Masuk ke Room ${rm.roomCode}!`);
+                                renderModeControls();
+                            };
+                            item.appendChild(meta);
+                            item.appendChild(bGo);
+                            pubList.appendChild(item);
+                        });
+                    };
+                    btnRef.onclick = loadPub;
+                    pubHead.appendChild(btnRef);
+                    panel.appendChild(pubHead);
+                    panel.appendChild(pubList);
+                    panel.appendChild(el('div', 'ww-mini-hint', 'Tamu lokal bermain gratis (0 G). Polling 2,8 detik hanya aktif di dalam room & otomatis jeda saat layar disembunyikan.'));
+                    box.appendChild(panel);
+                    return;
+                }
+
+                // Room 2-Tab (BroadcastChannel local)
                 const row = el('div', 'ww-btn-row');
                 const codeInp = el('input', 'ww-input');
                 codeInp.maxLength = 4;
                 codeInp.placeholder = 'KODE 4 HURUF';
-                const btnCreate = el('button', 'ww-btn ww-btn-gold', st.mode === 'onlineRoom' ? '🌐 Buat Room' : '🪟 Buat Room');
+                const btnCreate = el('button', 'ww-btn ww-btn-gold', '🪟 Buat Room');
                 btnCreate.type = 'button';
-                btnCreate.onclick = async () => {
-                    if (st.mode === 'onlineRoom') {
-                        const r = await sync.createOnlineRoom(player, 'hrd');
-                        if (!r.ok) return showToast(r.error, true);
-                        showToast(`Room Online ${r.roomCode} dibuat! Bagikan kodenya.`);
-                    } else {
-                        const r = sync.openBroadcastRoom(codeInp.value, 'hrd', player.playerName);
-                        if (!r.ok) return showToast(r.error, true);
-                        showToast(`Room 2-Tab ${r.roomCode} siap! Buka tab kedua dengan kode sama.`);
-                    }
+                btnCreate.onclick = () => {
+                    const r = sync.openBroadcastRoom(codeInp.value, 'hrd', player.playerName);
+                    if (!r.ok) return showToast(r.error, true);
+                    showToast(`Room 2-Tab ${r.roomCode} siap! Buka tab kedua dengan kode sama.`);
                     renderModeControls();
                 };
                 const btnJoin = el('button', 'ww-btn ww-btn-cyan', 'Masuk');
                 btnJoin.type = 'button';
-                btnJoin.onclick = async () => {
+                btnJoin.onclick = () => {
                     const code = sync.sanitizeCode(codeInp.value);
                     if (code.length !== 4) return showToast('Masukkan kode 4 karakter.', true);
-                    if (st.mode === 'onlineRoom') {
-                        const r = await sync.joinOnlineRoom(code, player, 'pelamar');
-                        if (!r.ok) return showToast(r.error, true);
-                        showToast(`Gabung Room Online ${code}!`);
-                    } else {
-                        const r = sync.openBroadcastRoom(code, 'pelamar', player.playerName);
-                        if (!r.ok) return showToast(r.error, true);
-                        showToast(`Terhubung ke Room 2-Tab ${code}!`);
-                    }
+                    const r = sync.openBroadcastRoom(code, 'pelamar', player.playerName);
+                    if (!r.ok) return showToast(r.error, true);
+                    showToast(`Terhubung ke Room 2-Tab ${code}!`);
                     renderModeControls();
                 };
-                box.appendChild(codeInp);
+                panel.appendChild(codeInp);
                 row.appendChild(btnCreate);
                 row.appendChild(btnJoin);
-                box.appendChild(row);
-                box.appendChild(el('div', 'ww-mini-hint', st.mode === 'onlineRoom'
-                    ? 'Polling server hanya aktif selama Anda di dalam room ini.'
-                    : 'Room 2-Tab berjalan 100% lokal (0 kuota server).'));
+                panel.appendChild(row);
+                panel.appendChild(el('div', 'ww-mini-hint', 'Room 2-Tab berjalan 100% lokal (0 kuota server).'));
+                box.appendChild(panel);
                 return;
             }
 
             const top = el('div', 'ww-room-bar');
-            top.appendChild(el('span', 'ww-room-code', `ROOM: ${sState.roomCode} (${sState.transport === 'online' ? 'Online' : '2-Tab'})`));
+            const roleTag = sState.transport === 'online'
+                ? `${sState.roomCode} • ${sState.myRole === 'hrd' ? 'HRD' : 'Pelamar'}${sState.isGuest ? ' (0G)' : ''}`
+                : `${sState.roomCode} (2-Tab)`;
+            top.appendChild(el('span', 'ww-room-code', `ROOM: ${roleTag}`));
+            const barBtns = el('div', 'ww-btn-row');
+            const copyBtn = el('button', 'ww-btn ww-btn-cyan ww-sm', 'Salin');
+            copyBtn.type = 'button';
+            copyBtn.onclick = () => {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(sState.roomCode).then(() => showToast(`Kode ${sState.roomCode} disalin!`)).catch(() => showToast(`Kode: ${sState.roomCode}`));
+                } else {
+                    showToast(`Kode Room: ${sState.roomCode}`);
+                }
+            };
             const leaveBtn = el('button', 'ww-btn ww-btn-ghost ww-sm', 'Keluar');
             leaveBtn.type = 'button';
-            leaveBtn.onclick = () => { sync.leaveRoom(); eng.stopHrdTimer(); renderModeControls(); };
-            top.appendChild(leaveBtn);
+            leaveBtn.onclick = async () => {
+                await sync.leaveRoom(player);
+                eng.stopHrdTimer();
+                renderModeControls();
+            };
+            barBtns.appendChild(copyBtn);
+            barBtns.appendChild(leaveBtn);
+            top.appendChild(barBtns);
             box.appendChild(top);
 
             const comp = el('div', 'ww-composer-row');
             const inp = el('textarea', 'ww-textarea');
-            inp.maxLength = 220;
+            inp.maxLength = 140;
             inp.rows = 2;
-            inp.placeholder = 'Kirim jawaban sebagai Pelamar ke room ini...';
+            inp.placeholder = sState.myRole === 'hrd'
+                ? 'Kirim pertanyaan / komentar HRD (maks. 140)...'
+                : 'Kirim jawaban sebagai Pelamar (maks. 140)...';
             const sendBtn = el('button', 'ww-btn ww-btn-gold ww-btn-send', 'Kirim');
             sendBtn.type = 'button';
             sendBtn.onclick = async () => {
-                const text = data.maskBlockedWords(inp.value, cfg.blockedWords).text;
+                const text = data.maskBlockedWords(inp.value, cfg.blockedWords).text.slice(0, 140);
                 if (!text) return showToast('Tulis pesan dulu ya!', true);
-                appendChat('player', `🧑 ${player.playerName}`, text);
-                inp.value = '';
                 if (sState.transport === 'broadcast') {
+                    appendChat(sState.myRole === 'hrd' ? 'hrd' : 'player', sState.myRole === 'hrd' ? `👔 ${player.playerName}` : `🧑 ${player.playerName}`, text);
                     sync.sendBroadcast('APPLICANT_ANSWER', { playerName: player.playerName, text });
+                    inp.value = '';
                 } else {
-                    const r = await sync.sendOnlineAction(player, 'answer', { text });
-                    if (!r.ok) showToast(r.error, true);
+                    const actType = sState.myRole === 'hrd' ? 'question' : 'answer';
+                    const r = await sync.sendOnlineAction(player, actType, { text });
+                    if (!r.ok) return showToast(r.error, true);
+                    inp.value = '';
                 }
             };
             comp.appendChild(inp);
@@ -728,10 +865,11 @@
             box.appendChild(buildHrdDecisionGrid(async (v) => {
                 if (sState.transport === 'broadcast') {
                     sync.sendBroadcast('HRD_VERDICT', { verdict: v, by: player.playerName });
+                    finalizeHrdDecision(v, false);
                 } else {
-                    await sync.sendOnlineAction(player, 'verdict', { verdict: v });
+                    const r = await sync.sendOnlineAction(player, 'verdict', { verdict: v });
+                    if (!r.ok) return showToast(r.error, true);
                 }
-                finalizeHrdDecision(v, false);
             }));
             return;
         }
@@ -845,12 +983,20 @@
         eng.startHrdTimer(updateHrdTimerUi, () => handleHrdAutoSwitch());
     }
 
-    function handleHrdAutoSwitch() {
+    async function handleHrdAutoSwitch() {
         const st = eng.getState();
         const cfg = data.getConfig();
+        const sState = sync.getState();
         const sample = st.currentApplicant ? st.currentApplicant.pitch : st.lastAnswer;
         const evalRes = eng.evaluateAnswer(sample || 'Saya ingin bekerja.', { forceVerdict: true });
-        appendChat('hrd', `🤖 ${cfg.persona.hrdName} (Auto-Switch)`, `Waktu HRD habis! Saya langsung menilai: ${evalRes.reply}`);
+        appendChat('hrd', `🤖 ${cfg.persona.hrdName} (Auto-Switch)`, `Waktu HRD habis! Smart Local v2 mengambil alih: ${evalRes.reply}`);
+        if (sState && sState.transport === 'online' && sState.roomCode) {
+            const player = data.readLocalPlayerContext();
+            await sync.sendOnlineAction(player, 'ai_takeover', {
+                verdict: evalRes.verdict || 'MAGANG',
+                text: String(evalRes.reply || '').slice(0, 140)
+            });
+        }
         finalizeHrdDecision(evalRes.verdict || 'MAGANG', true, evalRes.reason);
     }
 
@@ -926,6 +1072,16 @@
         } else if (txRes && txRes.code === 'CONFIG_CHANGED') {
             goldNote = 'Pengaturan ekonomi diperbarui Admin — hadiah dihitung ulang.';
             applyConfigToUi(data.getConfig(), 'config_changed');
+        }
+
+        // Forced Appeal ("BANDING PAKSA") when rejected/kicked in soloApplicant mode
+        if (st.mode === 'soloApplicant' && (verdict === 'DITOLAK' || verdict === 'DIUSIR') && typeof eng.submitForcedAppeal === 'function') {
+            eng.submitForcedAppeal(verdict, reason).then((ap) => {
+                if (ap && ap.notice) {
+                    appendChat('hrd', '🚨 Sistem Banding Paksa', ap.notice);
+                    showToast(ap.notice, false);
+                }
+            }).catch(() => {});
         }
 
         updateGalleryBadge();
@@ -1034,16 +1190,39 @@
         } else if (msg.type === 'HRD_VERDICT' && msg.payload) {
             finalizeHrdDecision(String(msg.payload.verdict || 'MAGANG').toUpperCase(), false);
         } else if (msg.type === 'ONLINE_STATE' && msg.room) {
+            global.__wwSeenRoomEvents = global.__wwSeenRoomEvents || {};
             const evs = Array.isArray(msg.room.events) ? msg.room.events : [];
-            const last = evs[evs.length - 1];
-            if (last && last.id !== global.__wwLastOnlineEvId) {
-                global.__wwLastOnlineEvId = last.id;
-                if (last.type === 'answer') {
-                    appendChat('player', `🧑 ${data.cleanText(last.byName || 'Pelamar', 28)}`, data.maskBlockedWords(last.text, cfg.blockedWords).text);
-                } else if (last.type === 'verdict') {
-                    finalizeHrdDecision(String(last.verdict || 'MAGANG').toUpperCase(), false);
+            evs.forEach(ev => {
+                if (!ev || !ev.id || global.__wwSeenRoomEvents[ev.id]) return;
+                global.__wwSeenRoomEvents[ev.id] = true;
+                const safeBy = data.cleanText(ev.byName || 'Pemain', 20);
+                if (ev.type === 'question' || ev.type === 'comment') {
+                    appendChat('hrd', `👔 ${safeBy}`, data.maskBlockedWords(ev.text, cfg.blockedWords).text);
+                } else if (ev.type === 'answer') {
+                    const txt = data.maskBlockedWords(ev.text, cfg.blockedWords).text;
+                    st.lastAnswer = txt;
+                    appendChat('player', `🧑 ${safeBy}`, txt);
+                    if (sync.getState().myRole === 'hrd') {
+                        st.phase = 'hrd_turn';
+                        eng.startHrdTimer(updateHrdTimerUi, () => handleHrdAutoSwitch());
+                        renderModeControls();
+                    }
+                } else if (ev.type === 'ai_takeover') {
+                    appendChat('hrd', `🤖 ${cfg.persona.hrdName} (Auto-Switch AI)`, data.maskBlockedWords(ev.text || 'AI mengambil alih putusan.', cfg.blockedWords).text);
+                    finalizeHrdDecision(String(ev.verdict || 'MAGANG').toUpperCase(), true);
+                } else if (ev.type === 'verdict') {
+                    finalizeHrdDecision(String(ev.verdict || 'MAGANG').toUpperCase(), false);
+                } else if (ev.type === 'leave') {
+                    appendChat('hrd', '🚪 Sistem Room', `${safeBy} meninggalkan ruangan.`);
+                    if (ev.role === 'hrd' && st.phase !== 'result') {
+                        handleHrdAutoSwitch();
+                    }
                 }
-            }
+            });
+        } else if (msg.type === 'ONLINE_EXPIRED') {
+            showToast('Room online kedaluwarsa (TTL 20 menit).', true);
+            sync.leaveRoom(data.readLocalPlayerContext());
+            renderModeControls();
         }
     }
 

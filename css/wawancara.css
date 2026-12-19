@@ -1133,16 +1133,107 @@ html, body {
 .ww-room-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .ww-room-code { font-size: 11.5px; font-weight: 900; color: #38bdf8; }
 
-.ww-decision-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.ww-event-chip {
+    flex-shrink: 0;
+    padding: 4px 8px;
+    border-radius: 8px;
+    border: 1px solid rgba(245, 197, 66, 0.45);
+    background: rgba(120, 53, 15, 0.34);
+    color: #fde68a;
+    font-size: 10px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.ww-event-chip.is-chaos-live {
+    border-color: #f43f5e;
+    color: #ffe4e6;
+    background: linear-gradient(135deg, rgba(244, 63, 94, 0.4), rgba(245, 197, 66, 0.32));
+    box-shadow: 0 0 10px rgba(244, 63, 94, 0.4);
+}
+.ww-cv-strip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 9px;
+    padding: 5px 9px;
+    font-size: 10.5px;
+    color: #bae6fd;
+}
+.ww-cv-tag {
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: rgba(245, 197, 66, 0.16);
+    border: 1px solid rgba(245, 197, 66, 0.38);
+    color: #fde68a;
+    font-size: 9.5px;
+    font-weight: 800;
+}
+.ww-room-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+.ww-room-sub-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.ww-room-select {
+    flex: 1;
+    min-height: 38px;
+    border-radius: 8px;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    background: #070b14;
+    color: #f8fafc;
+    padding: 6px 8px;
+    font-size: 11.5px;
+    font-weight: 700;
+}
+.ww-pub-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    max-height: 150px;
+    overflow-y: auto;
+}
+.ww-pub-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    background: rgba(7, 11, 20, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    font-size: 11px;
+}
+.ww-pub-meta { min-width: 0; color: #e2e8f0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ww-decision-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    width: 100%;
+    padding-bottom: max(2px, env(safe-area-inset-bottom));
+}
 .ww-stamp-btn {
     min-height: 44px;
-    padding: 9px 6px;
+    padding: 9px 8px;
     border-radius: 10px;
     border: 1.5px solid;
-    background: rgba(7, 11, 20, 0.85);
+    background: rgba(7, 11, 20, 0.9);
     font-size: 12px;
     font-weight: 900;
     cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
 }
 .ww-stamp-btn.is-accept { color: var(--ww-accept); border-color: var(--ww-accept); }
 .ww-stamp-btn.is-intern { color: var(--ww-intern); border-color: var(--ww-intern); }

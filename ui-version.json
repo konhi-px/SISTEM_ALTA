@@ -1,10 +1,10 @@
 {
-  "version": "2.8.1",
-  "buildId": "20261218-5",
-  "note": "Upgrade Ruang Wawancara ALTA v2.8.1: tombol khusus lobi, diorama hidup 6 ekspresi + animasi TTS, Smart Local v2 AI kontekstual multi-turn, dan proxy LLM opsional.",
+  "version": "2.9.0",
+  "buildId": "20261219-1",
+  "note": "PT SISTEM ALTA v2.9.0: PvP Online lintas HP + grid 3x2/2x2, identitas KTP & CV digital fiktif (NIK 99), Etalase Game/Ulasan/QA Bounty, Banding Paksa, dan Admin IT Console baru.",
   "forceReload": false,
-  "updatedAt": 1797674700000,
-  "updatedAtWita": "2026-12-18 17:45:00 WITA",
+  "updatedAt": 1797678600000,
+  "updatedAtWita": "2026-12-19 11:10:00 WITA",
   "minCompatible": "15.0.0",
-  "swCache": "alta-pwa-v2.8.1"
+  "swCache": "alta-pwa-v2.9.0"
 }

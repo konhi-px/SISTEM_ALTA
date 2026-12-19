@@ -84,9 +84,28 @@ let _custBaselineMemCache = { at: 0, doc: null };
 const INTERVIEW_LIVE_KEY = 'config:interview_live';
 const INTERVIEW_BASELINE_FILE = 'interview-config.json';
 const INTERVIEW_ROOM_PREFIX = 'interview:room:';
-const INTERVIEW_ROOM_TTL_SEC = 600;
+const INTERVIEW_ROOM_PUBLIC_KEY = 'interview:room_public_index';
+const INTERVIEW_ROOM_TTL_SEC = 1200; // 20 menit
 const INTERVIEW_BASELINE_CACHE_MS = 60000;
 let _interviewBaselineMemCache = { at: 0, doc: null };
+
+const STUDIO_CATALOG_KEY = 'studio:catalog_v1';
+const STUDIO_REVIEWS_PREFIX = 'studio:reviews_v1:';
+const STUDIO_QA_KEY = 'studio:qa_tickets_v1';
+const STUDIO_APPEALS_KEY = 'studio:appeals_v1';
+const STUDIO_PROFILES_PREFIX = 'studio:profile_v1:';
+const STUDIO_NO_STORE_HEADERS = {
+    'Cache-Control': 'no-store, no-cache, private, max-age=0',
+    'Vary': 'Origin'
+};
+const STUDIO_DEFAULT_CATALOG = [
+    { id: 'tower', name: 'ALTA Tower', status: 'Live', desc: 'Tantangan naik lantai & evaluasi Tier Lisensi / QA dari Rank F hingga S.', href: '#tower' },
+    { id: 'quiz', name: 'ALTA Quiz Lab', status: 'Live', desc: 'Uji ketangkasan logika, lore, dan pengetahuan studio untuk klaim hadiah.', href: './kuis.html' },
+    { id: 'interview', name: 'Ruang Wawancara & HRD', status: 'Live', desc: 'Simulasi rekrutmen Smart Local v2, PvP Online lintas HP, dan 13 gelar unik.', href: './wawancara.html' },
+    { id: 'sound', name: 'Sound Studio (Radio MP3)', status: 'Live', desc: 'Request musik MP3 & suasana audio kantor selama bermain.', href: '#sound' },
+    { id: 'license', name: 'Lisensi & Kupon Studio', status: 'Beta', desc: 'Klaim kupon langka EMAS, PERAK, dan KAYU sesuai kuota ekonomi tertutup.', href: '#coupon' },
+    { id: 'next_release', name: 'Slot Rilis Berikutnya', status: 'Segera Hadir', desc: 'Proyek rahasia gelombang 2 PT SISTEM ALTA sedang dirancang di studio.', href: '' }
+];
 
 const ONLINE_USERS_CACHE_URL = 'https://internal.alta/online-users';
 const ONLINE_USERS_TTL_MS = 300000; // 5 menit (0-KV)
@@ -2416,7 +2435,7 @@ function createDefaultInterviewBaseline(now = Date.now()) {
         updatedAt: now,
         enabled: true,
         maintenanceMessage: 'Ruang Wawancara ALTA sedang ditutup sementara.',
-        modes: { soloApplicant: true, soloHrd: true, passAndPlay: true, duelAi: true, onlineRoom: false },
+        modes: { soloApplicant: true, soloHrd: true, passAndPlay: true, duelAi: true, onlineRoom: true },
         aiMode: 'smart_local',
         roastLevel: 'komedi',
         persona: { hrdName: 'HRD ALTA', department: 'DIVISI REKRUTMEN ALTA', defaultMood: 'judes' },
@@ -5889,83 +5908,233 @@ export default {
                 }, 200, { 'X-Alta-Interview-Version': String(live.liveVersion) });
             }
 
+            // Helper: profanity mask using interview blockedWords
+            const maskRoomText = (raw, blockedList, maxLen) => {
+                let s = sanitizePlainText(raw || '', maxLen || 140);
+                const list = Array.isArray(blockedList) ? blockedList : [];
+                for (let i = 0; i < list.length; i++) {
+                    const w = String(list[i] || '').trim().toLowerCase();
+                    if (!w || w.length < 2) continue;
+                    const esc = w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                    s = s.replace(new RegExp(`\\b${esc}\\b`, 'gi'), '*'.repeat(Math.min(6, w.length)));
+                }
+                return s;
+            };
+
+            const resolveRoomActor = async (body, allowGuestIssue) => {
+                const rawAcc = body && (body.accountId || body.playerId);
+                const accId = rawAcc ? normalizeAccountId(rawAcc) : '';
+                const rawSecret = body && (body.playerSecret || body.playerKey || request.headers.get('X-Player-Secret') || '');
+                if (accId && isValidAccountId(accId) && rawSecret) {
+                    const playerDoc = await kvGetJson(kv, `player:${accId}`).catch(() => null);
+                    if (!playerDoc) return { ok: false, status: 404, error: 'Akun pemain tidak ditemukan.' };
+                    const authCheck = await verifyPlayerSecretForPurchase(kv, accId, rawSecret, playerDoc);
+                    if (!authCheck.ok) return { ok: false, status: authCheck.status || 401, code: authCheck.code, error: authCheck.error };
+                    return {
+                        ok: true,
+                        actorId: accId,
+                        isGuest: false,
+                        name: sanitizePlainText(body.playerName || playerDoc.playerName || 'Pemain', 20) || 'Pemain',
+                        guestToken: ''
+                    };
+                }
+                const gt = sanitizePlainText((body && body.guestToken) || '', 48);
+                if (gt && /^GST-[A-Z0-9]{10,24}$/.test(gt)) {
+                    return {
+                        ok: true,
+                        actorId: gt,
+                        isGuest: true,
+                        name: sanitizePlainText((body && body.playerName) || 'Tamu Lokal', 20) || 'Tamu Lokal',
+                        guestToken: gt
+                    };
+                }
+                if (allowGuestIssue) {
+                    const rand = (Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-6)).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 14);
+                    const issued = `GST-${rand}`;
+                    return {
+                        ok: true,
+                        actorId: issued,
+                        isGuest: true,
+                        name: sanitizePlainText((body && body.playerName) || 'Tamu Lokal', 20) || 'Tamu Lokal',
+                        guestToken: issued
+                    };
+                }
+                return { ok: false, status: 401, error: 'Diperlukan akun terverifikasi atau token tamu room yang valid.' };
+            };
+
+            const prunePublicRoomIndex = async (nowMs) => {
+                const rawIdx = await kvGetJson(kv, INTERVIEW_ROOM_PUBLIC_KEY).catch(() => null);
+                const list = Array.isArray(rawIdx) ? rawIdx : [];
+                return list.filter(item => item && item.roomCode && Number(item.expiresAt) > nowMs && item.status === 'waiting').slice(0, 20);
+            };
+
+            if (path === '/api/interview/room/list' && request.method === 'GET') {
+                const now = Date.now();
+                const pruned = await prunePublicRoomIndex(now);
+                return jsonResponse({ ok: true, rooms: pruned.slice(0, 10), serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+            }
+
             if (
-                (path === '/api/interview/room/create' || path === '/api/interview/room/join' || path === '/api/interview/room/action') &&
+                (path === '/api/interview/room/create' || path === '/api/interview/room/join' || path === '/api/interview/room/action' || path === '/api/interview/room/leave') &&
                 request.method === 'POST'
             ) {
                 const now = Date.now();
                 const intData = await loadInterviewBaselineAndLive(kv, now, false);
-                if (!intData.merged.modes || !intData.merged.modes.onlineRoom) {
-                    return jsonResponse({ ok: false, code: 'ONLINE_ROOM_DISABLED', error: 'Mode Online Room sedang dimatikan Admin.' }, 403);
-                }
                 const body = await request.json().catch(() => null);
-                const accId = normalizeAccountId(body && (body.accountId || body.playerId));
-                const rawSecret = body && (body.playerSecret || body.playerKey || request.headers.get('X-Player-Secret') || '');
-                if (!isValidAccountId(accId)) return jsonResponse({ ok: false, error: 'accountId tidak valid.' }, 400);
-                const playerDoc = await kvGetJson(kv, `player:${accId}`).catch(() => null);
-                if (!playerDoc) return jsonResponse({ ok: false, error: 'Akun pemain tidak ditemukan.' }, 404);
-                const authCheck = await verifyPlayerSecretForPurchase(kv, accId, rawSecret, playerDoc);
-                if (!authCheck.ok) return jsonResponse({ ok: false, code: authCheck.code, error: authCheck.error }, authCheck.status);
+                if (path !== '/api/interview/room/leave' && (!intData.merged.modes || !intData.merged.modes.onlineRoom)) {
+                    return jsonResponse({ ok: false, code: 'ONLINE_ROOM_DISABLED', error: 'Mode PvP Online sedang dimatikan Admin.' }, 403, STUDIO_NO_STORE_HEADERS);
+                }
+                const blockedWords = (intData.merged && intData.merged.blockedWords) || [];
 
                 if (path === '/api/interview/room/create') {
+                    const actor = await resolveRoomActor(body, true);
+                    if (!actor.ok) return jsonResponse({ ok: false, code: actor.code, error: actor.error }, actor.status || 401, STUDIO_NO_STORE_HEADERS);
                     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
                     let code = '';
-                    for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+                    for (let attempt = 0; attempt < 8; attempt++) {
+                        let cand = '';
+                        for (let i = 0; i < 4; i++) cand += chars[Math.floor(Math.random() * chars.length)];
+                        const existing = await kvGetJson(kv, `${INTERVIEW_ROOM_PREFIX}${cand}`).catch(() => null);
+                        if (!existing) { code = cand; break; }
+                    }
+                    if (!code) return jsonResponse({ ok: false, error: 'Gagal membuat kode room unik. Coba lagi.' }, 503, STUDIO_NO_STORE_HEADERS);
+                    const subMode = (body && body.subMode) === 'duel_2p' ? 'duel_2p' : 'hrd_vs_applicant';
+                    const isPublic = body ? body.isPublic !== false : true;
+                    const hostRole = (body && body.role === 'pelamar') ? 'pelamar' : (subMode === 'duel_2p' ? 'pelamar' : 'hrd');
+                    const hostName = maskRoomText(actor.name, blockedWords, 20) || 'Host';
                     const room = {
                         code,
+                        subMode,
+                        isPublic,
+                        status: 'waiting',
                         createdAt: now,
-                        lastActionAt: now,
-                        members: [{ accountId: accId, name: sanitizePlainText(body.playerName || 'Host', 28), role: sanitizePlainText(body.role || 'hrd', 16) }],
+                        expiresAt: now + INTERVIEW_ROOM_TTL_SEC * 1000,
+                        lastActionAt: 0,
+                        lastByActor: {},
+                        members: [{ actorId: actor.actorId, name: hostName, role: hostRole, isGuest: actor.isGuest }],
                         events: []
                     };
                     await kv.setItem(`${INTERVIEW_ROOM_PREFIX}${code}`, JSON.stringify(room), { expirationTtl: INTERVIEW_ROOM_TTL_SEC });
-                    return jsonResponse({ ok: true, roomCode: code, room, serverTime: now }, 200);
+                    if (isPublic) {
+                        const idx = await prunePublicRoomIndex(now);
+                        idx.unshift({ roomCode: code, hostName, subMode, status: 'waiting', createdAt: now, expiresAt: room.expiresAt });
+                        await kv.setItem(INTERVIEW_ROOM_PUBLIC_KEY, JSON.stringify(idx.slice(0, 20)), { expirationTtl: INTERVIEW_ROOM_TTL_SEC });
+                    }
+                    return jsonResponse({ ok: true, roomCode: code, guestToken: actor.guestToken, room, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
                 }
 
                 const code = String((body && body.roomCode) || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
-                if (code.length !== 4) return jsonResponse({ ok: false, error: 'Kode room wajib 4 karakter.' }, 400);
+                if (code.length !== 4) return jsonResponse({ ok: false, error: 'Kode room wajib 4 karakter.' }, 400, STUDIO_NO_STORE_HEADERS);
                 const room = await kvGetJson(kv, `${INTERVIEW_ROOM_PREFIX}${code}`).catch(() => null);
-                if (!room) return jsonResponse({ ok: false, error: 'Room tidak ditemukan atau sudah kedaluwarsa.' }, 404);
+                if (!room) return jsonResponse({ ok: false, error: 'Room tidak ditemukan atau sudah kedaluwarsa.' }, 404, STUDIO_NO_STORE_HEADERS);
+
+                if (path === '/api/interview/room/leave') {
+                    const actor = await resolveRoomActor(body, false);
+                    if (actor.ok) {
+                        const leaving = (room.members || []).find(m => m.actorId === actor.actorId);
+                        room.members = (room.members || []).filter(m => m.actorId !== actor.actorId);
+                        if (leaving) {
+                            room.events = (Array.isArray(room.events) ? room.events : []).concat([{
+                                id: `${now.toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+                                at: now,
+                                type: 'leave',
+                                byName: leaving.name,
+                                role: leaving.role
+                            }]).slice(-24);
+                        }
+                        if (room.members.length === 0) {
+                            room.status = 'finished';
+                        }
+                        await kv.setItem(`${INTERVIEW_ROOM_PREFIX}${code}`, JSON.stringify(room), { expirationTtl: INTERVIEW_ROOM_TTL_SEC });
+                        const idx = (await prunePublicRoomIndex(now)).filter(item => item.roomCode !== code);
+                        await kv.setItem(INTERVIEW_ROOM_PUBLIC_KEY, JSON.stringify(idx), { expirationTtl: INTERVIEW_ROOM_TTL_SEC });
+                    }
+                    return jsonResponse({ ok: true, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                }
 
                 if (path === '/api/interview/room/join') {
-                    if (!room.members.some(m => m.accountId === accId)) {
-                        if (room.members.length >= 6) return jsonResponse({ ok: false, error: 'Room penuh.' }, 400);
-                        room.members.push({ accountId: accId, name: sanitizePlainText(body.playerName || 'Tamu', 28), role: sanitizePlainText(body.role || 'pelamar', 16) });
+                    const actor = await resolveRoomActor(body, true);
+                    if (!actor.ok) return jsonResponse({ ok: false, code: actor.code, error: actor.error }, actor.status || 401, STUDIO_NO_STORE_HEADERS);
+                    const safeName = maskRoomText(actor.name, blockedWords, 20) || 'Tamu';
+                    let existingMember = (room.members || []).find(m => m.actorId === actor.actorId);
+                    if (!existingMember) {
+                        if ((room.members || []).length >= 2 && room.subMode === 'duel_2p') {
+                            return jsonResponse({ ok: false, error: 'Room duel 2 pemain sudah penuh.' }, 400, STUDIO_NO_STORE_HEADERS);
+                        }
+                        if ((room.members || []).length >= 6) return jsonResponse({ ok: false, error: 'Room penuh.' }, 400, STUDIO_NO_STORE_HEADERS);
+                        const hasHrd = (room.members || []).some(m => m.role === 'hrd');
+                        const assignedRole = room.subMode === 'duel_2p' ? 'pelamar' : (hasHrd ? 'pelamar' : 'hrd');
+                        existingMember = { actorId: actor.actorId, name: safeName, role: assignedRole, isGuest: actor.isGuest };
+                        room.members = (room.members || []).concat([existingMember]);
                     }
-                    room.lastActionAt = now;
+                    room.status = 'active';
+                    room.expiresAt = now + INTERVIEW_ROOM_TTL_SEC * 1000;
                     await kv.setItem(`${INTERVIEW_ROOM_PREFIX}${code}`, JSON.stringify(room), { expirationTtl: INTERVIEW_ROOM_TTL_SEC });
-                    return jsonResponse({ ok: true, roomCode: code, room, serverTime: now }, 200);
+                    if (room.isPublic) {
+                        const idx = (await prunePublicRoomIndex(now)).filter(item => item.roomCode !== code);
+                        await kv.setItem(INTERVIEW_ROOM_PUBLIC_KEY, JSON.stringify(idx), { expirationTtl: INTERVIEW_ROOM_TTL_SEC });
+                    }
+                    return jsonResponse({ ok: true, roomCode: code, guestToken: actor.guestToken, assignedRole: existingMember.role, room, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
                 }
 
-                // Cooldown 2 detik per aksi room
-                if (now - (Number(room.lastActionAt) || 0) < 1500) {
-                    return jsonResponse({ ok: false, code: 'COOLDOWN', error: 'Tunggu sebentar sebelum mengirim aksi berikutnya.' }, 429);
+                // /api/interview/room/action
+                const actor = await resolveRoomActor(body, false);
+                if (!actor.ok) return jsonResponse({ ok: false, code: actor.code, error: actor.error }, actor.status || 401, STUDIO_NO_STORE_HEADERS);
+                const member = (room.members || []).find(m => m.actorId === actor.actorId);
+                if (!member) return jsonResponse({ ok: false, error: 'Anda bukan anggota room ini.' }, 403, STUDIO_NO_STORE_HEADERS);
+
+                room.lastByActor = room.lastByActor && typeof room.lastByActor === 'object' ? room.lastByActor : {};
+                const prevTs = Number(room.lastByActor[actor.actorId]) || 0;
+                const actionType = String((body && body.actionType) || 'answer').toLowerCase();
+                if (actionType !== 'ai_takeover' && (now - prevTs) < 3000) {
+                    return jsonResponse({ ok: false, code: 'COOLDOWN', error: 'Jeda pesan 3 detik. Tunggu sebentar ya.' }, 429, STUDIO_NO_STORE_HEADERS);
                 }
-                const evType = body.actionType === 'verdict' ? 'verdict' : 'answer';
+                const allowedTypes = ['question', 'answer', 'verdict', 'comment', 'ai_takeover'];
+                if (!allowedTypes.includes(actionType)) {
+                    return jsonResponse({ ok: false, error: 'Tipe aksi room tidak valid.' }, 400, STUDIO_NO_STORE_HEADERS);
+                }
+                const allowedVerdicts = ['DITERIMA', 'MAGANG', 'DITOLAK', 'DIUSIR'];
+                const payloadObj = (body && body.payload) || {};
+                const cleanVerdict = allowedVerdicts.includes(String(payloadObj.verdict || '').toUpperCase())
+                    ? String(payloadObj.verdict).toUpperCase()
+                    : 'MAGANG';
                 const ev = {
-                    id: `${now.toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+                    id: `${now.toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
                     at: now,
-                    type: evType,
-                    by: accId,
-                    byName: sanitizePlainText(playerDoc.playerName || accId, 28),
-                    text: evType === 'answer' ? sanitizePlainText((body.payload && body.payload.text) || '', 220) : '',
-                    verdict: evType === 'verdict' ? sanitizePlainText((body.payload && body.payload.verdict) || 'MAGANG', 16).toUpperCase() : ''
+                    type: actionType,
+                    byName: member.name,
+                    role: member.role,
+                    text: (actionType === 'verdict') ? '' : maskRoomText(payloadObj.text || '', blockedWords, 140),
+                    verdict: (actionType === 'verdict' || actionType === 'ai_takeover') ? cleanVerdict : ''
                 };
-                room.events = (Array.isArray(room.events) ? room.events : []).concat([ev]).slice(-20);
+                room.events = (Array.isArray(room.events) ? room.events : []).concat([ev]).slice(-24);
+                room.lastByActor[actor.actorId] = now;
                 room.lastActionAt = now;
+                if (actionType === 'verdict' || actionType === 'ai_takeover') {
+                    room.status = 'finished';
+                }
+                room.expiresAt = now + INTERVIEW_ROOM_TTL_SEC * 1000;
                 await kv.setItem(`${INTERVIEW_ROOM_PREFIX}${code}`, JSON.stringify(room), { expirationTtl: INTERVIEW_ROOM_TTL_SEC });
-                return jsonResponse({ ok: true, room, serverTime: now }, 200);
+                return jsonResponse({ ok: true, room, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
             }
 
             if (path === '/api/interview/room/state' && request.method === 'GET') {
                 const code = String(url.searchParams.get('code') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
-                if (code.length !== 4) return jsonResponse({ ok: false, error: 'Kode room tidak valid.' }, 400);
+                if (code.length !== 4) return jsonResponse({ ok: false, error: 'Kode room tidak valid.' }, 400, STUDIO_NO_STORE_HEADERS);
                 const room = await kvGetJson(kv, `${INTERVIEW_ROOM_PREFIX}${code}`).catch(() => null);
-                if (!room) return jsonResponse({ ok: false, error: 'Room kedaluwarsa.' }, 404);
-                return jsonResponse({ ok: true, room, serverTime: Date.now() }, 200, {
-                    'Cache-Control': 'no-store, no-cache, private, max-age=0',
-                    'Vary': 'Origin'
-                });
+                if (!room) return jsonResponse({ ok: false, error: 'Room kedaluwarsa.' }, 404, STUDIO_NO_STORE_HEADERS);
+                // Strip internal actorIds from public polling state
+                const safeRoom = {
+                    code: room.code,
+                    subMode: room.subMode || 'hrd_vs_applicant',
+                    isPublic: Boolean(room.isPublic),
+                    status: room.status || 'waiting',
+                    createdAt: room.createdAt,
+                    expiresAt: room.expiresAt,
+                    members: (room.members || []).map(m => ({ name: m.name, role: m.role, isGuest: Boolean(m.isGuest) })),
+                    events: Array.isArray(room.events) ? room.events : []
+                };
+                return jsonResponse({ ok: true, room: safeRoom, serverTime: Date.now() }, 200, STUDIO_NO_STORE_HEADERS);
             }
 
             // Optional rate-limited LLM proxy (API key strictly from Cloudflare Secret env.INTERVIEW_LLM_API_KEY)
@@ -6067,6 +6236,443 @@ export default {
                     if (tId) clearTimeout(tId);
                     return jsonResponse({ ok: true, fallback: true, mode: 'smart_local', reason: 'timeout_or_error', serverTime: now }, 200);
                 }
+            }
+
+            // ---------- PT SISTEM ALTA STUDIO (/studio/*) ----------
+            const cleanStudioText = (raw, maxLen) => sanitizePlainText(String(raw || '').replace(/[<>]/g, ''), maxLen || 120);
+            const stripPhotoFromObj = (obj) => {
+                if (!obj || typeof obj !== 'object') return {};
+                const copy = Object.assign({}, obj);
+                delete copy.photoDataUrl;
+                delete copy.playerSecret;
+                delete copy.playerKey;
+                return copy;
+            };
+            const isFreshWebAuthnAdmin = (authRes) => {
+                if (!authRes || !authRes.ok) return false;
+                const sess = authRes.session || {};
+                const layer = String(sess.layer || authRes.mode || '').toLowerCase();
+                return layer === 'webauthn_es256' || authRes.mode === 'master_session';
+            };
+            const loadStudioCatalogMerged = async () => {
+                const overridesRaw = await kvGetJson(kv, STUDIO_CATALOG_KEY).catch(() => null);
+                const overrides = Array.isArray(overridesRaw) ? overridesRaw : [];
+                const merged = [];
+                for (let i = 0; i < STUDIO_DEFAULT_CATALOG.length; i++) {
+                    const base = STUDIO_DEFAULT_CATALOG[i];
+                    const ov = overrides.find(x => x && x.id === base.id) || {};
+                    const revList = await kvGetJson(kv, `${STUDIO_REVIEWS_PREFIX}${base.id}`).catch(() => null);
+                    const revs = Array.isArray(revList) ? revList : [];
+                    const avg = revs.length ? revs.reduce((s, r) => s + (Number(r.rating) || 0), 0) / revs.length : 0;
+                    merged.push({
+                        id: base.id,
+                        name: cleanStudioText(ov.name || base.name, 48),
+                        status: ['Live', 'Beta', 'Segera Hadir'].includes(ov.status) ? ov.status : base.status,
+                        desc: cleanStudioText(ov.desc || base.desc, 160),
+                        href: base.href,
+                        avgRating: Math.round(avg * 10) / 10,
+                        reviewCount: revs.length
+                    });
+                }
+                return merged;
+            };
+
+            if (path === '/studio/profile' && request.method === 'GET') {
+                const accId = normalizeAccountId(url.searchParams.get('accountId') || '');
+                const rawSecret = url.searchParams.get('playerSecret') || request.headers.get('X-Player-Secret') || '';
+                if (!isValidAccountId(accId)) return jsonResponse({ ok: false, error: 'accountId tidak valid.' }, 400, STUDIO_NO_STORE_HEADERS);
+                const playerDoc = await kvGetJson(kv, `player:${accId}`).catch(() => null);
+                if (!playerDoc) return jsonResponse({ ok: false, error: 'Akun tidak ditemukan.' }, 404, STUDIO_NO_STORE_HEADERS);
+                const authCheck = await verifyPlayerSecretForPurchase(kv, accId, rawSecret, playerDoc);
+                if (!authCheck.ok) return jsonResponse({ ok: false, error: authCheck.error }, authCheck.status || 401, STUDIO_NO_STORE_HEADERS);
+                const saved = await kvGetJson(kv, `${STUDIO_PROFILES_PREFIX}${accId}`).catch(() => null);
+                return jsonResponse({ ok: true, profile: saved ? stripPhotoFromObj(saved) : null, serverTime: Date.now() }, 200, STUDIO_NO_STORE_HEADERS);
+            }
+
+            if (path === '/studio/profile' && request.method === 'POST') {
+                const now = Date.now();
+                const body = await request.json().catch(() => null);
+                const accId = normalizeAccountId(body && (body.accountId || body.playerId));
+                const rawSecret = (body && (body.playerSecret || body.playerKey)) || request.headers.get('X-Player-Secret') || '';
+                if (!isValidAccountId(accId)) return jsonResponse({ ok: false, error: 'accountId tidak valid.' }, 400, STUDIO_NO_STORE_HEADERS);
+                const playerDoc = await kvGetJson(kv, `player:${accId}`).catch(() => null);
+                if (!playerDoc) return jsonResponse({ ok: false, error: 'Akun tidak ditemukan.' }, 404, STUDIO_NO_STORE_HEADERS);
+                const authCheck = await verifyPlayerSecretForPurchase(kv, accId, rawSecret, playerDoc);
+                if (!authCheck.ok) return jsonResponse({ ok: false, error: authCheck.error }, authCheck.status || 401, STUDIO_NO_STORE_HEADERS);
+                const existing = await kvGetJson(kv, `${STUDIO_PROFILES_PREFIX}${accId}`).catch(() => null);
+                const rawProf = stripPhotoFromObj((body && body.profile) || {});
+                const allowedSkills = ['Bug Hunter', 'Raja Kuis', 'Penakluk Menara', 'Ahli Fotokopi', 'Speedrunner', 'Tukang Rebahan', 'Kolektor Kupon', 'Sound Engineer'];
+                const nikCand = cleanStudioText(rawProf.nikFiktif || '', 24);
+                const validNik = /^99\d{2}-\d{4}-\d{4}-\d{4}$/.test(nikCand) ? nikCand : '9900-0000-0000-0000';
+                const mcCand = cleanStudioText(rawProf.memberCode || '', 12).toUpperCase();
+                const validMc = /^ALTA-[A-Z0-9]{4}$/.test(mcCand) ? mcCand : `ALTA-${accId.slice(-4)}`;
+                const safeProf = {
+                    memberCode: validMc,
+                    nikFiktif: validNik,
+                    nickname: cleanStudioText(rawProf.nickname || 'Warga ALTA', 20) || 'Warga ALTA',
+                    avatarId: /^av[1-8]$/.test(String(rawProf.avatarId || '')) ? String(rawProf.avatarId) : 'av1',
+                    originCity: cleanStudioText(rawProf.originCity || '', 24),
+                    education: cleanStudioText(rawProf.education || '', 36),
+                    experience: cleanStudioText(rawProf.experience || '', 100),
+                    bio: cleanStudioText(rawProf.bio || '', 80),
+                    motto: cleanStudioText(rawProf.motto || '', 60),
+                    skills: Array.isArray(rawProf.skills) ? Array.from(new Set(rawProf.skills.filter(s => allowedSkills.includes(s)))).slice(0, 2) : [],
+                    roleStatus: (existing && existing.roleStatus) ? existing.roleStatus : 'Pelanggan',
+                    companyTitle: (existing && existing.companyTitle) ? existing.companyTitle : null,
+                    joinedAt: (existing && existing.joinedAt) ? existing.joinedAt : cleanStudioText(rawProf.joinedAt || '', 12),
+                    updatedAt: now
+                };
+                if (JSON.stringify(safeProf).length > 1024) {
+                    return jsonResponse({ ok: false, error: 'Ukuran profil melebihi batas 1 KB.' }, 400, STUDIO_NO_STORE_HEADERS);
+                }
+                await kv.setItem(`${STUDIO_PROFILES_PREFIX}${accId}`, JSON.stringify(safeProf));
+                return jsonResponse({ ok: true, profile: safeProf, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+            }
+
+            if (path === '/studio/catalog' && request.method === 'GET') {
+                const catalog = await loadStudioCatalogMerged();
+                return jsonResponse({ ok: true, catalog, serverTime: Date.now() }, 200, STUDIO_NO_STORE_HEADERS);
+            }
+
+            if (path === '/studio/catalog' && request.method === 'POST') {
+                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, auth.status || 401, STUDIO_NO_STORE_HEADERS);
+                const body = await request.json().catch(() => null);
+                const items = Array.isArray(body && body.catalog) ? body.catalog : (body && body.item ? [body.item] : []);
+                if (!items.length) return jsonResponse({ ok: false, error: 'Data katalog kosong.' }, 400, STUDIO_NO_STORE_HEADERS);
+                const prevRaw = await kvGetJson(kv, STUDIO_CATALOG_KEY).catch(() => null);
+                const prev = Array.isArray(prevRaw) ? prevRaw.slice() : [];
+                items.forEach(it => {
+                    if (!it || !STUDIO_DEFAULT_CATALOG.some(b => b.id === it.id)) return;
+                    const idx = prev.findIndex(x => x && x.id === it.id);
+                    const rec = {
+                        id: it.id,
+                        name: cleanStudioText(it.name || '', 48),
+                        status: ['Live', 'Beta', 'Segera Hadir'].includes(it.status) ? it.status : 'Live',
+                        desc: cleanStudioText(it.desc || '', 160)
+                    };
+                    if (idx >= 0) prev[idx] = rec; else prev.push(rec);
+                });
+                await kv.setItem(STUDIO_CATALOG_KEY, JSON.stringify(prev));
+                const merged = await loadStudioCatalogMerged();
+                return jsonResponse({ ok: true, catalog: merged, serverTime: Date.now() }, 200, STUDIO_NO_STORE_HEADERS);
+            }
+
+            if (path === '/studio/reviews' && request.method === 'GET') {
+                const productId = cleanStudioText(url.searchParams.get('productId') || 'tower', 32);
+                const raw = await kvGetJson(kv, `${STUDIO_REVIEWS_PREFIX}${productId}`).catch(() => null);
+                const list = Array.isArray(raw) ? raw : [];
+                // NEVER expose real playerId/accountId publicly
+                const safeList = list.map(r => ({
+                    id: r.id,
+                    productId: r.productId,
+                    rating: r.rating,
+                    comment: r.comment,
+                    nickname: r.nickname,
+                    memberCode: r.memberCode,
+                    avatarId: r.avatarId,
+                    roleStatus: r.roleStatus,
+                    updatedAt: r.updatedAt
+                }));
+                return jsonResponse({ ok: true, productId, reviews: safeList, serverTime: Date.now() }, 200, STUDIO_NO_STORE_HEADERS);
+            }
+
+            if (path === '/studio/reviews' && request.method === 'POST') {
+                const now = Date.now();
+                const body = await request.json().catch(() => null);
+                const accId = normalizeAccountId(body && (body.accountId || body.playerId));
+                const rawSecret = (body && (body.playerSecret || body.playerKey)) || request.headers.get('X-Player-Secret') || '';
+                if (!isValidAccountId(accId)) return jsonResponse({ ok: false, error: 'Akun terverifikasi diperlukan.' }, 401, STUDIO_NO_STORE_HEADERS);
+                const playerDoc = await kvGetJson(kv, `player:${accId}`).catch(() => null);
+                if (!playerDoc) return jsonResponse({ ok: false, error: 'Akun tidak ditemukan.' }, 404, STUDIO_NO_STORE_HEADERS);
+                const authCheck = await verifyPlayerSecretForPurchase(kv, accId, rawSecret, playerDoc);
+                if (!authCheck.ok) return jsonResponse({ ok: false, error: authCheck.error }, authCheck.status || 401, STUDIO_NO_STORE_HEADERS);
+
+                const productId = cleanStudioText(body.productId || 'tower', 32);
+                if (!STUDIO_DEFAULT_CATALOG.some(c => c.id === productId)) {
+                    return jsonResponse({ ok: false, error: 'Produk tidak valid.' }, 400, STUDIO_NO_STORE_HEADERS);
+                }
+                const rating = Math.max(1, Math.min(5, parseInt(body.rating, 10) || 5));
+                const comment = cleanStudioText(body.comment || '', 120);
+                if (!comment) return jsonResponse({ ok: false, error: 'Ulasan tidak boleh kosong.' }, 400, STUDIO_NO_STORE_HEADERS);
+
+                const key = `${STUDIO_REVIEWS_PREFIX}${productId}`;
+                const raw = await kvGetJson(kv, key).catch(() => null);
+                let list = Array.isArray(raw) ? raw.slice() : [];
+                const ownerHash = await sha256Hex(`rev:${accId}`);
+                const existingIdx = list.findIndex(r => r && r.ownerHash === ownerHash);
+                if (existingIdx >= 0 && (now - (Number(list[existingIdx].updatedAt) || 0)) < 10000) {
+                    return jsonResponse({ ok: false, error: 'Jeda kirim ulang ulasan 10 detik.' }, 429, STUDIO_NO_STORE_HEADERS);
+                }
+                const prof = stripPhotoFromObj((body && body.profile) || {});
+                const rec = {
+                    id: existingIdx >= 0 ? list[existingIdx].id : `REV_${now.toString(36).toUpperCase()}`,
+                    ownerHash,
+                    productId,
+                    rating,
+                    comment,
+                    nickname: cleanStudioText(prof.nickname || 'Warga ALTA', 20),
+                    memberCode: cleanStudioText(prof.memberCode || `ALTA-${accId.slice(-4)}`, 12).toUpperCase(),
+                    avatarId: /^av[1-8]$/.test(String(prof.avatarId || '')) ? String(prof.avatarId) : 'av1',
+                    roleStatus: cleanStudioText(prof.roleStatus || 'Pelanggan', 20),
+                    updatedAt: now
+                };
+                if (existingIdx >= 0) list[existingIdx] = rec;
+                else list.unshift(rec);
+                list = list.slice(0, 30);
+                await kv.setItem(key, JSON.stringify(list));
+                return jsonResponse({
+                    ok: true,
+                    review: { id: rec.id, productId: rec.productId, rating: rec.rating, comment: rec.comment, nickname: rec.nickname, memberCode: rec.memberCode, avatarId: rec.avatarId, roleStatus: rec.roleStatus, updatedAt: rec.updatedAt },
+                    serverTime: now
+                }, 200, STUDIO_NO_STORE_HEADERS);
+            }
+
+            if (path === '/studio/reviews' && request.method === 'DELETE') {
+                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, auth.status || 401, STUDIO_NO_STORE_HEADERS);
+                const body = await request.json().catch(() => null);
+                const productId = cleanStudioText((body && body.productId) || url.searchParams.get('productId') || '', 32);
+                const reviewId = cleanStudioText((body && body.reviewId) || url.searchParams.get('reviewId') || '', 48);
+                if (!productId || !reviewId) return jsonResponse({ ok: false, error: 'productId dan reviewId wajib.' }, 400, STUDIO_NO_STORE_HEADERS);
+                const key = `${STUDIO_REVIEWS_PREFIX}${productId}`;
+                const raw = await kvGetJson(kv, key).catch(() => null);
+                const next = (Array.isArray(raw) ? raw : []).filter(r => r && r.id !== reviewId);
+                await kv.setItem(key, JSON.stringify(next));
+                return jsonResponse({ ok: true, count: next.length, serverTime: Date.now() }, 200, STUDIO_NO_STORE_HEADERS);
+            }
+
+            if (path === '/studio/qa' && request.method === 'GET') {
+                const raw = await kvGetJson(kv, STUDIO_QA_KEY).catch(() => null);
+                const list = Array.isArray(raw) ? raw : [];
+                if (url.searchParams.get('mine') === '1') {
+                    const accId = normalizeAccountId(url.searchParams.get('accountId') || '');
+                    const rawSecret = url.searchParams.get('playerSecret') || request.headers.get('X-Player-Secret') || '';
+                    if (!isValidAccountId(accId)) return jsonResponse({ ok: false, error: 'accountId tidak valid.' }, 401, STUDIO_NO_STORE_HEADERS);
+                    const playerDoc = await kvGetJson(kv, `player:${accId}`).catch(() => null);
+                    const authCheck = await verifyPlayerSecretForPurchase(kv, accId, rawSecret, playerDoc);
+                    if (!authCheck.ok) return jsonResponse({ ok: false, error: authCheck.error }, authCheck.status || 401, STUDIO_NO_STORE_HEADERS);
+                    return jsonResponse({ ok: true, tickets: list.filter(t => t && t.accountId === accId), serverTime: Date.now() }, 200, STUDIO_NO_STORE_HEADERS);
+                }
+                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, auth.status || 401, STUDIO_NO_STORE_HEADERS);
+                return jsonResponse({ ok: true, tickets: list, serverTime: Date.now() }, 200, STUDIO_NO_STORE_HEADERS);
+            }
+
+            if (path === '/studio/qa' && request.method === 'POST') {
+                const now = Date.now();
+                const body = await request.json().catch(() => null);
+                const accId = normalizeAccountId(body && (body.accountId || body.playerId));
+                const rawSecret = (body && (body.playerSecret || body.playerKey)) || request.headers.get('X-Player-Secret') || '';
+                if (!isValidAccountId(accId)) return jsonResponse({ ok: false, error: 'Akun terverifikasi diperlukan.' }, 401, STUDIO_NO_STORE_HEADERS);
+                const playerDoc = await kvGetJson(kv, `player:${accId}`).catch(() => null);
+                if (!playerDoc) return jsonResponse({ ok: false, error: 'Akun tidak ditemukan.' }, 404, STUDIO_NO_STORE_HEADERS);
+                const authCheck = await verifyPlayerSecretForPurchase(kv, accId, rawSecret, playerDoc);
+                if (!authCheck.ok) return jsonResponse({ ok: false, error: authCheck.error }, authCheck.status || 401, STUDIO_NO_STORE_HEADERS);
+
+                const category = ['UI', 'Audio', 'Gameplay', 'Ekonomi'].includes(body.category) ? body.category : 'UI';
+                const title = cleanStudioText(body.title || '', 50);
+                const description = cleanStudioText(body.description || '', 200);
+                if (!title || !description) return jsonResponse({ ok: false, error: 'Judul dan deskripsi bug wajib diisi.' }, 400, STUDIO_NO_STORE_HEADERS);
+
+                const raw = await kvGetJson(kv, STUDIO_QA_KEY).catch(() => null);
+                let list = Array.isArray(raw) ? raw.slice() : [];
+                const myTickets = list.filter(t => t && t.accountId === accId);
+                const myActive = myTickets.filter(t => t.status === 'Menunggu' || t.status === 'Tervalidasi');
+                if (myActive.length >= 3) return jsonResponse({ ok: false, error: 'Maksimal 3 tiket QA aktif per akun.' }, 400, STUDIO_NO_STORE_HEADERS);
+                const lastMine = myTickets.reduce((m, t) => Math.max(m, Number(t.createdAt) || 0), 0);
+                if (lastMine && (now - lastMine) < 30000) return jsonResponse({ ok: false, error: 'Jeda kirim laporan QA 30 detik.' }, 429, STUDIO_NO_STORE_HEADERS);
+
+                const ticket = {
+                    id: `QA_${now.toString(36).toUpperCase()}_${Math.random().toString(36).slice(2, 5).toUpperCase()}`,
+                    accountId: accId,
+                    nickname: cleanStudioText(body.nickname || 'Warga ALTA', 20),
+                    memberCode: cleanStudioText(body.memberCode || `ALTA-${accId.slice(-4)}`, 12).toUpperCase(),
+                    category,
+                    title,
+                    description,
+                    status: 'Menunggu',
+                    adminNote: '',
+                    bountyGold: 0,
+                    bountyPayoutId: '',
+                    createdAt: now,
+                    updatedAt: now
+                };
+                list.unshift(ticket);
+                list = list.slice(0, 50);
+                await kv.setItem(STUDIO_QA_KEY, JSON.stringify(list));
+                return jsonResponse({ ok: true, ticket, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+            }
+
+            if (path === '/studio/qa/moderate' && request.method === 'POST') {
+                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, auth.status || 401, STUDIO_NO_STORE_HEADERS);
+                const body = await request.json().catch(() => null);
+                const ticketId = cleanStudioText(body && body.ticketId, 48);
+                const status = ['Menunggu', 'Tervalidasi', 'Selesai', 'Ditolak'].includes(body && body.status) ? body.status : 'Tervalidasi';
+                const adminNote = cleanStudioText(body && body.adminNote, 160);
+                const raw = await kvGetJson(kv, STUDIO_QA_KEY).catch(() => null);
+                const list = Array.isArray(raw) ? raw.slice() : [];
+                const idx = list.findIndex(t => t && t.id === ticketId);
+                if (idx < 0) return jsonResponse({ ok: false, error: 'Tiket QA tidak ditemukan.' }, 404, STUDIO_NO_STORE_HEADERS);
+                list[idx].status = status;
+                list[idx].adminNote = adminNote;
+                list[idx].updatedAt = Date.now();
+                await kv.setItem(STUDIO_QA_KEY, JSON.stringify(list));
+                return jsonResponse({ ok: true, ticket: list[idx], serverTime: Date.now() }, 200, STUDIO_NO_STORE_HEADERS);
+            }
+
+            if (path === '/studio/qa/bounty' && request.method === 'POST') {
+                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, auth.status || 401, STUDIO_NO_STORE_HEADERS);
+                const body = await request.json().catch(() => null);
+                if (!body || body.confirmStep2 !== true || !isFreshWebAuthnAdmin(auth)) {
+                    return jsonResponse({ ok: false, code: 'FRESH_3LAYER_REQUIRED', error: 'QA Bounty wajib konfirmasi 2 langkah dan verifikasi sesi 3-lapis aktif.' }, 403, STUDIO_NO_STORE_HEADERS);
+                }
+                const ticketId = cleanStudioText(body.ticketId, 48);
+                const amount = Math.max(0, Math.min(500000, Math.floor(Number(body.amountGold) || 0)));
+                const walletSource = body.walletSource === 'tower_quiz' ? 'tower_quiz' : 'vault';
+                const payoutId = cleanStudioText(body.payoutId || `QAB_${ticketId}`, 64);
+                const now = Date.now();
+
+                const raw = await kvGetJson(kv, STUDIO_QA_KEY).catch(() => null);
+                const list = Array.isArray(raw) ? raw.slice() : [];
+                const idx = list.findIndex(t => t && t.id === ticketId);
+                if (idx < 0) return jsonResponse({ ok: false, error: 'Tiket QA tidak ditemukan.' }, 404, STUDIO_NO_STORE_HEADERS);
+                const ticket = list[idx];
+                if (ticket.bountyPayoutId) {
+                    return jsonResponse({ ok: true, duplicate: true, ticket, bountyGold: ticket.bountyGold, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                }
+
+                const [{ ecosystem }, { vault }, playerDoc] = await Promise.all([
+                    getValidatedEcosystem(request, ctx, kv),
+                    loadGoldVaultWithMintTick(kv, now),
+                    kvGetJson(kv, `player:${ticket.accountId}`).catch(() => null)
+                ]);
+                if (!playerDoc) return jsonResponse({ ok: false, error: 'Akun pelapor tidak ditemukan.' }, 404, STUDIO_NO_STORE_HEADERS);
+                if (hasProcessedTx(vault, payoutId)) {
+                    return jsonResponse({ ok: true, duplicate: true, ticket, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                }
+
+                let paid = 0;
+                if (amount > 0) {
+                    if (walletSource === 'vault') {
+                        if (vault.adminVaultGold < amount) {
+                            return jsonResponse({ ok: false, error: `Saldo Brankas Admin tidak cukup (${vault.adminVaultGold} G).` }, 400, STUDIO_NO_STORE_HEADERS);
+                        }
+                        vault.adminVaultGold -= amount;
+                    } else {
+                        const pool = (vault.quizPoolGold || 0) + (vault.towerPoolGold || 0);
+                        if (pool < amount) {
+                            return jsonResponse({ ok: false, error: `Saldo Kas Menara & Kuis tidak cukup (${pool} G).` }, 400, STUDIO_NO_STORE_HEADERS);
+                        }
+                        let rem = amount;
+                        const cutQuiz = Math.min(vault.quizPoolGold || 0, rem);
+                        vault.quizPoolGold = (vault.quizPoolGold || 0) - cutQuiz;
+                        rem -= cutQuiz;
+                        if (rem > 0) vault.towerPoolGold = (vault.towerPoolGold || 0) - rem;
+                    }
+                    paid = amount;
+                    syncGoldIntoPlayerDoc(playerDoc, getAuthoritativePlayerGold(playerDoc) + paid);
+                    playerDoc.stateRevision = (Math.max(0, parseInt(playerDoc.stateRevision, 10) || 0)) + 1;
+                    playerDoc.updatedAt = now;
+                    vault.ledgerVersion += 1;
+                    vault.updatedAt = now;
+                    recordProcessedTx(vault, payoutId, { type: 'QA_BOUNTY', ticketId, accountId: ticket.accountId, gold: paid, source: walletSource });
+                    await kv.setItem(`player:${ticket.accountId}`, JSON.stringify(playerDoc));
+                    await sealVaultHash(kv, vault);
+                    await kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault));
+                    await appendChainBlock(kv, env, 'QA_BOUNTY', { txId: payoutId, ticketId, accountId: ticket.accountId, gold: paid, source: walletSource }, vault, ecosystem, now).catch(() => {});
+                    await purgeHybridEdgeKeys(request, [`player:${ticket.accountId}`, ECONOMY_VAULT_KEY]);
+                }
+
+                ticket.status = 'Selesai';
+                ticket.bountyGold = paid;
+                ticket.bountyPayoutId = payoutId;
+                ticket.adminNote = cleanStudioText(body.adminNote || `QA Bounty ${paid} G (${walletSource})`, 160);
+                ticket.updatedAt = now;
+                list[idx] = ticket;
+                await kv.setItem(STUDIO_QA_KEY, JSON.stringify(list));
+                return jsonResponse({ ok: true, ticket, bountyGold: paid, walletSource, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+            }
+
+            if (path === '/studio/appeal' && request.method === 'GET') {
+                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, auth.status || 401, STUDIO_NO_STORE_HEADERS);
+                const raw = await kvGetJson(kv, STUDIO_APPEALS_KEY).catch(() => null);
+                return jsonResponse({ ok: true, appeals: Array.isArray(raw) ? raw : [], serverTime: Date.now() }, 200, STUDIO_NO_STORE_HEADERS);
+            }
+
+            if (path === '/studio/appeal' && request.method === 'POST') {
+                const now = Date.now();
+                const body = await request.json().catch(() => null);
+                const accId = normalizeAccountId(body && (body.accountId || body.playerId));
+                const rawSecret = (body && (body.playerSecret || body.playerKey)) || request.headers.get('X-Player-Secret') || '';
+                if (!isValidAccountId(accId)) return jsonResponse({ ok: false, error: 'Akun terverifikasi diperlukan.' }, 401, STUDIO_NO_STORE_HEADERS);
+                const playerDoc = await kvGetJson(kv, `player:${accId}`).catch(() => null);
+                if (!playerDoc) return jsonResponse({ ok: false, error: 'Akun tidak ditemukan.' }, 404, STUDIO_NO_STORE_HEADERS);
+                const authCheck = await verifyPlayerSecretForPurchase(kv, accId, rawSecret, playerDoc);
+                if (!authCheck.ok) return jsonResponse({ ok: false, error: authCheck.error }, authCheck.status || 401, STUDIO_NO_STORE_HEADERS);
+
+                const raw = await kvGetJson(kv, STUDIO_APPEALS_KEY).catch(() => null);
+                let list = Array.isArray(raw) ? raw.slice() : [];
+                const activeMine = list.find(a => a && a.accountId === accId && a.status === 'pending');
+                if (activeMine) return jsonResponse({ ok: false, error: 'Anda masih memiliki Banding Paksa aktif menunggu keputusan Admin.' }, 429, STUDIO_NO_STORE_HEADERS);
+                const lastMine = list.filter(a => a && a.accountId === accId).reduce((m, a) => Math.max(m, Number(a.createdAt) || 0), 0);
+                if (lastMine && (now - lastMine) < 86400000) {
+                    return jsonResponse({ ok: false, error: 'Cooldown Banding Paksa 24 jam aktif.' }, 429, STUDIO_NO_STORE_HEADERS);
+                }
+
+                const cv = stripPhotoFromObj((body && body.cv) || {});
+                const appeal = {
+                    id: `APL_${now.toString(36).toUpperCase()}`,
+                    accountId: accId,
+                    nickname: cleanStudioText(cv.nickname || 'Pelamar ALTA', 20),
+                    memberCode: cleanStudioText(cv.memberCode || `ALTA-${accId.slice(-4)}`, 12).toUpperCase(),
+                    skills: Array.isArray(cv.skills) ? cv.skills.slice(0, 2) : [],
+                    motto: cleanStudioText(cv.motto || '', 60),
+                    verdict: body.verdict === 'DIUSIR' ? 'DIUSIR' : 'DITOLAK',
+                    lastAnswer: cleanStudioText(body.lastAnswer || '', 160),
+                    reason: cleanStudioText(body.reason || 'Keputusan otomatis HRD', 160),
+                    status: 'pending',
+                    adminAction: '',
+                    adminNote: '',
+                    createdAt: now,
+                    updatedAt: now
+                };
+                list.unshift(appeal);
+                list = list.slice(0, 20);
+                await kv.setItem(STUDIO_APPEALS_KEY, JSON.stringify(list));
+                return jsonResponse({ ok: true, appeal, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+            }
+
+            if (path === '/studio/appeal/action' && request.method === 'POST') {
+                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, auth.status || 401, STUDIO_NO_STORE_HEADERS);
+                const body = await request.json().catch(() => null);
+                const appealId = cleanStudioText(body && body.appealId, 48);
+                const act = ['accept', 'challenge', 'reject'].includes(body && body.action) ? body.action : '';
+                if (!appealId || !act) return jsonResponse({ ok: false, error: 'appealId dan action wajib valid.' }, 400, STUDIO_NO_STORE_HEADERS);
+                const now = Date.now();
+                const raw = await kvGetJson(kv, STUDIO_APPEALS_KEY).catch(() => null);
+                const list = Array.isArray(raw) ? raw.slice() : [];
+                const idx = list.findIndex(a => a && a.id === appealId);
+                if (idx < 0) return jsonResponse({ ok: false, error: 'Data Banding Paksa tidak ditemukan.' }, 404, STUDIO_NO_STORE_HEADERS);
+                const appeal = list[idx];
+                appeal.status = act === 'accept' ? 'accepted' : (act === 'challenge' ? 'challenged' : 'rejected');
+                appeal.adminAction = act;
+                appeal.adminNote = cleanStudioText(body.adminNote || '', 140);
+                appeal.updatedAt = now;
+                list[idx] = appeal;
+                await kv.setItem(STUDIO_APPEALS_KEY, JSON.stringify(list));
+                // ZERO auto-payroll: only updates fictional roleStatus label if accepted
+                if (act === 'accept') {
+                    const pKey = `${STUDIO_PROFILES_PREFIX}${appeal.accountId}`;
+                    const prof = await kvGetJson(kv, pKey).catch(() => null);
+                    const nextProf = Object.assign({}, prof || { memberCode: appeal.memberCode, nickname: appeal.nickname }, { roleStatus: 'Magang', companyTitle: 'Jalur Khusus IT', updatedAt: now });
+                    await kv.setItem(pKey, JSON.stringify(nextProf));
+                }
+                return jsonResponse({ ok: true, appeal, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
             }
 
             // ---------- EVENT & PESAN LIVE SERVER (WITA + MODIFIER + HADIAH 1:1) ----------

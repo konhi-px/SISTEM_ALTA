@@ -1,145 +1,181 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#121316">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="SISTEM ALTA">
-    <link rel="manifest" href="./manifest.json">
-    <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
-    <link rel="apple-touch-icon" sizes="512x512" href="./icon-512.png">
-    <title>SISTEM - ALTA · Admin 1x Klik</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <script src="./alta-updater.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>PT SISTEM ALTA • IT Console</title>
+    <meta name="description" content="Konsol IT Perusahaan PT SISTEM ALTA — Ekonomi Tertutup 10M G, Etalase &amp; QA Bounty, Operasional, dan Keamanan 3-Lapis.">
+    <meta name="theme-color" content="#0b0f17">
+    <meta name="robots" content="noindex,nofollow">
     <script src="./js/alta-fx-guard.js"></script>
-    <link rel="stylesheet" href="./css/admin.css">
-    <link rel="stylesheet" href="./css/admin-modal.css">
+    <link rel="stylesheet" href="./css/admin-it.css">
 </head>
-<body>
-<div class="wrap">
-    <!-- TOPBAR MINIMALIS -->
-    <header class="topbar">
-        <div style="min-width:0;">
-            <div class="brand-title" id="topbar-title">💰 Brankas Gold</div>
-            <div class="brand-sub" id="auth-state-label">Memeriksa sesi...</div>
+<body class="it-locked">
+    <!-- Sticky Enterprise IT Header -->
+    <header class="it-header">
+        <div class="it-header-row">
+            <div class="it-brand">
+                <div class="it-brand-mark">IT</div>
+                <div style="min-width:0;">
+                    <div class="it-brand-title" id="topbar-title">PT SISTEM ALTA • IT Console</div>
+                    <div class="it-brand-sub">Konsol Manajemen Perusahaan • 3-Lapis Auth</div>
+                </div>
+            </div>
+            <div class="it-header-actions">
+                <span id="topbar-version-pill" class="it-pill mono" data-alta-version>v2.9.0</span>
+                <button type="button" class="online-badge-btn" id="topbar-online-badge" onclick="if(typeof showOnlinePlayersModal==='function')showOnlinePlayersModal()" title="Pemain Online">
+                    <span>🟢</span><span id="topbar-online-count" class="mono">0</span>
+                </button>
+                <button type="button" id="it-btn-lock" class="it-btn it-btn-sm it-btn-danger">🔒 Kunci / Keluar</button>
+            </div>
         </div>
-        <div class="topbar-actions">
-            <span id="topbar-version-pill" class="pill pill-cyan mono" data-alta-version title="Versi Sistem / UI Resmi">v2.8.1</span>
-            <span id="adm-conn-pill" class="pill pill-emerald mono" title="Status Koneksi Panel Admin (Online-Only)">🟢 ONLINE</span>
-            <button type="button" class="online-badge-btn" id="topbar-online-badge" onclick="showOnlinePlayersModal()" title="Lihat Player Online Real-Time">
-                <span>🟢</span><span id="topbar-online-count" class="mono">0</span><span>Online</span>
-            </button>
-            <button type="button" class="gear-btn hidden" id="btn-adm-pwa-install" title="Pasang App ke Layar Utama" style="border-color:rgba(52,211,153,0.5);color:#a7f3d0;">📲 Pasang</button>
-            <button type="button" class="gear-btn" onclick="toggleTopMenu()">⚙️ Menu <span id="adm-gear-chat-badge" class="pill pill-warn hidden">0</span></button>
+        <div class="it-health-pills">
+            <span id="it-pill-ledger" class="it-pill is-ok">Ledger OK</span>
+            <span id="it-pill-drift" class="it-pill is-ok">Drift 0G</span>
+            <span id="it-pill-chain" class="it-pill is-ok">Chain MATCH</span>
+            <span id="auth-state-label" class="it-pill is-warn">🔒 Terkunci</span>
+            <span id="adm-conn-pill" class="it-pill is-ok">ONLINE</span>
+            <span class="it-pill is-warn">10.000.000 G Tertutup</span>
+        </div>
+        <div id="adm-offline-lock-banner" class="hidden" style="max-width:1400px;margin:6px auto 0;padding:8px 10px;border-radius:8px;background:rgba(239,68,68,0.16);border:1px solid rgba(239,68,68,0.45);color:#fecaca;font-size:11px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <span id="adm-conn-banner-text">Koneksi backend terputus.</span>
+            <button type="button" id="btn-adm-check-conn" class="it-btn it-btn-sm" onclick="if(typeof checkAdminConnection==='function')checkAdminConnection()">Cek Koneksi</button>
         </div>
     </header>
-    <div id="adm-ios-guide-modal" class="adm-ios-modal hidden" role="dialog" aria-modal="true" aria-labelledby="adm-ios-guide-title">
-        <div style="width:100%;max-width:340px;border-radius:14px;background:#0f1624;border:1px solid rgba(34,211,238,0.45);padding:16px;color:#f1f5f9;">
-            <div id="adm-ios-guide-title" style="font-weight:800;font-size:0.9rem;color:#67e8f9;margin-bottom:8px;">📲 Pasang di iPhone / iPad</div>
-            <ol style="margin:0 0 12px;padding-left:18px;font-size:0.8rem;color:#cbd5e1;line-height:1.55;">
-                <li>Ketuk tombol <strong style="color:#fff;">Bagikan (Share)</strong> di toolbar Safari.</li>
-                <li>Pilih <strong style="color:#fff;">Tambah ke Layar Utama</strong>, lalu ketuk <strong style="color:#fff;">Tambah</strong>.</li>
-            </ol>
-            <button type="button" onclick="document.getElementById('adm-ios-guide-modal').classList.add('hidden')" class="btn btn-cyan btn-sm btn-full">Mengerti</button>
-        </div>
-    </div>
-    <div id="adm-offline-lock-banner" class="hidden" style="margin-bottom:12px;padding:10px 12px;border-radius:10px;border:1px solid rgba(244,63,94,0.65);background:rgba(127,29,29,0.38);color:#fecdd3;font-size:0.82rem;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-        <span id="adm-conn-banner-text">🔴 KONEKSI OFFLINE — Panel Admin bersifat Online-Only. Perubahan server dikunci hingga koneksi pulih.</span>
-        <button type="button" class="btn btn-sm btn-cyan" id="btn-adm-check-conn" onclick="checkAdminServerConnectivity(true)">↻ Cek Koneksi</button>
-    </div>
 
-    <!-- MENU POJOK KANAN ATAS -->
-    <div class="menu-backdrop" id="menuBackdrop" onclick="toggleTopMenu()"></div>
-    <nav class="menu-drawer" id="menuDrawer" aria-label="Menu Admin">
-        <button type="button" class="menu-item active" data-nav="sec-gold-vault" onclick="openScreen('sec-gold-vault', '💰 Brankas Gold')">
-            <span>💰 Brankas Gold</span>
-        </button>
-        <button type="button" class="menu-item" data-nav="sec-kv-shop" onclick="openScreen('sec-kv-shop', '🛒 Toko')">
-            <span>🛒 Toko</span>
-        </button>
-        <button type="button" class="menu-item" data-nav="sec-tower" onclick="openScreen('sec-tower', '🏰 Kelola Menara')">
-            <span>🏰 Kelola Menara</span>
-        </button>
-        <button type="button" class="menu-item" data-nav="sec-rank" onclick="openScreen('sec-rank', '🎖️ Kelola Rank')">
-            <span>🎖️ Kelola Rank</span>
-        </button>
-        <button type="button" class="menu-item" data-nav="sec-quiz" onclick="openScreen('sec-quiz', '🧠 Kelola Kuis')">
-            <span>🧠 Kelola Kuis</span>
-        </button>
-        <div class="menu-sep"></div>
-        <button type="button" class="menu-item" data-nav="sec-kv-gifts" onclick="openScreen('sec-kv-gifts', '🎁 Kirim Hadiah')">
-            <span>🎁 Kirim Hadiah</span>
-        </button>
-        <button type="button" class="menu-item" data-nav="sec-admin-chat" onclick="openScreen('sec-admin-chat', '📥 Inbox & Chat')">
-            <span>📥 Inbox &amp; Chat</span>
-            <span id="adm-chat-menu-badge" class="pill pill-warn hidden">0</span>
-        </button>
-        <button type="button" class="menu-item" data-nav="sec-unique-tickets" onclick="openScreen('sec-unique-tickets', '🏆 Tiket Eksklusif')">
-            <span>🏆 Tiket Eksklusif</span>
-        </button>
-        <button type="button" class="menu-item" data-nav="sec-kv-events" onclick="openScreen('sec-kv-events', '🌟 Season, Versi & Event')">
-            <span>🌟 Season, Versi &amp; Event</span>
-        </button>
-        <button type="button" class="menu-item" data-nav="sec-kv-buff" onclick="openScreen('sec-kv-buff', '⚡ BANTU - BUFF')">
-            <span>⚡ BANTU - BUFF</span>
-        </button>
-        <div class="menu-sep"></div>
-        <button type="button" class="menu-item" data-nav="sec-bugs" onclick="openScreen('sec-bugs', '🐞 Kunci Bug')">
-            <span>🐞 Kunci Bug</span>
-            <span id="menu-bugs-badge" class="pill pill-err hidden">0</span>
-        </button>
-        <button type="button" class="menu-item" data-nav="sec-bug-ai" onclick="openScreen('sec-bug-ai', '🤖 Bug AI')">
-            <span>🤖 Bug AI</span>
-        </button>
-        <button type="button" class="menu-item" data-nav="sec-world-rules" onclick="openScreen('sec-world-rules', '⚙️ Aturan Dunia')">
-            <span>⚙️ Aturan Dunia</span>
-        </button>
-        <button type="button" class="menu-item" data-nav="sec-customization" onclick="openScreen('sec-customization', '🎨 Kustomisasi, Skin & Tema')">
-            <span>🎨 Kustomisasi, Skin &amp; Tema</span>
-        </button>
-        <button type="button" class="menu-item" data-nav="sec-interview" onclick="openScreen('sec-interview', '🎤 Ruang Wawancara & HRD')">
-            <span>🎤 Ruang Wawancara &amp; HRD</span>
-        </button>
-        <button type="button" class="menu-item" data-nav="sec-player-keys" onclick="openScreen('sec-player-keys', '🗝️ Kunci Player')">
-            <span>🗝️ Kunci Player</span>
-        </button>
-        <button type="button" class="menu-item" data-nav="sec-kv-gdrive" onclick="openScreen('sec-kv-gdrive', '☁️ Kunci Google Drive')">
-            <span>☁️ Kunci Google Drive</span>
-            <span id="gd-drawer-dirty-badge" class="pill pill-warn hidden">!</span>
-        </button>
-        <button type="button" class="menu-item" data-nav="sec-blockchain" onclick="openScreen('sec-blockchain', '⛓️ Blockchain (Rata Kanan)')">
-            <span>⛓️ Blockchain (Rata Kanan)</span>
-        </button>
-        <button type="button" class="menu-item" data-nav="sec-release" onclick="openScreen('sec-release', '📡 Social & Kill-Switch')">
-            <span>📡 Social &amp; Kill-Switch</span>
-        </button>
-        <button type="button" class="menu-item" data-nav="sec-moderation" onclick="openScreen('sec-moderation', '🛡️ Ban & Sita Akun')">
-            <span>🛡️ Ban &amp; Sita Akun</span>
-        </button>
-        <button type="button" class="menu-item" data-nav="sec-punishment" onclick="openScreen('sec-punishment', '⚖️ Hukuman')">
-            <span>⚖️ Hukuman</span>
-            <span id="menu-punish-inc-badge" class="pill pill-warn hidden">0</span>
-        </button>
-        <button type="button" class="menu-item" data-nav="sec-lobbies" onclick="openScreen('sec-lobbies', '🚪 Kontrol Room')">
-            <span>🚪 Kontrol Room</span>
-        </button>
-        <div class="menu-sep"></div>
-        <button type="button" class="menu-item" data-nav="sec-auth" onclick="openScreen('sec-auth', '🔑 Kunci Master')">
-            <span>🔑 Kunci Master</span>
-        </button>
-        <a href="./index.html" class="menu-item"><span>🎮 Buka Game ALTA</span></a>
+    <!-- Hidden compat drawer for admin-auth.js openScreen/toggleTopMenu -->
+    <div id="menuBackdrop" class="menu-backdrop" onclick="if(typeof toggleTopMenu==='function')toggleTopMenu()"></div>
+    <nav class="menu-drawer" id="menuDrawer" aria-label="Menu Kompatibilitas">
+        <div class="muted" style="margin-bottom:8px;">Navigasi Cepat IT Console <span id="adm-gear-chat-badge" class="hidden">0</span></div>
+        <button type="button" class="menu-item" data-nav="sec-gold-vault" onclick="ALTA_ADMIN_SHELL.selectScreen('sec-gold-vault')">💰 Brankas Gold</button>
+        <button type="button" class="menu-item" data-nav="sec-blockchain" onclick="ALTA_ADMIN_SHELL.selectScreen('sec-blockchain')">⛓️ ALTA-Chain</button>
+        <button type="button" class="menu-item" data-nav="sec-interview" onclick="ALTA_ADMIN_SHELL.selectScreen('sec-interview')">🎤 Wawancara &amp; HRD</button>
+        <button type="button" class="menu-item" data-nav="sec-bugs" onclick="ALTA_ADMIN_SHELL.selectScreen('sec-bugs')">🐞 Laporan Bug <span id="menu-bugs-badge" class="hidden">0</span></button>
+        <button type="button" class="menu-item" data-nav="sec-admin-chat" onclick="ALTA_ADMIN_SHELL.selectScreen('sec-admin-chat')">💬 Inbox Chat <span id="adm-chat-menu-badge" class="hidden">0</span></button>
+        <button type="button" class="menu-item" data-nav="sec-punishment" onclick="ALTA_ADMIN_SHELL.selectScreen('sec-punishment')">⚖️ Hukuman <span id="menu-punish-inc-badge" class="hidden">0</span></button>
+        <button type="button" class="menu-item" data-nav="sec-kv-gdrive" onclick="ALTA_ADMIN_SHELL.selectScreen('sec-kv-gdrive')">☁️ Google Drive <span id="gd-drawer-dirty-badge" class="hidden">!</span></button>
+        <button type="button" class="menu-item" data-nav="sec-auth" onclick="ALTA_ADMIN_SHELL.selectScreen('sec-auth')">🔑 Kunci Master</button>
+        <button type="button" id="btn-adm-pwa-install" class="it-btn it-btn-sm hidden" style="width:100%;margin-top:8px;">📲 Pasang IT Console</button>
     </nav>
 
-    <!-- =====================================================
-         1. LAYAR KUNCI MASTER 3 LAPIS (COOKIE HTTPONLY 2 JAM)
-         ===================================================== -->
-    <section class="screen" id="sec-auth">
+    <div class="it-shell">
+        <!-- Desktop Sidebar (5 Categories) -->
+        <aside class="it-sidebar" aria-label="Kategori IT Console">
+            <button type="button" class="it-nav-btn is-active" data-it-cat="overview" onclick="ALTA_ADMIN_SHELL.selectCategory('overview')"><span>📊 Overview</span></button>
+            <button type="button" class="it-nav-btn" data-it-cat="economy" onclick="ALTA_ADMIN_SHELL.selectCategory('economy')"><span>💰 Ekonomi &amp; Kas</span></button>
+            <button type="button" class="it-nav-btn" data-it-cat="studio" onclick="ALTA_ADMIN_SHELL.selectCategory('studio')"><span>🏪 Etalase &amp; QA</span><span class="it-nav-badge hidden" data-it-badge="studio">0</span></button>
+            <button type="button" class="it-nav-btn" data-it-cat="ops" onclick="ALTA_ADMIN_SHELL.selectCategory('ops')"><span>🎮 Operasional</span><span class="it-nav-badge hidden" data-it-badge="ops">0</span></button>
+            <button type="button" class="it-nav-btn" data-it-cat="system" onclick="ALTA_ADMIN_SHELL.selectCategory('system')"><span>🛡️ Pemain &amp; Sistem</span></button>
+        </aside>
+
+        <main class="it-main it-content-area">
+            <!-- Mobile Horizontal 5-Category Tabs -->
+            <div class="it-cat-tabs" role="tablist">
+                <button type="button" class="it-cat-tab is-active" data-it-cat="overview" onclick="ALTA_ADMIN_SHELL.selectCategory('overview')">📊 Overview</button>
+                <button type="button" class="it-cat-tab" data-it-cat="economy" onclick="ALTA_ADMIN_SHELL.selectCategory('economy')">💰 Ekonomi</button>
+                <button type="button" class="it-cat-tab" data-it-cat="studio" onclick="ALTA_ADMIN_SHELL.selectCategory('studio')">🏪 Etalase &amp; QA <span class="it-nav-badge hidden" data-it-badge="studio">0</span></button>
+                <button type="button" class="it-cat-tab" data-it-cat="ops" onclick="ALTA_ADMIN_SHELL.selectCategory('ops')">🎮 Operasional <span class="it-nav-badge hidden" data-it-badge="ops">0</span></button>
+                <button type="button" class="it-cat-tab" data-it-cat="system" onclick="ALTA_ADMIN_SHELL.selectCategory('system')">🛡️ Sistem</button>
+            </div>
+
+            <!-- Sub-section chip bar -->
+            <div id="it-sub-strip" class="it-sub-strip hidden"></div>
+
+            <!-- NEW 1: OVERVIEW -->
+            <section class="screen" id="sec-overview">
+                <div class="it-kpi-grid">
+                    <div class="it-kpi-card">
+                        <div class="it-kpi-label">Total Kas Tertutup</div>
+                        <div class="it-kpi-val" id="it-kpi-cash">10.000.000 G</div>
+                        <div class="it-kpi-sub">8 Kantong • 0 cetak / 0 bakar</div>
+                    </div>
+                    <div class="it-kpi-card">
+                        <div class="it-kpi-label">Drift &amp; Hash Chain</div>
+                        <div class="it-kpi-val" id="it-kpi-drift">0 G • MATCH</div>
+                        <div class="it-kpi-sub">ALTA-Chain v17 aktif</div>
+                    </div>
+                    <div class="it-kpi-card">
+                        <div class="it-kpi-label">Antrean QA / Banding</div>
+                        <div class="it-kpi-val" id="it-kpi-queue">0 QA / 0 Banding</div>
+                        <div class="it-kpi-sub">Moderasi manual IT</div>
+                    </div>
+                    <div class="it-kpi-card">
+                        <div class="it-kpi-label">Status Layanan</div>
+                        <div class="it-kpi-val">ONLINE</div>
+                        <div class="it-kpi-sub">v2.9.0 • PvP Online Aktif</div>
+                    </div>
+                </div>
+
+                <div class="it-card">
+                    <div class="it-card-head">
+                        <span class="it-card-title">⚡ Pintasan Operasional Harian</span>
+                        <button type="button" class="it-btn it-btn-sm it-btn-cyan" onclick="ALTA_ADMIN_STUDIO.refreshOverview()">↻ Segarkan Antrean</button>
+                    </div>
+                    <div class="it-btn-row">
+                        <button type="button" class="it-btn it-btn-amber" onclick="ALTA_ADMIN_SHELL.selectScreen('sec-gold-vault','economy')">💰 Brankas Gold</button>
+                        <button type="button" class="it-btn" onclick="ALTA_ADMIN_SHELL.selectScreen('sec-studio','studio')">🏪 Etalase &amp; QA</button>
+                        <button type="button" class="it-btn" onclick="ALTA_ADMIN_SHELL.selectScreen('sec-interview','ops')">🎤 Wawancara &amp; HRD</button>
+                        <button type="button" class="it-btn" onclick="ALTA_ADMIN_SHELL.selectScreen('sec-kv-events','economy')">📣 Publish Event</button>
+                        <button type="button" class="it-btn" onclick="ALTA_ADMIN_SHELL.selectScreen('sec-blockchain','economy')">⛓️ Verifikasi Chain</button>
+                    </div>
+                </div>
+
+                <div class="it-card">
+                    <div class="it-card-head">
+                        <span class="it-card-title">🚨 Peringatan Banding Paksa (Pelamar Ditolak)</span>
+                    </div>
+                    <div id="it-overview-appeals"><div class="muted">Login 3-lapis untuk memuat antrean banding.</div></div>
+                </div>
+            </section>
+
+            <!-- NEW 2: ETALASE & QA (PT SISTEM ALTA) -->
+            <section class="screen" id="sec-studio">
+                <div class="it-card">
+                    <div class="it-card-head">
+                        <span class="it-card-title">🏪 Katalog Etalase Game (6 Slot)</span>
+                        <button type="button" class="it-btn it-btn-sm it-btn-cyan" onclick="ALTA_ADMIN_STUDIO.refreshAll()">↻ Muat Ulang</button>
+                    </div>
+                    <div id="it-studio-catalog-list"><div class="muted">Klik Muat Ulang untuk menyunting katalog.</div></div>
+                </div>
+
+                <div class="it-card">
+                    <div class="it-card-head">
+                        <span class="it-card-title">⭐ Moderasi Ulasan Pemain</span>
+                    </div>
+                    <div class="field">
+                        <label for="it-studio-rev-product">Pilih Produk</label>
+                        <select id="it-studio-rev-product" class="sel" onchange="ALTA_ADMIN_STUDIO.loadReviewsForModeration(this.value)">
+                            <option value="tower">ALTA Tower</option>
+                            <option value="quiz">ALTA Quiz Lab</option>
+                            <option value="interview">Ruang Wawancara &amp; HRD</option>
+                            <option value="sound">Sound Studio (Radio MP3)</option>
+                            <option value="license">Lisensi &amp; Kupon Studio</option>
+                            <option value="next_release">Slot Rilis Berikutnya</option>
+                        </select>
+                    </div>
+                    <div id="it-studio-reviews-list"><div class="muted">Pilih produk untuk melihat ulasan.</div></div>
+                </div>
+
+                <div class="it-card">
+                    <div class="it-card-head">
+                        <span class="it-card-title">🐞 Tiket QA Bug &amp; Bounty</span>
+                    </div>
+                    <div class="field">
+                        <input type="search" class="inp" placeholder="Cari judul / pelapor / kode..." oninput="ALTA_ADMIN_STUDIO.setQaSearch(this.value)">
+                    </div>
+                    <div class="it-btn-row" style="margin-bottom:10px;">
+                        <button type="button" class="it-btn it-btn-sm" onclick="ALTA_ADMIN_STUDIO.setQaFilter('ALL')">Semua</button>
+                        <button type="button" class="it-btn it-btn-sm" onclick="ALTA_ADMIN_STUDIO.setQaFilter('UI')">UI</button>
+                        <button type="button" class="it-btn it-btn-sm" onclick="ALTA_ADMIN_STUDIO.setQaFilter('Audio')">Audio</button>
+                        <button type="button" class="it-btn it-btn-sm" onclick="ALTA_ADMIN_STUDIO.setQaFilter('Gameplay')">Gameplay</button>
+                        <button type="button" class="it-btn it-btn-sm" onclick="ALTA_ADMIN_STUDIO.setQaFilter('Ekonomi')">Ekonomi</button>
+                    </div>
+                    <div id="it-studio-qa-list"><div class="muted">Memuat tiket QA...</div></div>
+                </div>
+            </section>
+
+            <!-- Preserved Backend Controller Sections (23 screens, 0 missing IDs) -->
+            <section class="screen" id="sec-auth">
         <div class="sec-head">
             <h2>🔑 Kunci Master Admin (3 Lapis)</h2>
             <p>Otorisasi SHA-256 + File Kunci .alta-key (PBKDF2/AES-GCM) + WebAuthn ES256 · Sesi Cookie HttpOnly 2 Jam (7.200 detik).</p>
@@ -151,7 +187,7 @@
                 <div class="row-wrap" style="gap:6px;">
                     <span class="pill" id="master-cfg-pill" title="Status &amp; rotasi Kunci Master">MEMERIKSA...</span>
                     <span class="pill pill-cyan mono" id="auth-session-countdown" title="Sisa waktu sesi aktif (2 jam)">00:00:00</span>
-                    <span class="pill mono" id="adm-ui-version-pill" data-alta-version title="Versi Sistem / UI Resmi">v2.8.1</span>
+                    <span class="pill mono" id="adm-ui-version-pill" data-alta-version title="Versi Sistem / UI Resmi">v2.9.0</span>
                 </div>
             </div>
             <div id="master-lockout-banner" class="alert-banner-red hidden"></div>
@@ -242,10 +278,7 @@
         </div>
     </section>
 
-    <!-- =====================================================
-         1B. LAYAR BRANKAS GOLD (AUDIT KAS INTERNAL & MESIN MINT 24 JAM)
-         ===================================================== -->
-    <section class="screen" id="sec-gold-vault">
+<section class="screen" id="sec-gold-vault">
         <div class="sec-head row">
             <div>
                 <h2>💰 Brankas Gold</h2>
@@ -349,10 +382,7 @@
         </div>
     </section>
 
-    <!-- =====================================================
-         2. LAYAR SEASON, VERSI & EVENT LIVE
-         ===================================================== -->
-    <section class="screen" id="sec-kv-events">
+<section class="screen" id="sec-kv-events">
         <div class="sec-head row">
             <div>
                 <h2>🌟 Season, Versi &amp; Event</h2>
@@ -365,17 +395,17 @@
         <div class="card" id="card-system-version-control" style="border-color:rgba(34,211,238,0.45);">
             <div class="row" style="margin-bottom:8px;">
                 <strong style="color:#22d3ee;">🧭 Kontrol Versi Sistem</strong>
-                <span class="pill pill-ok mono" id="sys-ver-current-pill" data-alta-version>v2.8.1</span>
+                <span class="pill pill-ok mono" id="sys-ver-current-pill" data-alta-version>v2.9.0</span>
             </div>
             <div class="status-text" style="margin-top:0;margin-bottom:10px;font-size:0.78rem;">
-                Versi aktif saat ini: <strong class="mono" id="sys-ver-active-label" data-alta-version style="color:#67e8f9;">v2.8.1</strong>
+                Versi aktif saat ini: <strong class="mono" id="sys-ver-active-label" data-alta-version style="color:#67e8f9;">v2.9.0</strong>
                 · Terakhir diubah: <span class="mono" id="sys-ver-updated-wita" style="color:#e2e8f0;">-</span>
                 <span style="display:block;font-size:0.7rem;color:#94a3b8;margin-top:2px;">Terpisah dari protokol penyimpanan <span class="mono">ALTA-Chain v17</span>.</span>
             </div>
             <div class="stat-grid-2">
                 <div>
-                    <label class="lbl" for="sys-ver-input">Nomor Versi (mis. v2.8.1)</label>
-                    <input type="text" id="sys-ver-input" class="mono" maxlength="16" placeholder="v2.8.1" autocomplete="off">
+                    <label class="lbl" for="sys-ver-input">Nomor Versi (mis. v2.9.0)</label>
+                    <input type="text" id="sys-ver-input" class="mono" maxlength="16" placeholder="v2.9.0" autocomplete="off">
                 </div>
                 <div>
                     <label class="lbl" for="sys-ver-note">Catatan Singkat (Opsional)</label>
@@ -489,7 +519,7 @@
         <div class="card alta-card-gold">
             <div class="row" style="margin-bottom:8px;">
                 <strong style="color:#67e8f9;">🚀 Versi Game &amp; Catatan Update</strong>
-                <span class="pill pill-ok mono" id="eco-ver-pill" data-alta-version>v2.8.1</span>
+                <span class="pill pill-ok mono" id="eco-ver-pill" data-alta-version>v2.9.0</span>
             </div>
             <input type="hidden" id="eco-update-edit-id" value="">
             <div class="stat-grid-2">
@@ -672,10 +702,7 @@
         </div>
     </section>
 
-    <!-- =====================================================
-         3. LAYAR TOKO TERPADU (STOK RESMI, KATALOG 100%, TAMPILAN & DRAFT)
-         ===================================================== -->
-    <section class="screen" id="sec-kv-shop">
+<section class="screen" id="sec-kv-shop">
         <div class="sec-head row">
             <div>
                 <h2>🛒 Toko</h2>
@@ -1149,10 +1176,7 @@
         </div>
     </section>
 
-    <!-- =====================================================
-         3B. LAYAR KELOLA MENARA
-         ===================================================== -->
-    <section class="screen" id="sec-tower">
+<section class="screen" id="sec-tower">
         <div class="sec-head row">
             <div>
                 <h2>🏰 Kelola Menara</h2>
@@ -1343,10 +1367,7 @@
         <div id="tw-floors-list"></div>
     </section>
 
-    <!-- =====================================================
-         3C. LAYAR KELOLA RANK (TIER DINAMIS & MANUAL PLAYER)
-         ===================================================== -->
-    <section class="screen" id="sec-rank">
+<section class="screen" id="sec-rank">
         <div class="sec-head row">
             <div>
                 <h2>🎖️ Kelola Rank &amp; ⭐</h2>
@@ -1409,10 +1430,7 @@
         </div>
     </section>
 
-    <!-- =====================================================
-         3D. LAYAR KELOLA KUIS (1-ARAH BERLEVEL)
-         ===================================================== -->
-    <section class="screen" id="sec-quiz">
+<section class="screen" id="sec-quiz">
         <div class="sec-head row">
             <div>
                 <h2>🧠 Kelola Kuis 1-Arah</h2>
@@ -1464,10 +1482,7 @@
         <div id="qz-levels-list"></div>
     </section>
 
-    <!-- =====================================================
-         3E. LAYAR KUNCI BUG & ANTI-CHEAT MONITOR
-         ===================================================== -->
-    <section class="screen" id="sec-bugs">
+<section class="screen" id="sec-bugs">
         <div class="sec-head row">
             <div>
                 <h2>🐞 Kunci Bug &amp; Auto-Heal</h2>
@@ -1510,10 +1525,7 @@
         <div id="bugs-reports-list"></div>
     </section>
 
-    <!-- =====================================================
-         3F. LAYAR BUG AI (ANALISIS OTOMATIS & EKSPOR v2 .TXT)
-         ===================================================== -->
-    <section class="screen" id="sec-bug-ai">
+<section class="screen" id="sec-bug-ai">
         <div class="sec-head row">
             <div>
                 <h2>🤖 Bug AI Diagnostics v2</h2>
@@ -1532,10 +1544,7 @@
         </div>
     </section>
 
-    <!-- =====================================================
-         3G. LAYAR ATURAN DUNIA, BUFF, JOB & GELAR (VISUAL BUILDER)
-         ===================================================== -->
-    <section class="screen" id="sec-world-rules">
+<section class="screen" id="sec-world-rules">
         <div class="sec-head row">
             <div>
                 <h2>⚙️ Aturan Dunia &amp; Ekosistem</h2>
@@ -1683,10 +1692,7 @@
         </div>
     </section>
 
-    <!-- =====================================================
-         3H. LAYAR KUSTOMISASI KARAKTER, SKIN & TEMA LIVE
-         ===================================================== -->
-    <section class="screen" id="sec-customization">
+<section class="screen" id="sec-customization">
         <div class="sec-head row">
             <div>
                 <h2>🎨 Kustomisasi, Skin &amp; Tema Live</h2>
@@ -1945,10 +1951,7 @@
         </div>
     </section>
 
-    <!-- =====================================================
-         3I. RUANG WAWANCARA & HRD (HYBRID AI + PvP + CHAOS)
-         ===================================================== -->
-    <section class="screen" id="sec-interview">
+<section class="screen" id="sec-interview">
         <div class="sec-head row">
             <div>
                 <h2>🎤 Ruang Wawancara &amp; HRD</h2>
@@ -2106,12 +2109,18 @@
             </div>
             <div id="int-export-msg" class="status-text"></div>
         </div>
-    </section>
+    
+<div class="it-card">
+  <div class="it-card-head"><span class="it-card-title">🚨 Antrean Banding Paksa (Pelamar Ditolak)</span></div>
+  <div id="it-ops-appeals"><div class="muted">Memuat antrean banding...</div></div>
+</div>
+<div class="it-wave2-slot">
+  <strong>🏢 PT SISTEM ALTA — Data Karyawan, Jabatan &amp; Tim (Gelombang 2)</strong><br>
+  Slot siap pakai untuk struktur divisi, absensi, dan evaluasi staf. Tidak ada auto-hire maupun auto-payroll pada Gelombang 1.
+</div>
+</section>
 
-    <!-- =====================================================
-         5. LAYAR KUNCI PLAYER (OTOMATIS, INSPEKTOR, EDIT 100%, & PEMULIHAN)
-         ===================================================== -->
-    <section class="screen" id="sec-player-keys">
+<section class="screen" id="sec-player-keys">
         <div class="sec-head row">
             <div>
                 <h2>Kunci Player</h2>
@@ -2432,10 +2441,7 @@
         <div id="player-keys-list"></div>
     </section>
 
-    <!-- =====================================================
-         6. LAYAR SOCIAL & KILL-SWITCH (1x KLIK KE KV)
-         ===================================================== -->
-    <section class="screen" id="sec-release">
+<section class="screen" id="sec-release">
         <div class="sec-head row">
             <div>
                 <h2>Social &amp; Kill-Switch</h2>
@@ -2566,10 +2572,7 @@
         </div>
     </section>
 
-    <!-- =====================================================
-         7. LAYAR BAN & SITA AKUN (1x KLIK KE KV)
-         ===================================================== -->
-    <section class="screen" id="sec-moderation">
+<section class="screen" id="sec-moderation">
         <div class="sec-head row">
             <div>
                 <h2>Ban &amp; Sita Akun</h2>
@@ -2610,10 +2613,7 @@
         <div id="banlist-container"></div>
     </section>
 
-    <!-- =====================================================
-         7B. LAYAR ⚖️ HUKUMAN BERTINGKAT (DRY-RUN, SNAPSHOT & PARDON 1-KLIK)
-         ===================================================== -->
-    <section class="screen" id="sec-punishment">
+<section class="screen" id="sec-punishment">
         <div class="sec-head row">
             <div>
                 <h2>⚖️ Hukum &amp; Disiplin Pemain</h2>
@@ -2718,21 +2718,7 @@
         </div>
     </section>
 
-    <div id="adm-3d-preview-modal" style="display:none;position:fixed;inset:0;z-index:999;background:rgba(2,6,23,0.88);align-items:center;justify-content:center;padding:16px;">
-        <div class="card" style="width:100%;max-width:460px;margin:0;border-color:#38bdf8;">
-            <div class="row" style="margin-bottom:8px;">
-                <strong id="adm-3d-prev-title" style="color:#67e8f9;">👁️ Preview 3D ALTA</strong>
-                <button type="button" class="btn btn-sm btn-danger" onclick="closeAdmin3dPreview()">✕ Tutup</button>
-            </div>
-            <div id="adm-3d-prev-stage" style="width:100%;height:260px;border-radius:10px;overflow:hidden;border:1px solid #334155;background:#090d16;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:0.78rem;">Memuat renderer 3D...</div>
-            <div id="adm-3d-prev-meta" class="status-text" style="margin-top:8px;"></div>
-        </div>
-    </div>
-
-    <!-- =====================================================
-         8. LAYAR KONTROL ROOM LIVE (1x KLIK KE KV)
-         ===================================================== -->
-    <section class="screen" id="sec-lobbies">
+<section class="screen" id="sec-lobbies">
         <div class="sec-head row">
             <div>
                 <h2>Kontrol Room Live &amp; PvP</h2>
@@ -2789,10 +2775,7 @@
         <div id="admin-rooms-list"></div>
     </section>
 
-    <!-- =====================================================
-         9. LAYAR INBOX & LIVE CHAT PEMAIN + STATUS ADMIN REAL-TIME
-         ===================================================== -->
-    <section class="screen" id="sec-admin-chat">
+<section class="screen" id="sec-admin-chat">
         <div class="sec-head row">
             <div>
                 <h2>📥 Inbox &amp; Chat Pemain</h2>
@@ -2886,10 +2869,7 @@
         </div>
     </section>
 
-    <!-- =====================================================
-         10. LAYAR KIRIM HADIAH (1x KLIK KE KV)
-         ===================================================== -->
-    <section class="screen" id="sec-kv-gifts">
+<section class="screen" id="sec-kv-gifts">
         <div class="sec-head row">
             <div>
                 <h2>🎁 Kirim Hadiah</h2>
@@ -2983,10 +2963,7 @@
         <div id="kv-gifts-history"></div>
     </section>
 
-    <!-- =====================================================
-         11. LAYAR BANTU - BUFF (1x KLIK KE KV)
-         ===================================================== -->
-    <section class="screen" id="sec-kv-buff">
+<section class="screen" id="sec-kv-buff">
         <div class="sec-head row">
             <div>
                 <h2>⚡ BANTU - BUFF</h2>
@@ -3072,10 +3049,7 @@
         <div id="kv-buff-active-list"></div>
     </section>
 
-    <!-- =====================================================
-         11. LAYAR BRANKAS KUNCI GOOGLE DRIVE ADMIN (0-KUOTA KV)
-         ===================================================== -->
-    <section class="screen" id="sec-kv-gdrive">
+<section class="screen" id="sec-kv-gdrive">
         <div class="sec-head row">
             <div>
                 <h2>☁️ Kunci Google Drive</h2>
@@ -3135,10 +3109,7 @@
         </div>
     </section>
 
-    <!-- =====================================================
-         13. BRANKAS TIKET EKSKLUSIF (EMAS / PERAK / KAYU · EXPIRE 24 JAM)
-         ===================================================== -->
-    <section class="screen" id="sec-unique-tickets">
+<section class="screen" id="sec-unique-tickets">
         <div class="sec-head row">
             <div>
                 <h2>🏆 Tiket Eksklusif Server</h2>
@@ -3151,10 +3122,7 @@
         <div id="utk-history-list" style="margin-top:10px;"></div>
     </section>
 
-    <!-- =====================================================
-         14. LAYAR BLOCKCHAIN "RATA KANAN" v17 (AES-256-GCM & HMAC-SHA256)
-         ===================================================== -->
-    <section class="screen" id="sec-blockchain">
+<section class="screen" id="sec-blockchain">
         <div class="sec-head row">
             <div>
                 <h2>⛓️ Blockchain (Rata Kanan) v17</h2>
@@ -3191,11 +3159,49 @@
 
         <div id="chain-ledger-list" style="text-align:right;"></div>
     </section>
-</div>
+        </main>
+    </div>
+
+    <!-- Legacy Modals (preserved for JS compatibility) -->
+    <div id="adm-3d-preview-modal" style="display:none;position:fixed;inset:0;z-index:1150;background:rgba(2,6,23,0.88);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:16px;">
+        <div class="it-card" style="width:100%;max-width:440px;margin:0;padding:14px;">
+            <div class="it-card-head" style="margin-bottom:8px;">
+                <span class="it-card-title" id="adm-3d-prev-title">👁️ 3D Preview</span>
+                <button type="button" class="it-btn it-btn-sm" onclick="closeAdmin3dPreview()">✕ Tutup</button>
+            </div>
+            <div id="adm-3d-prev-meta" class="muted mono" style="font-size:0.72rem;margin-bottom:8px;"></div>
+            <div id="adm-3d-prev-stage" style="width:100%;height:260px;background:#090d16;border:1px solid var(--it-border);border-radius:10px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#94a3b8;font-size:0.78rem;"></div>
+        </div>
+    </div>
+    <div id="adm-ios-guide-modal" class="hidden" style="position:fixed;inset:0;z-index:1160;background:rgba(2,6,23,0.86);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;">
+        <div class="it-card" style="width:100%;max-width:360px;margin:0;padding:16px;">
+            <div class="it-card-title" style="margin-bottom:8px;">📲 Pasang Aplikasi di iOS</div>
+            <div class="muted" style="font-size:0.8rem;line-height:1.5;margin-bottom:12px;">
+                Ketuk ikon <strong>Bagikan (Share)</strong> di Safari, lalu pilih <strong>Tambahkan ke Layar Utama (Add to Home Screen)</strong>.
+            </div>
+            <button type="button" class="it-btn it-btn-amber" style="width:100%;" onclick="document.getElementById('adm-ios-guide-modal')?.classList.add('hidden')">Mengerti</button>
+        </div>
+    </div>
+
+    <!-- 2-Step Danger Zone Confirmation Sheet -->
+    <div id="it-confirm-backdrop" class="it-confirm-backdrop">
+        <div class="it-confirm-card">
+            <div class="it-card-title" id="it-confirm-title" style="margin-bottom:8px;">Konfirmasi Tindakan</div>
+            <div class="muted" id="it-confirm-detail" style="margin-bottom:14px;">Pastikan Anda memahami dampak tindakan ini.</div>
+            <div class="it-btn-row">
+                <button type="button" id="it-confirm-yes" class="it-btn it-btn-amber">✅ Ya, Lanjutkan</button>
+                <button type="button" id="it-confirm-no" class="it-btn">Batal</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="it-toast" class="it-toast" role="status" aria-live="polite"></div>
 
     <script src="./js/admin-auth.js"></script>
     <script src="./js/admin-economy.js"></script>
-    <script src="./js/admin-interview.js"></script>
     <script src="./js/admin-tools.js"></script>
+    <script src="./js/admin-interview.js"></script>
+    <script src="./js/admin-shell.js"></script>
+    <script src="./js/admin-studio.js"></script>
 </body>
-                </html>
+</html>

@@ -120,11 +120,15 @@
         if (ai && typeof ai.analyzeAnswer === 'function' && typeof ai.composeSmartLocalReply === 'function') {
             const qObj = o.questionObj || state.currentQuestionObj || ai.findQuestionByText(state.question);
             const analysis = ai.analyzeAnswer(rawAnswer, qObj, o.prevAnswers || state.prevAnswers, cfg.blockedWords);
+            const cvSkills = (global.ALTA_PROFILE && typeof global.ALTA_PROFILE.getCvSummaryForInterview === 'function')
+                ? (global.ALTA_PROFILE.getCvSummaryForInterview().skills || [])
+                : [];
             const res = ai.composeSmartLocalReply(analysis, {
                 cfg,
                 chaos,
                 turnIndex: o.turnIndex || state.turnIndex || 1,
-                forceVerdict: Boolean(o.forceVerdict)
+                forceVerdict: Boolean(o.forceVerdict),
+                cvSkills: o.cvSkills || cvSkills
             });
             return {
                 cleanText: analysis.cleanText,
@@ -172,6 +176,9 @@
         if (ai && typeof ai.callHybridLlmOrLocal === 'function') {
             const player = data.readLocalPlayerContext();
             const qObj = o.questionObj || state.currentQuestionObj || ai.findQuestionByText(state.question);
+            const cvSkills = (global.ALTA_PROFILE && typeof global.ALTA_PROFILE.getCvSummaryForInterview === 'function')
+                ? (global.ALTA_PROFILE.getCvSummaryForInterview().skills || [])
+                : [];
             const res = await ai.callHybridLlmOrLocal({
                 rawText: rawAnswer,
                 questionObj: qObj,
@@ -180,7 +187,8 @@
                 chaos,
                 player,
                 turnIndex: o.turnIndex || state.turnIndex || 1,
-                forceVerdict: Boolean(o.forceVerdict)
+                forceVerdict: Boolean(o.forceVerdict),
+                cvSkills: o.cvSkills || cvSkills
             });
             return {
                 cleanText: (res.analysis && res.analysis.cleanText) || data.maskBlockedWords(rawAnswer, cfg.blockedWords).text,
@@ -306,6 +314,44 @@
         return VERDICT_META[String(verdict || 'MAGANG').toUpperCase()] || VERDICT_META.MAGANG;
     }
 
+    async function submitForcedAppeal(verdict, reasonText) {
+        const v = String(verdict || '').toUpperCase();
+        if (v !== 'DITOLAK' && v !== 'DIUSIR') return { ok: false, skipped: true };
+        const data = global.ALTA_INTERVIEW_DATA;
+        const player = data.readLocalPlayerContext();
+        if (!player.hasServerAuth) {
+            return {
+                ok: true,
+                localGuest: true,
+                notice: 'CV kamu sedang dilempar ke jendela Bos... (Mode Tamu Lokal — tidak dikirim ke server).'
+            };
+        }
+        const pubCv = (global.ALTA_PROFILE && typeof global.ALTA_PROFILE.getPublicProfile === 'function')
+            ? global.ALTA_PROFILE.getPublicProfile()
+            : { nickname: player.playerName, roleStatus: 'Pelanggan', skills: [], memberCode: '' };
+        try {
+            const res = await fetch(`${data.API_BASE}/studio/appeal`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    accountId: player.accountId,
+                    playerSecret: player.playerSecret,
+                    verdict: v,
+                    lastAnswer: String(state.lastAnswer || '').slice(0, 180),
+                    reason: String(reasonText || state.lastReason || 'Keputusan otomatis HRD').slice(0, 180),
+                    cv: pubCv
+                })
+            });
+            const body = await res.json().catch(() => null);
+            if (!res.ok || !body || !body.ok) {
+                return { ok: false, cooldown: res.status === 429, error: (body && body.error) || `HTTP ${res.status}` };
+            }
+            return { ok: true, notice: '🚨 BANDING PAKSA terkirim! CV kamu sedang dilempar ke meja Bos Admin.', appeal: body.appeal };
+        } catch (_) {
+            return { ok: false, error: 'Gagal mengirim Banding Paksa ke server.' };
+        }
+    }
+
     global.ALTA_INTERVIEW_ENGINE = {
         HRD_QUESTIONS,
         VERDICT_META,
@@ -322,6 +368,7 @@
         canSubmitNow,
         applySubmitCooldown,
         newTxId,
-        sendWorkerTx
+        sendWorkerTx,
+        submitForcedAppeal
     };
 })(window);
