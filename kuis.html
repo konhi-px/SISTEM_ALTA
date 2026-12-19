@@ -13,6 +13,7 @@
     <link rel="manifest" href="./manifest.json">
     <link rel="icon" type="image/svg+xml" href="./public/icon.svg">
     <link rel="apple-touch-icon" href="./public/apple-touch-icon.png">
+    <script src="./js/alta-fx-guard.js"></script>
     <style>
         :root {
             --bg-main: #090704;
@@ -369,7 +370,7 @@
                 <span>⬅️ Kembali ke Game Utama</span>
             </a>
             <div class="topbar-right mono">
-                <span class="badge-chip ver" id="qz-version-pill">v2026.12.18-v2.7</span>
+                <span class="badge-chip ver" id="qz-version-pill">v2026.12.18-v2.8</span>
                 <span class="badge-chip live" id="qz-live-pill">🟢 <span id="qz-online-count">0</span> Online Live</span>
                 <button type="button" id="btn-pwa-install" class="badge-chip pwa hidden">📲 Pasang</button>
                 <button type="button" id="btn-refresh-quiz" class="btn-refresh" title="Muat ulang soal & status kas">🔄 Segarkan</button>
@@ -390,7 +391,7 @@
 
             <div class="player-strip mono">
                 <span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                    <span id="qz-player-avatar" style="font-size:15px;">⚔️</span>
+                    <span id="qz-player-avatar" style="position:relative;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;font-size:15px;border:1px solid rgba(245,197,66,0.45);background:#0f172a;">⚔️</span>
                     <strong id="qz-player-name" style="color:#fff;">-</strong>
                     <span id="qz-player-meta" style="color:#94a3b8;font-size:10px;"></span>
                     <span id="qz-player-skin-pill" class="hidden" style="font-size:9px;padding:1px 6px;border-radius:4px;background:rgba(120,53,15,0.55);border:1px solid rgba(251,191,36,0.55);color:#fde68a;font-weight:800;"></span>
@@ -429,7 +430,7 @@
             'use strict';
 
             const API_BASE = 'https://alta-social-backend.opguwehmc.workers.dev';
-            const UI_VERSION_CODE = '2026.12.18-v2.7';
+            const UI_VERSION_CODE = '2026.12.18-v2.8';
             let custMergedConfig = null;
             const GITHUB_RAW_BASE = 'https://raw.githubusercontent.com/konhi-px/SISTEM_ALTA/main';
             const STORAGE_KEY = 'SISTEM_ALTA_CANON_V6';
@@ -1151,7 +1152,7 @@
                 const char = worldState.player;
                 const accId = isValidAltaAccountId(worldState.accountId) ? normalizeAltaAccountId(worldState.accountId) : 'BELUM TERDAFTAR';
                 const avEl = document.getElementById('qz-player-avatar');
-                if (avEl) avEl.textContent = char.avatar || '⚔️';
+                const avEmoji = char.avatar || '⚔️';
                 document.getElementById('qz-player-name').textContent = char.name || 'Petualang';
                 const metaEl = document.getElementById('qz-player-meta');
                 if (metaEl) {
@@ -1160,13 +1161,23 @@
                     if (char.title) parts.push(`"${char.title}"`);
                     metaEl.textContent = parts.length ? `(${parts.join(' · ')})` : '';
                 }
+                const sid = String(char.activeSkinId || '').toUpperCase();
+                const skinsPool = (custMergedConfig && Array.isArray(custMergedConfig.skins))
+                    ? custMergedConfig.skins
+                    : ((ecosystemData && Array.isArray(ecosystemData.skinsCatalog)) ? ecosystemData.skinsCatalog : []);
+                const actSkin = sid ? skinsPool.find(s => s && String(s.id || '').toUpperCase() === sid) : null;
+                if (avEl) {
+                    const fxKey = `${avEmoji}|${actSkin ? `${actSkin.id}|${actSkin.fxMode || 'preset'}|${actSkin.fxHash || ''}|${actSkin.accentColor || ''}` : 'NONE'}`;
+                    if (avEl.dataset.altaFxMountKey !== fxKey) {
+                        avEl.dataset.altaFxMountKey = fxKey;
+                        avEl.textContent = avEmoji;
+                        if (typeof AltaFxGuard !== 'undefined' && AltaFxGuard.mountSafeFxShadow) {
+                            AltaFxGuard.mountSafeFxShadow(avEl, actSkin);
+                        }
+                    }
+                }
                 const skinPillEl = document.getElementById('qz-player-skin-pill');
                 if (skinPillEl) {
-                    const sid = String(char.activeSkinId || '').toUpperCase();
-                    const skinsPool = (custMergedConfig && Array.isArray(custMergedConfig.skins))
-                        ? custMergedConfig.skins
-                        : ((ecosystemData && Array.isArray(ecosystemData.skinsCatalog)) ? ecosystemData.skinsCatalog : []);
-                    const actSkin = sid ? skinsPool.find(s => s && String(s.id || '').toUpperCase() === sid) : null;
                     if (actSkin) {
                         skinPillEl.textContent = `${actSkin.icon || '🧥'} ${actSkin.name}`;
                         skinPillEl.classList.remove('hidden');

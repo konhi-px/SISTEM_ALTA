@@ -1,9 +1,10 @@
-const ALTA_SW_CACHE = 'alta-pwa-v2.7';
+const ALTA_SW_CACHE = 'alta-pwa-v2.8';
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
   './kuis.html',
   './alta-social.js',
+  './js/alta-fx-guard.js',
   './manifest.json',
   './public/icon.svg',
   './public/pwa-192x192.png',

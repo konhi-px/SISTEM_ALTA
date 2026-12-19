@@ -18,6 +18,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@700;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+    <script src="./js/alta-fx-guard.js"></script>
         <style>
         :root {
             --accent: #f5c542;
@@ -1455,7 +1456,7 @@
     <div id="alta-dual-mode-bar" class="dual-mode-bar flex-wrap">
         <div class="flex items-center gap-1.5 min-w-0">
             <div class="dual-mode-brand truncate">SISTEM // ALTA</div>
-            <button type="button" id="ui-build-version-btn" onclick="openUpdateLogsModal()" title="Klik untuk melihat catatan pembaruan" class="px-1.5 py-0.5 rounded bg-slate-900 border border-cyan-500/40 font-mono text-[9px] font-bold text-cyan-300 hover:border-cyan-300 shrink-0"><span id="ui-build-version-top">v2026.12.18-v2.7</span></button>
+            <button type="button" id="ui-build-version-btn" onclick="openUpdateLogsModal()" title="Klik untuk melihat catatan pembaruan" class="px-1.5 py-0.5 rounded bg-slate-900 border border-cyan-500/40 font-mono text-[9px] font-bold text-cyan-300 hover:border-cyan-300 shrink-0"><span id="ui-build-version-top">v2026.12.18-v2.8</span></button>
             <span id="ui-online-pill" class="px-1.5 py-0.5 rounded bg-emerald-950/80 border border-emerald-500/40 font-mono text-[9px] font-bold text-emerald-300 shrink-0">🟢 <span id="ui-online-count">0</span> Player Online</span>
         </div>
         <div class="dual-mode-switch-group shrink-0 ml-auto">
@@ -1539,7 +1540,7 @@
             <header class="flex items-center justify-between gap-2 pb-2.5 border-b border-current/25">
                 <div class="min-w-0">
                     <div class="flex items-center gap-2 flex-wrap">
-                        <span id="ui-avatar-badge" class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-900 border border-amber-400/50 text-base shrink-0">⚔️</span>
+                        <span id="ui-avatar-badge" class="relative inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-900 border border-amber-400/50 text-base shrink-0">⚔️</span>
                         <h1 id="ui-header-title" class="sys-title font-black text-lg sm:text-xl tracking-[0.2em] truncate">SISTEM - ALTA</h1>
                         <span id="ui-season-badge" class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-amber-950/80 border border-amber-400/50 text-amber-200 tracking-wider shrink-0">Season 2</span>
                         <span id="ui-rank-header-pill" class="rank-pill shrink-0">🪨 RANK F • ⭐ 0/4</span>
@@ -3095,7 +3096,7 @@
     <div id="modal-update-logs" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-3">
         <div class="status-frame rounded-xl w-full max-w-[460px] p-4 sm:p-5 space-y-3 font-mono text-xs max-h-[88dvh] overflow-y-auto border border-cyan-500/50">
             <div class="flex items-center justify-between pb-2 border-b border-cyan-500/35">
-                <span class="sys-title font-bold text-sm tracking-wider text-cyan-300">📜 CATATAN PEMBARUAN (<span id="modal-update-ver-label">v2026.12.18-v2.7</span>)</span>
+                <span class="sys-title font-bold text-sm tracking-wider text-cyan-300">📜 CATATAN PEMBARUAN (<span id="modal-update-ver-label">v2026.12.18-v2.8</span>)</span>
                 <button type="button" onclick="closeModal('modal-update-logs')" class="text-slate-400 hover:text-white text-base px-1">✕</button>
             </div>
             <div id="modal-update-logs-list" class="space-y-2 text-[11px]"></div>
@@ -3210,8 +3211,8 @@
         }
         const IDB_NAME = 'SISTEM_ALTA_IDB_V1';
         const IDB_STORE = 'saves';
-        const BUILD_VERSION = 'v2026.12.18-v2.7';
-        const UI_VERSION_CODE = '2026.12.18-v2.7';
+        const BUILD_VERSION = 'v2026.12.18-v2.8';
+        const UI_VERSION_CODE = '2026.12.18-v2.8';
         const MEMORY_SYSTEM_VERSION = 13;
         const SAVE_SCHEMA = 20;
         const PRE_V19_BACKUP_KEY = 'ALTA_SAVE_BACKUP_PRE_V19';
@@ -21165,10 +21166,26 @@
             btnJob.disabled = isLocked;
             setText('ui-job-display', char.job);
             document.getElementById('ui-job-chevron').classList.toggle('hidden', isLocked);
-            setText('ui-avatar-badge', char.avatar || '⚔️');
+            const actSk = (typeof ALTA_ECOSYSTEM !== 'undefined' && ALTA_ECOSYSTEM.getActiveSkin) ? ALTA_ECOSYSTEM.getActiveSkin(char) : null;
+            const avBadgeEl = document.getElementById('ui-avatar-badge');
+            const avEmoji = char.avatar || '⚔️';
+            const fxMountKey = `${avEmoji}|${actSk ? `${actSk.id}|${actSk.fxMode || 'preset'}|${actSk.fxHash || ''}|${actSk.accentColor || ''}` : 'NONE'}`;
+            if (avBadgeEl) {
+                if (avBadgeEl.dataset.altaFxMountKey !== fxMountKey) {
+                    avBadgeEl.dataset.altaFxMountKey = fxMountKey;
+                    avBadgeEl.textContent = avEmoji;
+                    if (typeof AltaFxGuard !== 'undefined' && AltaFxGuard.mountSafeFxShadow) {
+                        AltaFxGuard.mountSafeFxShadow(avBadgeEl, actSk);
+                    } else if (!actSk) {
+                        avBadgeEl.style.boxShadow = '';
+                        avBadgeEl.style.borderColor = '';
+                    }
+                }
+            } else {
+                setText('ui-avatar-badge', avEmoji);
+            }
             const skinPill = document.getElementById('ui-active-skin-pill');
             if (skinPill) {
-                const actSk = (typeof ALTA_ECOSYSTEM !== 'undefined' && ALTA_ECOSYSTEM.getActiveSkin) ? ALTA_ECOSYSTEM.getActiveSkin(char) : null;
                 if (actSk) {
                     skinPill.textContent = `${actSk.icon || '🧥'} ${actSk.name}`;
                     skinPill.classList.remove('hidden');
@@ -22050,7 +22067,7 @@
             ];
             let baseline = {
                 schemaVersion: 1,
-                version: '2026.12.18-v2.7',
+                version: '2026.12.18-v2.8',
                 prices: { name: 500, age: 250, title: 400, job: 1000, avatarDefault: 300 },
                 toggles: { name: true, age: true, title: true, job: true, avatar: true, skins: true, canonSingleJobLock: true },
                 rules: { maxNameLen: 28, maxTitleLen: 40, minAge: 1, maxAge: 9999, cooldownSeconds: 10, blockedWords: ['admin', 'moderator', 'system', 'owner', 'gm'] },
@@ -22116,7 +22133,7 @@
                 });
                 return {
                     schemaVersion: 1,
-                    version: b.version || '2026.12.18-v2.7',
+                    version: b.version || '2026.12.18-v2.8',
                     liveVersion: Math.max(1, parseInt(l.liveVersion, 10) || 1),
                     prices,
                     toggles,
@@ -30178,7 +30195,7 @@
         if (typeof window !== 'undefined') window.triggerAltaPwaInstall = triggerAltaPwaInstall;
 
         const ALTA_VERSION_SYNC = (() => {
-            const LOCAL_VER = typeof UI_VERSION_CODE !== 'undefined' ? UI_VERSION_CODE : '2026.12.18-v2.7';
+            const LOCAL_VER = typeof UI_VERSION_CODE !== 'undefined' ? UI_VERSION_CODE : '2026.12.18-v2.8';
             let waitingWorker = null;
             let remoteVersion = '';
             let lastCheckAt = 0;

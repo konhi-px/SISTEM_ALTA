@@ -1453,6 +1453,609 @@ function sanitizeCustomizationPreviewStyle(raw) {
     return val.slice(0, 240);
 }
 
+// ============================================================================
+// KUNCI MASTER ALTA — VALIDATOR ALLOWLIST ZERO-DEPENDENCY (PARITAS ./js/alta-fx-guard.js)
+// Fail-closed tokenizer/state-machine untuk Cloudflare Workers (tanpa DOMParser).
+// ============================================================================
+const ALTA_FX_MAX_HTML_BYTES = 4096;
+const ALTA_FX_MAX_CSS_BYTES = 4096;
+const ALTA_FX_MAX_NODES = 30;
+const ALTA_FX_MAX_DEPTH = 6;
+const ALTA_FX_MAX_KEYFRAMES = 10;
+
+const ALTA_FX_ALLOWED_HTML_TAGS = Object.freeze({
+    div: 'div', span: 'span', i: 'i', svg: 'svg', g: 'g', path: 'path',
+    circle: 'circle', ellipse: 'ellipse', rect: 'rect', polygon: 'polygon',
+    polyline: 'polyline', line: 'line', defs: 'defs',
+    lineargradient: 'linearGradient', radialgradient: 'radialGradient', stop: 'stop'
+});
+const ALTA_FX_VOID_SELF_CLOSE_SVG = new Set([
+    'path', 'circle', 'ellipse', 'rect', 'polygon', 'polyline', 'line', 'stop'
+]);
+const ALTA_FX_ALLOWED_ATTRS = Object.freeze({
+    class: 'class', viewbox: 'viewBox', xmlns: 'xmlns', fill: 'fill', stroke: 'stroke',
+    'stroke-width': 'stroke-width', 'stroke-linecap': 'stroke-linecap',
+    'stroke-linejoin': 'stroke-linejoin', 'stroke-dasharray': 'stroke-dasharray',
+    d: 'd', cx: 'cx', cy: 'cy', r: 'r', rx: 'rx', ry: 'ry',
+    x: 'x', y: 'y', x1: 'x1', y1: 'y1', x2: 'x2', y2: 'y2',
+    width: 'width', height: 'height', points: 'points', offset: 'offset',
+    'stop-color': 'stop-color', 'stop-opacity': 'stop-opacity', opacity: 'opacity',
+    transform: 'transform', gradientunits: 'gradientUnits',
+    gradienttransform: 'gradientTransform', 'aria-hidden': 'aria-hidden',
+    'data-fx': 'data-fx', style: 'style'
+});
+const ALTA_FX_ALLOWED_CSS_PROPS = new Set([
+    'position', 'inset', 'top', 'right', 'bottom', 'left',
+    'width', 'height', 'min-width', 'min-height', 'max-width', 'max-height',
+    'display', 'background', 'background-color', 'background-image',
+    'border', 'border-top', 'border-right', 'border-bottom', 'border-left',
+    'border-width', 'border-style', 'border-color', 'border-radius',
+    'box-shadow', 'text-shadow', 'filter', 'backdrop-filter',
+    'transform', 'transform-origin', 'opacity', 'clip-path', 'mix-blend-mode',
+    'animation', 'animation-name', 'animation-duration', 'animation-timing-function',
+    'animation-delay', 'animation-iteration-count', 'animation-direction',
+    'animation-fill-mode', 'animation-play-state',
+    'transition', 'transition-property', 'transition-duration',
+    'transition-timing-function', 'transition-delay',
+    'margin', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left',
+    'padding', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left',
+    'pointer-events', 'z-index', 'content', 'color', 'will-change', 'box-sizing',
+    'fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-dashoffset',
+    'stroke-linecap', 'stroke-linejoin'
+]);
+const ALTA_FX_FORBIDDEN_VALUE_PATTERNS = [
+    { rule: 'FORBIDDEN_URL_FUNC', re: /\burl\s*\(/i, msg: 'Fungsi url() dilarang.' },
+    { rule: 'FORBIDDEN_JAVASCRIPT', re: /javascript\s*:/i, msg: 'Skema javascript: dilarang.' },
+    { rule: 'FORBIDDEN_VBSCRIPT', re: /vbscript\s*:/i, msg: 'Skema vbscript: dilarang.' },
+    { rule: 'FORBIDDEN_DATA_URI', re: /data\s*:/i, msg: 'Skema data: dilarang.' },
+    { rule: 'FORBIDDEN_EXPRESSION', re: /expression\s*\(/i, msg: 'expression() dilarang.' },
+    { rule: 'FORBIDDEN_BEHAVIOR', re: /behavior\s*:/i, msg: 'behavior: dilarang.' },
+    { rule: 'FORBIDDEN_MOZ_BINDING', re: /-moz-binding/i, msg: '-moz-binding dilarang.' }
+];
+const ALTA_FX_GRADIENT_FUNC_RE = /^(?:(?:repeating-)?(?:linear|radial|conic)-gradient\s*\(|none$|transparent$)/i;
+const ALTA_FX_CONTROL_CHAR_RE = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/;
+
+function altaFxUtf8BytesLen(str) {
+    return new TextEncoder().encode(String(str || '')).length;
+}
+function altaFxSafeScopeId(skinId) {
+    const clean = String(skinId || 'SKIN').toUpperCase().replace(/[^A-Z0-9_-]/g, '_').replace(/^_+|_+$/g, '');
+    return (clean || 'SKIN').slice(0, 48);
+}
+function altaFxEscapeAttr(val) {
+    return String(val).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+function altaFxEscapeText(val) {
+    return String(val).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+function altaFxPushErr(errors, part, rule, message, snippet) {
+    if (errors.length < 30) {
+        errors.push({
+            part: String(part || 'unknown'),
+            rule: String(rule || 'POLICY'),
+            message: String(message || 'Melanggar kebijakan Kunci Master ALTA.'),
+            snippet: String(snippet || '').slice(0, 80)
+        });
+    }
+}
+function altaFxHasObfuscatedEntity(str) {
+    if (!str.includes('&')) return false;
+    const entities = str.match(/&[^;\s]*;?/g) || [];
+    for (let i = 0; i < entities.length; i++) {
+        const ent = entities[i];
+        if (ent.startsWith('&#')) return true;
+        if (!['&amp;', '&lt;', '&gt;', '&quot;'].includes(ent.toLowerCase())) {
+            if (/^&[a-z0-9#]+;?$/i.test(ent)) return true;
+        }
+    }
+    return false;
+}
+function altaFxSplitDecls(declStr) {
+    const out = [];
+    let cur = '';
+    let paren = 0;
+    let quote = '';
+    for (let i = 0; i < declStr.length; i++) {
+        const ch = declStr[i];
+        if (quote) { cur += ch; if (ch === quote) quote = ''; continue; }
+        if (ch === '"' || ch === "'") { quote = ch; cur += ch; continue; }
+        if (ch === '(') { paren++; cur += ch; continue; }
+        if (ch === ')') {
+            paren--;
+            if (paren < 0) return { ok: false, error: 'Tanda kurung ")" tidak seimbang.' };
+            cur += ch;
+            continue;
+        }
+        if (ch === ';' && paren === 0) {
+            const t = cur.trim();
+            if (t) out.push(t);
+            cur = '';
+            continue;
+        }
+        cur += ch;
+    }
+    if (quote) return { ok: false, error: 'Tanda kutip CSS tidak tertutup.' };
+    if (paren !== 0) return { ok: false, error: 'Tanda kurung CSS tidak tertutup.' };
+    const tail = cur.trim();
+    if (tail) out.push(tail);
+    return { ok: true, items: out };
+}
+function altaFxValidateCssDecls(declStr, keyframeMap, errors, partLabel) {
+    const splitRes = altaFxSplitDecls(declStr);
+    if (!splitRes.ok) {
+        altaFxPushErr(errors, partLabel, 'CSS_SYNTAX', splitRes.error, declStr);
+        return '';
+    }
+    const safeDecls = [];
+    for (let i = 0; i < splitRes.items.length; i++) {
+        const rawDecl = splitRes.items[i];
+        const colonIdx = rawDecl.indexOf(':');
+        if (colonIdx <= 0) {
+            altaFxPushErr(errors, partLabel, 'CSS_SYNTAX', 'Deklarasi CSS tidak valid (harus property: value).', rawDecl);
+            continue;
+        }
+        const prop = rawDecl.slice(0, colonIdx).trim().toLowerCase();
+        let val = rawDecl.slice(colonIdx + 1).trim();
+        if (!/^[a-z-]+$/.test(prop)) {
+            altaFxPushErr(errors, partLabel, 'CSS_PROP_INVALID', `Nama properti CSS tidak valid: "${prop}".`, rawDecl);
+            continue;
+        }
+        if (!ALTA_FX_ALLOWED_CSS_PROPS.has(prop)) {
+            altaFxPushErr(errors, partLabel, 'CSS_PROP_DENIED', `Properti CSS "${prop}" tidak masuk allowlist.`, rawDecl);
+            continue;
+        }
+        if (!val) {
+            altaFxPushErr(errors, partLabel, 'CSS_VALUE_EMPTY', `Nilai properti "${prop}" kosong.`, rawDecl);
+            continue;
+        }
+        let denied = false;
+        for (let p = 0; p < ALTA_FX_FORBIDDEN_VALUE_PATTERNS.length; p++) {
+            const pat = ALTA_FX_FORBIDDEN_VALUE_PATTERNS[p];
+            if (pat.re.test(val)) {
+                altaFxPushErr(errors, partLabel, pat.rule, pat.msg, rawDecl);
+                denied = true;
+                break;
+            }
+        }
+        if (denied) continue;
+        if (prop === 'position') {
+            const lv = val.toLowerCase();
+            if (lv !== 'relative' && lv !== 'absolute') {
+                altaFxPushErr(errors, partLabel, 'CSS_POSITION_DENIED', `position: "${val}" dilarang (hanya relative/absolute).`, rawDecl);
+                continue;
+            }
+            val = lv;
+        } else if (prop === 'z-index') {
+            if (!/^-?\d+$/.test(val)) {
+                altaFxPushErr(errors, partLabel, 'CSS_ZINDEX_DENIED', 'z-index wajib bilangan bulat.', rawDecl);
+                continue;
+            }
+            const z = parseInt(val, 10);
+            if (z < -1 || z > 5) {
+                altaFxPushErr(errors, partLabel, 'CSS_ZINDEX_RANGE', `z-index ${z} di luar batas aman (-1 hingga 5).`, rawDecl);
+                continue;
+            }
+        } else if (prop === 'background-image') {
+            if (!ALTA_FX_GRADIENT_FUNC_RE.test(val)) {
+                altaFxPushErr(errors, partLabel, 'CSS_BG_IMAGE_DENIED', 'background-image hanya mengizinkan fungsi gradient atau none.', rawDecl);
+                continue;
+            }
+        } else if (prop === 'content') {
+            if (!/^(?:none|normal|""|''|"[^"()\\]{0,24}"|'[^'()\\]{0,24}')$/i.test(val)) {
+                altaFxPushErr(errors, partLabel, 'CSS_CONTENT_DENIED', 'content: dengan fungsi atau teks panjang dilarang.', rawDecl);
+                continue;
+            }
+        } else if (prop === 'pointer-events') {
+            if (val.toLowerCase() !== 'none') {
+                altaFxPushErr(errors, partLabel, 'CSS_POINTER_DENIED', 'pointer-events wajib bernilai none.', rawDecl);
+                continue;
+            }
+            val = 'none';
+        } else if (prop === 'animation-name') {
+            const parts = val.split(',').map(s => s.trim()).filter(Boolean);
+            const mapped = parts.map(nm => {
+                if (nm.toLowerCase() === 'none') return 'none';
+                if (keyframeMap && keyframeMap[nm]) return keyframeMap[nm];
+                altaFxPushErr(errors, partLabel, 'CSS_KEYFRAME_UNKNOWN', `@keyframes "${nm}" tidak didefinisikan dalam skin ini.`, rawDecl);
+                return null;
+            });
+            if (mapped.some(x => x === null)) continue;
+            val = mapped.join(', ');
+        } else if (prop === 'animation') {
+            if (keyframeMap) {
+                val = val.replace(/\b([a-zA-Z_-][a-zA-Z0-9_-]*)\b/g, (m) => (keyframeMap[m] ? keyframeMap[m] : m));
+            }
+        }
+        if (val.includes('{') || val.includes('}') || val.includes('<') || val.includes('>')) {
+            altaFxPushErr(errors, partLabel, 'CSS_VALUE_INJECTION', 'Karakter berbahaya terdeteksi pada nilai CSS.', rawDecl);
+            continue;
+        }
+        safeDecls.push(`${prop}: ${val}`);
+    }
+    return safeDecls.join('; ');
+}
+function altaFxValidateAndScopeCss(rawCss, scopeId, errors) {
+    const css = String(rawCss || '');
+    const bytes = altaFxUtf8BytesLen(css);
+    if (bytes > ALTA_FX_MAX_CSS_BYTES) {
+        altaFxPushErr(errors, 'css', 'CSS_SIZE_LIMIT', `Ukuran customCss (${bytes} B) melebihi batas ${ALTA_FX_MAX_CSS_BYTES} B.`, css.slice(0, 60));
+        return { scopedCss: '', keyframes: 0, bytes };
+    }
+    if (!css.trim()) return { scopedCss: '', keyframes: 0, bytes };
+    if (ALTA_FX_CONTROL_CHAR_RE.test(css)) {
+        altaFxPushErr(errors, 'css', 'CSS_CONTROL_CHAR', 'Null byte atau karakter kontrol dilarang di CSS.', '');
+        return { scopedCss: '', keyframes: 0, bytes };
+    }
+    if (css.includes('\\')) {
+        altaFxPushErr(errors, 'css', 'CSS_ESCAPE_DENIED', 'Karakter escape backslash (\\) dilarang di CSS.', css);
+        return { scopedCss: '', keyframes: 0, bytes };
+    }
+    if (/\/\*[\s\S]*?\*\//.test(css) || css.includes('/*') || css.includes('*/')) {
+        altaFxPushErr(errors, 'css', 'CSS_COMMENT_DENIED', 'Komentar CSS (/* */) dilarang agar parsing tetap ketat.', css);
+        return { scopedCss: '', keyframes: 0, bytes };
+    }
+    if (/@\s*(?:import|charset|font-face|namespace|supports|media|page|document|layer|container)/i.test(css)) {
+        altaFxPushErr(errors, 'css', 'CSS_ATRULE_DENIED', 'At-rule (@import, @charset, @font-face, dll.) dilarang.', css);
+        return { scopedCss: '', keyframes: 0, bytes };
+    }
+    if (/\b(?:expression\s*\(|behavior\s*:|-moz-binding|javascript\s*:|vbscript\s*:|data\s*:|url\s*\()/i.test(css)) {
+        altaFxPushErr(errors, 'css', 'CSS_FORBIDDEN_TOKEN', 'Token berbahaya (url/expression/javascript/data/behavior) ditemukan di CSS.', css);
+        return { scopedCss: '', keyframes: 0, bytes };
+    }
+    const blocks = [];
+    let i = 0;
+    const n = css.length;
+    while (i < n) {
+        while (i < n && /\s/.test(css[i])) i++;
+        if (i >= n) break;
+        const openIdx = css.indexOf('{', i);
+        if (openIdx === -1) {
+            altaFxPushErr(errors, 'css', 'CSS_BRACE_UNCLOSED', 'Struktur blok CSS tidak valid.', css.slice(i, i + 60));
+            break;
+        }
+        const header = css.slice(i, openIdx).trim();
+        if (!header) { altaFxPushErr(errors, 'css', 'CSS_SELECTOR_EMPTY', 'Selector CSS kosong.', ''); break; }
+        if (header.includes('}')) { altaFxPushErr(errors, 'css', 'CSS_BRACE_MISMATCH', 'Kurung kurawal penutup "}" tidak seimbang.', header); break; }
+        let depth = 1;
+        let j = openIdx + 1;
+        while (j < n && depth > 0) {
+            if (css[j] === '{') depth++;
+            else if (css[j] === '}') depth--;
+            j++;
+        }
+        if (depth !== 0) { altaFxPushErr(errors, 'css', 'CSS_BRACE_UNCLOSED', 'Blok CSS tidak tertutup dengan "}".', header); break; }
+        blocks.push({ header, body: css.slice(openIdx + 1, j - 1).trim() });
+        i = j;
+    }
+    const keyframeMap = Object.create(null);
+    const keyframeBlocks = [];
+    const ruleBlocks = [];
+    let keyframesCount = 0;
+    const kfPrefix = `kf-${scopeId}-`;
+    for (let b = 0; b < blocks.length; b++) {
+        const blk = blocks[b];
+        if (blk.header.startsWith('@')) {
+            const m = blk.header.match(/^@keyframes\s+([a-zA-Z_-][a-zA-Z0-9_-]*)$/i);
+            if (!m) { altaFxPushErr(errors, 'css', 'CSS_ATRULE_DENIED', `At-rule "${blk.header}" dilarang.`, blk.header); continue; }
+            keyframesCount++;
+            if (keyframesCount > ALTA_FX_MAX_KEYFRAMES) {
+                altaFxPushErr(errors, 'css', 'CSS_KEYFRAMES_LIMIT', `Jumlah @keyframes melebihi batas maks ${ALTA_FX_MAX_KEYFRAMES}.`, blk.header);
+                continue;
+            }
+            const origName = m[1];
+            keyframeMap[origName] = origName.startsWith(kfPrefix) ? origName : `${kfPrefix}${origName}`;
+            keyframeBlocks.push({ origName, scopedName: keyframeMap[origName], body: blk.body });
+        } else {
+            ruleBlocks.push(blk);
+        }
+    }
+    const scopedOut = [];
+    const scopePrefix = `.fx-${scopeId}`;
+    for (let k = 0; k < keyframeBlocks.length; k++) {
+        const kf = keyframeBlocks[k];
+        const inner = [];
+        let p = 0;
+        while (p < kf.body.length) {
+            while (p < kf.body.length && /\s/.test(kf.body[p])) p++;
+            if (p >= kf.body.length) break;
+            const ob = kf.body.indexOf('{', p);
+            const cb = ob === -1 ? -1 : kf.body.indexOf('}', ob + 1);
+            if (ob === -1 || cb === -1) {
+                altaFxPushErr(errors, 'css', 'CSS_KEYFRAME_SYNTAX', 'Step @keyframes tidak valid.', kf.body.slice(p, p + 60));
+                break;
+            }
+            const stepSel = kf.body.slice(p, ob).trim();
+            if (!/^(?:(?:from|to|\d{1,3}(?:\.\d+)?%)(?:\s*,\s*(?:from|to|\d{1,3}(?:\.\d+)?%))*)$/i.test(stepSel)) {
+                altaFxPushErr(errors, 'css', 'CSS_KEYFRAME_STEP', `Selector step @keyframes tidak valid: "${stepSel}".`, stepSel);
+                p = cb + 1;
+                continue;
+            }
+            const safeStep = altaFxValidateCssDecls(kf.body.slice(ob + 1, cb).trim(), null, errors, 'css');
+            if (safeStep) inner.push(`  ${stepSel} { ${safeStep}; }`);
+            p = cb + 1;
+        }
+        if (inner.length > 0) scopedOut.push(`@keyframes ${kf.scopedName} {\n${inner.join('\n')}\n}`);
+    }
+    for (let r = 0; r < ruleBlocks.length; r++) {
+        const rb = ruleBlocks[r];
+        if (rb.body.includes('{') || rb.body.includes('}')) {
+            altaFxPushErr(errors, 'css', 'CSS_NESTING_DENIED', 'Nesting CSS tidak didukung.', rb.header);
+            continue;
+        }
+        const rawSelectors = rb.header.split(',').map(s => s.trim()).filter(Boolean);
+        const scopedSels = [];
+        for (let s = 0; s < rawSelectors.length; s++) {
+            const sel = rawSelectors[s];
+            if (/(?:^|[\s>+~])(?:html|body|:root|:host|script|iframe|style)(?:$|[\s>+~.:#\[])/i.test(sel)) {
+                altaFxPushErr(errors, 'css', 'CSS_SELECTOR_DENIED', `Selector global "${sel}" dilarang.`, sel);
+                continue;
+            }
+            if (/[<>;"'\\]|url\s*\(/i.test(sel)) {
+                altaFxPushErr(errors, 'css', 'CSS_SELECTOR_INVALID', `Selector "${sel}" mengandung karakter dilarang.`, sel);
+                continue;
+            }
+            if (!/^[a-zA-Z0-9\s._\->+~:*(),=^$|"\[\]]+$/.test(sel) || sel.includes('(')) {
+                altaFxPushErr(errors, 'css', 'CSS_SELECTOR_INVALID', `Format selector "${sel}" tidak diizinkan.`, sel);
+                continue;
+            }
+            if (sel === scopePrefix || sel.startsWith(`${scopePrefix} `) || sel.startsWith(`${scopePrefix}:`) || sel.startsWith(`${scopePrefix}.`)) {
+                scopedSels.push(sel);
+            } else {
+                scopedSels.push(`${scopePrefix} ${sel}`);
+            }
+        }
+        if (!scopedSels.length) continue;
+        const safeBody = altaFxValidateCssDecls(rb.body, keyframeMap, errors, 'css');
+        if (safeBody) scopedOut.push(`${scopedSels.join(', ')} { ${safeBody}; }`);
+    }
+    return { scopedCss: scopedOut.join('\n'), keyframes: keyframesCount, bytes };
+}
+function altaFxValidateAndSanitizeHtml(rawHtml, errors) {
+    const html = String(rawHtml || '');
+    const bytes = altaFxUtf8BytesLen(html);
+    if (bytes > ALTA_FX_MAX_HTML_BYTES) {
+        altaFxPushErr(errors, 'html', 'HTML_SIZE_LIMIT', `Ukuran customHtml (${bytes} B) melebihi batas ${ALTA_FX_MAX_HTML_BYTES} B.`, html.slice(0, 60));
+        return { sanitizedHtml: '', nodes: 0, maxDepth: 0, bytes };
+    }
+    if (!html.trim()) return { sanitizedHtml: '', nodes: 0, maxDepth: 0, bytes };
+    if (ALTA_FX_CONTROL_CHAR_RE.test(html)) {
+        altaFxPushErr(errors, 'html', 'HTML_CONTROL_CHAR', 'Null byte atau karakter kontrol dilarang di HTML.', '');
+        return { sanitizedHtml: '', nodes: 0, maxDepth: 0, bytes };
+    }
+    if (html.includes('<!--') || html.includes('-->')) {
+        altaFxPushErr(errors, 'html', 'HTML_COMMENT_DENIED', 'HTML comment (<!-- -->) dilarang.', '<!-- -->');
+        return { sanitizedHtml: '', nodes: 0, maxDepth: 0, bytes };
+    }
+    if (/<!\[CDATA\[|<!doctype|<\?/i.test(html)) {
+        altaFxPushErr(errors, 'html', 'HTML_DIRECTIVE_DENIED', 'Deklarasi <!DOCTYPE>, CDATA, atau <? ?> dilarang.', html.slice(0, 40));
+        return { sanitizedHtml: '', nodes: 0, maxDepth: 0, bytes };
+    }
+    if (altaFxHasObfuscatedEntity(html)) {
+        altaFxPushErr(errors, 'html', 'HTML_ENTITY_OBFUSCATION', 'Encoding entity HTML (&#... / entity khusus) dilarang.', html.slice(0, 60));
+        return { sanitizedHtml: '', nodes: 0, maxDepth: 0, bytes };
+    }
+    const out = [];
+    const stack = [];
+    let nodes = 0;
+    let maxDepth = 0;
+    let i = 0;
+    const n = html.length;
+    while (i < n) {
+        const lt = html.indexOf('<', i);
+        if (lt === -1) {
+            const txt = html.slice(i);
+            if (txt.trim()) {
+                if (/javascript\s*:|vbscript\s*:|data\s*:/i.test(txt)) {
+                    altaFxPushErr(errors, 'html', 'HTML_TEXT_DANGEROUS', 'Teks mengandung skema berbahaya.', txt);
+                }
+                out.push(altaFxEscapeText(txt));
+            }
+            break;
+        }
+        if (lt > i) {
+            const txt = html.slice(i, lt);
+            if (txt.trim()) {
+                if (/javascript\s*:|vbscript\s*:|data\s*:/i.test(txt)) {
+                    altaFxPushErr(errors, 'html', 'HTML_TEXT_DANGEROUS', 'Teks mengandung skema berbahaya.', txt);
+                }
+                out.push(altaFxEscapeText(txt));
+            }
+        }
+        if (lt + 1 >= n) {
+            altaFxPushErr(errors, 'html', 'HTML_TAG_INCOMPLETE', 'Tag "<" tidak selesai.', html.slice(lt));
+            break;
+        }
+        if (html[lt + 1] === '/') {
+            const gt = html.indexOf('>', lt + 2);
+            if (gt === -1) { altaFxPushErr(errors, 'html', 'HTML_TAG_UNCLOSED', 'Tag penutup tidak memiliki ">".', html.slice(lt, lt + 40)); break; }
+            const rawClose = html.slice(lt + 2, gt).trim();
+            const closeKey = rawClose.toLowerCase();
+            if (!/^[a-zA-Z][a-zA-Z0-9]*$/.test(rawClose)) {
+                altaFxPushErr(errors, 'html', 'HTML_CLOSE_INVALID', `Tag penutup tidak valid: </${rawClose}>.`, html.slice(lt, gt + 1));
+                i = gt + 1;
+                continue;
+            }
+            const canonClose = ALTA_FX_ALLOWED_HTML_TAGS[closeKey];
+            if (!canonClose) {
+                altaFxPushErr(errors, 'html', 'HTML_TAG_DENIED', `Tag <${rawClose}> tidak masuk allowlist.`, html.slice(lt, gt + 1));
+                i = gt + 1;
+                continue;
+            }
+            if (!stack.length || stack[stack.length - 1] !== canonClose) {
+                altaFxPushErr(errors, 'html', 'HTML_TAG_MISMATCH', `Tag penutup </${canonClose}> tidak cocok dengan tag terbuka.`, html.slice(lt, gt + 1));
+                i = gt + 1;
+                continue;
+            }
+            stack.pop();
+            out.push(`</${canonClose}>`);
+            i = gt + 1;
+            continue;
+        }
+        let j = lt + 1;
+        while (j < n && /[a-zA-Z0-9-]/.test(html[j])) j++;
+        const rawTag = html.slice(lt + 1, j);
+        if (!rawTag) {
+            altaFxPushErr(errors, 'html', 'HTML_TAG_INVALID', 'Karakter "<" tidak diikuti nama tag yang valid.', html.slice(lt, lt + 25));
+            break;
+        }
+        const canonTag = ALTA_FX_ALLOWED_HTML_TAGS[rawTag.toLowerCase()];
+        if (!canonTag) {
+            altaFxPushErr(errors, 'html', 'HTML_TAG_DENIED', `Tag <${rawTag}> dilarang oleh Kunci Master ALTA.`, html.slice(lt, Math.min(n, lt + 40)));
+            const skipGt = html.indexOf('>', j);
+            if (skipGt === -1) break;
+            i = skipGt + 1;
+            continue;
+        }
+        nodes++;
+        if (nodes > ALTA_FX_MAX_NODES) {
+            altaFxPushErr(errors, 'html', 'HTML_NODES_LIMIT', `Jumlah elemen DOM (${nodes}) melebihi batas maks ${ALTA_FX_MAX_NODES}.`, `<${rawTag}>`);
+            break;
+        }
+        const seenAttrs = new Set();
+        const safeAttrs = [];
+        let selfClosing = false;
+        let tagClosed = false;
+        while (j < n) {
+            while (j < n && /\s/.test(html[j])) j++;
+            if (j >= n) break;
+            if (html[j] === '>') { tagClosed = true; j++; break; }
+            if (html[j] === '/' && html[j + 1] === '>') { selfClosing = true; tagClosed = true; j += 2; break; }
+            const nameStart = j;
+            while (j < n && /[a-zA-Z0-9_:-]/.test(html[j])) j++;
+            const rawAttr = html.slice(nameStart, j);
+            if (!rawAttr) {
+                altaFxPushErr(errors, 'html', 'HTML_ATTR_INVALID', `Sintaks atribut tidak valid di tag <${canonTag}>.`, html.slice(nameStart, nameStart + 30));
+                tagClosed = false;
+                break;
+            }
+            const attrKey = rawAttr.toLowerCase();
+            if (attrKey.startsWith('on')) {
+                altaFxPushErr(errors, 'html', 'HTML_EVENT_HANDLER_DENIED', `Atribut event handler "${rawAttr}" dilarang.`, rawAttr);
+            } else if (['href', 'xlink:href', 'src', 'srcdoc', 'formaction', 'id'].includes(attrKey)) {
+                altaFxPushErr(errors, 'html', 'HTML_ATTR_DENIED', `Atribut "${rawAttr}" dilarang oleh Kunci Master ALTA.`, rawAttr);
+            } else if (!ALTA_FX_ALLOWED_ATTRS[attrKey]) {
+                altaFxPushErr(errors, 'html', 'HTML_ATTR_DENIED', `Atribut "${rawAttr}" tidak masuk allowlist.`, rawAttr);
+            }
+            if (seenAttrs.has(attrKey)) {
+                altaFxPushErr(errors, 'html', 'HTML_ATTR_DUP', `Atribut ganda "${rawAttr}" dilarang.`, rawAttr);
+            }
+            seenAttrs.add(attrKey);
+            while (j < n && /\s/.test(html[j])) j++;
+            if (html[j] !== '=') {
+                altaFxPushErr(errors, 'html', 'HTML_ATTR_VALUE_MISSING', `Atribut "${rawAttr}" wajib memiliki nilai bertanda kutip.`, rawAttr);
+                continue;
+            }
+            j++;
+            while (j < n && /\s/.test(html[j])) j++;
+            let attrVal = '';
+            const q = html[j];
+            if (q === '"' || q === "'") {
+                j++;
+                const valEnd = html.indexOf(q, j);
+                if (valEnd === -1) {
+                    altaFxPushErr(errors, 'html', 'HTML_ATTR_UNCLOSED', `Nilai atribut "${rawAttr}" tidak memiliki penutup kutip.`, rawAttr);
+                    break;
+                }
+                attrVal = html.slice(j, valEnd);
+                j = valEnd + 1;
+            } else {
+                altaFxPushErr(errors, 'html', 'HTML_ATTR_UNQUOTED', `Atribut "${rawAttr}" wajib memakai tanda kutip.`, rawAttr);
+                while (j < n && !/[\s/>]/.test(html[j])) j++;
+                continue;
+            }
+            if (ALTA_FX_ALLOWED_ATTRS[attrKey]) {
+                const canonAttr = ALTA_FX_ALLOWED_ATTRS[attrKey];
+                if (ALTA_FX_CONTROL_CHAR_RE.test(attrVal)) {
+                    altaFxPushErr(errors, 'html', 'HTML_ATTR_CONTROL_CHAR', `Karakter kontrol dilarang di atribut "${canonAttr}".`, attrVal);
+                    continue;
+                }
+                if (canonAttr === 'style') {
+                    const safeStyle = altaFxValidateCssDecls(attrVal, null, errors, 'html');
+                    if (safeStyle) safeAttrs.push(`style="${altaFxEscapeAttr(safeStyle)}"`);
+                } else if (canonAttr === 'xmlns') {
+                    if (attrVal.trim() !== 'http://www.w3.org/2000/svg') {
+                        altaFxPushErr(errors, 'html', 'HTML_XMLNS_DENIED', 'xmlns hanya mengizinkan http://www.w3.org/2000/svg.', attrVal);
+                        continue;
+                    }
+                    safeAttrs.push('xmlns="http://www.w3.org/2000/svg"');
+                } else if (canonAttr === 'class') {
+                    if (!/^[a-zA-Z0-9_\-\s]{1,80}$/.test(attrVal)) {
+                        altaFxPushErr(errors, 'html', 'HTML_CLASS_INVALID', 'Nilai class hanya boleh huruf, angka, spasi, _ dan -.', attrVal);
+                        continue;
+                    }
+                    safeAttrs.push(`class="${altaFxEscapeAttr(attrVal.trim())}"`);
+                } else {
+                    let bad = false;
+                    for (let p = 0; p < ALTA_FX_FORBIDDEN_VALUE_PATTERNS.length; p++) {
+                        if (ALTA_FX_FORBIDDEN_VALUE_PATTERNS[p].re.test(attrVal)) {
+                            altaFxPushErr(errors, 'html', ALTA_FX_FORBIDDEN_VALUE_PATTERNS[p].rule, `Atribut "${canonAttr}": ${ALTA_FX_FORBIDDEN_VALUE_PATTERNS[p].msg}`, attrVal);
+                            bad = true;
+                            break;
+                        }
+                    }
+                    if (bad) continue;
+                    if (/[<>]/.test(attrVal)) {
+                        altaFxPushErr(errors, 'html', 'HTML_ATTR_INJECTION', `Atribut "${canonAttr}" tidak boleh mengandung < atau >.`, attrVal);
+                        continue;
+                    }
+                    safeAttrs.push(`${canonAttr}="${altaFxEscapeAttr(attrVal)}"`);
+                }
+            }
+        }
+        if (!tagClosed) { altaFxPushErr(errors, 'html', 'HTML_TAG_UNCLOSED', `Tag <${canonTag}> tidak ditutup dengan ">".`, `<${canonTag}`); break; }
+        if (selfClosing) {
+            if (!ALTA_FX_VOID_SELF_CLOSE_SVG.has(canonTag) && canonTag !== 'div' && canonTag !== 'span' && canonTag !== 'i') {
+                // allowed empty containers
+            }
+            const nextDepth = stack.length + 1;
+            if (nextDepth > maxDepth) maxDepth = nextDepth;
+            if (nextDepth > ALTA_FX_MAX_DEPTH) {
+                altaFxPushErr(errors, 'html', 'HTML_DEPTH_LIMIT', `Kedalaman nesting (${nextDepth}) melebihi batas maks ${ALTA_FX_MAX_DEPTH}.`, `<${canonTag}/>`);
+            }
+            out.push(`<${canonTag}${safeAttrs.length ? ' ' + safeAttrs.join(' ') : ''}></${canonTag}>`);
+        } else {
+            stack.push(canonTag);
+            if (stack.length > maxDepth) maxDepth = stack.length;
+            if (stack.length > ALTA_FX_MAX_DEPTH) {
+                altaFxPushErr(errors, 'html', 'HTML_DEPTH_LIMIT', `Kedalaman nesting (${stack.length}) melebihi batas maks ${ALTA_FX_MAX_DEPTH}.`, `<${canonTag}>`);
+            }
+            out.push(`<${canonTag}${safeAttrs.length ? ' ' + safeAttrs.join(' ') : ''}>`);
+        }
+        i = j;
+    }
+    if (stack.length > 0) {
+        altaFxPushErr(errors, 'html', 'HTML_TAG_UNCLOSED', `Tag belum tertutup: ${stack.map(t => `<${t}>`).join(', ')}.`, stack[stack.length - 1]);
+    }
+    return { sanitizedHtml: out.join(''), nodes, maxDepth, bytes };
+}
+function altaValidateSkinFx(input, options = {}) {
+    const src = (input && typeof input === 'object') ? input : {};
+    const skinId = altaFxSafeScopeId(src.skinId || options.skinId || 'SKIN');
+    const errors = [];
+    const htmlRes = altaFxValidateAndSanitizeHtml(src.customHtml || '', errors);
+    const cssRes = altaFxValidateAndScopeCss(src.customCss || '', skinId, errors);
+    const ok = errors.length === 0;
+    return {
+        ok,
+        skinId,
+        sanitizedHtml: ok ? htmlRes.sanitizedHtml : '',
+        scopedCss: ok ? cssRes.scopedCss : '',
+        errors,
+        stats: {
+            bytes: htmlRes.bytes + cssRes.bytes,
+            htmlBytes: htmlRes.bytes,
+            cssBytes: cssRes.bytes,
+            nodes: htmlRes.nodes,
+            maxDepth: htmlRes.maxDepth,
+            keyframes: cssRes.keyframes
+        }
+    };
+}
+async function altaComputeFxHashHex(skinId, sanitizedHtml, scopedCss) {
+    const scopeId = altaFxSafeScopeId(skinId);
+    return sha256Hex(`${scopeId}|${String(sanitizedHtml || '')}|${String(scopedCss || '')}`);
+}
+
 function sanitizeCustomizationSkinEntry(sk, idx = 0, now = Date.now(), allowedHosts = DEFAULT_GLB_ALLOWED_HOSTS, maxGlbMb = MAX_GLB_FILE_SIZE_MB) {
     if (!sk || typeof sk !== 'object') return null;
     const rawId = sanitizePlainText(sk.id || `SKIN_${now.toString(36)}_${idx}`, 48).toUpperCase().replace(/[^A-Z0-9_-]/g, '_');
@@ -1474,6 +2077,13 @@ function sanitizeCustomizationSkinEntry(sk, idx = 0, now = Date.now(), allowedHo
     const buffs = {};
     buffKeys.forEach(bk => { buffs[bk] = Math.round(clampNumber(rawBuffs[bk], -50, 100, 0)); });
     const glbCheck = validateGlbModelUrl(sk.modelGlbUrl || sk.glbUrl || '', allowedHosts, sk.glbSizeMb || 0, maxGlbMb);
+    const fxMode = String(sk.fxMode || 'preset').toLowerCase() === 'custom' ? 'custom' : 'preset';
+    const fxHashRaw = String(sk.fxHash || '').trim().toLowerCase();
+    const validFxHash = /^[0-9a-f]{64}$/.test(fxHashRaw) ? fxHashRaw : '';
+    const sanitizedHtml = fxMode === 'custom' && typeof sk.sanitizedHtml === 'string' && altaFxUtf8BytesLen(sk.sanitizedHtml) <= ALTA_FX_MAX_HTML_BYTES * 2
+        ? sk.sanitizedHtml : '';
+    const scopedCss = fxMode === 'custom' && typeof sk.scopedCss === 'string' && altaFxUtf8BytesLen(sk.scopedCss) <= ALTA_FX_MAX_CSS_BYTES * 2
+        ? sk.scopedCss : '';
     return {
         id: rawId,
         name: sanitizePlainText(sk.name || `Skin ${rawId}`, 48),
@@ -1490,7 +2100,11 @@ function sanitizeCustomizationSkinEntry(sk, idx = 0, now = Date.now(), allowedHo
         accentColor: sanitizeHexColor(sk.accentColor, '#f5c542'),
         modelGlbUrl: glbCheck.ok ? glbCheck.url : '',
         glbSizeMb: glbCheck.ok ? glbCheck.sizeMb : 0,
-        buffs
+        buffs,
+        fxMode: (fxMode === 'custom' && validFxHash) ? 'custom' : 'preset',
+        sanitizedHtml: (fxMode === 'custom' && validFxHash) ? sanitizedHtml : '',
+        scopedCss: (fxMode === 'custom' && validFxHash) ? scopedCss : '',
+        fxHash: (fxMode === 'custom' && validFxHash) ? validFxHash : ''
     };
 }
 
@@ -1574,6 +2188,7 @@ function createEmptyCustomizationLive(now = Date.now()) {
         skinOverrides: {},
         extraSkins: [],
         recentTransactions: [],
+        fxAuditLogs: [],
         integrityHash: ''
     };
 }
@@ -1656,6 +2271,10 @@ function sanitizeCustomizationLiveInput(raw, existingLive = null, now = Date.now
         ? prev.recentTransactions.slice(0, 100)
         : [];
 
+    const fxAuditLogs = Array.isArray(prev.fxAuditLogs)
+        ? prev.fxAuditLogs.slice(0, 50)
+        : [];
+
     return {
         schemaVersion: 1,
         liveVersion: Math.max(1, parseInt(prev.liveVersion, 10) || 1),
@@ -1668,6 +2287,7 @@ function sanitizeCustomizationLiveInput(raw, existingLive = null, now = Date.now
         skinOverrides: nextSkinOv,
         extraSkins: nextExtraSkins,
         recentTransactions,
+        fxAuditLogs,
         integrityHash: ''
     };
 }
@@ -1768,7 +2388,8 @@ async function loadCustomizationBaselineAndLive(kv, now = Date.now(), forceBasel
             avatarOverrides: (rawLive.avatarOverrides && typeof rawLive.avatarOverrides === 'object') ? rawLive.avatarOverrides : {},
             skinOverrides: (rawLive.skinOverrides && typeof rawLive.skinOverrides === 'object') ? rawLive.skinOverrides : {},
             extraSkins: Array.isArray(rawLive.extraSkins) ? rawLive.extraSkins : [],
-            recentTransactions: Array.isArray(rawLive.recentTransactions) ? rawLive.recentTransactions.slice(0, 100) : []
+            recentTransactions: Array.isArray(rawLive.recentTransactions) ? rawLive.recentTransactions.slice(0, 100) : [],
+            fxAuditLogs: Array.isArray(rawLive.fxAuditLogs) ? rawLive.fxAuditLogs.slice(0, 50) : []
         }
         : createEmptyCustomizationLive(now);
     return {
@@ -4555,7 +5176,10 @@ export default {
                     extraSkins: live.extraSkins || [],
                     integrityHash: live.integrityHash || ''
                 };
-                if (isAdminReq) publicLive.recentTransactions = Array.isArray(live.recentTransactions) ? live.recentTransactions : [];
+                if (isAdminReq) {
+                    publicLive.recentTransactions = Array.isArray(live.recentTransactions) ? live.recentTransactions : [];
+                    publicLive.fxAuditLogs = Array.isArray(live.fxAuditLogs) ? live.fxAuditLogs : [];
+                }
                 return jsonResponse({
                     ok: true,
                     liveVersion: publicLive.liveVersion,
@@ -4582,13 +5206,119 @@ export default {
                     getValidatedEcosystem(request, ctx, kv, false),
                     loadCustomizationBaselineAndLive(kv, now, false)
                 ]);
+
+                // Validasi ganda server-side "Kunci Master ALTA" untuk semua skin Custom HTML+CSS
+                const fxLogsToAdd = [];
+                const cleanBody = JSON.parse(JSON.stringify(body));
+                const validateSkinFxSlot = async (skinObj, fallbackId, slotLabel) => {
+                    if (!skinObj || typeof skinObj !== 'object' || skinObj.deleted === true) return { ok: true };
+                    const sid = altaFxSafeScopeId(skinObj.id || fallbackId || 'SKIN');
+                    const fxMode = String(skinObj.fxMode || 'preset').toLowerCase();
+                    const hasRawCustom = skinObj.customHtml !== undefined || skinObj.customCss !== undefined;
+                    const nonEmptyRaw = Boolean(String(skinObj.customHtml || '').trim() || String(skinObj.customCss || '').trim());
+                    if (fxMode !== 'custom' && !nonEmptyRaw) {
+                        skinObj.fxMode = 'preset';
+                        skinObj.sanitizedHtml = '';
+                        skinObj.scopedCss = '';
+                        skinObj.fxHash = '';
+                        delete skinObj.customHtml;
+                        delete skinObj.customCss;
+                        return { ok: true };
+                    }
+                    const htmlIn = hasRawCustom ? skinObj.customHtml : skinObj.sanitizedHtml;
+                    const cssIn = hasRawCustom ? skinObj.customCss : skinObj.scopedCss;
+                    const check = altaValidateSkinFx({ skinId: sid, customHtml: htmlIn, customCss: cssIn });
+                    if (!check.ok) {
+                        return { ok: false, skinId: sid, slotLabel, errors: check.errors };
+                    }
+                    const fxHash = await altaComputeFxHashHex(check.skinId, check.sanitizedHtml, check.scopedCss);
+                    skinObj.fxMode = 'custom';
+                    skinObj.sanitizedHtml = check.sanitizedHtml;
+                    skinObj.scopedCss = check.scopedCss;
+                    skinObj.fxHash = fxHash;
+                    delete skinObj.customHtml;
+                    delete skinObj.customCss;
+                    fxLogsToAdd.push({
+                        at: now,
+                        atWita: formatWitaDateTime(now),
+                        skinId: check.skinId,
+                        status: 'LOLOS',
+                        action: slotLabel,
+                        summary: `${check.stats.bytes}B, ${check.stats.nodes} node, ${check.stats.keyframes} kf`,
+                        errorCount: 0,
+                        rules: []
+                    });
+                    return { ok: true };
+                };
+
+                if (cleanBody.skinOverrides && typeof cleanBody.skinOverrides === 'object') {
+                    for (const [k, v] of Object.entries(cleanBody.skinOverrides)) {
+                        const r = await validateSkinFxSlot(v, k, 'skinOverrides');
+                        if (!r.ok) {
+                            const prevLogs = Array.isArray(curData.live.fxAuditLogs) ? curData.live.fxAuditLogs.slice(0, 49) : [];
+                            curData.live.fxAuditLogs = [{
+                                at: now,
+                                atWita: formatWitaDateTime(now),
+                                skinId: r.skinId,
+                                status: 'DITOLAK',
+                                action: r.slotLabel,
+                                summary: r.errors.slice(0, 3).map(e => `${e.rule}: ${e.message}`).join(' | ').slice(0, 180),
+                                errorCount: r.errors.length,
+                                rules: r.errors.slice(0, 8).map(e => e.rule)
+                            }, ...prevLogs];
+                            curData.live.integrityHash = await computeCustomizationLiveHash(curData.live);
+                            await kv.setItem(CUSTOMIZATION_LIVE_KEY, JSON.stringify(curData.live));
+                            await purgeHybridEdgeKeys(request, [CUSTOMIZATION_LIVE_KEY]);
+                            return jsonResponse({
+                                ok: false,
+                                code: 'FX_POLICY_VIOLATION',
+                                skinId: r.skinId,
+                                error: 'Kode efek avatar ditolak oleh Kunci Master ALTA.',
+                                errors: r.errors
+                            }, 400);
+                        }
+                    }
+                }
+                if (Array.isArray(cleanBody.extraSkins)) {
+                    for (let i = 0; i < cleanBody.extraSkins.length; i++) {
+                        const r = await validateSkinFxSlot(cleanBody.extraSkins[i], `SKIN_${i}`, 'extraSkins');
+                        if (!r.ok) {
+                            const prevLogs = Array.isArray(curData.live.fxAuditLogs) ? curData.live.fxAuditLogs.slice(0, 49) : [];
+                            curData.live.fxAuditLogs = [{
+                                at: now,
+                                atWita: formatWitaDateTime(now),
+                                skinId: r.skinId,
+                                status: 'DITOLAK',
+                                action: r.slotLabel,
+                                summary: r.errors.slice(0, 3).map(e => `${e.rule}: ${e.message}`).join(' | ').slice(0, 180),
+                                errorCount: r.errors.length,
+                                rules: r.errors.slice(0, 8).map(e => e.rule)
+                            }, ...prevLogs];
+                            curData.live.integrityHash = await computeCustomizationLiveHash(curData.live);
+                            await kv.setItem(CUSTOMIZATION_LIVE_KEY, JSON.stringify(curData.live));
+                            await purgeHybridEdgeKeys(request, [CUSTOMIZATION_LIVE_KEY]);
+                            return jsonResponse({
+                                ok: false,
+                                code: 'FX_POLICY_VIOLATION',
+                                skinId: r.skinId,
+                                error: 'Kode efek avatar ditolak oleh Kunci Master ALTA.',
+                                errors: r.errors
+                            }, 400);
+                        }
+                    }
+                }
+
                 const nextLive = sanitizeCustomizationLiveInput(
-                    body,
+                    cleanBody,
                     curData.live,
                     now,
                     Array.isArray(ecosystem.glbAllowedHosts) && ecosystem.glbAllowedHosts.length ? ecosystem.glbAllowedHosts : DEFAULT_GLB_ALLOWED_HOSTS,
                     clampNumber(ecosystem.glbMaxSizeMb, 1, 5, MAX_GLB_FILE_SIZE_MB)
                 );
+                if (fxLogsToAdd.length > 0) {
+                    const prevLogs = Array.isArray(nextLive.fxAuditLogs) ? nextLive.fxAuditLogs : [];
+                    nextLive.fxAuditLogs = [...fxLogsToAdd.reverse(), ...prevLogs].slice(0, 50);
+                }
                 nextLive.liveVersion = Math.max(1, parseInt(curData.live.liveVersion, 10) || 1) + 1;
                 nextLive.integrityHash = await computeCustomizationLiveHash(nextLive);
                 await kv.setItem(CUSTOMIZATION_LIVE_KEY, JSON.stringify(nextLive));

@@ -17,6 +17,7 @@
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <script src="./alta-updater.js"></script>
+    <script src="./js/alta-fx-guard.js"></script>
     <style>
         :root {
             --bg: #090d16;
@@ -696,7 +697,7 @@
             <div class="brand-sub" id="auth-state-label">Memeriksa sesi...</div>
         </div>
         <div class="topbar-actions">
-            <span id="topbar-version-pill" class="pill pill-cyan mono" data-alta-version title="Versi Sistem / UI Resmi">v2.5.4</span>
+            <span id="topbar-version-pill" class="pill pill-cyan mono" data-alta-version title="Versi Sistem / UI Resmi">v2026.12.18-v2.8</span>
             <span id="adm-conn-pill" class="pill pill-emerald mono" title="Status Koneksi Panel Admin (Online-Only)">🟢 ONLINE</span>
             <button type="button" class="online-badge-btn" id="topbar-online-badge" onclick="showOnlinePlayersModal()" title="Lihat Player Online Real-Time">
                 <span>🟢</span><span id="topbar-online-count" class="mono">0</span><span>Online</span>
@@ -2477,17 +2478,51 @@
                 <div><label class="lbl">HP %</label><input type="number" id="skin-b-hp" min="-50" max="100" value="5"></div>
                 <div><label class="lbl">CRIT %</label><input type="number" id="skin-b-crit" min="-50" max="100" value="2"></div>
             </div>
+            <label class="lbl" for="skin-fx-mode">Mode Efek Avatar</label>
+            <select id="skin-fx-mode" onchange="onSkinFxModeChange()">
+                <option value="preset">Preset CSS (Default Aman)</option>
+                <option value="custom">Custom HTML+CSS (Kunci Master ALTA)</option>
+            </select>
+            <div id="skin-fx-custom-panel" class="hidden" style="background:rgba(15,23,42,0.85);border:1px solid rgba(245,197,66,0.35);border-radius:10px;padding:10px;margin:8px 0;">
+                <div class="row" style="margin-bottom:6px;flex-wrap:wrap;gap:6px;">
+                    <strong style="font-size:0.78rem;color:#fcd34d;">🛡️ Editor Efek Custom HTML+CSS (Kunci Master ALTA)</strong>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                        <button type="button" class="btn btn-sm" onclick="loadSkinFxSample('runeRing')">Contoh Cincin Rune Emas</button>
+                        <button type="button" class="btn btn-sm" onclick="loadSkinFxSample('azureHalo')">Contoh Aura Petir Biru</button>
+                    </div>
+                </div>
+                <div style="font-size:0.68rem;color:#94a3b8;margin-bottom:6px;">Batas: HTML maks 4 KB, CSS maks 4 KB, maks 30 elemen, kedalaman 6, maks 10 @keyframes. Tanpa script/url()/fixed/event handler.</div>
+                <label class="lbl" for="skin-fx-html">Kode HTML Efek</label>
+                <textarea id="skin-fx-html" class="mono" rows="5" oninput="markSkinFxDirty()" placeholder="<svg viewBox=&quot;0 0 100 100&quot; xmlns=&quot;http://www.w3.org/2000/svg&quot;>...</svg>" style="width:100%;font-size:0.72rem;background:#090d16;color:#e2e8f0;border:1px solid rgba(148,163,184,0.28);border-radius:8px;padding:8px;resize:vertical;"></textarea>
+                <label class="lbl" for="skin-fx-css" style="margin-top:6px;">Kode CSS Efek</label>
+                <textarea id="skin-fx-css" class="mono" rows="6" oninput="markSkinFxDirty()" placeholder=".rune-ring { position: absolute; inset: 0; pointer-events: none; }" style="width:100%;font-size:0.72rem;background:#090d16;color:#e2e8f0;border:1px solid rgba(148,163,184,0.28);border-radius:8px;padding:8px;resize:vertical;"></textarea>
+                <div class="row" style="margin-top:8px;align-items:center;gap:10px;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-cyan btn-sm" id="btn-check-skin-fx" onclick="checkSkinFxGuard()">🛡️ Cek Kunci Master ALTA</button>
+                    <div id="skin-fx-preview-wrap" style="display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:8px;background:#05080f;border:1px solid rgba(148,163,184,0.22);">
+                        <div style="font-size:0.68rem;color:#94a3b8;">Preview 2D Real-Time:</div>
+                        <div id="skin-fx-preview-avatar" style="position:relative;width:54px;height:54px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;font-size:1.75rem;background:linear-gradient(135deg,#1e293b,#0f172a);border:2px solid #f5c542;">⚔️</div>
+                    </div>
+                </div>
+                <div id="skin-fx-result" style="margin-top:8px;font-size:0.72rem;border-radius:8px;padding:8px;background:rgba(15,23,42,0.9);border:1px solid rgba(148,163,184,0.2);color:#94a3b8;">Belum diperiksa. Klik "Cek Kunci Master ALTA" sebelum menyimpan.</div>
+            </div>
             <label class="lbl" for="skin-glb-url">URL Model 3D Skin (.glb HTTPS Allowlist, Max 5MB, Opsional)</label>
             <div class="row">
                 <input type="url" id="skin-glb-url" class="mono" placeholder="https://cdn.jsdelivr.net/.../skin.glb" style="flex:3">
                 <button type="button" class="btn btn-cyan btn-sm" onclick="openAdmin3dPreview({ mode: 'skin', title: document.getElementById('skin-name').value || 'Skin Karakter', accent: document.getElementById('skin-accent').value || '#f5c542', glbUrl: document.getElementById('skin-glb-url').value })" style="flex:1;margin-bottom:10px;">👁️ Preview 3D</button>
             </div>
             <div class="row-wrap">
-                <button type="button" class="btn btn-primary btn-sm" data-kv-admin-btn onclick="saveSkinItem()">✨ Simpan Skin Live</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-save-skin-live" data-kv-admin-btn onclick="saveSkinItem()">✨ Simpan Skin Live</button>
                 <button type="button" class="btn btn-sm" onclick="clearSkinForm()">Reset Form</button>
             </div>
             <div id="skin-msg" class="status-text"></div>
             <div id="skin-catalog-list" style="margin-top:8px;"></div>
+            <div style="margin-top:12px;border-top:1px solid rgba(148,163,184,0.16);padding-top:10px;">
+                <div class="row" style="margin-bottom:6px;">
+                    <strong style="font-size:0.76rem;color:#93c5fd;">🛡️ Log Audit Kunci Master ALTA</strong>
+                    <span class="pill mono" id="skin-fx-audit-count">0 Log</span>
+                </div>
+                <div id="skin-fx-audit-list" style="max-height:150px;overflow-y:auto;"></div>
+            </div>
         </div>
 
         <div class="card">
@@ -8789,7 +8824,7 @@
     function getMergedCustomConfigForAdmin() {
         return (cachedCustomHybrid && cachedCustomHybrid.merged) || {
             schemaVersion: 1,
-            version: '2026.12.18-v2.7',
+            version: '2026.12.18-v2.8',
             liveVersion: 1,
             prices: { name: 500, age: 250, title: 400, job: 1000, avatarDefault: 300 },
             toggles: { name: true, age: true, title: true, job: true, avatar: true, skins: true, canonSingleJobLock: true },
@@ -8847,6 +8882,7 @@
         renderAvatarManagerAdmin();
         renderSkinsCatalogAdmin();
         renderCustomTxHistoryAdmin();
+        renderFxAuditLogsAdmin();
 
         const th = eco.themeConfig || THEME_PRESETS.alta_classic;
         document.getElementById('theme-preset-pill').textContent = th.presetId || 'alta_classic';
@@ -9021,10 +9057,10 @@
                 return `
                     <div class="feed-card-row" style="border-left-color:${escapeHtml(sk.accentColor || '#f5c542')};">
                         <div class="row">
-                            <strong style="font-size:0.8rem;color:#f8fafc;">${escapeHtml(sk.icon || '🧥')} ${escapeHtml(sk.name)} <span class="pill mono">${escapeHtml(sk.rarity || 'Epik')}</span> <span class="pill mono">${pubLabel}</span></strong>
+                            <strong style="font-size:0.8rem;color:#f8fafc;">${escapeHtml(sk.icon || '🧥')} ${escapeHtml(sk.name)} <span class="pill mono">${escapeHtml(sk.rarity || 'Epik')}</span> <span class="pill mono">${pubLabel}</span>${sk.fxMode === 'custom' ? ' <span class="pill pill-ok mono">✨ FX Custom</span>' : ''}</strong>
                             <span class="mono" style="font-size:0.74rem;color:#fde047;">🪙 ${Number(sk.price || 0).toLocaleString('id-ID')}</span>
                         </div>
-                        <div style="font-size:0.7rem;color:#94a3b8;">ID: ${escapeHtml(sk.id)} · Stok: ${escapeHtml(stockLabel)} · Rank: ${escapeHtml(sk.minRank || 'Semua')} · Job: ${escapeHtml(jobsLabel)}${sk.modelGlbUrl ? ' · 🧊 .glb' : ''}</div>
+                        <div style="font-size:0.7rem;color:#94a3b8;">ID: ${escapeHtml(sk.id)} · Stok: ${escapeHtml(stockLabel)} · Rank: ${escapeHtml(sk.minRank || 'Semua')} · Job: ${escapeHtml(jobsLabel)}${sk.modelGlbUrl ? ' · 🧊 .glb' : ''}${sk.fxMode === 'custom' && sk.fxHash ? ` · Hash: ${escapeHtml(String(sk.fxHash).slice(0, 8))}…` : ''}</div>
                         ${sk.description ? `<div style="font-size:0.7rem;color:#cbd5e1;margin-top:2px;">${escapeHtml(sk.description)}</div>` : ''}
                         ${buffText ? `<div style="font-size:0.7rem;color:#6ee7b7;margin-top:2px;">${escapeHtml(buffText)}</div>` : ''}
                         <div class="ticket-actions-bar">
@@ -9061,8 +9097,153 @@
         `).join('');
     }
 
+    let _skinFxState = { ok: false, key: '', check: null, fxHash: '' };
+
+    function renderFxAuditLogsAdmin() {
+        const list = (cachedCustomHybrid && cachedCustomHybrid.live && Array.isArray(cachedCustomHybrid.live.fxAuditLogs))
+            ? cachedCustomHybrid.live.fxAuditLogs
+            : [];
+        const pill = document.getElementById('skin-fx-audit-count');
+        const box = document.getElementById('skin-fx-audit-list');
+        if (pill) pill.textContent = `${list.length} Log`;
+        if (!box) return;
+        if (!list.length) {
+            box.innerHTML = '<div class="status-text" style="font-size:0.7rem;">Belum ada riwayat pemeriksaan FX.</div>';
+            return;
+        }
+        box.innerHTML = list.map(entry => {
+            const passed = entry.status === 'LOLOS';
+            return `<div class="feed-card-row" style="padding:5px 8px;margin-bottom:4px;border-left-color:${passed ? '#10b981' : '#f43f5e'};">
+                <div class="row" style="font-size:0.7rem;">
+                    <strong>${escapeHtml(entry.skinId || '-')} · <span style="color:${passed ? '#6ee7b7' : '#fda4af'};">${escapeHtml(entry.status || '-')}</span></strong>
+                    <span class="mono" style="font-size:0.64rem;color:#94a3b8;">${escapeHtml(entry.atWita || '-')}</span>
+                </div>
+                <div style="font-size:0.66rem;color:#cbd5e1;">${escapeHtml(entry.summary || '-')}</div>
+            </div>`;
+        }).join('');
+    }
+
+    function getCurrentSkinFxScopeId() {
+        const editId = String(document.getElementById('skin-edit-id')?.value || '').trim();
+        const idRaw = String(document.getElementById('skin-id')?.value || '').trim();
+        const raw = editId || idRaw || 'SKIN_PREVIEW';
+        return (typeof AltaFxGuard !== 'undefined' && AltaFxGuard.safeSkinScopeId)
+            ? AltaFxGuard.safeSkinScopeId(raw)
+            : raw.toUpperCase().replace(/[^A-Z0-9_-]/g, '_');
+    }
+
+    function getCurrentSkinFxKey() {
+        const sid = getCurrentSkinFxScopeId();
+        const html = String(document.getElementById('skin-fx-html')?.value || '');
+        const css = String(document.getElementById('skin-fx-css')?.value || '');
+        return `${sid}|${html}|${css}`;
+    }
+
+    function syncSaveSkinButtonGuard() {
+        const btn = document.getElementById('btn-save-skin-live');
+        if (!btn) return;
+        const mode = String(document.getElementById('skin-fx-mode')?.value || 'preset');
+        if (mode !== 'custom') {
+            btn.disabled = false;
+            btn.title = '';
+            return;
+        }
+        const okNow = Boolean(_skinFxState.ok && _skinFxState.key === getCurrentSkinFxKey());
+        btn.disabled = !okNow;
+        btn.title = okNow ? 'Kode lolos Kunci Master ALTA' : 'Wajib klik "Cek Kunci Master ALTA" dan LOLOS sebelum menyimpan';
+    }
+
+    function onSkinFxModeChange() {
+        const mode = String(document.getElementById('skin-fx-mode')?.value || 'preset');
+        const panel = document.getElementById('skin-fx-custom-panel');
+        if (panel) panel.classList.toggle('hidden', mode !== 'custom');
+        if (mode !== 'custom') {
+            const pv = document.getElementById('skin-fx-preview-avatar');
+            if (pv && typeof AltaFxGuard !== 'undefined') AltaFxGuard.clearFxLayer(pv);
+        }
+        syncSaveSkinButtonGuard();
+    }
+
+    function markSkinFxDirty() {
+        _skinFxState = { ok: false, key: '', check: null, fxHash: '' };
+        const resBox = document.getElementById('skin-fx-result');
+        if (resBox) {
+            resBox.style.borderColor = 'rgba(245,158,11,0.45)';
+            resBox.style.background = 'rgba(120,53,15,0.2)';
+            resBox.style.color = '#fcd34d';
+            resBox.textContent = '⚠️ Kode berubah. Wajib klik "Cek Kunci Master ALTA" ulang sebelum menyimpan.';
+        }
+        const pv = document.getElementById('skin-fx-preview-avatar');
+        if (pv && typeof AltaFxGuard !== 'undefined') AltaFxGuard.clearFxLayer(pv);
+        syncSaveSkinButtonGuard();
+    }
+
+    function loadSkinFxSample(sampleKey) {
+        if (typeof AltaFxGuard === 'undefined' || !AltaFxGuard.SAMPLE_SNIPPETS) return;
+        const s = AltaFxGuard.SAMPLE_SNIPPETS[sampleKey];
+        if (!s) return;
+        const modeEl = document.getElementById('skin-fx-mode');
+        if (modeEl) modeEl.value = 'custom';
+        onSkinFxModeChange();
+        const hEl = document.getElementById('skin-fx-html');
+        const cEl = document.getElementById('skin-fx-css');
+        if (hEl) hEl.value = s.html;
+        if (cEl) cEl.value = s.css;
+        markSkinFxDirty();
+        checkSkinFxGuard();
+    }
+
+    async function checkSkinFxGuard() {
+        const resBox = document.getElementById('skin-fx-result');
+        const pv = document.getElementById('skin-fx-preview-avatar');
+        if (typeof AltaFxGuard === 'undefined') {
+            if (resBox) resBox.textContent = 'ERROR: modul alta-fx-guard.js gagal dimuat.';
+            return false;
+        }
+        const sid = getCurrentSkinFxScopeId();
+        const customHtml = String(document.getElementById('skin-fx-html')?.value || '');
+        const customCss = String(document.getElementById('skin-fx-css')?.value || '');
+        const check = AltaFxGuard.validateSkinFx({ skinId: sid, customHtml, customCss });
+        if (pv) {
+            pv.textContent = String(document.getElementById('skin-icon')?.value || '⚔️').trim() || '⚔️';
+            pv.style.borderColor = document.getElementById('skin-accent')?.value || '#f5c542';
+            AltaFxGuard.clearFxLayer(pv);
+        }
+        if (!check.ok) {
+            _skinFxState = { ok: false, key: '', check, fxHash: '' };
+            if (resBox) {
+                resBox.style.borderColor = 'rgba(244,63,94,0.55)';
+                resBox.style.background = 'rgba(136,19,55,0.28)';
+                resBox.style.color = '#fda4af';
+                resBox.innerHTML = `<strong>❌ DITOLAK (${check.errors.length} pelanggaran)</strong><ul style="margin:6px 0 0 16px;padding:0;">${check.errors.slice(0, 10).map(e => `<li><span class="mono">[${escapeHtml(e.part)}:${escapeHtml(e.rule)}]</span> ${escapeHtml(e.message)}${e.snippet ? ` <code style="color:#fecdd3;">${escapeHtml(e.snippet)}</code>` : ''}</li>`).join('')}</ul>`;
+            }
+            syncSaveSkinButtonGuard();
+            return false;
+        }
+        const fxHash = await AltaFxGuard.computeFxHashHex(check.skinId, check.sanitizedHtml, check.scopedCss);
+        _skinFxState = { ok: true, key: getCurrentSkinFxKey(), check, fxHash };
+        if (resBox) {
+            resBox.style.borderColor = 'rgba(16,185,129,0.55)';
+            resBox.style.background = 'rgba(6,78,59,0.28)';
+            resBox.style.color = '#6ee7b7';
+            resBox.innerHTML = `<strong>✅ LOLOS KUNCI MASTER ALTA</strong> · Scope: <span class="mono">.fx-${escapeHtml(check.skinId)}</span> · ${check.stats.bytes} B (HTML ${check.stats.htmlBytes}B / CSS ${check.stats.cssBytes}B) · ${check.stats.nodes} elemen · depth ${check.stats.maxDepth} · ${check.stats.keyframes} @keyframes · Hash: <span class="mono">${escapeHtml(fxHash.slice(0, 12))}…</span>`;
+        }
+        if (pv) {
+            await AltaFxGuard.mountSafeFxShadow(pv, {
+                id: check.skinId,
+                fxMode: 'custom',
+                accentColor: document.getElementById('skin-accent')?.value || '#f5c542',
+                sanitizedHtml: check.sanitizedHtml,
+                scopedCss: check.scopedCss,
+                fxHash
+            });
+        }
+        syncSaveSkinButtonGuard();
+        return true;
+    }
+
     function clearSkinForm() {
-        ['skin-edit-id', 'skin-id', 'skin-name', 'skin-desc', 'skin-glb-url', 'skin-allowed-jobs', 'skin-image-url', 'skin-preview-style'].forEach(id => {
+        ['skin-edit-id', 'skin-id', 'skin-name', 'skin-desc', 'skin-glb-url', 'skin-allowed-jobs', 'skin-image-url', 'skin-preview-style', 'skin-fx-html', 'skin-fx-css'].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.value = '';
         });
@@ -9070,7 +9251,17 @@
         document.getElementById('skin-price').value = '1500';
         if (document.getElementById('skin-stock')) document.getElementById('skin-stock').value = '-1';
         if (document.getElementById('skin-min-rank')) document.getElementById('skin-min-rank').value = '';
+        if (document.getElementById('skin-fx-mode')) document.getElementById('skin-fx-mode').value = 'preset';
         document.getElementById('skin-active').checked = true;
+        _skinFxState = { ok: false, key: '', check: null, fxHash: '' };
+        const resBox = document.getElementById('skin-fx-result');
+        if (resBox) {
+            resBox.style.borderColor = 'rgba(148,163,184,0.2)';
+            resBox.style.background = 'rgba(15,23,42,0.9)';
+            resBox.style.color = '#94a3b8';
+            resBox.textContent = 'Belum diperiksa. Klik "Cek Kunci Master ALTA" sebelum menyimpan.';
+        }
+        onSkinFxModeChange();
     }
 
     function editSkinItem(skinId) {
@@ -9099,6 +9290,12 @@
         document.getElementById('skin-b-int').value = Number(b.intPct || 0);
         document.getElementById('skin-b-hp').value = Number(b.hpPct || 0);
         document.getElementById('skin-b-crit').value = Number(b.critPct || 0);
+        const fxMode = String(sk.fxMode || 'preset').toLowerCase() === 'custom' ? 'custom' : 'preset';
+        if (document.getElementById('skin-fx-mode')) document.getElementById('skin-fx-mode').value = fxMode;
+        if (document.getElementById('skin-fx-html')) document.getElementById('skin-fx-html').value = sk.sanitizedHtml || '';
+        if (document.getElementById('skin-fx-css')) document.getElementById('skin-fx-css').value = sk.scopedCss || '';
+        onSkinFxModeChange();
+        if (fxMode === 'custom') checkSkinFxGuard();
     }
 
     async function saveSkinItem() {
@@ -9108,6 +9305,17 @@
         if (!name) return setMsg('skin-msg', 'Nama Skin wajib diisi.', true);
         const editId = String(document.getElementById('skin-edit-id').value || '').trim();
         const skinId = editId || idRaw || `SKIN_${Date.now().toString(36).toUpperCase()}`;
+        const fxMode = String(document.getElementById('skin-fx-mode')?.value || 'preset');
+        let customHtml = '';
+        let customCss = '';
+        if (fxMode === 'custom') {
+            if (!_skinFxState.ok || _skinFxState.key !== getCurrentSkinFxKey()) {
+                const okCheck = await checkSkinFxGuard();
+                if (!okCheck) return setMsg('skin-msg', 'Ditolak Kunci Master ALTA: perbaiki pelanggaran kode FX terlebih dahulu.', true);
+            }
+            customHtml = String(document.getElementById('skin-fx-html')?.value || '');
+            customCss = String(document.getElementById('skin-fx-css')?.value || '');
+        }
         const modelGlbUrl = String(document.getElementById('skin-glb-url')?.value || '').trim();
         if (modelGlbUrl) {
             try {
@@ -9135,6 +9343,9 @@
             icon: String(document.getElementById('skin-icon').value || '🧥').trim(),
             accentColor: document.getElementById('skin-accent').value || '#f5c542',
             modelGlbUrl,
+            fxMode,
+            customHtml: fxMode === 'custom' ? customHtml : '',
+            customCss: fxMode === 'custom' ? customCss : '',
             buffs: {
                 atkPct: Number(document.getElementById('skin-b-atk').value) || 0,
                 defPct: Number(document.getElementById('skin-b-def').value) || 0,
@@ -9163,6 +9374,7 @@
                 if (verPill) verPill.textContent = `vLive ${cachedCustomHybrid.liveVersion}`;
                 clearSkinForm();
                 renderSkinsCatalogAdmin();
+                renderFxAuditLogsAdmin();
                 broadcastConfigSync(cachedCustomHybrid.liveVersion, 'admin_skin_save');
                 setMsg('skin-msg', `✓ Skin "${name}" disimpan live (vLive ${cachedCustomHybrid.liveVersion})!`);
             }
@@ -9186,6 +9398,7 @@
                     merged: res.merged || cachedCustomHybrid.merged
                 };
                 renderSkinsCatalogAdmin();
+                renderFxAuditLogsAdmin();
                 broadcastConfigSync(cachedCustomHybrid.liveVersion, 'admin_skin_publish');
                 setMsg('skin-msg', `✓ Status "${sk.name}" diubah menjadi ${nextPub ? 'PUBLISHED' : 'DRAFT'}.`);
             }
@@ -9210,6 +9423,7 @@
                     merged: res.merged || cachedCustomHybrid.merged
                 };
                 renderSkinsCatalogAdmin();
+                renderFxAuditLogsAdmin();
                 broadcastConfigSync(cachedCustomHybrid.liveVersion, 'admin_skin_delete');
                 setMsg('skin-msg', `🗑️ Skin ${skinId} dihapus dari katalog live.`);
             }
@@ -9222,7 +9436,7 @@
         const merged = getMergedCustomConfigForAdmin();
         return {
             schemaVersion: 1,
-            version: merged.version || '2026.12.18-v2.7',
+            version: merged.version || '2026.12.18-v2.8',
             updatedAt: Date.now(),
             updatedAtWita: typeof formatWitaDateTime === 'function' ? formatWitaDateTime(Date.now()) : '',
             prices: merged.prices,
