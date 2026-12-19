@@ -1494,3 +1494,53 @@ html, body {
 .ww-gal-meta { min-width: 0; }
 .ww-gal-name { font-size: 12.5px; font-weight: 800; color: #fff; }
 .ww-gal-desc { font-size: 10.5px; color: #cbd5e1; line-height: 1.3; }
+
+/* Active Employee Bar & Instant Welcome Card (v2.11.1) */
+.ww-employee-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(17, 24, 39, 0.96), rgba(6, 78, 59, 0.42));
+    border: 1px solid rgba(52, 211, 153, 0.52);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
+}
+.ww-emp-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+.ww-emp-badge {
+    font-size: 12px;
+    font-weight: 800;
+    color: #6ee7b7;
+}
+.ww-emp-sub {
+    font-size: 11px;
+    color: #cbd5e1;
+    line-height: 1.35;
+}
+.ww-emp-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.ww-emp-actions .ww-btn {
+    flex: 1 1 auto;
+    min-height: 44px;
+}
+.ww-res-welcome {
+    padding: 9px 11px;
+    margin: 6px 0;
+    border-radius: 9px;
+    background: rgba(6, 78, 59, 0.38);
+    border: 1px solid rgba(52, 211, 153, 0.55);
+    color: #d1fae5;
+    font-size: 12px;
+    line-height: 1.4;
+    font-weight: 600;
+}
+

@@ -5193,7 +5193,7 @@
         if (typeof window !== 'undefined') window.triggerAltaPwaInstall = triggerAltaPwaInstall;
 
         const ALTA_VERSION_SYNC = (() => {
-            const LOCAL_VER = typeof UI_VERSION_CODE !== 'undefined' ? UI_VERSION_CODE : '2.10.1';
+            const LOCAL_VER = typeof UI_VERSION_CODE !== 'undefined' ? UI_VERSION_CODE : '2.11.1';
             let waitingWorker = null;
             let remoteVersion = '';
             let lastCheckAt = 0;

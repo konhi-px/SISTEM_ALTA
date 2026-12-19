@@ -4,6 +4,10 @@
    Mobile-first 360px–412px, dark-gold aesthetic.
    ========================================================================== */
 
+.hidden {
+    display: none !important;
+}
+
 .pt-overlay {
     position: fixed;
     inset: 0;
@@ -420,11 +424,16 @@ html.pt-portal-root,
 body.pt-portal-body {
     margin: 0;
     padding: 0;
-    background: #070b14;
+    background: #0b0f17;
     color: #e2e8f0;
     font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
     overflow-x: clip;
     -webkit-font-smoothing: antialiased;
+}
+
+.pt-portal-body a {
+    color: inherit;
+    text-decoration: none;
 }
 
 .pt-portal-body *,
@@ -540,11 +549,12 @@ body.pt-portal-body {
 }
 
 .pt-hdr-icon-btn {
-    min-width: 32px;
-    height: 32px;
+    min-width: 34px;
+    min-height: 36px;
+    height: 36px;
     padding: 0 7px;
     border-radius: 8px;
-    border: 1px solid #263248;
+    border: 1px solid #1f2937;
     background: #111827;
     color: #e2e8f0;
     font-size: 13px;
@@ -588,8 +598,8 @@ body.pt-portal-body {
 
 /* Mini Profile Card */
 .pt-mini-card {
-    background: linear-gradient(155deg, #0f172a 0%, #111827 70%, #1c1917 100%);
-    border: 1.5px solid #263248;
+    background: linear-gradient(155deg, #111827 0%, #0f172a 72%, #1c1917 100%);
+    border: 1px solid #1f2937;
     border-radius: 14px;
     padding: 13px;
     display: flex;
@@ -776,11 +786,11 @@ body.pt-portal-body {
 }
 
 .pt-footer-btn {
-    min-height: 40px;
+    min-height: 44px;
     padding: 4px 6px;
     border-radius: 9px;
-    border: 1px solid #1e293b;
-    background: #0b1120;
+    border: 1px solid #1f2937;
+    background: #111827;
     color: #cbd5e1;
     font-size: 10.5px;
     font-weight: 700;
@@ -861,10 +871,11 @@ body.pt-portal-body {
     font-size: 11px;
 }
 
-@media (max-width: 375px) {
+@media (max-width: 390px) {
     .pt-portal-header { padding: 8px 9px; gap: 5px; }
     .pt-brand-name { font-size: 12px; }
-    .pt-online-pill { padding: 0 6px; font-size: 9.5px; }
-    .pt-hdr-icon-btn { min-width: 29px; height: 29px; padding: 0 5px; font-size: 12px; }
+    .pt-brand-meta > span:first-child { display: none; }
+    .pt-online-pill { padding: 0 6px; font-size: 9.5px; min-height: 28px; }
+    .pt-hdr-icon-btn { min-width: 30px; min-height: 32px; height: 32px; padding: 0 5px; font-size: 12px; }
     .pt-pillar-title { font-size: 12px; }
 }

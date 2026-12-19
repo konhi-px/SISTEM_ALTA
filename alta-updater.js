@@ -139,13 +139,13 @@
     }
 
     function getVersion() {
-        return (currentState && currentState.version) || 'v2.10.1';
+        return (currentState && currentState.version) || 'v2.11.1';
     }
 
     function getState() {
         return currentState ? { ...currentState } : {
-            version: 'v2.10.1',
-            buildId: '20261219-2',
+            version: 'v2.11.1',
+            buildId: '20261219-5',
             note: '',
             forceReload: false,
             updatedAt: 0,
@@ -208,9 +208,28 @@
         }, 3400);
     }
 
+    function hideAllUpdateBanners() {
+        if (typeof document === 'undefined') return;
+        const ids = ['alta-ui-update-banner', 'qz-update-banner', 'alta-updater-banner'];
+        for (let i = 0; i < ids.length; i++) {
+            const el = document.getElementById(ids[i]);
+            if (el) el.classList.add('hidden');
+        }
+    }
+
+    function isValidRemoteVersion(versionStr) {
+        const raw = String(versionStr == null ? '' : versionStr).trim();
+        if (!raw || raw === '-') return '';
+        return normalizeVersion(raw);
+    }
+
     function showReloadBanner(versionStr) {
         if (typeof document === 'undefined' || !document.body || isAdminPage()) return;
-        const ver = normalizeVersion(versionStr) || getVersion();
+        const ver = isValidRemoteVersion(versionStr);
+        if (!ver) {
+            hideAllUpdateBanners();
+            return;
+        }
 
         // Jika halaman punya banner statis legacy, sembunyikan agar tidak ganda
         const legacyGameBanner = document.getElementById('alta-ui-update-banner');
@@ -315,12 +334,16 @@
 
         if (!isAdminPage()) {
             const needForceReload = Boolean(next.forceReload && readForceAck() !== getForceAckToken(next));
+            const remoteIsDifferent = Boolean(prevVer && prevVer !== next.version && next.source !== 'cache');
             const needAssetReload = Boolean(needForceReload || opts.staticDeployChanged || swStaticUpdatePending);
 
-            if (needAssetReload) {
+            if (needAssetReload && isValidRemoteVersion(next.version)) {
                 showReloadBanner(next.version);
-            } else if ((versionChanged || (stampChanged && opts.fromLivePoll)) && !opts.silent) {
-                showSyncToast(next.version);
+            } else {
+                hideAllUpdateBanners();
+                if ((versionChanged || (stampChanged && opts.fromLivePoll) || remoteIsDifferent) && !opts.silent) {
+                    showSyncToast(next.version);
+                }
             }
         }
 
@@ -466,14 +489,15 @@
             currentState = initialCached;
         } else {
             currentState = sanitizeState({
-                version: 'v2.10.1',
-                buildId: '20261219-2',
+                version: 'v2.11.1',
+                buildId: '20261219-5',
                 note: '',
                 forceReload: false,
                 updatedAt: 0
             }, 'fallback');
         }
         applyVersionToDom(currentState);
+        hideAllUpdateBanners();
 
         if (typeof global.BroadcastChannel !== 'undefined' && !bcChannel) {
             try {
@@ -556,6 +580,8 @@
         applyVersionState,
         acceptExternalPayload,
         applyCleanUpdate,
+        hideAllUpdateBanners,
+        showReloadBanner,
         bindServiceWorkerUpdates,
         onVersionChange
     };

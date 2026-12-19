@@ -20,6 +20,71 @@
     let isSubmitting = false;
     let roundSeq = 0;
 
+    function isHrdModeQuery() {
+        try {
+            const sp = new URLSearchParams(global.location.search || '');
+            return String(sp.get('mode') || '').toLowerCase() === 'hrd';
+        } catch (_) {
+            return false;
+        }
+    }
+
+    function isEmployeeActive() {
+        if (global.ALTA_PT_CLIENT && typeof global.ALTA_PT_CLIENT.isEmployeeActive === 'function') {
+            if (global.ALTA_PT_CLIENT.isEmployeeActive()) return true;
+        }
+        if (global.ALTA_PROFILE && typeof global.ALTA_PROFILE.isActiveEmployee === 'function') {
+            return Boolean(global.ALTA_PROFILE.isActiveEmployee());
+        }
+        return false;
+    }
+
+    function getEmployeeStatusLabel() {
+        if (global.ALTA_PROFILE && typeof global.ALTA_PROFILE.getEmployeeStatusInfo === 'function') {
+            const info = global.ALTA_PROFILE.getEmployeeStatusInfo();
+            if (info.isEmployee) return info.companyTitle || info.roleStatus;
+        }
+        return 'Karyawan PT ALTA';
+    }
+
+    function syncEmployeeAccessUi(opts) {
+        const active = isEmployeeActive();
+        const empBar = $('ww-employee-bar');
+        const empBadge = $('ww-emp-badge');
+        const empSub = $('ww-emp-sub');
+        const tabApp = $('ww-tab-soloApplicant');
+
+        if (tabApp) {
+            tabApp.classList.toggle('hidden', active);
+            tabApp.disabled = active;
+        }
+        if (empBar) {
+            empBar.classList.toggle('hidden', !active);
+        }
+        if (active && empBadge) {
+            empBadge.textContent = `🏢 ${getEmployeeStatusLabel()}`;
+        }
+        if (active && empSub) {
+            empSub.textContent = 'Mode Pelamar dikunci untuk karyawan aktif. Buka Kantor PT ALTA atau masuk Mode Kerja HRD.';
+        }
+
+        if (active && opts && opts.switchToHrd) {
+            const st = eng.getState();
+            if (st.mode === 'soloApplicant') {
+                st.mode = 'soloHrd';
+                document.querySelectorAll('.ww-mode-btn[data-mode]').forEach(btn => {
+                    btn.classList.toggle('is-active', btn.getAttribute('data-mode') === 'soloHrd');
+                });
+            }
+        }
+        if (active && opts && opts.autoOpenDrawer && !isHrdModeQuery()) {
+            if (global.ALTA_PT_CLIENT && typeof global.ALTA_PT_CLIENT.openDrawer === 'function') {
+                global.ALTA_PT_CLIENT.openDrawer('idcard');
+            }
+        }
+        return active;
+    }
+
     const HUMAN_HRD_VERDICT_LINES = {
         DITERIMA: [
             'Oke, berkas Anda saya sahkan. Selamat bergabung di meja ALTA!',
@@ -571,11 +636,29 @@
             card.appendChild(el('div', 'ww-res-gold', res.goldNote));
         }
 
+        const isHireVerdict = Boolean(res.justHired);
+        if (isHireVerdict) {
+            const label = res.hiredLabel || getEmployeeStatusLabel();
+            card.appendChild(el('div', 'ww-res-welcome', `Selamat! Anda resmi bergabung di PT SISTEM ALTA sebagai ${label}.`));
+        }
+
         const actions = el('div', 'ww-res-actions');
-        const btnNext = el('button', 'ww-btn ww-btn-gold', '↻ Sesi Berikutnya');
-        btnNext.type = 'button';
-        btnNext.onclick = () => startRound();
-        actions.appendChild(btnNext);
+        if (isHireVerdict) {
+            const btnOffice = el('button', 'ww-btn ww-btn-gold', '🏢 Masuk Kantor PT ALTA');
+            btnOffice.type = 'button';
+            btnOffice.onclick = () => {
+                syncEmployeeAccessUi({ switchToHrd: true, autoOpenDrawer: false });
+                if (global.ALTA_PT_CLIENT && typeof global.ALTA_PT_CLIENT.openDrawer === 'function') {
+                    global.ALTA_PT_CLIENT.openDrawer('idcard');
+                }
+            };
+            actions.appendChild(btnOffice);
+        } else {
+            const btnNext = el('button', 'ww-btn ww-btn-gold', '↻ Sesi Berikutnya');
+            btnNext.type = 'button';
+            btnNext.onclick = () => startRound();
+            actions.appendChild(btnNext);
+        }
 
         const csLabel = res.verdict === 'DITERIMA'
             ? '🎉 Putar Cutscene'
@@ -1138,8 +1221,21 @@
             }).catch(() => {});
         }
 
+        // Instant employee transition when DITERIMA / MAGANG in soloApplicant mode
+        let justHired = false;
+        let hiredLabel = '';
+        if (st.mode === 'soloApplicant' && (verdict === 'DITERIMA' || verdict === 'MAGANG')) {
+            const promoted = (typeof eng.promoteEmployeeLocal === 'function')
+                ? eng.promoteEmployeeLocal(verdict)
+                : null;
+            justHired = true;
+            hiredLabel = (promoted && (promoted.companyTitle || promoted.roleStatus))
+                || (verdict === 'DITERIMA' ? 'Karyawan Tetap' : 'Magang');
+            syncEmployeeAccessUi({ switchToHrd: false, autoOpenDrawer: false });
+        }
+
         updateGalleryBadge();
-        renderResultCard({ verdict, title: titleObj, autoSwitched, goldNote, reason, modeUsed });
+        renderResultCard({ verdict, title: titleObj, autoSwitched, goldNote, reason, modeUsed, justHired, hiredLabel });
         renderModeControls();
 
         if (verdict === 'DIUSIR') {
@@ -1184,6 +1280,13 @@
     }
 
     function switchMode(newMode) {
+        if (newMode === 'soloApplicant' && isEmployeeActive()) {
+            showToast('Mode Pelamar dikunci untuk karyawan aktif. Membuka Kantor PT ALTA.');
+            if (global.ALTA_PT_CLIENT && typeof global.ALTA_PT_CLIENT.openDrawer === 'function') {
+                global.ALTA_PT_CLIENT.openDrawer('idcard');
+            }
+            return;
+        }
         const cfg = data.getConfig();
         if (newMode !== 'room2Tab' && cfg.modes && cfg.modes[newMode] === false) {
             return showToast('Mode ini sedang dimatikan oleh Admin.', true);
@@ -1342,6 +1445,16 @@
             handleApplicantSubmit(inp ? inp.value : '', true);
         };
 
+        // Employee bar buttons
+        const btnEmpOffice = $('ww-emp-open-office');
+        if (btnEmpOffice) btnEmpOffice.onclick = () => {
+            if (global.ALTA_PT_CLIENT && typeof global.ALTA_PT_CLIENT.openDrawer === 'function') {
+                global.ALTA_PT_CLIENT.openDrawer('idcard');
+            }
+        };
+        const btnEmpHrd = $('ww-emp-hrd-mode');
+        if (btnEmpHrd) btnEmpHrd.onclick = () => switchMode('soloHrd');
+
         document.querySelectorAll('.ww-mode-btn[data-mode]').forEach(btn => {
             btn.onclick = () => switchMode(btn.getAttribute('data-mode'));
         });
@@ -1349,7 +1462,24 @@
         data.onConfigChange((cfg, reason) => applyConfigToUi(cfg, reason));
         const cfg = await data.init();
         applyConfigToUi(cfg, 'init');
-        startRound();
+
+        // Sync verified server employee status once before launching session
+        const pCtx = data.readLocalPlayerContext();
+        if (pCtx && pCtx.hasServerAuth && global.ALTA_PT_CLIENT && typeof global.ALTA_PT_CLIENT.loadData === 'function') {
+            try { await global.ALTA_PT_CLIENT.loadData(); } catch (_) {}
+        }
+
+        const empActive = syncEmployeeAccessUi({ switchToHrd: true, autoOpenDrawer: false });
+        if (empActive) {
+            startRound(); // starts in soloHrd idle state, NOT Pelamar
+            if (!isHrdModeQuery() && global.ALTA_PT_CLIENT && typeof global.ALTA_PT_CLIENT.openDrawer === 'function') {
+                global.ALTA_PT_CLIENT.openDrawer('idcard');
+            }
+        } else if (isHrdModeQuery()) {
+            switchMode('soloHrd');
+        } else {
+            startRound();
+        }
 
         chaosTimerId = setInterval(() => {
             renderChaosBanner();

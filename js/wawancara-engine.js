@@ -373,6 +373,44 @@
         }
     }
 
+    const WELCOME_KEY = 'ALTA_PT_WELCOME_PENDING_V1';
+
+    function isActiveEmployeeLocal() {
+        if (global.ALTA_PROFILE && typeof global.ALTA_PROFILE.isActiveEmployee === 'function') {
+            return Boolean(global.ALTA_PROFILE.isActiveEmployee());
+        }
+        return false;
+    }
+
+    function promoteEmployeeLocal(verdict, opts) {
+        const v = String(verdict || '').toUpperCase();
+        if (v !== 'DITERIMA' && v !== 'MAGANG') return null;
+        const roleStatus = v === 'DITERIMA' ? 'Karyawan Tetap' : 'Magang';
+        const companyTitle = (opts && opts.companyTitle) || (v === 'DITERIMA' ? 'Staff Studio' : 'Karyawan Magang');
+        let updated = null;
+        if (global.ALTA_PROFILE && typeof global.ALTA_PROFILE.syncCompanyBadge === 'function') {
+            updated = global.ALTA_PROFILE.syncCompanyBadge({
+                roleStatus,
+                companyTitle
+            });
+            try {
+                if (typeof global.ALTA_PROFILE.syncProfileToServer === 'function') {
+                    global.ALTA_PROFILE.syncProfileToServer().catch(() => {});
+                }
+            } catch (_) {}
+        }
+        try {
+            if (global.localStorage) {
+                global.localStorage.setItem(WELCOME_KEY, JSON.stringify({
+                    roleStatus,
+                    companyTitle,
+                    at: Date.now()
+                }));
+            }
+        } catch (_) {}
+        return { roleStatus, companyTitle, profile: updated };
+    }
+
     global.ALTA_INTERVIEW_ENGINE = {
         HRD_QUESTIONS,
         VERDICT_META,
@@ -391,6 +429,8 @@
         applySubmitCooldown,
         newTxId,
         sendWorkerTx,
-        submitForcedAppeal
+        submitForcedAppeal,
+        isActiveEmployeeLocal,
+        promoteEmployeeLocal
     };
 })(window);

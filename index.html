@@ -14,7 +14,19 @@
     <meta name="description" content="Portal resmi PT SISTEM ALTA: Game Studio &amp; Publisher, KTP &amp; CV Digital ALTA, Etalase Game, Rekrutmen &amp; HRD, Kantor Internal, dan ALTA Quiz Lab.">
     <meta property="og:title" content="PT SISTEM ALTA — Portal Resmi">
     <meta property="og:description" content="Portal resmi PT SISTEM ALTA: Etalase Game, Rekrutmen &amp; HRD, Kantor PT ALTA, dan ALTA Quiz Lab.">
-    <meta name="app-version" content="v2.10.1">
+    <meta name="app-version" content="v2.11.1">
+    <style>
+        html,body{margin:0;padding:0;background:#0b0f17;color:#e2e8f0;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+        *,*::before,*::after{box-sizing:border-box}
+        a{color:inherit;text-decoration:none}
+        .hidden{display:none!important}
+        .pt-portal-header{position:sticky;top:0;z-index:60;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:#0f172a;border-bottom:1px solid #1f2937}
+        .pt-portal-main{width:100%;max-width:560px;margin:0 auto;padding:12px 12px 28px;display:flex;flex-direction:column;gap:12px}
+        .pt-mini-card,.pt-target-card,.pt-card{background:#111827;border:1px solid #1f2937;border-radius:12px;padding:12px}
+        .pt-pillar-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+        .pt-pillar-btn{min-height:76px;padding:12px 11px;border-radius:12px;border:1px solid #1f2937;background:#111827;color:#f8fafc;text-decoration:none;display:flex;flex-direction:column;justify-content:center;gap:4px;text-align:left;cursor:pointer;font-family:inherit}
+        .pt-btn,.pt-hdr-icon-btn,.pt-footer-btn{min-height:44px;font-family:inherit;color:#e2e8f0;background:#111827;border:1px solid #1f2937;border-radius:9px;cursor:pointer;text-decoration:none}
+    </style>
     <link rel="stylesheet" href="./css/alta-studio.css">
     <link rel="stylesheet" href="./css/pt-alta.css">
 </head>
@@ -26,7 +38,7 @@
                 <div class="pt-brand-name">PT SISTEM ALTA</div>
                 <div class="pt-brand-meta">
                     <span>Game Studio &amp; Publisher</span>
-                    <span id="ui-build-version-top" class="pt-ver-badge" data-alta-version>v2.10.1</span>
+                    <span id="ui-build-version-top" class="pt-ver-badge" data-alta-version>v2.11.1</span>
                 </div>
             </div>
         </div>
@@ -64,9 +76,9 @@
                     <span class="pt-pillar-title">🏪 Etalase Game</span>
                     <span class="pt-pillar-sub">Katalog, rating, ulasan &amp; QA Bounty</span>
                 </button>
-                <a href="./wawancara.html" class="pt-pillar-btn is-cyan">
+                <a href="./wawancara.html" id="pt-pillar-hrd" class="pt-pillar-btn is-cyan">
                     <span class="pt-pillar-title">🎤 Rekrutmen &amp; HRD</span>
-                    <span class="pt-pillar-sub">Wawancara AI &amp; PvP lintas HP</span>
+                    <span id="pt-pillar-hrd-sub" class="pt-pillar-sub">Wawancara AI &amp; PvP lintas HP</span>
                 </a>
                 <button type="button" id="pt-pillar-office" class="pt-pillar-btn">
                     <span class="pt-pillar-title">🏢 Kantor PT ALTA</span>
@@ -91,7 +103,7 @@
             </div>
             <div class="pt-footer-meta">
                 <span>PT SISTEM ALTA • 100% Data Fiktif Game</span>
-                <span data-alta-version>v2.10.1</span>
+                <span data-alta-version>v2.11.1</span>
             </div>
         </footer>
     </main>

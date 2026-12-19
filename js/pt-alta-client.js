@@ -237,6 +237,30 @@
         popupEl = ov;
     }
 
+    function isEmployeeActive() {
+        if (lastMe && lastMe.employee) {
+            const rs = String(lastMe.employee.roleStatus || '').trim();
+            if (rs === 'PHK' || rs === 'Resign') return false;
+            return rs === 'Magang' || rs === 'Karyawan Tetap' || Boolean(lastMe.employee.companyTitle);
+        }
+        if (global.ALTA_PROFILE && typeof global.ALTA_PROFILE.isActiveEmployee === 'function') {
+            return Boolean(global.ALTA_PROFILE.isActiveEmployee());
+        }
+        return false;
+    }
+
+    function syncPortalPillarForRole() {
+        const sub = document.getElementById('pt-pillar-hrd-sub');
+        const link = document.getElementById('pt-pillar-hrd');
+        const active = isEmployeeActive();
+        if (sub) {
+            sub.textContent = active ? 'Buka Ruang Kerja' : 'Wawancara & Karier';
+        }
+        if (link) {
+            link.setAttribute('data-employee-active', active ? '1' : '0');
+        }
+    }
+
     // ---------- SYNC TO KTP & CV DIGITAL ----------
     function syncToProfileCard(meData) {
         if (!meData || !meData.employee || !global.ALTA_PROFILE) return;
@@ -347,6 +371,12 @@
 
         // 1. ID CARD
         if (activeTab === 'idcard') {
+            const localInfo = (global.ALTA_PROFILE && typeof global.ALTA_PROFILE.getEmployeeStatusInfo === 'function')
+                ? global.ALTA_PROFILE.getEmployeeStatusInfo()
+                : { isEmployee: false, roleStatus: 'Pelanggan', companyTitle: '', team: '' };
+            const localProf = (global.ALTA_PROFILE && typeof global.ALTA_PROFILE.getOrCreateProfile === 'function')
+                ? global.ALTA_PROFILE.getOrCreateProfile()
+                : null;
             if (emp) {
                 const c = el('div', 'pt-card pt-card-gold');
                 const h = el('div', 'pt-card-head');
@@ -357,6 +387,31 @@
                 c.appendChild(el('div', 'pt-muted', `Jabatan: ${emp.companyTitle} (Lv.${emp.jobLevel})`));
                 c.appendChild(el('div', 'pt-muted', `Tim: ${emp.teamName || 'Belum ada tim'}${emp.isTeamLead ? ' · ⭐ Ketua Tim' : ''}`));
                 c.appendChild(el('div', 'pt-muted', `Gaji Referensi: ${emp.salaryGold || 0} G · KPI: ${emp.kpiScore || 0} · SP: ${emp.spCount || 0} · Streak: ${emp.streak || 0} hari`));
+                const hrdRow = el('div', 'pt-btn-row');
+                const hrdLink = el('a', 'pt-btn pt-btn-sm', '🧑‍💼 Masuk Ruang HRD (Mode Kerja)');
+                hrdLink.href = './wawancara.html?mode=hrd';
+                hrdLink.style.textDecoration = 'none';
+                hrdRow.appendChild(hrdLink);
+                c.appendChild(hrdRow);
+                body.appendChild(c);
+            } else if (localInfo.isEmployee && localProf) {
+                const c = el('div', 'pt-card pt-card-gold');
+                const h = el('div', 'pt-card-head');
+                h.appendChild(el('span', 'pt-card-title', `🪪 ${localProf.nickname || 'Warga ALTA'}`));
+                h.appendChild(el('span', 'pt-badge pt-badge-amber', localInfo.roleStatus));
+                c.appendChild(h);
+                c.appendChild(el('div', 'pt-muted', `Kode: ${localProf.memberCode || 'ALTA-0000'} · NIK Fiktif: ${localProf.nikFiktif || '-'}`));
+                c.appendChild(el('div', 'pt-muted', `Jabatan: ${localInfo.companyTitle || localInfo.roleStatus}`));
+                c.appendChild(el('div', 'pt-muted', `Tim: ${localInfo.team || 'Belum ditetapkan'}`));
+                c.appendChild(el('div', 'pt-muted', auth.isVerified
+                    ? 'Status aktif tersimpan di perangkat ini dan sedang menunggu sinkron roster server.'
+                    : 'Status aktif tersimpan lokal. Masuk dengan akun terverifikasi untuk absensi & payroll server.'));
+                const hrdRow = el('div', 'pt-btn-row');
+                const hrdLink = el('a', 'pt-btn pt-btn-sm', '🧑‍💼 Masuk Ruang HRD (Mode Kerja)');
+                hrdLink.href = './wawancara.html?mode=hrd';
+                hrdLink.style.textDecoration = 'none';
+                hrdRow.appendChild(hrdLink);
+                c.appendChild(hrdRow);
                 body.appendChild(c);
             } else {
                 renderNotEmployeeNotice(body);
@@ -931,6 +986,10 @@
         info.appendChild(el('div', 'pt-mini-code', `${prof.memberCode || 'ALTA-0000'} · ${prof.companyTitle || prof.roleStatus || 'Pelanggan'}`));
 
         const badges = el('div', 'pt-mini-badges');
+        if (prof.roleStatus === 'Karyawan Tetap' || prof.roleStatus === 'Magang') {
+            const roleLabel = prof.roleStatus === 'Karyawan Tetap' ? '🏢 Karyawan' : '📎 Magang';
+            badges.appendChild(el('span', 'pt-badge pt-badge-ok', roleLabel));
+        }
         if (prof.team) {
             const tTxt = `${prof.team}${prof.isTeamLead ? ' · Ketua Tim' : ''}`;
             badges.appendChild(el('span', 'pt-badge pt-badge-cyan', tTxt));
@@ -950,6 +1009,7 @@
         info.appendChild(badges);
         top.appendChild(info);
         card.appendChild(top);
+        syncPortalPillarForRole();
 
         const foot = el('div', 'pt-mini-foot');
         const auth = readAuth();
@@ -980,7 +1040,7 @@
         const head = el('div', 'pt-card-head');
         head.appendChild(el('span', 'pt-card-title', '📢 Pengumuman & Target Studio Mingguan'));
         const wt = (summary && summary.weeklyTarget) || {
-            title: 'Uji Portal Resmi PT SISTEM ALTA v2.10.1',
+            title: 'Uji Portal Resmi PT SISTEM ALTA v2.11.1',
             desc: 'Coba seluruh pilar portal & laporkan bug lewat QA Bounty.',
             progress: 40,
             rewardLabel: 'Gelar Tester Emas'
@@ -1149,17 +1209,33 @@
             'Kupon EMAS, PERAK, dan KAYU tetap terhubung ke ekonomi tertutup 8-kantong (10.000.000 G, drift 0 G).',
             'Buka Etalase Game untuk memeriksa status produk Lisensi & Kupon Studio.'
         ], { label: 'Buka Etalase', onClick: () => global.ALTA_STUDIO && global.ALTA_STUDIO.openShowcaseModal('catalog') }));
+        bind('pt-pillar-hrd', (ev) => {
+            if (isEmployeeActive()) {
+                ev.preventDefault();
+                openDrawer('idcard');
+            }
+        });
         bind('pt-ftr-drive', () => openSimpleInfoModal('☁️ Backup & Versi Portal', [
             'Backup otomatis Google Drive pribadi (4 jam) & perlindungan save SISTEM_ALTA_CANON_V6 tetap terjaga.',
-            'Versi aktif portal: v2.10.1 (alta-pwa-v2.10.1).'
+            'Versi aktif portal: v2.11.1 (alta-pwa-v2.11.1).'
         ], { label: '🔑 Kelola Akun', onClick: openAccountModal }));
         bind('pt-apply-update-btn', () => {
-            if (global.ALTA_VERSION_SYNC && typeof global.ALTA_VERSION_SYNC.applyUpdateNow === 'function') {
-                global.ALTA_VERSION_SYNC.applyUpdateNow();
+            if (global.ALTA_UPDATER && typeof global.ALTA_UPDATER.applyCleanUpdate === 'function') {
+                global.ALTA_UPDATER.applyCleanUpdate();
             } else {
                 global.location.reload();
             }
         });
+
+        // Hide static update banner if remote version is empty / '-'
+        const staticBanner = document.getElementById('alta-ui-update-banner');
+        const staticVerEl = document.getElementById('alta-ui-remote-ver');
+        if (staticBanner) {
+            const rv = String(staticVerEl ? staticVerEl.textContent : '').trim();
+            if (!rv || rv === '-' || !/^v?\d+\.\d+\.\d+/.test(rv)) {
+                staticBanner.classList.add('hidden');
+            }
+        }
 
         // ONE single on-demand fetch to load Pengumuman + Target Studio Mingguan + Recruitment check (ZERO polling)
         try {
@@ -1178,6 +1254,19 @@
             }
         } catch (_) {}
 
+        // If verified account, do one on-demand /pt-alta/me check so active employees sync immediately
+        const authCheck = readAuth();
+        if (authCheck.isVerified) {
+            try {
+                const me = await apiPost('/pt-alta/me', { playerId: authCheck.playerId, playerSecret: authCheck.playerSecret });
+                if (me.ok && me.data && me.data.ok) {
+                    lastMe = me.data;
+                    syncToProfileCard(lastMe);
+                    renderPortalMiniProfile();
+                }
+            } catch (_) {}
+        }
+
         // Refresh mini-card if user edits KTP/CV modal
         document.addEventListener('click', (ev) => {
             if (ev.target && ev.target.closest && ev.target.closest('#alta-profile-modal')) {
@@ -1187,7 +1276,10 @@
     }
 
     global.ALTA_PT_CLIENT = {
+        loadData,
         openDrawer,
+        isEmployeeActive,
+        syncPortalPillarForRole,
         handleRecruitmentSignal,
         openInvitePeekModal,
         renderStrokesToCanvas,

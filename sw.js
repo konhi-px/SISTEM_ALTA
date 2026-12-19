@@ -1,4 +1,4 @@
-const ALTA_SW_CACHE = 'alta-pwa-v2.10.1';
+const ALTA_SW_CACHE = 'alta-pwa-v2.11.1';
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
@@ -111,7 +111,7 @@ function isApiNetworkOnlyRequest(url) {
 function isNetworkFirstUiRequest(req, url) {
   if (req.mode === 'navigate') return true;
   const path = url.pathname || '';
-  if (path.endsWith('/') || path.endsWith('.html') || path.endsWith('.js') || path.endsWith('.json')) {
+  if (path.endsWith('/') || path.endsWith('.html') || path.endsWith('.css') || path.endsWith('.js') || path.endsWith('.json')) {
     return true;
   }
   if (url.hostname.includes('raw.githubusercontent.com')) return true;

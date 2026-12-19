@@ -3,6 +3,10 @@
    Zero-dependency, mobile-first (360px-412px), zero horizontal overflow.
    ========================================================================== */
 
+.hidden {
+    display: none !important;
+}
+
 .alta-studio-backdrop {
     position: fixed;
     inset: 0;

@@ -211,7 +211,7 @@
                 photo = raw.photoDataUrl;
             }
         }
-        const roleAllowed = ['Pelanggan', 'Magang', 'Karyawan Tetap', 'Tamu VIP'];
+        const roleAllowed = ['Pelanggan', 'Magang', 'Karyawan Tetap', 'Tamu VIP', 'PHK', 'Resign'];
         const roleStatus = roleAllowed.includes(raw.roleStatus) ? raw.roleStatus : 'Pelanggan';
         return {
             schemaVersion: 1,
@@ -828,6 +828,25 @@
         return saveProfile(merged);
     }
 
+    function isActiveEmployee(profOpt) {
+        const p = profOpt || getProfile();
+        if (!p || typeof p !== 'object') return false;
+        const st = String(p.roleStatus || '').trim();
+        return st === 'Magang' || st === 'Karyawan Tetap';
+    }
+
+    function getEmployeeStatusInfo(profOpt) {
+        const p = profOpt || getProfile();
+        const roleStatus = (p && p.roleStatus) ? String(p.roleStatus).trim() : 'Pelanggan';
+        const isEmployee = roleStatus === 'Magang' || roleStatus === 'Karyawan Tetap';
+        return {
+            isEmployee,
+            roleStatus,
+            companyTitle: (p && p.companyTitle) ? String(p.companyTitle).trim() : (isEmployee ? (roleStatus === 'Magang' ? 'Karyawan Magang' : 'Staff Studio') : ''),
+            team: (p && p.team) ? String(p.team).trim() : ''
+        };
+    }
+
     global.ALTA_PROFILE = {
         ALLOWED_SKILLS,
         AVATARS,
@@ -839,6 +858,8 @@
         getOrCreateProfile,
         saveProfile,
         syncCompanyBadge,
+        isActiveEmployee,
+        getEmployeeStatusInfo,
         getPublicProfile,
         getCvSummaryForInterview,
         compressPhotoTo15Kb,

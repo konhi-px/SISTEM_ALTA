@@ -1,10 +1,10 @@
 {
-  "version": "2.10.1",
-  "buildId": "20261219-4",
-  "note": "PT SISTEM ALTA v2.10.1 (Part 4 Ruang Wawancara ALTA): 3 cutscene SVG sinematik penuh (Jalan Malam Kehujanan, Selebrasi Lolos, Koridor Lembur), rig SVG pelamar proporsional tanpa emoji tempelan, sembunyikan stempel mini saat idle, konsistensi tone HRD AI + anti-ulang ring buffer, dan bersih log/banding saat ronde baru.",
+  "version": "2.11.1",
+  "buildId": "20261219-5",
+  "note": "PT SISTEM ALTA v2.11.1 (Hotfix): Perbaikan CSS fallback & layout portal index.html, .css Network-First di sw.js, guard banner pembaruan agar tidak muncul untuk versi kosong/'-', serta auto-masuk Kantor PT ALTA bagi karyawan aktif (Diterima/Magang).",
   "forceReload": false,
-  "updatedAt": 1797685200000,
-  "updatedAtWita": "2026-12-19 13:00:00 WITA",
+  "updatedAt": 1797689400000,
+  "updatedAtWita": "2026-12-19 14:10:00 WITA",
   "minCompatible": "15.0.0",
-  "swCache": "alta-pwa-v2.10.1"
+  "swCache": "alta-pwa-v2.11.1"
 }
