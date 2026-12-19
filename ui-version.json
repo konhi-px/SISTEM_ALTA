@@ -1,10 +1,10 @@
 {
-  "version": "2.11.1",
-  "buildId": "20261219-5",
-  "note": "PT SISTEM ALTA v2.11.1 (Hotfix): Perbaikan CSS fallback & layout portal index.html, .css Network-First di sw.js, guard banner pembaruan agar tidak muncul untuk versi kosong/'-', serta auto-masuk Kantor PT ALTA bagi karyawan aktif (Diterima/Magang).",
+  "version": "2.12.0",
+  "buildId": "20261219-6",
+  "note": "PT SISTEM ALTA v2.12.0 (Part 5): Sistem Kantor 1:1 Nyata — Shift & Lembur (WITA), Istirahat 1x/hari, Ruang Rapat & Notulensi, Buku SOP & lencana SOP Verified, Slip KPI Otomatis, Inventaris Aset Kantor (AST-001..AST-005), Kalender, Direktori privasi-aman, dan Feed Aktivitas 20 terbaru.",
   "forceReload": false,
-  "updatedAt": 1797689400000,
-  "updatedAtWita": "2026-12-19 14:10:00 WITA",
+  "updatedAt": 1797691200000,
+  "updatedAtWita": "2026-12-19 14:40:00 WITA",
   "minCompatible": "15.0.0",
-  "swCache": "alta-pwa-v2.11.1"
+  "swCache": "alta-pwa-v2.12.0"
 }

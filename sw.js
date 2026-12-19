@@ -1,4 +1,4 @@
-const ALTA_SW_CACHE = 'alta-pwa-v2.11.1';
+const ALTA_SW_CACHE = 'alta-pwa-v2.12.0';
 const APP_SHELL_ASSETS = [
   './',
   './index.html',

@@ -127,6 +127,35 @@ const PT_FEEDBACK_KEY = 'pt_alta:feedback_v1';
 const PT_VOTE_KEY = 'pt_alta:vote_v1';
 const PT_PAYROLL_KEY = 'pt_alta:payroll_v1';
 const PT_AUDIT_KEY = 'pt_alta:audit_v1';
+const PT_SHIFTS_KEY = 'pt_alta:shifts_v1';
+const PT_OVERTIME_KEY = 'pt_alta:overtime_v1';
+const PT_MEETINGS_KEY = 'pt_alta:meetings_v1';
+const PT_SOP_KEY = 'pt_alta:sop_v1';
+const PT_ASSETS_KEY = 'pt_alta:assets_v1';
+const PT_HOLIDAYS_KEY = 'pt_alta:holidays_v1';
+const PT_ACTIVITY_KEY = 'pt_alta:activity_v1';
+
+const PT_SHIFT_OPTIONS = [
+    'Pagi 08:00–16:00',
+    'Siang 13:00–21:00',
+    'Malam 20:00–04:00',
+    'Fleksibel'
+];
+
+const PT_DEFAULT_SOP_ITEMS = [
+    { id: 'SOP_JAM', title: 'Jam Kerja & Absensi WITA', category: 'Jam Kerja', body: 'Wajib absen masuk sesuai shift WITA (UTC+8), istirahat 1x per hari, dan absen pulang saat selesai.' },
+    { id: 'SOP_QA', title: 'Etika QA & Pelaporan Bug', category: 'Etika QA', body: 'Laporkan bug secara jujur dengan langkah reproduksi jelas; dilarang membocorkan kredensial atau data pemain.' },
+    { id: 'SOP_REIMBURSE', title: 'Prosedur Klaim Reimburse & Lembur', category: 'Keuangan', body: 'Pengajuan lembur dan reimburse wajib ACC Bos. Tidak ada pencairan otomatis; seluruh slip berstatus PENDING.' },
+    { id: 'SOP_INVENTARIS', title: 'Tanggung Jawab Aset Kantor', category: 'Inventaris', body: 'Jaga aset pinjaman kantor (laptop, headset, kunci arsip). Segera tekan Lapor Kerusakan bila ada kendala.' }
+];
+
+const PT_DEFAULT_ASSETS = [
+    { id: 'AST_001', assetCode: 'AST-001', name: 'Laptop QA-01', condition: 'Baik', holderMemberCode: '', holderName: '', status: 'Tersedia', damageReports: [], updatedAt: 0 },
+    { id: 'AST_002', assetCode: 'AST-002', name: 'Headset Sound Studio', condition: 'Baik', holderMemberCode: '', holderName: '', status: 'Tersedia', damageReports: [], updatedAt: 0 },
+    { id: 'AST_003', assetCode: 'AST-003', name: 'Kunci Ruang Arsip', condition: 'Baik', holderMemberCode: '', holderName: '', status: 'Tersedia', damageReports: [], updatedAt: 0 },
+    { id: 'AST_004', assetCode: 'AST-004', name: 'Dispenser Lantai 2', condition: 'Baik', holderMemberCode: '', holderName: '', status: 'Tersedia', damageReports: [], updatedAt: 0 },
+    { id: 'AST_005', assetCode: 'AST-005', name: 'Mesin Fotokopi Sakti', condition: 'Baik', holderMemberCode: '', holderName: '', status: 'Tersedia', damageReports: [], updatedAt: 0 }
+];
 
 const PT_LIMITS = {
     EMPLOYEES: 50,
@@ -6930,6 +6959,74 @@ export default {
                     });
                     await kv.setItem(PT_AUDIT_KEY, JSON.stringify(logs.slice(0, PT_LIMITS.AUDIT)));
                 };
+                const loadPtShifts = async () => {
+                    const raw = await kvGetJson(kv, PT_SHIFTS_KEY).catch(() => null);
+                    return {
+                        teamShifts: (raw && raw.teamShifts && typeof raw.teamShifts === 'object') ? raw.teamShifts : {},
+                        employeeShifts: (raw && raw.employeeShifts && typeof raw.employeeShifts === 'object') ? raw.employeeShifts : {}
+                    };
+                };
+                const loadPtSop = async () => {
+                    const raw = await kvGetJson(kv, PT_SOP_KEY).catch(() => null);
+                    const items = (raw && Array.isArray(raw.items) && raw.items.length) ? raw.items.slice(0, 30) : PT_DEFAULT_SOP_ITEMS.map(x => ({ ...x }));
+                    const acks = (raw && Array.isArray(raw.acks)) ? raw.acks.slice(0, 200) : [];
+                    const version = Math.max(1, parseInt(raw && raw.version, 10) || 1);
+                    return { version, items, acks };
+                };
+                const loadPtAssets = async () => {
+                    const raw = await kvGetJson(kv, PT_ASSETS_KEY).catch(() => null);
+                    return (Array.isArray(raw) && raw.length > 0) ? raw.slice(0, 80) : PT_DEFAULT_ASSETS.map(a => ({ ...a, damageReports: [] }));
+                };
+                const appendPtActivity = async (icon, actor, text) => {
+                    const list = await loadPtList(PT_ACTIVITY_KEY);
+                    const w = ptWitaParts(now);
+                    list.unshift({
+                        id: `ACT_${now.toString(36).toUpperCase()}_${Math.random().toString(36).slice(2, 5).toUpperCase()}`,
+                        icon: cleanStudioText(icon || '🏢', 8),
+                        actor: cleanStudioText(actor || 'Kantor', 32),
+                        text: cleanStudioText(text || '', 160),
+                        at: now,
+                        wita: `${w.ymd} ${w.hm} WITA`
+                    });
+                    await kv.setItem(PT_ACTIVITY_KEY, JSON.stringify(list.slice(0, 40)));
+                };
+                const getEmpShiftLabel = (emp, shifts) => {
+                    if (!emp) return PT_SHIFT_OPTIONS[0];
+                    const es = shifts && shifts.employeeShifts && shifts.employeeShifts[emp.memberCode];
+                    if (es && PT_SHIFT_OPTIONS.includes(es)) return es;
+                    const ts = shifts && shifts.teamShifts && shifts.teamShifts[emp.teamId];
+                    if (ts && PT_SHIFT_OPTIONS.includes(ts)) return ts;
+                    return PT_SHIFT_OPTIONS[0];
+                };
+                const deriveWorkStatus = (attRow, onLeave = false) => {
+                    if (onLeave) return 'Cuti';
+                    if (!attRow || !attRow.inAt) return 'Belum Masuk';
+                    if (attRow.outAt) return 'Pulang';
+                    if (attRow.overtimeActive) return 'Lembur';
+                    if (attRow.breakStartAt && !attRow.breakEndAt) return 'Istirahat';
+                    return 'Sedang Bekerja';
+                };
+                const sanitizeMeetingPublic = (m) => ({
+                    id: m.id,
+                    title: cleanStudioText(m.title || '', 80),
+                    dateYmd: cleanStudioText(m.dateYmd || '', 12),
+                    timeHm: cleanStudioText(m.timeHm || '', 8),
+                    targetType: m.targetType === 'team' ? 'team' : 'all',
+                    targetTeamId: cleanStudioText(m.targetTeamId || '', 32),
+                    agenda: cleanStudioText(m.agenda || '', 160),
+                    status: m.status === 'DONE' ? 'DONE' : 'SCHEDULED',
+                    attendees: Array.isArray(m.attendees) ? m.attendees.map(a => ({
+                        memberCode: a.memberCode,
+                        nickname: cleanStudioText(a.nickname || '', 32),
+                        note: cleanStudioText(a.note || '', 160),
+                        wita: a.wita || ''
+                    })) : [],
+                    minutes: cleanStudioText(m.minutes || '', 400),
+                    followUps: Array.isArray(m.followUps) ? m.followUps.slice(0, 10).map(f => cleanStudioText(f, 120)) : [],
+                    createdBy: cleanStudioText(m.createdBy || 'Admin', 32),
+                    wita: m.wita || '',
+                    createdAt: Number(m.createdAt) || 0
+                });
                 const syncEmpToProfile = async (emp, jobs, teams) => {
                     if (!emp || !emp.accountId) return;
                     const pKey = `${STUDIO_PROFILES_PREFIX}${emp.accountId}`;
@@ -7010,11 +7107,13 @@ export default {
 
                 // 1) PUBLIC SUMMARY (no real playerId/accountId)
                 if (path === '/pt-alta/public/summary' && request.method === 'GET') {
-                    const [meta, jobs, teams, emps, vote, letters, weeklyTarget] = await Promise.all([
+                    const [meta, jobs, teams, emps, vote, letters, weeklyTarget, activityRaw, holidaysRaw] = await Promise.all([
                         loadPtMeta(), loadPtJobs(), loadPtTeams(), loadPtList(PT_EMPLOYEES_KEY),
                         kvGetJson(kv, PT_VOTE_KEY).catch(() => null),
                         loadPtList(PT_LETTERS_KEY),
-                        loadStudioWeeklyTarget()
+                        loadStudioWeeklyTarget(),
+                        loadPtList(PT_ACTIVITY_KEY),
+                        loadPtList(PT_HOLIDAYS_KEY)
                     ]);
                     const { jm, tm } = indexMaps(jobs, teams);
                     const activePub = emps.filter(e => e && e.status === 'active').map(e => ptPublicEmployee(e, tm, jm));
@@ -7056,6 +7155,8 @@ export default {
                         vote: safeVote,
                         latestMemo,
                         weeklyTarget,
+                        activityFeed: activityRaw.slice(0, 20),
+                        holidays: holidaysRaw.slice(0, 20),
                         serverTime: now
                     }, 200, STUDIO_NO_STORE_HEADERS);
                 }
@@ -7089,11 +7190,13 @@ export default {
                     const body = await request.json().catch(() => null);
                     const authP = await verifyPtPlayer(body);
                     if (!authP.ok) return jsonResponse({ ok: false, error: authP.error }, authP.status, STUDIO_NO_STORE_HEADERS);
-                    const [meta, jobs, teams, emps, missions, projects, letters, att, reqs, payroll, vote] = await Promise.all([
+                    const [meta, jobs, teams, emps, missions, projects, letters, att, reqs, payroll, vote, shifts, overtimeRaw, meetingsRaw, sopData, assetsRaw, holidaysRaw, activityRaw] = await Promise.all([
                         loadPtMeta(), loadPtJobs(), loadPtTeams(), loadPtList(PT_EMPLOYEES_KEY),
                         loadPtList(PT_MISSIONS_KEY), loadPtList(PT_PROJECTS_KEY), loadPtList(PT_LETTERS_KEY),
                         loadPtList(PT_ATTENDANCE_KEY), loadPtList(PT_REQUESTS_KEY), loadPtList(PT_PAYROLL_KEY),
-                        kvGetJson(kv, PT_VOTE_KEY).catch(() => null)
+                        kvGetJson(kv, PT_VOTE_KEY).catch(() => null),
+                        loadPtShifts(), loadPtList(PT_OVERTIME_KEY), loadPtList(PT_MEETINGS_KEY),
+                        loadPtSop(), loadPtAssets(), loadPtList(PT_HOLIDAYS_KEY), loadPtList(PT_ACTIVITY_KEY)
                     ]);
                     const { jm, tm } = indexMaps(jobs, teams);
                     const me = emps.find(e => e && e.accountId === authP.accountId);
@@ -7152,20 +7255,102 @@ export default {
                         options: (vote.options || []).map(o => ({ id: o.id, label: o.label, count: Array.isArray(o.voters) ? o.voters.length : 0 })),
                         myVote: me ? ((vote.options || []).find(o => Array.isArray(o.voters) && o.voters.includes(me.memberCode))?.id || '') : ''
                     } : null;
+                    const safeMeetings = meetingsRaw.filter(m => m && (
+                        m.targetType !== 'team' || (me && m.targetTeamId === me.teamId)
+                    )).slice(0, 30).map(m => {
+                        const sm = sanitizeMeetingPublic(m);
+                        sm.myCheckin = me ? (sm.attendees.find(a => a.memberCode === me.memberCode) || null) : null;
+                        return sm;
+                    });
+                    const mySopAck = me ? (sopData.acks.find(a => a && a.memberCode === me.memberCode && a.version === sopData.version) || null) : null;
+                    const myOvertime = me ? overtimeRaw.filter(o => o && o.memberCode === me.memberCode).slice(0, 12).map(o => ({
+                        id: o.id, reason: cleanStudioText(o.reason || '', 120), hours: o.hours, status: o.status,
+                        incentiveGold: o.incentiveGold || 0, ymd: o.ymd || '', wita: o.wita || '', adminNote: cleanStudioText(o.adminNote || '', 120)
+                    })) : [];
+                    const safeAssets = assetsRaw.map(a => ({
+                        id: a.id, assetCode: a.assetCode, name: cleanStudioText(a.name || '', 60),
+                        condition: a.condition || 'Baik', status: a.status || 'Tersedia',
+                        holderMemberCode: a.holderMemberCode || '', holderName: cleanStudioText(a.holderName || '', 32),
+                        openReports: Array.isArray(a.damageReports) ? a.damageReports.filter(r => r && r.status === 'OPEN').length : 0
+                    }));
+                    const myAssets = me ? safeAssets.filter(a => a.holderMemberCode === me.memberCode) : [];
+                    const approvedLeaveSet = new Set(reqs.filter(r => r && r.status === 'APPROVED' && (r.kind === 'CUTI' || r.kind === 'IZIN')).map(r => r.memberCode));
+                    const directory = activePub.map(pub => {
+                        const eRaw = emps.find(x => x && x.memberCode === pub.memberCode);
+                        const eAtt = att.find(a => a && a.memberCode === pub.memberCode && a.ymd === wita.ymd);
+                        const onLeave = approvedLeaveSet.has(pub.memberCode);
+                        const ws = deriveWorkStatus(eAtt, onLeave);
+                        const dirStatus = ws === 'Belum Masuk' ? 'Offline' : (ws === 'Sedang Bekerja' ? 'Bekerja' : (ws === 'Pulang' ? 'Offline' : ws));
+                        const hasSop = sopData.acks.some(a => a && a.memberCode === pub.memberCode && a.version === sopData.version);
+                        return {
+                            memberCode: pub.memberCode,
+                            nickname: pub.nickname,
+                            avatarId: (eRaw && eRaw.avatarId) || 'av1',
+                            companyTitle: pub.companyTitle,
+                            teamName: pub.teamName,
+                            teamColor: pub.teamColor,
+                            isTeamLead: pub.isTeamLead,
+                            shift: getEmpShiftLabel(eRaw || pub, shifts),
+                            workStatus: dirStatus,
+                            sopVerified: hasSop
+                        };
+                    });
+                    const calendar = [];
+                    safeMeetings.forEach(m => {
+                        if (m.dateYmd) calendar.push({ dateYmd: m.dateYmd, kind: 'RAPAT', label: `${m.timeHm || '00:00'} WITA · ${m.title}`, status: m.status });
+                    });
+                    myMissions.forEach(m => {
+                        if (m.deadline) calendar.push({ dateYmd: String(m.deadline).slice(0, 10), kind: 'MISI', label: `Tenggat Misi: ${m.title}`, status: m.status || 'aktif' });
+                    });
+                    activePub.forEach(pub => {
+                        if (pub.roleStatus === 'Magang' && pub.probationEndAt > 0) {
+                            calendar.push({ dateYmd: ptWitaParts(pub.probationEndAt).ymd, kind: 'MAGANG', label: `Akhir Percobaan Magang: ${pub.nickname}`, status: 'INFO' });
+                        }
+                    });
+                    holidaysRaw.forEach(h => {
+                        if (h && h.dateYmd) calendar.push({ dateYmd: h.dateYmd, kind: h.kind || 'LIBUR', label: cleanStudioText(h.title || '', 80), status: 'RESMI' });
+                    });
+                    calendar.sort((a, b) => String(a.dateYmd).localeCompare(String(b.dateYmd)));
+                    const attTotal = myAttHistory.length;
+                    const attOnTime = myAttHistory.filter(a => a && a.status !== 'Terlambat').length;
+                    const meetingsAttended = meetingsRaw.filter(m => me && Array.isArray(m.attendees) && m.attendees.some(a => a && a.memberCode === me.memberCode)).length;
+                    const kpiSlip = me ? {
+                        attendanceDays: me.attendanceDays || 0,
+                        attendanceRate: Math.min(100, Math.round((Math.min(20, attTotal) / 20) * 100)),
+                        onTimeRate: attTotal > 0 ? Math.round((attOnTime / attTotal) * 100) : 100,
+                        missionsDone: me.missionsDone || 0,
+                        projectsDone: me.projectsDone || 0,
+                        meetingsAttended,
+                        spCount: me.spCount || 0,
+                        kpiScore: ptPublicEmployee(me, tm, jm).kpiScore
+                    } : null;
+                    const myWorkStatus = me ? deriveWorkStatus(todayAtt, approvedLeaveSet.has(me.memberCode)) : 'Offline';
+                    const myShift = me ? getEmpShiftLabel(me, shifts) : PT_SHIFT_OPTIONS[0];
                     return jsonResponse({
                         ok: true,
                         isEmployee: Boolean(me && me.status === 'active'),
-                        employee: me ? Object.assign({}, ptPublicEmployee(me, tm, jm), { salaryGold: me.salaryGold || 0 }) : null,
+                        employee: me ? Object.assign({}, ptPublicEmployee(me, tm, jm), { salaryGold: me.salaryGold || 0, sopVerified: Boolean(mySopAck), shift: myShift, workStatus: myWorkStatus }) : null,
                         teamMembers: myTeam ? (myTeam.members || []).map(mc => activePub.find(e => e.memberCode === mc)).filter(Boolean) : [],
                         recruitment: ptBuildPublicRecruitment(meta, now),
                         settings: { reimburseCapGold: meta.settings.reimburseCapGold || 500, leaderboardEnabled: lbEnabled },
                         todayAttendance: todayAtt || null,
                         attendanceHistory: myAttHistory,
+                        myShift,
+                        workStatus: myWorkStatus,
+                        myOvertime,
                         missions: myMissions,
                         projects: myProjects,
                         letters: myLetters,
                         requests: myReqs,
                         payrollSlips: mySlips,
+                        meetings: safeMeetings,
+                        sop: { version: sopData.version, items: sopData.items, myAck: mySopAck },
+                        myAssets,
+                        allAssets: safeAssets,
+                        calendar: calendar.slice(0, 40),
+                        directory,
+                        activityFeed: activityRaw.slice(0, 20),
+                        kpiSlip,
                         leaderboards,
                         vote: safeVote,
                         serverTime: now
@@ -7180,29 +7365,52 @@ export default {
                     const emps = await loadPtList(PT_EMPLOYEES_KEY);
                     const me = emps.find(e => e && e.accountId === authP.accountId && e.status === 'active');
                     if (!me) return jsonResponse({ ok: false, error: 'Hanya karyawan aktif yang bisa absen.' }, 403, STUDIO_NO_STORE_HEADERS);
-                    const mode = body && body.mode === 'out' ? 'out' : 'in';
+                    const modeRaw = String((body && body.mode) || 'in');
+                    const mode = ['in', 'out', 'break_start', 'break_end'].includes(modeRaw) ? modeRaw : 'in';
                     const att = await loadPtList(PT_ATTENDANCE_KEY);
                     const w = ptWitaParts(now);
                     let row = att.find(a => a && a.memberCode === me.memberCode && a.ymd === w.ymd);
                     if (mode === 'in') {
                         if (row && row.inAt) return jsonResponse({ ok: false, error: 'Kamu sudah Absen Masuk hari ini (WITA).' }, 409, STUDIO_NO_STORE_HEADERS);
                         const statusLabel = (w.hour > 9 || (w.hour === 9 && w.minute > 30)) ? 'Terlambat' : 'Tepat Waktu';
-                        row = { ymd: w.ymd, memberCode: me.memberCode, nickname: me.nickname, inAt: now, inHm: w.hm, outAt: 0, outHm: '', status: statusLabel };
+                        row = { ymd: w.ymd, memberCode: me.memberCode, nickname: me.nickname, inAt: now, inHm: w.hm, outAt: 0, outHm: '', breakStartAt: 0, breakStartHm: '', breakEndAt: 0, breakEndHm: '', breakMinutes: 0, overtimeActive: false, status: statusLabel };
                         att.unshift(row);
                         me.attendanceDays = (me.attendanceDays || 0) + 1;
                         me.streak = (me.streak || 0) + 1;
+                        await appendPtActivity('🟢', me.nickname, `Absen masuk (${w.hm} WITA · ${statusLabel}).`);
+                    } else if (mode === 'break_start') {
+                        if (!row || !row.inAt) return jsonResponse({ ok: false, error: 'Absen Masuk terlebih dahulu.' }, 400, STUDIO_NO_STORE_HEADERS);
+                        if (row.outAt) return jsonResponse({ ok: false, error: 'Kamu sudah Absen Pulang hari ini.' }, 409, STUDIO_NO_STORE_HEADERS);
+                        if (row.breakStartAt) return jsonResponse({ ok: false, error: 'Istirahat hanya dapat dicatat 1x per hari.' }, 409, STUDIO_NO_STORE_HEADERS);
+                        row.breakStartAt = now;
+                        row.breakStartHm = w.hm;
+                        await appendPtActivity('☕', me.nickname, `Mulai istirahat (${w.hm} WITA).`);
+                    } else if (mode === 'break_end') {
+                        if (!row || !row.breakStartAt) return jsonResponse({ ok: false, error: 'Belum memulai istirahat.' }, 400, STUDIO_NO_STORE_HEADERS);
+                        if (row.breakEndAt) return jsonResponse({ ok: false, error: 'Istirahat hari ini sudah selesai.' }, 409, STUDIO_NO_STORE_HEADERS);
+                        row.breakEndAt = now;
+                        row.breakEndHm = w.hm;
+                        row.breakMinutes = Math.max(1, Math.round((now - row.breakStartAt) / 60000));
+                        await appendPtActivity('💼', me.nickname, `Selesai istirahat (${row.breakMinutes} menit).`);
                     } else {
                         if (!row || !row.inAt) return jsonResponse({ ok: false, error: 'Absen Masuk terlebih dahulu.' }, 400, STUDIO_NO_STORE_HEADERS);
                         if (row.outAt) return jsonResponse({ ok: false, error: 'Kamu sudah Absen Pulang hari ini.' }, 409, STUDIO_NO_STORE_HEADERS);
+                        if (row.breakStartAt && !row.breakEndAt) {
+                            row.breakEndAt = now;
+                            row.breakEndHm = w.hm;
+                            row.breakMinutes = Math.max(1, Math.round((now - row.breakStartAt) / 60000));
+                        }
                         row.outAt = now;
                         row.outHm = w.hm;
+                        row.overtimeActive = false;
                         if (w.hour >= 18) row.status = 'Lembur';
+                        await appendPtActivity('🏁', me.nickname, `Absen pulang (${w.hm} WITA).`);
                     }
                     await Promise.all([
                         kv.setItem(PT_ATTENDANCE_KEY, JSON.stringify(att.slice(0, 200))),
                         kv.setItem(PT_EMPLOYEES_KEY, JSON.stringify(emps))
                     ]);
-                    return jsonResponse({ ok: true, attendance: row, streak: me.streak, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                    return jsonResponse({ ok: true, attendance: row, workStatus: deriveWorkStatus(row, false), streak: me.streak, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
                 }
 
                 if (path === '/pt-alta/me/mission-report' && request.method === 'POST') {
@@ -7430,17 +7638,154 @@ export default {
                     }, 200, STUDIO_NO_STORE_HEADERS);
                 }
 
+                // PART 5 PLAYER ROUTES: Overtime, Meetings, SOP Ack, Asset Damage Report
+                if (path === '/pt-alta/me/overtime' && request.method === 'POST') {
+                    const body = await request.json().catch(() => null);
+                    const authP = await verifyPtPlayer(body);
+                    if (!authP.ok) return jsonResponse({ ok: false, error: authP.error }, authP.status, STUDIO_NO_STORE_HEADERS);
+                    const emps = await loadPtList(PT_EMPLOYEES_KEY);
+                    const me = emps.find(e => e && e.accountId === authP.accountId && e.status === 'active');
+                    if (!me) return jsonResponse({ ok: false, error: 'Khusus karyawan aktif.' }, 403, STUDIO_NO_STORE_HEADERS);
+                    const reason = cleanStudioText(body && body.reason, 120);
+                    const hours = Math.max(1, Math.min(4, Math.floor(Number(body && body.hours) || 1)));
+                    if (!reason) return jsonResponse({ ok: false, error: 'Alasan lembur wajib diisi (maks 120 karakter).' }, 400, STUDIO_NO_STORE_HEADERS);
+                    const list = await loadPtList(PT_OVERTIME_KEY);
+                    const pendingCount = list.filter(o => o && o.memberCode === me.memberCode && o.status === 'PENDING').length;
+                    if (pendingCount >= 2) return jsonResponse({ ok: false, error: 'Maksimal 2 pengajuan lembur PENDING sekaligus.' }, 429, STUDIO_NO_STORE_HEADERS);
+                    const w = ptWitaParts(now);
+                    const item = {
+                        id: `OT_${now.toString(36).toUpperCase()}_${Math.random().toString(36).slice(2, 5).toUpperCase()}`,
+                        memberCode: me.memberCode,
+                        nickname: me.nickname,
+                        accountId: me.accountId,
+                        reason,
+                        hours,
+                        status: 'PENDING',
+                        incentiveGold: 0,
+                        ymd: w.ymd,
+                        wita: `${w.ymd} ${w.hm} WITA`,
+                        createdAt: now,
+                        reviewedAt: 0,
+                        adminNote: ''
+                    };
+                    list.unshift(item);
+                    await kv.setItem(PT_OVERTIME_KEY, JSON.stringify(list.slice(0, 60)));
+                    await appendPtActivity('🌙', me.nickname, `Mengajukan lembur ${hours} jam (${w.ymd}).`);
+                    return jsonResponse({ ok: true, overtime: { id: item.id, reason: item.reason, hours: item.hours, status: item.status, ymd: item.ymd, wita: item.wita }, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                }
+
+                if (path === '/pt-alta/me/meeting' && request.method === 'POST') {
+                    const body = await request.json().catch(() => null);
+                    const authP = await verifyPtPlayer(body);
+                    if (!authP.ok) return jsonResponse({ ok: false, error: authP.error }, authP.status, STUDIO_NO_STORE_HEADERS);
+                    const [emps, teams, meetings] = await Promise.all([loadPtList(PT_EMPLOYEES_KEY), loadPtTeams(), loadPtList(PT_MEETINGS_KEY)]);
+                    const me = emps.find(e => e && e.accountId === authP.accountId && e.status === 'active');
+                    if (!me) return jsonResponse({ ok: false, error: 'Khusus karyawan aktif.' }, 403, STUDIO_NO_STORE_HEADERS);
+                    const act = String((body && body.action) || 'checkin');
+                    const w = ptWitaParts(now);
+                    if (act === 'create') {
+                        const myTeam = teams.find(t => t.id === me.teamId);
+                        if (!myTeam || myTeam.leadMemberCode !== me.memberCode) {
+                            return jsonResponse({ ok: false, error: 'Hanya Ketua Tim atau Admin yang dapat menjadwalkan rapat.' }, 403, STUDIO_NO_STORE_HEADERS);
+                        }
+                        const title = cleanStudioText(body && body.title, 80);
+                        const dateYmd = cleanStudioText(body && body.dateYmd, 12);
+                        const timeHm = cleanStudioText(body && body.timeHm, 8) || '10:00';
+                        const agenda = cleanStudioText(body && body.agenda, 160);
+                        if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(dateYmd)) {
+                            return jsonResponse({ ok: false, error: 'Judul dan tanggal rapat (YYYY-MM-DD) wajib diisi.' }, 400, STUDIO_NO_STORE_HEADERS);
+                        }
+                        const mtg = {
+                            id: `MTG_${now.toString(36).toUpperCase()}`,
+                            title, dateYmd, timeHm,
+                            targetType: 'team',
+                            targetTeamId: myTeam.id,
+                            agenda,
+                            status: 'SCHEDULED',
+                            attendees: [],
+                            minutes: '',
+                            followUps: [],
+                            createdBy: me.nickname,
+                            createdAt: now,
+                            wita: `${w.ymd} ${w.hm} WITA`
+                        };
+                        meetings.unshift(mtg);
+                        await kv.setItem(PT_MEETINGS_KEY, JSON.stringify(meetings.slice(0, 40)));
+                        await appendPtActivity('📅', me.nickname, `Menjadwalkan rapat tim: ${title}.`);
+                        return jsonResponse({ ok: true, meeting: sanitizeMeetingPublic(mtg), serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                    }
+                    const meetingId = cleanStudioText(body && body.meetingId, 48);
+                    const mtg = meetings.find(m => m && m.id === meetingId);
+                    if (!mtg) return jsonResponse({ ok: false, error: 'Rapat tidak ditemukan.' }, 404, STUDIO_NO_STORE_HEADERS);
+                    if (mtg.targetType === 'team' && mtg.targetTeamId !== me.teamId) {
+                        return jsonResponse({ ok: false, error: 'Rapat ini khusus tim lain.' }, 403, STUDIO_NO_STORE_HEADERS);
+                    }
+                    mtg.attendees = Array.isArray(mtg.attendees) ? mtg.attendees : [];
+                    const note = cleanStudioText(body && body.note, 160);
+                    const existing = mtg.attendees.find(a => a && a.memberCode === me.memberCode);
+                    if (existing) {
+                        if (note) existing.note = note;
+                    } else {
+                        mtg.attendees.push({ memberCode: me.memberCode, nickname: me.nickname, note, at: now, wita: `${w.ymd} ${w.hm} WITA` });
+                        await appendPtActivity('🙋', me.nickname, `Check-in rapat: ${mtg.title}.`);
+                    }
+                    await kv.setItem(PT_MEETINGS_KEY, JSON.stringify(meetings));
+                    return jsonResponse({ ok: true, meeting: sanitizeMeetingPublic(mtg), serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                }
+
+                if (path === '/pt-alta/me/sop-ack' && request.method === 'POST') {
+                    const body = await request.json().catch(() => null);
+                    const authP = await verifyPtPlayer(body);
+                    if (!authP.ok) return jsonResponse({ ok: false, error: authP.error }, authP.status, STUDIO_NO_STORE_HEADERS);
+                    const [emps, sopData] = await Promise.all([loadPtList(PT_EMPLOYEES_KEY), loadPtSop()]);
+                    const me = emps.find(e => e && e.accountId === authP.accountId && e.status === 'active');
+                    if (!me) return jsonResponse({ ok: false, error: 'Khusus karyawan aktif.' }, 403, STUDIO_NO_STORE_HEADERS);
+                    const w = ptWitaParts(now);
+                    const existing = sopData.acks.find(a => a && a.memberCode === me.memberCode && a.version === sopData.version);
+                    if (!existing) {
+                        sopData.acks.unshift({ memberCode: me.memberCode, nickname: me.nickname, version: sopData.version, at: now, wita: `${w.ymd} ${w.hm} WITA` });
+                        await kv.setItem(PT_SOP_KEY, JSON.stringify({ version: sopData.version, items: sopData.items, acks: sopData.acks.slice(0, 200) }));
+                        await appendPtActivity('📘', me.nickname, `Menyetujui Buku SOP v${sopData.version}.`);
+                    }
+                    return jsonResponse({ ok: true, version: sopData.version, verified: true, wita: `${w.ymd} ${w.hm} WITA`, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                }
+
+                if (path === '/pt-alta/me/asset-report' && request.method === 'POST') {
+                    const body = await request.json().catch(() => null);
+                    const authP = await verifyPtPlayer(body);
+                    if (!authP.ok) return jsonResponse({ ok: false, error: authP.error }, authP.status, STUDIO_NO_STORE_HEADERS);
+                    const [emps, assets] = await Promise.all([loadPtList(PT_EMPLOYEES_KEY), loadPtAssets()]);
+                    const me = emps.find(e => e && e.accountId === authP.accountId && e.status === 'active');
+                    if (!me) return jsonResponse({ ok: false, error: 'Khusus karyawan aktif.' }, 403, STUDIO_NO_STORE_HEADERS);
+                    const assetCode = cleanStudioText(body && body.assetCode, 16).toUpperCase();
+                    const note = cleanStudioText(body && body.note, 160);
+                    const asset = assets.find(a => a && a.assetCode === assetCode);
+                    if (!asset) return jsonResponse({ ok: false, error: 'Aset tidak ditemukan.' }, 404, STUDIO_NO_STORE_HEADERS);
+                    if (!note) return jsonResponse({ ok: false, error: 'Jelaskan kendala/kerusakan singkat.' }, 400, STUDIO_NO_STORE_HEADERS);
+                    const w = ptWitaParts(now);
+                    asset.damageReports = Array.isArray(asset.damageReports) ? asset.damageReports : [];
+                    asset.damageReports.unshift({ memberCode: me.memberCode, nickname: me.nickname, note, status: 'OPEN', at: now, wita: `${w.ymd} ${w.hm} WITA` });
+                    asset.damageReports = asset.damageReports.slice(0, 15);
+                    if (asset.condition === 'Baik') asset.condition = 'Perlu Servis';
+                    asset.updatedAt = now;
+                    await kv.setItem(PT_ASSETS_KEY, JSON.stringify(assets));
+                    await appendPtActivity('🔧', me.nickname, `Melaporkan kerusakan ${asset.assetCode} (${asset.name}).`);
+                    return jsonResponse({ ok: true, asset, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                }
+
                 // 5) ADMIN 3-LAYER ROUTES (/pt-alta/admin/*)
                 if (path.startsWith('/pt-alta/admin/')) {
                     const auth = await checkAdminOrMasterAuth(request, env, kv, true);
                     if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, auth.status || 401, STUDIO_NO_STORE_HEADERS);
 
                     if (path === '/pt-alta/admin/dashboard' && request.method === 'GET') {
-                        const [meta, jobs, teams, emps, missions, projects, letters, att, reqs, fb, vote, payroll, audit] = await Promise.all([
+                        const [meta, jobs, teams, emps, missions, projects, letters, att, reqs, fb, vote, payroll, audit, shifts, overtime, meetings, sop, assets, holidays, activityFeed] = await Promise.all([
                             loadPtMeta(), loadPtJobs(), loadPtTeams(), loadPtList(PT_EMPLOYEES_KEY),
                             loadPtList(PT_MISSIONS_KEY), loadPtList(PT_PROJECTS_KEY), loadPtList(PT_LETTERS_KEY),
                             loadPtList(PT_ATTENDANCE_KEY), loadPtList(PT_REQUESTS_KEY), loadPtList(PT_FEEDBACK_KEY),
-                            kvGetJson(kv, PT_VOTE_KEY).catch(() => null), loadPtList(PT_PAYROLL_KEY), loadPtList(PT_AUDIT_KEY)
+                            kvGetJson(kv, PT_VOTE_KEY).catch(() => null), loadPtList(PT_PAYROLL_KEY), loadPtList(PT_AUDIT_KEY),
+                            loadPtShifts(), loadPtList(PT_OVERTIME_KEY), loadPtList(PT_MEETINGS_KEY),
+                            loadPtSop(), loadPtAssets(), loadPtList(PT_HOLIDAYS_KEY), loadPtList(PT_ACTIVITY_KEY)
                         ]);
                         const { jm, tm } = indexMaps(jobs, teams);
                         return jsonResponse({
@@ -7448,7 +7793,11 @@ export default {
                             meta,
                             recruitment: ptBuildPublicRecruitment(meta, now),
                             jobs, teams,
-                            employees: emps.map(e => Object.assign({}, e, { kpiScore: ptPublicEmployee(e, tm, jm).kpiScore })),
+                            employees: emps.map(e => Object.assign({}, e, {
+                                kpiScore: ptPublicEmployee(e, tm, jm).kpiScore,
+                                shift: getEmpShiftLabel(e, shifts),
+                                sopVerified: sop.acks.some(a => a && a.memberCode === e.memberCode && a.version === sop.version)
+                            })),
                             missions, projects, letters,
                             attendance: att.slice(0, 60),
                             requests: reqs,
@@ -7456,6 +7805,14 @@ export default {
                             vote: vote || null,
                             payroll,
                             audit: audit.slice(0, PT_LIMITS.AUDIT),
+                            shifts,
+                            shiftOptions: PT_SHIFT_OPTIONS,
+                            overtime,
+                            meetings,
+                            sop,
+                            assets,
+                            holidays,
+                            activityFeed: activityFeed.slice(0, 20),
                             serverTime: now
                         }, 200, STUDIO_NO_STORE_HEADERS);
                     }
@@ -8041,6 +8398,215 @@ export default {
                         return jsonResponse({ ok: true, settings: meta.settings, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
                     }
 
+                    // PART 5 ADMIN ROUTES: Shift, Overtime, Meetings, SOP, Assets, Holidays
+                    if (path === '/pt-alta/admin/shift' && request.method === 'POST') {
+                        const body = await request.json().catch(() => null);
+                        const shiftVal = String((body && body.shift) || '').trim();
+                        if (!PT_SHIFT_OPTIONS.includes(shiftVal)) {
+                            return jsonResponse({ ok: false, error: 'Shift tidak valid.' }, 400, STUDIO_NO_STORE_HEADERS);
+                        }
+                        const shifts = await loadPtShifts();
+                        const targetType = (body && body.targetType) === 'employee' ? 'employee' : 'team';
+                        const targetId = cleanStudioText(body && body.targetId, 32);
+                        if (!targetId) return jsonResponse({ ok: false, error: 'Target shift wajib dipilih.' }, 400, STUDIO_NO_STORE_HEADERS);
+                        if (targetType === 'employee') shifts.employeeShifts[targetId] = shiftVal;
+                        else shifts.teamShifts[targetId] = shiftVal;
+                        await kv.setItem(PT_SHIFTS_KEY, JSON.stringify(shifts));
+                        await appendPtAudit('Admin', 'SHIFT_SET', `${targetType}:${targetId} -> ${shiftVal}`);
+                        await appendPtActivity('🕒', 'Admin', `Mengatur shift ${targetId} ke ${shiftVal}.`);
+                        return jsonResponse({ ok: true, shifts, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                    }
+
+                    if (path === '/pt-alta/admin/overtime/action' && request.method === 'POST') {
+                        const body = await request.json().catch(() => null);
+                        const otId = cleanStudioText(body && body.id, 48);
+                        const decision = (body && body.decision) === 'reject' ? 'REJECTED' : 'APPROVED';
+                        const incentiveGold = Math.max(0, Math.min(50000, Math.floor(Number(body && body.incentiveGold) || 0)));
+                        const walletSource = (body && body.walletSource) === 'tower_quiz' ? 'tower_quiz' : 'vault';
+                        const adminNote = cleanStudioText(body && body.adminNote, 120);
+                        const [list, payroll, att] = await Promise.all([loadPtList(PT_OVERTIME_KEY), loadPtList(PT_PAYROLL_KEY), loadPtList(PT_ATTENDANCE_KEY)]);
+                        const item = list.find(o => o && o.id === otId);
+                        if (!item) return jsonResponse({ ok: false, error: 'Pengajuan lembur tidak ditemukan.' }, 404, STUDIO_NO_STORE_HEADERS);
+                        if (item.status !== 'PENDING') return jsonResponse({ ok: false, error: 'Pengajuan lembur sudah diproses.' }, 409, STUDIO_NO_STORE_HEADERS);
+                        item.status = decision;
+                        item.incentiveGold = decision === 'APPROVED' ? incentiveGold : 0;
+                        item.adminNote = adminNote;
+                        item.reviewedAt = now;
+                        if (decision === 'APPROVED') {
+                            const w = ptWitaParts(now);
+                            const row = att.find(a => a && a.memberCode === item.memberCode && a.ymd === (item.ymd || w.ymd));
+                            if (row && !row.outAt) row.overtimeActive = true;
+                            if (incentiveGold > 0) {
+                                await queuePayrollSlip(payroll, {
+                                    payoutId: `OTPAY_${item.id}`,
+                                    memberCode: item.memberCode,
+                                    nickname: item.nickname,
+                                    accountId: item.accountId,
+                                    category: 'LEMBUR',
+                                    label: `Insentif Lembur ${item.hours} jam (${item.ymd})`,
+                                    amountGold: incentiveGold,
+                                    walletSource
+                                });
+                            }
+                            await appendPtActivity('✅', 'Admin', `ACC lembur ${item.nickname} (${item.hours} jam${incentiveGold > 0 ? `, PENDING ${incentiveGold} G` : ''}).`);
+                        } else {
+                            await appendPtActivity('❌', 'Admin', `Menolak pengajuan lembur ${item.nickname}.`);
+                        }
+                        await Promise.all([
+                            kv.setItem(PT_OVERTIME_KEY, JSON.stringify(list)),
+                            kv.setItem(PT_PAYROLL_KEY, JSON.stringify(payroll.slice(0, PT_LIMITS.PAYROLL))),
+                            kv.setItem(PT_ATTENDANCE_KEY, JSON.stringify(att.slice(0, 200)))
+                        ]);
+                        await appendPtAudit('Admin', `OVERTIME_${decision}`, `${item.nickname} ${item.hours}j (${item.incentiveGold}G PENDING)`);
+                        return jsonResponse({ ok: true, overtime: item, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                    }
+
+                    if (path === '/pt-alta/admin/meeting' && request.method === 'POST') {
+                        const body = await request.json().catch(() => null);
+                        const act = String((body && body.action) || 'create');
+                        const meetings = await loadPtList(PT_MEETINGS_KEY);
+                        const w = ptWitaParts(now);
+                        if (act === 'delete') {
+                            const id = cleanStudioText(body && body.id, 48);
+                            const next = meetings.filter(m => m && m.id !== id);
+                            await kv.setItem(PT_MEETINGS_KEY, JSON.stringify(next));
+                            return jsonResponse({ ok: true, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                        }
+                        if (act === 'minutes') {
+                            const id = cleanStudioText(body && body.id, 48);
+                            const mtg = meetings.find(m => m && m.id === id);
+                            if (!mtg) return jsonResponse({ ok: false, error: 'Rapat tidak ditemukan.' }, 404, STUDIO_NO_STORE_HEADERS);
+                            mtg.minutes = cleanStudioText(body && body.minutes, 400);
+                            const fRaw = Array.isArray(body && body.followUps) ? body.followUps : String((body && body.followUps) || '').split('\n');
+                            mtg.followUps = fRaw.map(x => cleanStudioText(x, 120)).filter(Boolean).slice(0, 10);
+                            mtg.status = 'DONE';
+                            await kv.setItem(PT_MEETINGS_KEY, JSON.stringify(meetings));
+                            await appendPtAudit('Admin', 'MEETING_MINUTES', `Notulensi selesai: ${mtg.title}`);
+                            await appendPtActivity('📝', 'Admin', `Rapat selesai & notulensi terbit: ${mtg.title}.`);
+                            return jsonResponse({ ok: true, meeting: mtg, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                        }
+                        const title = cleanStudioText(body && body.title, 80);
+                        const dateYmd = cleanStudioText(body && body.dateYmd, 12);
+                        const timeHm = cleanStudioText(body && body.timeHm, 8) || '10:00';
+                        const targetType = (body && body.targetType) === 'team' ? 'team' : 'all';
+                        const targetTeamId = targetType === 'team' ? cleanStudioText(body && body.targetTeamId, 32) : '';
+                        const agenda = cleanStudioText(body && body.agenda, 160);
+                        if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(dateYmd)) {
+                            return jsonResponse({ ok: false, error: 'Judul dan tanggal rapat (YYYY-MM-DD) wajib diisi.' }, 400, STUDIO_NO_STORE_HEADERS);
+                        }
+                        const mtg = {
+                            id: `MTG_${now.toString(36).toUpperCase()}`,
+                            title, dateYmd, timeHm, targetType, targetTeamId, agenda,
+                            status: 'SCHEDULED', attendees: [], minutes: '', followUps: [],
+                            createdBy: 'Admin', createdAt: now, wita: `${w.ymd} ${w.hm} WITA`
+                        };
+                        meetings.unshift(mtg);
+                        await kv.setItem(PT_MEETINGS_KEY, JSON.stringify(meetings.slice(0, 40)));
+                        await appendPtAudit('Admin', 'MEETING_CREATE', `${title} (${dateYmd} ${timeHm})`);
+                        await appendPtActivity('📅', 'Admin', `Jadwal rapat baru: ${title} (${dateYmd} ${timeHm} WITA).`);
+                        return jsonResponse({ ok: true, meeting: mtg, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                    }
+
+                    if (path === '/pt-alta/admin/sop' && request.method === 'POST') {
+                        const body = await request.json().catch(() => null);
+                        const act = String((body && body.action) || 'save_item');
+                        const sop = await loadPtSop();
+                        if (act === 'delete_item') {
+                            const id = cleanStudioText(body && body.id, 32);
+                            sop.items = sop.items.filter(i => i && i.id !== id);
+                        } else if (act === 'bump_version') {
+                            sop.version += 1;
+                            await appendPtActivity('📘', 'Admin', `Buku SOP diperbarui ke v${sop.version} (mohon setujui ulang).`);
+                        } else {
+                            const id = cleanStudioText(body && body.id, 32) || `SOP_${now.toString(36).toUpperCase()}`;
+                            const title = cleanStudioText(body && body.title, 80);
+                            const category = cleanStudioText(body && body.category, 32) || 'Umum';
+                            const itemBody = cleanStudioText(body && body.body, 280);
+                            if (!title || !itemBody) return jsonResponse({ ok: false, error: 'Judul dan isi SOP wajib diisi.' }, 400, STUDIO_NO_STORE_HEADERS);
+                            const ex = sop.items.find(i => i && i.id === id);
+                            if (ex) { ex.title = title; ex.category = category; ex.body = itemBody; }
+                            else sop.items.push({ id, title, category, body: itemBody });
+                            sop.items = sop.items.slice(0, 30);
+                        }
+                        await kv.setItem(PT_SOP_KEY, JSON.stringify(sop));
+                        await appendPtAudit('Admin', 'SOP_UPDATE', `Aksi=${act} v${sop.version}`);
+                        return jsonResponse({ ok: true, sop, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                    }
+
+                    if (path === '/pt-alta/admin/asset' && request.method === 'POST') {
+                        const body = await request.json().catch(() => null);
+                        const act = String((body && body.action) || 'save');
+                        const [assets, emps] = await Promise.all([loadPtAssets(), loadPtList(PT_EMPLOYEES_KEY)]);
+                        if (act === 'delete') {
+                            const code = cleanStudioText(body && body.assetCode, 16).toUpperCase();
+                            const next = assets.filter(a => a && a.assetCode !== code);
+                            await kv.setItem(PT_ASSETS_KEY, JSON.stringify(next));
+                            return jsonResponse({ ok: true, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                        }
+                        if (act === 'resolve_report') {
+                            const code = cleanStudioText(body && body.assetCode, 16).toUpperCase();
+                            const asset = assets.find(a => a && a.assetCode === code);
+                            if (!asset) return jsonResponse({ ok: false, error: 'Aset tidak ditemukan.' }, 404, STUDIO_NO_STORE_HEADERS);
+                            (asset.damageReports || []).forEach(r => { if (r) r.status = 'RESOLVED'; });
+                            if (body && ['Baik', 'Perlu Servis', 'Rusak'].includes(body.condition)) asset.condition = body.condition;
+                            asset.updatedAt = now;
+                            await kv.setItem(PT_ASSETS_KEY, JSON.stringify(assets));
+                            await appendPtAudit('Admin', 'ASSET_RESOLVE', `${code} -> ${asset.condition}`);
+                            return jsonResponse({ ok: true, asset, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                        }
+                        const rawCode = cleanStudioText(body && body.assetCode, 16).toUpperCase();
+                        const assetCode = rawCode || `AST-${String(assets.length + 1).padStart(3, '0')}`;
+                        const name = cleanStudioText(body && body.name, 60);
+                        const condition = ['Baik', 'Perlu Servis', 'Rusak'].includes(body && body.condition) ? body.condition : 'Baik';
+                        const holderMc = cleanStudioText(body && body.holderMemberCode, 16).toUpperCase();
+                        const holderEmp = holderMc ? emps.find(e => e && e.memberCode === holderMc) : null;
+                        const status = holderMc ? 'Dipinjam' : 'Tersedia';
+                        const ex = assets.find(a => a && a.assetCode === assetCode);
+                        if (ex) {
+                            if (name) ex.name = name;
+                            ex.condition = condition;
+                            ex.holderMemberCode = holderMc;
+                            ex.holderName = holderEmp ? holderEmp.nickname : (holderMc || '');
+                            ex.status = status;
+                            ex.updatedAt = now;
+                        } else {
+                            if (!name) return jsonResponse({ ok: false, error: 'Nama aset wajib diisi.' }, 400, STUDIO_NO_STORE_HEADERS);
+                            assets.unshift({
+                                id: assetCode.replace(/[^A-Z0-9]/g, '_'),
+                                assetCode, name, condition,
+                                holderMemberCode: holderMc,
+                                holderName: holderEmp ? holderEmp.nickname : (holderMc || ''),
+                                status, damageReports: [], updatedAt: now
+                            });
+                        }
+                        await kv.setItem(PT_ASSETS_KEY, JSON.stringify(assets.slice(0, 80)));
+                        await appendPtAudit('Admin', 'ASSET_SAVE', `${assetCode} (${status}) ${holderMc || '-'}`);
+                        if (holderMc) await appendPtActivity('💻', holderEmp ? holderEmp.nickname : holderMc, `Meminjam aset ${assetCode}${name ? ` (${name})` : ''}.`);
+                        return jsonResponse({ ok: true, assets, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                    }
+
+                    if (path === '/pt-alta/admin/holiday' && request.method === 'POST') {
+                        const body = await request.json().catch(() => null);
+                        const act = String((body && body.action) || 'save');
+                        let holidays = await loadPtList(PT_HOLIDAYS_KEY);
+                        if (act === 'delete') {
+                            const id = cleanStudioText(body && body.id, 48);
+                            holidays = holidays.filter(h => h && h.id !== id);
+                        } else {
+                            const dateYmd = cleanStudioText(body && body.dateYmd, 12);
+                            const title = cleanStudioText(body && body.title, 80);
+                            const kind = (body && body.kind) === 'EVENT' ? 'EVENT' : 'LIBUR';
+                            if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(dateYmd)) {
+                                return jsonResponse({ ok: false, error: 'Tanggal (YYYY-MM-DD) dan judul wajib diisi.' }, 400, STUDIO_NO_STORE_HEADERS);
+                            }
+                            holidays.push({ id: `HOL_${now.toString(36).toUpperCase()}`, dateYmd, title, kind, note: cleanStudioText(body && body.note, 120) });
+                            holidays.sort((a, b) => String(a.dateYmd).localeCompare(String(b.dateYmd)));
+                            await appendPtActivity('🗓️', 'Admin', `Kalender ${kind}: ${title} (${dateYmd}).`);
+                        }
+                        await kv.setItem(PT_HOLIDAYS_KEY, JSON.stringify(holidays.slice(0, 30)));
+                        return jsonResponse({ ok: true, holidays, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                    }
+
                     // MANUAL 2-STEP PAYROLL PAYOUT (CLOSED-LOOP 10M G, DRIFT 0 G, IDEMPOTENT payoutId)
                     if (path === '/pt-alta/admin/payroll/pay' && request.method === 'POST') {
                         const body = await request.json().catch(() => null);
@@ -8193,17 +8759,19 @@ export default {
                     }
 
                     if (path === '/pt-alta/admin/backup' && request.method === 'GET') {
-                        const [meta, jobs, teams, emps, missions, projects, letters, att, reqs, vote, payroll, audit] = await Promise.all([
+                        const [meta, jobs, teams, emps, missions, projects, letters, att, reqs, vote, payroll, audit, shifts, overtime, meetings, sop, assets, holidays, activityFeed] = await Promise.all([
                             loadPtMeta(), loadPtJobs(), loadPtTeams(), loadPtList(PT_EMPLOYEES_KEY),
                             loadPtList(PT_MISSIONS_KEY), loadPtList(PT_PROJECTS_KEY), loadPtList(PT_LETTERS_KEY),
                             loadPtList(PT_ATTENDANCE_KEY), loadPtList(PT_REQUESTS_KEY), kvGetJson(kv, PT_VOTE_KEY).catch(() => null),
-                            loadPtList(PT_PAYROLL_KEY), loadPtList(PT_AUDIT_KEY)
+                            loadPtList(PT_PAYROLL_KEY), loadPtList(PT_AUDIT_KEY),
+                            loadPtShifts(), loadPtList(PT_OVERTIME_KEY), loadPtList(PT_MEETINGS_KEY),
+                            loadPtSop(), loadPtAssets(), loadPtList(PT_HOLIDAYS_KEY), loadPtList(PT_ACTIVITY_KEY)
                         ]);
                         return jsonResponse({
                             ok: true,
                             exportedAt: now,
                             wita: `${ptWitaParts(now).ymd} ${ptWitaParts(now).hm} WITA`,
-                            data: { meta, jobs, teams, employees: emps, missions, projects, letters, attendance: att, requests: reqs, vote, payroll, audit }
+                            data: { meta, jobs, teams, employees: emps, missions, projects, letters, attendance: att, requests: reqs, vote, payroll, audit, shifts, overtime, meetings, sop, assets, holidays, activityFeed }
                         }, 200, STUDIO_NO_STORE_HEADERS);
                     }
                 }

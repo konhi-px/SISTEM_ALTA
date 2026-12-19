@@ -294,11 +294,17 @@
         }
     }
 
-    // ---------- DRAWER UI (9 TABS) ----------
+    // ---------- DRAWER UI (PART 5 — KANTOR 1:1 NYATA) ----------
     const TABS = [
         { id: 'idcard', label: '🪪 ID Card' },
+        { id: 'absen', label: '⏰ Absen & Shift' },
+        { id: 'meetings', label: '📅 Rapat' },
+        { id: 'sop', label: '📘 SOP & KPI' },
+        { id: 'assets', label: '💻 Aset Saya' },
+        { id: 'calendar', label: '🗓️ Kalender' },
+        { id: 'directory', label: '📇 Direktori' },
+        { id: 'activity', label: '🔔 Aktivitas' },
         { id: 'team', label: '👥 Tim Saya' },
-        { id: 'absen', label: '⏰ Absen' },
         { id: 'missions', label: '🎯 Misi Bos' },
         { id: 'projects', label: '📦 Proyek' },
         { id: 'letters', label: '📜 Surat' },
@@ -386,7 +392,22 @@
                 c.appendChild(el('div', 'pt-muted', `Kode: ${emp.memberCode} · NIK Fiktif: ${emp.nikFiktif || '-'}`));
                 c.appendChild(el('div', 'pt-muted', `Jabatan: ${emp.companyTitle} (Lv.${emp.jobLevel})`));
                 c.appendChild(el('div', 'pt-muted', `Tim: ${emp.teamName || 'Belum ada tim'}${emp.isTeamLead ? ' · ⭐ Ketua Tim' : ''}`));
+                c.appendChild(el('div', 'pt-muted', `Shift: ${emp.shift || (me && me.myShift) || 'Pagi 08:00–16:00'} · Status: ${emp.workStatus || (me && me.workStatus) || 'Belum Masuk'}`));
                 c.appendChild(el('div', 'pt-muted', `Gaji Referensi: ${emp.salaryGold || 0} G · KPI: ${emp.kpiScore || 0} · SP: ${emp.spCount || 0} · Streak: ${emp.streak || 0} hari`));
+                const bRow = el('div', 'pt-btn-row');
+                if (emp.sopVerified) {
+                    bRow.appendChild(el('span', 'pt-badge pt-badge-ok', '✅ SOP Verified'));
+                } else {
+                    const sopJump = el('button', 'pt-btn pt-btn-sm pt-btn-amber', '📘 Baca & Setujui SOP');
+                    sopJump.type = 'button';
+                    sopJump.onclick = () => { activeTab = 'sop'; renderDrawer(); };
+                    bRow.appendChild(sopJump);
+                }
+                const wsJump = el('button', 'pt-btn pt-btn-sm', '⏰ Absen & Shift');
+                wsJump.type = 'button';
+                wsJump.onclick = () => { activeTab = 'absen'; renderDrawer(); };
+                bRow.appendChild(wsJump);
+                c.appendChild(bRow);
                 const hrdRow = el('div', 'pt-btn-row');
                 const hrdLink = el('a', 'pt-btn pt-btn-sm', '🧑‍💼 Masuk Ruang HRD (Mode Kerja)');
                 hrdLink.href = './wawancara.html?mode=hrd';
@@ -394,6 +415,26 @@
                 hrdRow.appendChild(hrdLink);
                 c.appendChild(hrdRow);
                 body.appendChild(c);
+                if (me && me.kpiSlip) {
+                    const kc = el('div', 'pt-card');
+                    kc.appendChild(el('div', 'pt-card-title', '📊 Ringkasan Slip KPI Otomatis'));
+                    const kg = el('div', 'pt-kpi-grid');
+                    [
+                        [`${me.kpiSlip.attendanceRate}%`, 'Kehadiran'],
+                        [`${me.kpiSlip.onTimeRate}%`, 'Tepat Waktu'],
+                        [`${me.kpiSlip.missionsDone + me.kpiSlip.projectsDone}`, 'Misi/Proyek'],
+                        [`${me.kpiSlip.meetingsAttended}`, 'Rapat'],
+                        [`${me.kpiSlip.spCount}`, 'SP'],
+                        [`${me.kpiSlip.kpiScore}`, 'Skor KPI']
+                    ].forEach(([val, lbl]) => {
+                        const cell = el('div', 'pt-kpi-cell');
+                        cell.appendChild(el('div', 'pt-kpi-num', val));
+                        cell.appendChild(el('div', 'pt-kpi-lbl', lbl));
+                        kg.appendChild(cell);
+                    });
+                    kc.appendChild(kg);
+                    body.appendChild(kc);
+                }
             } else if (localInfo.isEmployee && localProf) {
                 const c = el('div', 'pt-card pt-card-gold');
                 const h = el('div', 'pt-card-head');
@@ -476,51 +517,356 @@
             return;
         }
 
-        // 3. ABSENSI WITA
+        // 3. ABSENSI, SHIFT, ISTIRAHAT & PENGAJUAN LEMBUR (WITA)
         if (activeTab === 'absen') {
-            if (!emp) return renderNotEmployeeNotice(body, 'Absensi Khusus Karyawan Resmi');
+            if (!emp) return renderNotEmployeeNotice(body, 'Absensi & Shift Khusus Karyawan Resmi');
             const c = el('div', 'pt-card pt-card-gold');
-            c.appendChild(el('div', 'pt-card-title', '⏰ Absensi Harian (WITA / UTC+8)'));
+            c.appendChild(el('div', 'pt-card-title', '⏰ Shift & Absensi Harian (WITA / UTC+8)'));
             const td = me.todayAttendance;
+            const ws = me.workStatus || 'Belum Masuk';
+            const strip = el('div', 'pt-status-strip');
+            strip.appendChild(el('span', 'pt-muted', `Shift: ${me.myShift || 'Pagi 08:00–16:00'}`));
+            const wsCls = ws === 'Sedang Bekerja' ? 'pt-badge-ok' : (ws === 'Istirahat' ? 'pt-badge-amber' : (ws === 'Lembur' ? 'pt-badge-cyan' : ''));
+            strip.appendChild(el('span', `pt-badge ${wsCls}`, `● ${ws}`));
+            c.appendChild(strip);
+
             c.appendChild(el('div', 'pt-muted', td
-                ? `Hari ini: Masuk ${td.inHm || '-'} · Pulang ${td.outHm || '-'} · Status: ${td.status}`
-                : 'Belum absen hari ini.'));
+                ? `Masuk: ${td.inHm || '-'} · Istirahat: ${td.breakStartHm ? `${td.breakStartHm}–${td.breakEndHm || '...'} (${td.breakMinutes || 0} mnt)` : 'Belum'} · Pulang: ${td.outHm || '-'}`
+                : 'Belum absen masuk hari ini.'));
             c.appendChild(el('div', 'pt-muted', `Streak kehadiran: ${emp.streak || 0} hari · Total: ${emp.attendanceDays || 0} hari`));
+
+            const doAtt = async (mode, okMsg) => {
+                busy = true;
+                const res = await apiPost('/pt-alta/me/attendance', { playerId: auth.playerId, playerSecret: auth.playerSecret, mode });
+                busy = false;
+                if (!res.ok || !res.data || !res.data.ok) return showBannerMsg((res.data && res.data.error) || 'Gagal memperbarui absensi.', true);
+                showBannerMsg(okMsg(res.data), false);
+                await loadData();
+                renderDrawer();
+            };
+
             const row = el('div', 'pt-btn-row');
             const bIn = el('button', 'pt-btn pt-btn-ok', '✅ Absen Masuk');
             bIn.type = 'button';
             bIn.disabled = Boolean(td && td.inAt) || busy;
-            bIn.onclick = async () => {
-                busy = true;
-                const res = await apiPost('/pt-alta/me/attendance', { playerId: auth.playerId, playerSecret: auth.playerSecret, mode: 'in' });
-                busy = false;
-                if (!res.ok || !res.data || !res.data.ok) return showBannerMsg((res.data && res.data.error) || 'Gagal absen masuk.', true);
-                showBannerMsg(`Absen Masuk berhasil (${res.data.attendance.status})!`, false);
-                await loadData();
-                renderDrawer();
-            };
+            bIn.onclick = () => doAtt('in', d => `Absen Masuk berhasil (${d.attendance.status})!`);
             const bOut = el('button', 'pt-btn pt-btn-amber', '🏁 Absen Pulang');
             bOut.type = 'button';
             bOut.disabled = !td || Boolean(td.outAt) || busy;
-            bOut.onclick = async () => {
-                busy = true;
-                const res = await apiPost('/pt-alta/me/attendance', { playerId: auth.playerId, playerSecret: auth.playerSecret, mode: 'out' });
-                busy = false;
-                if (!res.ok || !res.data || !res.data.ok) return showBannerMsg((res.data && res.data.error) || 'Gagal absen pulang.', true);
-                showBannerMsg(`Absen Pulang tercatat (${res.data.attendance.status})!`, false);
-                await loadData();
-                renderDrawer();
-            };
+            bOut.onclick = () => doAtt('out', d => `Absen Pulang tercatat (${d.attendance.status})!`);
             row.appendChild(bIn);
             row.appendChild(bOut);
             c.appendChild(row);
+
+            const bRow2 = el('div', 'pt-btn-row');
+            const bBrStart = el('button', 'pt-btn pt-btn-sm', '☕ Istirahat (1×/hari)');
+            bBrStart.type = 'button';
+            bBrStart.disabled = !td || Boolean(td.outAt) || Boolean(td.breakStartAt) || busy;
+            bBrStart.onclick = () => doAtt('break_start', () => 'Istirahat dimulai. Selamat beristirahat!');
+            const bBrEnd = el('button', 'pt-btn pt-btn-sm pt-btn-ok', '💼 Selesai Istirahat');
+            bBrEnd.type = 'button';
+            bBrEnd.disabled = !td || !td.breakStartAt || Boolean(td.breakEndAt) || Boolean(td.outAt) || busy;
+            bBrEnd.onclick = () => doAtt('break_end', d => `Istirahat selesai (${d.attendance.breakMinutes || 1} menit).`);
+            bRow2.appendChild(bBrStart);
+            bRow2.appendChild(bBrEnd);
+            c.appendChild(bRow2);
             body.appendChild(c);
+
+            // Pengajuan Lembur (1–4 jam -> PENDING ACC Bos, default 0 G, no auto-payroll)
+            const otCard = el('div', 'pt-card');
+            otCard.appendChild(el('div', 'pt-card-title', '🌙 Ajukan Lembur (1–4 Jam · ACC Bos)'));
+            otCard.appendChild(el('div', 'pt-muted', 'Insentif lembur (opsional) tidak otomatis cair — hanya masuk PENDING dan dicairkan manual oleh Admin.'));
+            const otHrs = el('select', 'pt-select');
+            [1, 2, 3, 4].forEach(h => {
+                const o = document.createElement('option'); o.value = String(h); o.textContent = `${h} jam`; otHrs.appendChild(o);
+            });
+            const otReason = el('textarea', 'pt-textarea');
+            otReason.maxLength = 120;
+            otReason.placeholder = 'Alasan lembur (maks 120 karakter)...';
+            otCard.appendChild(el('label', 'pt-label', 'Estimasi Jam Lembur'));
+            otCard.appendChild(otHrs);
+            otCard.appendChild(el('label', 'pt-label', 'Alasan Lembur'));
+            otCard.appendChild(otReason);
+            const otBtn = el('button', 'pt-btn pt-btn-amber pt-btn-sm', 'Ajukan Lembur');
+            otBtn.type = 'button';
+            otBtn.onclick = async () => {
+                const res = await apiPost('/pt-alta/me/overtime', { playerId: auth.playerId, playerSecret: auth.playerSecret, hours: Number(otHrs.value) || 1, reason: otReason.value });
+                if (!res.ok || !res.data || !res.data.ok) return showBannerMsg((res.data && res.data.error) || 'Gagal mengajukan lembur.', true);
+                showBannerMsg('Pengajuan lembur dikirim ke antrean ACC Bos.', false);
+                await loadData();
+                renderDrawer();
+            };
+            const otBr = el('div', 'pt-btn-row'); otBr.appendChild(otBtn); otCard.appendChild(otBr);
+            (me.myOvertime || []).slice(0, 5).forEach(ot => {
+                const r = el('div', 'pt-org-member');
+                r.appendChild(el('span', '', `${ot.ymd} · ${ot.hours}j · ${ot.reason}`));
+                const bc = ot.status === 'APPROVED' ? 'pt-badge-ok' : (ot.status === 'REJECTED' ? 'pt-badge-err' : 'pt-badge-amber');
+                r.appendChild(el('span', `pt-badge ${bc}`, ot.status === 'APPROVED' && ot.incentiveGold > 0 ? `ACC (${ot.incentiveGold}G)` : ot.status));
+                otCard.appendChild(r);
+            });
+            body.appendChild(otCard);
+
             const hCard = el('div', 'pt-card');
             hCard.appendChild(el('div', 'pt-card-title', 'Riwayat Absensi Terbaru'));
             (me.attendanceHistory || []).forEach(a => {
-                hCard.appendChild(el('div', 'pt-muted', `${a.ymd} · ${a.inHm || '-'}–${a.outHm || '-'} · ${a.status}`));
+                const brTxt = a.breakMinutes ? ` · Istirahat ${a.breakMinutes}m` : '';
+                hCard.appendChild(el('div', 'pt-muted', `${a.ymd} · ${a.inHm || '-'}–${a.outHm || '-'}${brTxt} · ${a.status}`));
             });
             body.appendChild(hCard);
+            return;
+        }
+
+        // PART 5: RUANG RAPAT & NOTULENSI
+        if (activeTab === 'meetings') {
+            if (!emp) return renderNotEmployeeNotice(body, 'Ruang Rapat Khusus Karyawan Resmi');
+            if (emp.isTeamLead) {
+                const newC = el('div', 'pt-card pt-card-gold');
+                newC.appendChild(el('div', 'pt-card-title', '⭐ Jadwalkan Rapat Tim (Khusus Ketua Tim)'));
+                const mtTitle = el('input', 'pt-input'); mtTitle.placeholder = 'Judul Rapat'; mtTitle.maxLength = 80;
+                const mtDate = el('input', 'pt-input'); mtDate.type = 'date';
+                const mtTime = el('input', 'pt-input'); mtTime.type = 'time'; mtTime.value = '10:00';
+                const mtAgenda = el('textarea', 'pt-textarea'); mtAgenda.maxLength = 160; mtAgenda.placeholder = 'Agenda singkat (maks 160 karakter)...';
+                const g = el('div', 'pt-grid-2'); g.appendChild(mtDate); g.appendChild(mtTime);
+                newC.appendChild(mtTitle); newC.appendChild(g); newC.appendChild(mtAgenda);
+                const btnMk = el('button', 'pt-btn pt-btn-amber pt-btn-sm', '+ Buat Jadwal Rapat');
+                btnMk.type = 'button';
+                btnMk.onclick = async () => {
+                    const res = await apiPost('/pt-alta/me/meeting', { playerId: auth.playerId, playerSecret: auth.playerSecret, action: 'create', title: mtTitle.value, dateYmd: mtDate.value, timeHm: mtTime.value, agenda: mtAgenda.value });
+                    if (!res.ok || !res.data || !res.data.ok) return showBannerMsg((res.data && res.data.error) || 'Gagal membuat rapat.', true);
+                    showBannerMsg('Jadwal rapat tim dibuat!', false);
+                    await loadData(); renderDrawer();
+                };
+                const mr = el('div', 'pt-btn-row'); mr.appendChild(btnMk); newC.appendChild(mr);
+                body.appendChild(newC);
+            }
+            const list = me.meetings || [];
+            if (!list.length) body.appendChild(el('div', 'pt-card', 'Belum ada jadwal rapat atau notulensi.'));
+            list.forEach(m => {
+                const c = el('div', 'pt-card');
+                const h = el('div', 'pt-card-head');
+                h.appendChild(el('span', 'pt-card-title', `📅 ${m.title}`));
+                h.appendChild(el('span', `pt-badge ${m.status === 'DONE' ? 'pt-badge-ok' : 'pt-badge-cyan'}`, m.status === 'DONE' ? 'SELESAI' : 'DIJADWALKAN'));
+                c.appendChild(h);
+                c.appendChild(el('div', 'pt-muted', `${m.dateYmd} · ${m.timeHm || '00:00'} WITA · Peserta: ${m.targetType === 'team' ? 'Tim' : 'Semua'} · Hadir: ${(m.attendees || []).length}`));
+                if (m.agenda) c.appendChild(el('div', 'pt-muted', `Agenda: ${m.agenda}`));
+                if (m.status !== 'DONE') {
+                    const noteInp = el('input', 'pt-input');
+                    noteInp.maxLength = 160;
+                    noteInp.placeholder = 'Usulan / catatan singkat (maks 160 char)...';
+                    noteInp.value = m.myCheckin ? (m.myCheckin.note || '') : '';
+                    noteInp.style.marginTop = '6px';
+                    const ckBtn = el('button', `pt-btn pt-btn-sm ${m.myCheckin ? 'pt-btn-ok' : 'pt-btn-amber'}`, m.myCheckin ? '✅ Perbarui Catatan Hadir' : '🙋 Hadir Rapat');
+                    ckBtn.type = 'button';
+                    ckBtn.onclick = async () => {
+                        const res = await apiPost('/pt-alta/me/meeting', { playerId: auth.playerId, playerSecret: auth.playerSecret, action: 'checkin', meetingId: m.id, note: noteInp.value });
+                        if (!res.ok || !res.data || !res.data.ok) return showBannerMsg((res.data && res.data.error) || 'Gagal check-in rapat.', true);
+                        showBannerMsg('Kehadiran rapat tercatat!', false);
+                        await loadData(); renderDrawer();
+                    };
+                    c.appendChild(noteInp);
+                    const br = el('div', 'pt-btn-row'); br.appendChild(ckBtn); c.appendChild(br);
+                }
+                if (m.minutes) {
+                    const minBox = el('div', 'pt-sop-item');
+                    minBox.appendChild(el('strong', '', '📝 Notulensi:'));
+                    minBox.appendChild(el('div', 'pt-muted', m.minutes));
+                    if (Array.isArray(m.followUps) && m.followUps.length) {
+                        const ul = el('ul', 'pt-follow-list');
+                        m.followUps.forEach(f => ul.appendChild(el('li', '', f)));
+                        minBox.appendChild(ul);
+                    }
+                    c.appendChild(minBox);
+                }
+                body.appendChild(c);
+            });
+            return;
+        }
+
+        // PART 5: BUKU SOP, PERATURAN & SLIP KPI
+        if (activeTab === 'sop') {
+            if (!emp) return renderNotEmployeeNotice(body, 'SOP & Slip KPI Khusus Karyawan Resmi');
+            const sop = me.sop || { version: 1, items: [], myAck: null };
+            const sc = el('div', 'pt-card pt-card-gold');
+            const sh = el('div', 'pt-card-head');
+            sh.appendChild(el('span', 'pt-card-title', `📘 Buku SOP & Tata Tertib (v${sop.version})`));
+            sh.appendChild(el('span', `pt-badge ${sop.myAck ? 'pt-badge-ok' : 'pt-badge-amber'}`, sop.myAck ? '✅ SOP Verified' : 'Belum Disetujui'));
+            sc.appendChild(sh);
+            (sop.items || []).forEach(it => {
+                const box = el('div', 'pt-sop-item');
+                box.appendChild(el('div', 'pt-card-title', `[${it.category || 'Umum'}] ${it.title}`));
+                box.appendChild(el('div', 'pt-muted', it.body));
+                sc.appendChild(box);
+            });
+            if (sop.myAck) {
+                sc.appendChild(el('div', 'pt-muted', `Disetujui pada: ${sop.myAck.wita || '-'}`));
+            } else {
+                const okBtn = el('button', 'pt-btn pt-btn-ok', '✅ Saya Sudah Membaca & Menyetujui SOP');
+                okBtn.type = 'button';
+                const br = el('div', 'pt-btn-row');
+                okBtn.onclick = async () => {
+                    const res = await apiPost('/pt-alta/me/sop-ack', { playerId: auth.playerId, playerSecret: auth.playerSecret });
+                    if (!res.ok || !res.data || !res.data.ok) return showBannerMsg((res.data && res.data.error) || 'Gagal menyetujui SOP.', true);
+                    showBannerMsg('Badge SOP Verified aktif di ID Card!', false);
+                    await loadData(); renderDrawer();
+                };
+                br.appendChild(okBtn);
+                sc.appendChild(br);
+            }
+            body.appendChild(sc);
+
+            if (me.kpiSlip) {
+                const kc = el('div', 'pt-card');
+                kc.appendChild(el('div', 'pt-card-title', '📊 Slip KPI Mingguan / Bulanan Otomatis'));
+                const kg = el('div', 'pt-kpi-grid');
+                [
+                    [`${me.kpiSlip.attendanceRate}%`, 'Kehadiran'],
+                    [`${me.kpiSlip.onTimeRate}%`, 'Tepat Waktu'],
+                    [`${me.kpiSlip.missionsDone}`, 'Misi Selesai'],
+                    [`${me.kpiSlip.projectsDone}`, 'Proyek Selesai'],
+                    [`${me.kpiSlip.meetingsAttended}`, 'Rapat Diikuti'],
+                    [`${me.kpiSlip.spCount}`, 'Jumlah SP']
+                ].forEach(([val, lbl]) => {
+                    const cell = el('div', 'pt-kpi-cell');
+                    cell.appendChild(el('div', 'pt-kpi-num', val));
+                    cell.appendChild(el('div', 'pt-kpi-lbl', lbl));
+                    kg.appendChild(cell);
+                });
+                kc.appendChild(kg);
+                kc.appendChild(el('div', 'pt-muted', `Total Skor KPI: ${me.kpiSlip.kpiScore} · Hari Absen: ${me.kpiSlip.attendanceDays}`));
+                body.appendChild(kc);
+            }
+            return;
+        }
+
+        // PART 5: ASET SAYA & INVENTARIS KANTOR
+        if (activeTab === 'assets') {
+            if (!emp) return renderNotEmployeeNotice(body, 'Inventaris & Aset Khusus Karyawan Resmi');
+            const myA = me.myAssets || [];
+            const mc = el('div', 'pt-card pt-card-gold');
+            mc.appendChild(el('div', 'pt-card-title', `💻 Aset Dipinjam Saya (${myA.length})`));
+            if (!myA.length) {
+                mc.appendChild(el('div', 'pt-muted', 'Belum ada aset kantor yang tercatat atas nama Anda.'));
+            }
+            myA.forEach(a => {
+                const ar = el('div', 'pt-asset-row');
+                const ah = el('div', 'pt-card-head');
+                ah.appendChild(el('strong', '', `${a.assetCode} · ${a.name}`));
+                ah.appendChild(el('span', `pt-badge ${a.condition === 'Baik' ? 'pt-badge-ok' : 'pt-badge-err'}`, a.condition));
+                ar.appendChild(ah);
+                const noteInp = el('input', 'pt-input'); noteInp.maxLength = 160; noteInp.placeholder = 'Catatan kerusakan / kendala...';
+                const repBtn = el('button', 'pt-btn pt-btn-danger pt-btn-sm', '🔧 Lapor Kerusakan');
+                repBtn.type = 'button';
+                repBtn.onclick = async () => {
+                    const res = await apiPost('/pt-alta/me/asset-report', { playerId: auth.playerId, playerSecret: auth.playerSecret, assetCode: a.assetCode, note: noteInp.value });
+                    if (!res.ok || !res.data || !res.data.ok) return showBannerMsg((res.data && res.data.error) || 'Gagal melapor kerusakan.', true);
+                    showBannerMsg(`Laporan kerusakan ${a.assetCode} masuk antrean Admin.`, false);
+                    await loadData(); renderDrawer();
+                };
+                ar.appendChild(noteInp);
+                const br = el('div', 'pt-btn-row'); br.appendChild(repBtn); ar.appendChild(br);
+                mc.appendChild(ar);
+            });
+            body.appendChild(mc);
+
+            const allC = el('div', 'pt-card');
+            allC.appendChild(el('div', 'pt-card-title', `📦 Inventaris Kantor (${(me.allAssets || []).length})`));
+            (me.allAssets || []).forEach(a => {
+                const ar = el('div', 'pt-org-member');
+                ar.appendChild(el('span', '', `${a.assetCode} · ${a.name} (${a.condition})`));
+                ar.appendChild(el('span', `pt-badge ${a.status === 'Dipinjam' ? 'pt-badge-amber' : 'pt-badge-ok'}`, a.status === 'Dipinjam' ? `Dipinjam: ${a.holderName || a.holderMemberCode}` : 'Tersedia'));
+                allC.appendChild(ar);
+            });
+            body.appendChild(allC);
+            return;
+        }
+
+        // PART 5: KALENDER PERUSAHAAN
+        if (activeTab === 'calendar') {
+            const list = (me && me.calendar) || [];
+            const c = el('div', 'pt-card');
+            c.appendChild(el('div', 'pt-card-title', '🗓️ Kalender Kantor (Rapat, Misi, Magang & Libur)'));
+            if (!list.length) c.appendChild(el('div', 'pt-muted', 'Belum ada jadwal mendatang di kalender.'));
+            list.forEach(item => {
+                const kindCls = String(item.kind || '').toLowerCase();
+                const row = el('div', `pt-cal-item is-${kindCls}`);
+                row.style.marginTop = '6px';
+                row.appendChild(el('div', 'pt-cal-date', item.dateYmd));
+                const b = el('div', 'pt-cal-body');
+                b.appendChild(el('strong', '', `[${item.kind}] `));
+                b.appendChild(document.createTextNode(item.label || ''));
+                row.appendChild(b);
+                c.appendChild(row);
+            });
+            body.appendChild(c);
+            return;
+        }
+
+        // PART 5: DIREKTORI KARYAWAN (AMAN PRIVASI, 0 playerId)
+        if (activeTab === 'directory') {
+            if (!emp) return renderNotEmployeeNotice(body, 'Direktori Karyawan Khusus Karyawan Resmi');
+            const c = el('div', 'pt-card');
+            c.appendChild(el('div', 'pt-card-title', '📇 Direktori Karyawan (Aman Privasi)'));
+            const qInp = el('input', 'pt-input');
+            qInp.placeholder = 'Cari nickname, tim, atau jabatan...';
+            qInp.style.marginTop = '6px';
+            const listBox = el('div', '');
+            listBox.style.display = 'flex';
+            listBox.style.flexDirection = 'column';
+            listBox.style.gap = '6px';
+            listBox.style.marginTop = '8px';
+
+            const renderDirRows = () => {
+                clearEl(listBox);
+                const q = String(qInp.value || '').trim().toLowerCase();
+                const rows = (me.directory || []).filter(d => {
+                    if (!q) return true;
+                    return (`${d.nickname} ${d.teamName} ${d.companyTitle} ${d.memberCode}`).toLowerCase().includes(q);
+                });
+                if (!rows.length) {
+                    listBox.appendChild(el('div', 'pt-muted', 'Tidak ada karyawan yang cocok.'));
+                    return;
+                }
+                rows.forEach(d => {
+                    const card = el('div', 'pt-dir-card');
+                    const av = el('div', 'pt-dir-avatar');
+                    if (global.ALTA_PROFILE && typeof global.ALTA_PROFILE.createAvatarSvg === 'function') {
+                        av.appendChild(global.ALTA_PROFILE.createAvatarSvg(d.avatarId || 'av1'));
+                    }
+                    const inf = el('div', 'pt-dir-info');
+                    inf.appendChild(el('div', 'pt-dir-name', `${d.isTeamLead ? '⭐ ' : ''}${d.nickname} (${d.memberCode})`));
+                    inf.appendChild(el('div', 'pt-dir-meta', `${d.companyTitle} · ${d.teamName || 'Tanpa Tim'}`));
+                    const stCls = d.workStatus === 'Bekerja' ? 'pt-badge-ok' : (d.workStatus === 'Istirahat' ? 'pt-badge-amber' : (d.workStatus === 'Lembur' ? 'pt-badge-cyan' : ''));
+                    card.appendChild(av);
+                    card.appendChild(inf);
+                    card.appendChild(el('span', `pt-badge ${stCls}`, d.workStatus || 'Offline'));
+                    listBox.appendChild(card);
+                });
+            };
+            qInp.oninput = renderDirRows;
+            c.appendChild(qInp);
+            c.appendChild(listBox);
+            renderDirRows();
+            body.appendChild(c);
+            return;
+        }
+
+        // PART 5: ACTIVITY FEED INTERNAL (20 TERBARU)
+        if (activeTab === 'activity') {
+            const list = (me && me.activityFeed) || (lastPublic && lastPublic.activityFeed) || [];
+            const c = el('div', 'pt-card');
+            c.appendChild(el('div', 'pt-card-title', `🔔 Aktivitas Kantor Terbaru (${list.length}/20)`));
+            if (!list.length) c.appendChild(el('div', 'pt-muted', 'Belum ada aktivitas tercatat hari ini.'));
+            list.slice(0, 20).forEach(f => {
+                const row = el('div', 'pt-feed-row');
+                row.appendChild(el('span', 'pt-feed-ico', f.icon || '🏢'));
+                const tx = el('div', 'pt-feed-txt');
+                tx.appendChild(el('strong', '', `${f.actor || 'Kantor'}: `));
+                tx.appendChild(document.createTextNode(f.text || ''));
+                if (f.wita) tx.appendChild(el('div', 'pt-muted', f.wita));
+                row.appendChild(tx);
+                c.appendChild(row);
+            });
+            body.appendChild(c);
             return;
         }
 
@@ -1040,7 +1386,7 @@
         const head = el('div', 'pt-card-head');
         head.appendChild(el('span', 'pt-card-title', '📢 Pengumuman & Target Studio Mingguan'));
         const wt = (summary && summary.weeklyTarget) || {
-            title: 'Uji Portal Resmi PT SISTEM ALTA v2.11.1',
+            title: 'Uji Portal Resmi PT SISTEM ALTA v2.12.0',
             desc: 'Coba seluruh pilar portal & laporkan bug lewat QA Bounty.',
             progress: 40,
             rewardLabel: 'Gelar Tester Emas'
@@ -1217,7 +1563,7 @@
         });
         bind('pt-ftr-drive', () => openSimpleInfoModal('☁️ Backup & Versi Portal', [
             'Backup otomatis Google Drive pribadi (4 jam) & perlindungan save SISTEM_ALTA_CANON_V6 tetap terjaga.',
-            'Versi aktif portal: v2.11.1 (alta-pwa-v2.11.1).'
+            'Versi aktif portal: v2.12.0 (alta-pwa-v2.12.0).'
         ], { label: '🔑 Kelola Akun', onClick: openAccountModal }));
         bind('pt-apply-update-btn', () => {
             if (global.ALTA_UPDATER && typeof global.ALTA_UPDATER.applyCleanUpdate === 'function') {
