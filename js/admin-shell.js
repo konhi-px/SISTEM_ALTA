@@ -31,6 +31,11 @@
             screens: [{ id: 'sec-studio', label: 'Etalase, Ulasan & QA' }]
         },
         {
+            id: 'company',
+            label: '🏢 Perusahaan',
+            screens: [{ id: 'sec-pt-alta', label: 'PT SISTEM ALTA' }]
+        },
+        {
             id: 'ops',
             label: '🎮 Operasional',
             screens: [
@@ -151,14 +156,21 @@
         const cat = CATEGORIES.find(c => c.id === activeCat) || CATEGORIES[0];
         renderSubStrip(cat, screenId);
 
-        if (screenId === 'sec-overview' || screenId === 'sec-studio') {
+        if (screenId === 'sec-overview' || screenId === 'sec-studio' || screenId === 'sec-pt-alta') {
             document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
             const tgt = $(screenId);
             if (tgt) tgt.classList.add('active');
             const titleEl = $('topbar-title');
-            if (titleEl) titleEl.textContent = screenId === 'sec-overview' ? 'PT SISTEM ALTA • Overview' : '🏪 Etalase & QA';
+            if (titleEl) {
+                titleEl.textContent = screenId === 'sec-overview'
+                    ? 'PT SISTEM ALTA • Overview'
+                    : (screenId === 'sec-pt-alta' ? '🏢 PT SISTEM ALTA' : '🏪 Etalase & QA');
+            }
             if (screenId === 'sec-studio' && global.ALTA_ADMIN_STUDIO && typeof global.ALTA_ADMIN_STUDIO.refreshAll === 'function') {
                 global.ALTA_ADMIN_STUDIO.refreshAll();
+            }
+            if (screenId === 'sec-pt-alta' && global.ALTA_ADMIN_PT && typeof global.ALTA_ADMIN_PT.refreshAll === 'function') {
+                global.ALTA_ADMIN_PT.refreshAll();
             }
             if (screenId === 'sec-overview' && global.ALTA_ADMIN_STUDIO && typeof global.ALTA_ADMIN_STUDIO.refreshOverview === 'function') {
                 global.ALTA_ADMIN_STUDIO.refreshOverview();

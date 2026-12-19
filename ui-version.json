@@ -1,10 +1,10 @@
 {
-  "version": "2.9.0",
-  "buildId": "20261219-1",
-  "note": "PT SISTEM ALTA v2.9.0: PvP Online lintas HP + grid 3x2/2x2, identitas KTP & CV digital fiktif (NIK 99), Etalase Game/Ulasan/QA Bounty, Banding Paksa, dan Admin IT Console baru.",
+  "version": "2.10.0",
+  "buildId": "20261219-2",
+  "note": "PT SISTEM ALTA v2.10.0 (Gelombang 2): popup rekrutmen PvA, jabatan & tim + Org Chart, data karyawan & HR, REKRUT_SURAT 2 tanda tangan canvas, absensi WITA, KPI, surat resmi, reimburse, voting, payroll manual 2-langkah, audit log & backup JSON.",
   "forceReload": false,
-  "updatedAt": 1797678600000,
-  "updatedAtWita": "2026-12-19 11:10:00 WITA",
+  "updatedAt": 1797679200000,
+  "updatedAtWita": "2026-12-19 11:20:00 WITA",
   "minCompatible": "15.0.0",
-  "swCache": "alta-pwa-v2.9.0"
+  "swCache": "alta-pwa-v2.10.0"
 }

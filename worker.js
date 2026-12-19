@@ -107,6 +107,164 @@ const STUDIO_DEFAULT_CATALOG = [
     { id: 'next_release', name: 'Slot Rilis Berikutnya', status: 'Segera Hadir', desc: 'Proyek rahasia gelombang 2 PT SISTEM ALTA sedang dirancang di studio.', href: '' }
 ];
 
+// ============================================================================
+// PT SISTEM ALTA — GELOMBANG 2 (EKOSISTEM PERUSAHAAN, PAYROLL MANUAL, REKRUT_SURAT)
+// ============================================================================
+const PT_META_KEY = 'pt_alta:meta_v1';
+const PT_JOBS_KEY = 'pt_alta:jobs_v1';
+const PT_TEAMS_KEY = 'pt_alta:teams_v1';
+const PT_EMPLOYEES_KEY = 'pt_alta:employees_v1';
+const PT_MISSIONS_KEY = 'pt_alta:missions_v1';
+const PT_PROJECTS_KEY = 'pt_alta:projects_v1';
+const PT_LETTERS_KEY = 'pt_alta:letters_v1';
+const PT_ATTENDANCE_KEY = 'pt_alta:attendance_v1';
+const PT_REQUESTS_KEY = 'pt_alta:requests_v1';
+const PT_FEEDBACK_KEY = 'pt_alta:feedback_v1';
+const PT_VOTE_KEY = 'pt_alta:vote_v1';
+const PT_PAYROLL_KEY = 'pt_alta:payroll_v1';
+const PT_AUDIT_KEY = 'pt_alta:audit_v1';
+
+const PT_LIMITS = {
+    EMPLOYEES: 50,
+    JOBS: 20,
+    TEAMS: 15,
+    MISSIONS_ACTIVE: 30,
+    PROJECTS_ACTIVE: 20,
+    LETTERS: 100,
+    PAYROLL: 100,
+    AUDIT: 150,
+    REQUESTS: 60,
+    FEEDBACK: 50,
+    SIG_MAX_POINTS: 150,
+    SIG_MAX_STROKES: 24,
+    INVITE_TTL_MS: 86400000, // 24 jam
+    RECRUIT_TTL_MS: 1200000  // 20 menit
+};
+
+const PT_DEFAULT_JOBS = [
+    { id: 'direktur', name: 'Direktur', level: 6, defaultSalaryGold: 0, badgeColor: '#f59e0b', badgeIcon: '👑' },
+    { id: 'manajer', name: 'Manajer', level: 5, defaultSalaryGold: 0, badgeColor: '#a855f7', badgeIcon: '💼' },
+    { id: 'team_lead', name: 'Team Lead', level: 4, defaultSalaryGold: 0, badgeColor: '#38bdf8', badgeIcon: '🧭' },
+    { id: 'senior_staff', name: 'Senior Staff', level: 3, defaultSalaryGold: 0, badgeColor: '#34d399', badgeIcon: '⭐' },
+    { id: 'staff', name: 'Staff', level: 2, defaultSalaryGold: 0, badgeColor: '#94a3b8', badgeIcon: '🛠️' },
+    { id: 'magang', name: 'Magang', level: 1, defaultSalaryGold: 0, badgeColor: '#fb7185', badgeIcon: '🌱' }
+];
+
+const PT_DEFAULT_TEAMS = [
+    { id: 'manajemen', name: 'TIM MANAJEMEN', description: 'Koordinasi operasional & keputusan perusahaan.', leadMemberCode: '', members: [], colorTag: '#f59e0b' },
+    { id: 'qa', name: 'TIM QA & BUG HUNTER', description: 'Pengujian fitur, pelacakan bug, & stabilitas rilis.', leadMemberCode: '', members: [], colorTag: '#34d399' },
+    { id: 'produk', name: 'TIM GAME & PRODUK', description: 'Riset desain, katalog Etalase, & ide fitur baru.', leadMemberCode: '', members: [], colorTag: '#38bdf8' },
+    { id: 'sound', name: 'TIM SOUND STUDIO', description: 'Kurasi musik MP3 & suasana audio kantor.', leadMemberCode: '', members: [], colorTag: '#a855f7' },
+    { id: 'hrd', name: 'TIM HRD & JALUR ORDAL', description: 'Rekrutmen PvA, surat undangan, & budaya kerja.', leadMemberCode: '', members: [], colorTag: '#fb7185' }
+];
+
+function ptSanitizeId(raw, fallback = '') {
+    const clean = String(raw || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_').replace(/_+/g, '_').slice(0, 32);
+    return clean || fallback;
+}
+
+function ptValidateSignature(raw) {
+    // STRICT: array of strokes; each stroke is array of [x, y] or {x, y} normalized in 0..1, max 150 points total.
+    // Rejects strings, dataURLs, SVGs, or oversized payloads.
+    if (!Array.isArray(raw)) return { ok: false, error: 'Tanda tangan harus berupa array koordinat numerik.' };
+    if (raw.length === 0) return { ok: false, error: 'Tanda tangan wajib diisi.' };
+    if (raw.length > PT_LIMITS.SIG_MAX_STROKES) return { ok: false, error: `Maksimal ${PT_LIMITS.SIG_MAX_STROKES} goresan.` };
+    const clean = [];
+    let totalPts = 0;
+    for (const stroke of raw) {
+        if (!Array.isArray(stroke) || stroke.length === 0) continue;
+        const out = [];
+        for (const pt of stroke) {
+            if (++totalPts > PT_LIMITS.SIG_MAX_POINTS) {
+                return { ok: false, error: `Tanda tangan melebihi batas ${PT_LIMITS.SIG_MAX_POINTS} titik.` };
+            }
+            const x = Array.isArray(pt) ? Number(pt[0]) : Number(pt && pt.x);
+            const y = Array.isArray(pt) ? Number(pt[1]) : Number(pt && pt.y);
+            if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > 1 || y < 0 || y > 1) {
+                return { ok: false, error: 'Koordinat tanda tangan wajib bernilai 0 sampai 1.' };
+            }
+            out.push([Math.round(x * 1000) / 1000, Math.round(y * 1000) / 1000]);
+        }
+        if (out.length > 0) clean.push(out);
+    }
+    if (totalPts < 2) return { ok: false, error: 'Tanda tangan terlalu pendek (minimal 2 titik).' };
+    return { ok: true, strokes: clean, points: totalPts };
+}
+
+function ptWitaParts(ts = Date.now()) {
+    const d = new Date(Number(ts) + 8 * 3600000);
+    const pad = (n) => String(n).padStart(2, '0');
+    const y = d.getUTCFullYear();
+    const m = d.getUTCMonth() + 1;
+    const day = d.getUTCDate();
+    const hh = d.getUTCHours();
+    const mm = d.getUTCMinutes();
+    const romans = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
+    return {
+        ymd: `${y}-${pad(m)}-${pad(day)}`,
+        hm: `${pad(hh)}:${pad(mm)}`,
+        monthRoman: romans[m - 1] || 'XII',
+        year: y,
+        monthKey: `${y}-${pad(m)}`,
+        hour: hh,
+        minute: mm
+    };
+}
+
+function ptFormatLetterNo(seq, codeType = 'HRD', ts = Date.now()) {
+    const w = ptWitaParts(ts);
+    return `${String(Math.max(1, seq)).padStart(3, '0')}/${codeType}/ALTA/${w.monthRoman}/${w.year}`;
+}
+
+function ptPublicEmployee(emp, teamsMap = {}, jobsMap = {}) {
+    if (!emp) return null;
+    const team = teamsMap[emp.teamId] || null;
+    const job = jobsMap[emp.jobId] || null;
+    return {
+        memberCode: emp.memberCode,
+        nickname: emp.nickname,
+        nikFiktif: emp.nikFiktif || '',
+        roleStatus: emp.roleStatus || 'Karyawan Tetap',
+        companyTitle: emp.companyTitle || (job ? job.name : 'Staff'),
+        jobId: emp.jobId || 'staff',
+        jobLevel: job ? job.level : (emp.jobLevel || 2),
+        jobIcon: job ? job.badgeIcon : '🛠️',
+        jobColor: job ? job.badgeColor : '#94a3b8',
+        teamId: emp.teamId || '',
+        teamName: team ? team.name : '',
+        teamColor: team ? team.colorTag : '#64748b',
+        isTeamLead: Boolean(team && team.leadMemberCode && team.leadMemberCode === emp.memberCode),
+        spCount: Math.max(0, parseInt(emp.spCount, 10) || 0),
+        streak: Math.max(0, parseInt(emp.streak, 10) || 0),
+        attendanceDays: Math.max(0, parseInt(emp.attendanceDays, 10) || 0),
+        missionsDone: Math.max(0, parseInt(emp.missionsDone, 10) || 0),
+        projectsDone: Math.max(0, parseInt(emp.projectsDone, 10) || 0),
+        recruitAccCount: Math.max(0, parseInt(emp.recruitAccCount, 10) || 0),
+        bestCount: Math.max(0, parseInt(emp.bestCount, 10) || 0),
+        status: emp.status || 'active',
+        joinedAt: emp.joinedAt || '',
+        kpiScore: Math.max(0, (emp.attendanceDays || 0) * 5 + (emp.missionsDone || 0) * 15 + (emp.projectsDone || 0) * 25 + (emp.recruitAccCount || 0) * 30 - (emp.spCount || 0) * 20)
+    };
+}
+
+function ptBuildPublicRecruitment(meta, now = Date.now()) {
+    const r = meta && meta.recruitment;
+    if (!r || !r.active || (Number(r.expiresAt) || 0) <= now) {
+        return { active: false, waveId: '' };
+    }
+    return {
+        active: true,
+        waveId: String(r.waveId || ''),
+        positionTitle: String(r.positionTitle || 'Staff Studio'),
+        teamId: String(r.teamId || ''),
+        salaryOfferGold: Math.max(0, parseInt(r.salaryOfferGold, 10) || 0),
+        roomCode: String(r.roomCode || ''),
+        bossNote: String(r.bossNote || ''),
+        expiresAt: Number(r.expiresAt) || 0
+    };
+}
+
+
 const ONLINE_USERS_CACHE_URL = 'https://internal.alta/online-users';
 const ONLINE_USERS_TTL_MS = 300000; // 5 menit (0-KV)
 const ONLINE_USERS_TTL_SEC = 300;
@@ -6675,6 +6833,1190 @@ export default {
                 return jsonResponse({ ok: true, appeal, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
             }
 
+            // ---------- PT SISTEM ALTA — GELOMBANG 2 (/pt-alta/*) ----------
+            if (path.startsWith('/pt-alta/')) {
+                const now = Date.now();
+                const loadPtMeta = async () => {
+                    const m = await kvGetJson(kv, PT_META_KEY).catch(() => null);
+                    return Object.assign({
+                        schemaVersion: 1,
+                        letterSeq: 0,
+                        recruitment: { active: false, waveId: '', positionTitle: '', teamId: '', salaryOfferGold: 0, bossNote: '', autoHireAccepted: true, autoHireIntern: false, roomCode: '', expiresAt: 0 },
+                        settings: { reimburseCapGold: 500, leaderboardEnabled: true, attendanceAllowanceGold: 0 },
+                        bestEmployeeMemberCode: '',
+                        bestEmployeeName: '',
+                        bestEmployeeMonth: ''
+                    }, m && typeof m === 'object' ? m : {});
+                };
+                const loadPtJobs = async () => {
+                    const raw = await kvGetJson(kv, PT_JOBS_KEY).catch(() => null);
+                    return (Array.isArray(raw) && raw.length > 0) ? raw.slice(0, PT_LIMITS.JOBS) : PT_DEFAULT_JOBS.map(j => ({ ...j }));
+                };
+                const loadPtTeams = async () => {
+                    const raw = await kvGetJson(kv, PT_TEAMS_KEY).catch(() => null);
+                    return (Array.isArray(raw) && raw.length > 0) ? raw.slice(0, PT_LIMITS.TEAMS) : PT_DEFAULT_TEAMS.map(t => ({ ...t, members: [] }));
+                };
+                const loadPtList = async (key) => {
+                    const raw = await kvGetJson(kv, key).catch(() => null);
+                    return Array.isArray(raw) ? raw.slice() : [];
+                };
+                const appendPtAudit = async (actor, action, detail) => {
+                    const logs = await loadPtList(PT_AUDIT_KEY);
+                    logs.unshift({
+                        id: `AUD_${now.toString(36).toUpperCase()}_${Math.random().toString(36).slice(2, 5).toUpperCase()}`,
+                        at: now,
+                        wita: `${ptWitaParts(now).ymd} ${ptWitaParts(now).hm} WITA`,
+                        actor: cleanStudioText(actor || 'Admin', 32),
+                        action: cleanStudioText(action, 48),
+                        detail: cleanStudioText(detail, 180)
+                    });
+                    await kv.setItem(PT_AUDIT_KEY, JSON.stringify(logs.slice(0, PT_LIMITS.AUDIT)));
+                };
+                const syncEmpToProfile = async (emp, jobs, teams) => {
+                    if (!emp || !emp.accountId) return;
+                    const pKey = `${STUDIO_PROFILES_PREFIX}${emp.accountId}`;
+                    const prof = await kvGetJson(kv, pKey).catch(() => null);
+                    const job = jobs.find(j => j.id === emp.jobId);
+                    const team = teams.find(t => t.id === emp.teamId);
+                    const isLead = Boolean(team && team.leadMemberCode === emp.memberCode);
+                    const nextProf = Object.assign({}, prof || { memberCode: emp.memberCode, nickname: emp.nickname }, {
+                        roleStatus: emp.status === 'terminated' ? 'Pelanggan' : (emp.roleStatus || 'Karyawan Tetap'),
+                        companyTitle: emp.status === 'terminated' ? null : (emp.companyTitle || (job ? job.name : 'Staff')),
+                        team: emp.status === 'terminated' ? '' : (team ? team.name : ''),
+                        teamColor: team ? team.colorTag : '',
+                        isTeamLead: emp.status === 'terminated' ? false : isLead,
+                        updatedAt: now
+                    });
+                    await kv.setItem(pKey, JSON.stringify(nextProf));
+                };
+                const verifyPtPlayer = async (body) => {
+                    const aid = normalizeAccountId(body && (body.playerId || body.accountId));
+                    const sec = String((body && body.playerSecret) || '').trim();
+                    if (!isValidAccountId(aid) || sec.length < 6) {
+                        return { ok: false, status: 401, error: 'Diperlukan akun terverifikasi (playerId + playerSecret).' };
+                    }
+                    const pDoc = await kvGetJson(kv, `player:${aid}`).catch(() => null);
+                    if (!pDoc) return { ok: false, status: 404, error: 'Akun pemain tidak ditemukan.' };
+                    const storedSec = String(pDoc.playerSecret || pDoc.secret || '').trim();
+                    if (storedSec && storedSec !== sec) {
+                        return { ok: false, status: 403, error: 'playerSecret tidak cocok.' };
+                    }
+                    const prof = await kvGetJson(kv, `${STUDIO_PROFILES_PREFIX}${aid}`).catch(() => null);
+                    return { ok: true, accountId: aid, playerDoc: pDoc, profile: prof };
+                };
+                const indexMaps = (jobs, teams) => {
+                    const jm = {}; jobs.forEach(j => { jm[j.id] = j; });
+                    const tm = {}; teams.forEach(t => { tm[t.id] = t; });
+                    return { jm, tm };
+                };
+                const queuePayrollSlip = async (payroll, info) => {
+                    const amount = Math.max(0, Math.min(500000, Math.floor(Number(info.amountGold) || 0)));
+                    const pid = cleanStudioText(info.payoutId || `PAY_${now.toString(36).toUpperCase()}_${Math.random().toString(36).slice(2, 6).toUpperCase()}`, 64);
+                    if (payroll.some(s => s && s.payoutId === pid)) return null;
+                    const slip = {
+                        id: pid,
+                        payoutId: pid,
+                        memberCode: cleanStudioText(info.memberCode, 16),
+                        nickname: cleanStudioText(info.nickname, 32),
+                        accountId: info.accountId,
+                        category: cleanStudioText(info.category || 'GAJI', 32),
+                        label: cleanStudioText(info.label || 'Slip Gaji / Bonus', 100),
+                        amountGold: amount,
+                        walletSource: info.walletSource === 'tower_quiz' ? 'tower_quiz' : 'vault',
+                        status: 'PENDING',
+                        createdAt: now,
+                        wita: `${ptWitaParts(now).ymd} ${ptWitaParts(now).hm} WITA`,
+                        paidAt: 0,
+                        cancelReason: ''
+                    };
+                    payroll.unshift(slip);
+                    return slip;
+                };
+                const ensureMemberInTeam = (teams, teamId, memberCode) => {
+                    teams.forEach(t => {
+                        t.members = Array.isArray(t.members) ? t.members.filter(c => c !== memberCode) : [];
+                        if (t.id !== teamId && t.leadMemberCode === memberCode) t.leadMemberCode = '';
+                    });
+                    const tgt = teams.find(t => t.id === teamId);
+                    if (tgt && memberCode && !tgt.members.includes(memberCode)) {
+                        tgt.members.push(memberCode);
+                    }
+                };
+                const nextLetterNumber = (meta, codeType = 'HRD') => {
+                    meta.letterSeq = (Math.max(0, parseInt(meta.letterSeq, 10) || 0)) + 1;
+                    return ptFormatLetterNo(meta.letterSeq, codeType, now);
+                };
+
+                // 1) PUBLIC SUMMARY (no real playerId/accountId)
+                if (path === '/pt-alta/public/summary' && request.method === 'GET') {
+                    const [meta, jobs, teams, emps, vote] = await Promise.all([
+                        loadPtMeta(), loadPtJobs(), loadPtTeams(), loadPtList(PT_EMPLOYEES_KEY), kvGetJson(kv, PT_VOTE_KEY).catch(() => null)
+                    ]);
+                    const { jm, tm } = indexMaps(jobs, teams);
+                    const activePub = emps.filter(e => e && e.status === 'active').map(e => ptPublicEmployee(e, tm, jm));
+                    const lbEnabled = meta.settings && meta.settings.leaderboardEnabled !== false;
+                    const leaderboards = lbEnabled ? {
+                        teladan: activePub.slice().sort((a, b) => b.kpiScore - a.kpiScore).slice(0, 5),
+                        topHrd: activePub.slice().sort((a, b) => b.recruitAccCount - a.recruitAccCount).slice(0, 5),
+                        rajinAbsen: activePub.slice().sort((a, b) => b.streak - a.streak || b.attendanceDays - a.attendanceDays).slice(0, 5),
+                        kolektorSp: activePub.filter(e => e.spCount > 0).sort((a, b) => b.spCount - a.spCount).slice(0, 5)
+                    } : null;
+                    const safeVote = (vote && vote.active) ? {
+                        id: vote.id, question: vote.question,
+                        options: (vote.options || []).map(o => ({ id: o.id, label: o.label, count: Array.isArray(o.voters) ? o.voters.length : 0 })),
+                        endsAt: vote.endsAt || 0
+                    } : null;
+                    return jsonResponse({
+                        ok: true,
+                        recruitment: ptBuildPublicRecruitment(meta, now),
+                        jobs,
+                        teams: teams.map(t => ({
+                            id: t.id, name: t.name, description: t.description, leadMemberCode: t.leadMemberCode, colorTag: t.colorTag,
+                            memberCount: Array.isArray(t.members) ? t.members.length : 0,
+                            members: (t.members || []).map(mc => activePub.find(e => e.memberCode === mc)).filter(Boolean)
+                        })),
+                        bestEmployee: meta.bestEmployeeMemberCode ? {
+                            memberCode: meta.bestEmployeeMemberCode, name: meta.bestEmployeeName, month: meta.bestEmployeeMonth
+                        } : null,
+                        employeeCount: activePub.length,
+                        leaderboards,
+                        vote: safeVote,
+                        serverTime: now
+                    }, 200, STUDIO_NO_STORE_HEADERS);
+                }
+
+                // 2) INVITE PEEK (Player B opens ?pt_invite=<code> — no real playerId)
+                if (path === '/pt-alta/invite/peek' && request.method === 'GET') {
+                    const code = String(url.searchParams.get('code') || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 12);
+                    if (!code) return jsonResponse({ ok: false, error: 'Kode undangan wajib diisi.' }, 400, STUDIO_NO_STORE_HEADERS);
+                    const letters = await loadPtList(PT_LETTERS_KEY);
+                    const l = letters.find(x => x && x.type === 'REKRUT_SURAT' && x.inviteCode === code);
+                    if (!l) return jsonResponse({ ok: false, error: 'Surat undangan tidak ditemukan.' }, 404, STUDIO_NO_STORE_HEADERS);
+                    if (l.status === 'SIGNED_BY_INVITER' && Number(l.expiresAt) > 0 && Number(l.expiresAt) < now) {
+                        return jsonResponse({ ok: false, error: 'Surat undangan sudah kedaluwarsa (TTL 24 jam).' }, 410, STUDIO_NO_STORE_HEADERS);
+                    }
+                    return jsonResponse({
+                        ok: true,
+                        letter: {
+                            id: l.id, letterNo: l.letterNo, inviteCode: l.inviteCode, status: l.status,
+                            positionTitle: l.positionTitle, teamName: l.teamName || '', message: l.body || '',
+                            inviterName: l.inviterName, inviterMemberCode: l.inviterMemberCode,
+                            inviterSignature: l.inviterSignature || [],
+                            inviteeSignature: l.inviteeSignature || [],
+                            createdAt: l.createdAt, expiresAt: l.expiresAt, wita: l.wita
+                        },
+                        serverTime: now
+                    }, 200, STUDIO_NO_STORE_HEADERS);
+                }
+
+                // 3) PLAYER AUTHENTICATED PORTAL (/pt-alta/me)
+                if (path === '/pt-alta/me' && request.method === 'POST') {
+                    const body = await request.json().catch(() => null);
+                    const authP = await verifyPtPlayer(body);
+                    if (!authP.ok) return jsonResponse({ ok: false, error: authP.error }, authP.status, STUDIO_NO_STORE_HEADERS);
+                    const [meta, jobs, teams, emps, missions, projects, letters, att, reqs, payroll, vote] = await Promise.all([
+                        loadPtMeta(), loadPtJobs(), loadPtTeams(), loadPtList(PT_EMPLOYEES_KEY),
+                        loadPtList(PT_MISSIONS_KEY), loadPtList(PT_PROJECTS_KEY), loadPtList(PT_LETTERS_KEY),
+                        loadPtList(PT_ATTENDANCE_KEY), loadPtList(PT_REQUESTS_KEY), loadPtList(PT_PAYROLL_KEY),
+                        kvGetJson(kv, PT_VOTE_KEY).catch(() => null)
+                    ]);
+                    const { jm, tm } = indexMaps(jobs, teams);
+                    const me = emps.find(e => e && e.accountId === authP.accountId);
+                    const myTeam = me ? teams.find(t => t.id === me.teamId) : null;
+                    const activePub = emps.filter(e => e && e.status === 'active').map(e => ptPublicEmployee(e, tm, jm));
+                    const wita = ptWitaParts(now);
+                    const todayAtt = me ? att.find(a => a && a.memberCode === me.memberCode && a.ymd === wita.ymd) : null;
+                    const myAttHistory = me ? att.filter(a => a && a.memberCode === me.memberCode).slice(0, 14) : [];
+                    const myMissions = me ? missions.filter(m => m && m.status !== 'archived' && (
+                        m.targetType === 'all' ||
+                        (m.targetType === 'team' && m.targetId === me.teamId) ||
+                        (m.targetType === 'employee' && m.targetId === me.memberCode)
+                    )).map(m => ({
+                        id: m.id, title: m.title, instruction: m.instruction, rewardGold: m.rewardGold,
+                        deadline: m.deadline, status: m.status, targetType: m.targetType,
+                        mySubmission: (m.submissions || []).find(s => s && s.memberCode === me.memberCode) || null
+                    })) : [];
+                    const myProjects = projects.filter(p => p && p.status !== 'archived').map(p => ({
+                        id: p.id, title: p.title, type: p.type || 'PROJECT', desc: p.desc || '',
+                        status: p.status, progress: p.progress || 0, milestones: p.milestones || [],
+                        teamId: p.teamId || '', bonusPoolGold: p.bonusPoolGold || 0,
+                        targetCount: p.targetCount || 0, completedCount: p.completedCount || 0,
+                        defaultPosition: p.defaultPosition || '', defaultTeamId: p.defaultTeamId || '',
+                        inviterBonusGold: p.inviterBonusGold || 0, inviteeBonusGold: p.inviteeBonusGold || 0
+                    }));
+                    const myLetters = letters.filter(l => l && (
+                        l.type === 'MEMO' ||
+                        (me && (l.targetMemberCode === me.memberCode || l.inviterMemberCode === me.memberCode)) ||
+                        l.inviteeAccountId === authP.accountId
+                    )).slice(0, 40).map(l => ({
+                        id: l.id, letterNo: l.letterNo, type: l.type, tag: l.tag || 'INFO', title: l.title,
+                        body: l.body, status: l.status, inviteCode: l.inviteCode || '',
+                        positionTitle: l.positionTitle || '', teamName: l.teamName || '',
+                        inviterName: l.inviterName || '', inviteeName: l.inviteeName || '',
+                        inviterSignature: l.inviterSignature || [], inviteeSignature: l.inviteeSignature || [],
+                        ackSignature: l.ackSignature || [], ackedAt: l.ackedAt || 0,
+                        wita: l.wita, createdAt: l.createdAt, expiresAt: l.expiresAt || 0
+                    }));
+                    const myReqs = me ? reqs.filter(r => r && r.memberCode === me.memberCode).slice(0, 20).map(r => ({
+                        id: r.id, kind: r.kind, subtype: r.subtype, amountGold: r.amountGold,
+                        reason: r.reason, status: r.status, adminNote: r.adminNote || '', wita: r.wita
+                    })) : [];
+                    const mySlips = me ? payroll.filter(s => s && s.memberCode === me.memberCode).slice(0, 25).map(s => ({
+                        payoutId: s.payoutId, category: s.category, label: s.label,
+                        amountGold: s.amountGold, status: s.status, wita: s.wita, paidAt: s.paidAt || 0, cancelReason: s.cancelReason || ''
+                    })) : [];
+                    const lbEnabled = meta.settings && meta.settings.leaderboardEnabled !== false;
+                    const leaderboards = lbEnabled ? {
+                        teladan: activePub.slice().sort((a, b) => b.kpiScore - a.kpiScore).slice(0, 5),
+                        topHrd: activePub.slice().sort((a, b) => b.recruitAccCount - a.recruitAccCount).slice(0, 5),
+                        rajinAbsen: activePub.slice().sort((a, b) => b.streak - a.streak || b.attendanceDays - a.attendanceDays).slice(0, 5),
+                        kolektorSp: activePub.filter(e => e.spCount > 0).sort((a, b) => b.spCount - a.spCount).slice(0, 5)
+                    } : null;
+                    const safeVote = (vote && vote.active) ? {
+                        id: vote.id, question: vote.question,
+                        options: (vote.options || []).map(o => ({ id: o.id, label: o.label, count: Array.isArray(o.voters) ? o.voters.length : 0 })),
+                        myVote: me ? ((vote.options || []).find(o => Array.isArray(o.voters) && o.voters.includes(me.memberCode))?.id || '') : ''
+                    } : null;
+                    return jsonResponse({
+                        ok: true,
+                        isEmployee: Boolean(me && me.status === 'active'),
+                        employee: me ? Object.assign({}, ptPublicEmployee(me, tm, jm), { salaryGold: me.salaryGold || 0 }) : null,
+                        teamMembers: myTeam ? (myTeam.members || []).map(mc => activePub.find(e => e.memberCode === mc)).filter(Boolean) : [],
+                        recruitment: ptBuildPublicRecruitment(meta, now),
+                        settings: { reimburseCapGold: meta.settings.reimburseCapGold || 500, leaderboardEnabled: lbEnabled },
+                        todayAttendance: todayAtt || null,
+                        attendanceHistory: myAttHistory,
+                        missions: myMissions,
+                        projects: myProjects,
+                        letters: myLetters,
+                        requests: myReqs,
+                        payrollSlips: mySlips,
+                        leaderboards,
+                        vote: safeVote,
+                        serverTime: now
+                    }, 200, STUDIO_NO_STORE_HEADERS);
+                }
+
+                // 4) PLAYER ACTIONS
+                if (path === '/pt-alta/me/attendance' && request.method === 'POST') {
+                    const body = await request.json().catch(() => null);
+                    const authP = await verifyPtPlayer(body);
+                    if (!authP.ok) return jsonResponse({ ok: false, error: authP.error }, authP.status, STUDIO_NO_STORE_HEADERS);
+                    const emps = await loadPtList(PT_EMPLOYEES_KEY);
+                    const me = emps.find(e => e && e.accountId === authP.accountId && e.status === 'active');
+                    if (!me) return jsonResponse({ ok: false, error: 'Hanya karyawan aktif yang bisa absen.' }, 403, STUDIO_NO_STORE_HEADERS);
+                    const mode = body && body.mode === 'out' ? 'out' : 'in';
+                    const att = await loadPtList(PT_ATTENDANCE_KEY);
+                    const w = ptWitaParts(now);
+                    let row = att.find(a => a && a.memberCode === me.memberCode && a.ymd === w.ymd);
+                    if (mode === 'in') {
+                        if (row && row.inAt) return jsonResponse({ ok: false, error: 'Kamu sudah Absen Masuk hari ini (WITA).' }, 409, STUDIO_NO_STORE_HEADERS);
+                        const statusLabel = (w.hour > 9 || (w.hour === 9 && w.minute > 30)) ? 'Terlambat' : 'Tepat Waktu';
+                        row = { ymd: w.ymd, memberCode: me.memberCode, nickname: me.nickname, inAt: now, inHm: w.hm, outAt: 0, outHm: '', status: statusLabel };
+                        att.unshift(row);
+                        me.attendanceDays = (me.attendanceDays || 0) + 1;
+                        me.streak = (me.streak || 0) + 1;
+                    } else {
+                        if (!row || !row.inAt) return jsonResponse({ ok: false, error: 'Absen Masuk terlebih dahulu.' }, 400, STUDIO_NO_STORE_HEADERS);
+                        if (row.outAt) return jsonResponse({ ok: false, error: 'Kamu sudah Absen Pulang hari ini.' }, 409, STUDIO_NO_STORE_HEADERS);
+                        row.outAt = now;
+                        row.outHm = w.hm;
+                        if (w.hour >= 18) row.status = 'Lembur';
+                    }
+                    await Promise.all([
+                        kv.setItem(PT_ATTENDANCE_KEY, JSON.stringify(att.slice(0, 200))),
+                        kv.setItem(PT_EMPLOYEES_KEY, JSON.stringify(emps))
+                    ]);
+                    return jsonResponse({ ok: true, attendance: row, streak: me.streak, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                }
+
+                if (path === '/pt-alta/me/mission-report' && request.method === 'POST') {
+                    const body = await request.json().catch(() => null);
+                    const authP = await verifyPtPlayer(body);
+                    if (!authP.ok) return jsonResponse({ ok: false, error: authP.error }, authP.status, STUDIO_NO_STORE_HEADERS);
+                    const emps = await loadPtList(PT_EMPLOYEES_KEY);
+                    const me = emps.find(e => e && e.accountId === authP.accountId && e.status === 'active');
+                    if (!me) return jsonResponse({ ok: false, error: 'Khusus karyawan aktif.' }, 403, STUDIO_NO_STORE_HEADERS);
+                    const missionId = cleanStudioText(body && body.missionId, 48);
+                    const report = cleanStudioText(body && body.report, 240);
+                    if (!missionId || report.length < 4) return jsonResponse({ ok: false, error: 'Laporan minimal 4 karakter.' }, 400, STUDIO_NO_STORE_HEADERS);
+                    const missions = await loadPtList(PT_MISSIONS_KEY);
+                    const m = missions.find(x => x && x.id === missionId);
+                    if (!m) return jsonResponse({ ok: false, error: 'Misi tidak ditemukan.' }, 404, STUDIO_NO_STORE_HEADERS);
+                    m.submissions = Array.isArray(m.submissions) ? m.submissions : [];
+                    const prev = m.submissions.find(s => s && s.memberCode === me.memberCode);
+                    if (prev && (now - (prev.updatedAt || 0)) < 5000) {
+                        return jsonResponse({ ok: false, error: 'Tunggu 5 detik sebelum kirim ulang laporan.' }, 429, STUDIO_NO_STORE_HEADERS);
+                    }
+                    const sub = { memberCode: me.memberCode, nickname: me.nickname, accountId: me.accountId, report, status: 'PENDING', adminNote: '', updatedAt: now, wita: `${ptWitaParts(now).ymd} ${ptWitaParts(now).hm}` };
+                    if (prev) Object.assign(prev, sub);
+                    else m.submissions.push(sub);
+                    await kv.setItem(PT_MISSIONS_KEY, JSON.stringify(missions));
+                    return jsonResponse({ ok: true, submission: sub, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                }
+
+                if (path === '/pt-alta/me/letter-ack' && request.method === 'POST') {
+                    const body = await request.json().catch(() => null);
+                    const authP = await verifyPtPlayer(body);
+                    if (!authP.ok) return jsonResponse({ ok: false, error: authP.error }, authP.status, STUDIO_NO_STORE_HEADERS);
+                    const emps = await loadPtList(PT_EMPLOYEES_KEY);
+                    const me = emps.find(e => e && e.accountId === authP.accountId);
+                    if (!me) return jsonResponse({ ok: false, error: 'Data karyawan tidak ditemukan.' }, 403, STUDIO_NO_STORE_HEADERS);
+                    const letterId = cleanStudioText(body && body.letterId, 48);
+                    const sig = ptValidateSignature(body && body.signature);
+                    if (!sig.ok) return jsonResponse({ ok: false, error: sig.error }, 400, STUDIO_NO_STORE_HEADERS);
+                    const letters = await loadPtList(PT_LETTERS_KEY);
+                    const l = letters.find(x => x && x.id === letterId && x.targetMemberCode === me.memberCode);
+                    if (!l) return jsonResponse({ ok: false, error: 'Surat tidak ditemukan.' }, 404, STUDIO_NO_STORE_HEADERS);
+                    l.ackSignature = sig.strokes;
+                    l.ackedAt = now;
+                    l.status = 'ACKNOWLEDGED';
+                    await kv.setItem(PT_LETTERS_KEY, JSON.stringify(letters));
+                    return jsonResponse({ ok: true, letter: l, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                }
+
+                if (path === '/pt-alta/me/invite-create' && request.method === 'POST') {
+                    const body = await request.json().catch(() => null);
+                    const authP = await verifyPtPlayer(body);
+                    if (!authP.ok) return jsonResponse({ ok: false, error: authP.error }, authP.status, STUDIO_NO_STORE_HEADERS);
+                    const emps = await loadPtList(PT_EMPLOYEES_KEY);
+                    const me = emps.find(e => e && e.accountId === authP.accountId && e.status === 'active');
+                    if (!me) return jsonResponse({ ok: false, error: 'Hanya karyawan aktif yang dapat membuat REKRUT_SURAT.' }, 403, STUDIO_NO_STORE_HEADERS);
+                    const sig = ptValidateSignature(body && body.signature);
+                    if (!sig.ok) return jsonResponse({ ok: false, error: sig.error }, 400, STUDIO_NO_STORE_HEADERS);
+                    const [meta, letters, projects, teams] = await Promise.all([
+                        loadPtMeta(), loadPtList(PT_LETTERS_KEY), loadPtList(PT_PROJECTS_KEY), loadPtTeams()
+                    ]);
+                    const activeCount = letters.filter(l => l && l.type === 'REKRUT_SURAT' && l.inviterMemberCode === me.memberCode && ['SIGNED_BY_INVITER', 'READY_FOR_ACC'].includes(l.status) && (l.expiresAt || 0) > now).length;
+                    if (activeCount >= 3) {
+                        return jsonResponse({ ok: false, error: 'Batas maksimal 3 surat undangan aktif per karyawan.' }, 429, STUDIO_NO_STORE_HEADERS);
+                    }
+                    const projId = cleanStudioText(body && body.projectId, 48);
+                    const proj = projects.find(p => p && p.id === projId && p.type === 'REKRUT_SURAT');
+                    const teamObj = teams.find(t => t.id === (body && body.teamId ? body.teamId : (proj ? proj.defaultTeamId : me.teamId)));
+                    const posTitle = cleanStudioText((body && body.positionTitle) || (proj && proj.defaultPosition) || 'Staff', 30);
+                    const msg = cleanStudioText(body && body.message, 120) || 'Mari bergabung bersama tim PT SISTEM ALTA!';
+                    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+                    let inviteCode = 'AL';
+                    for (let i = 0; i < 6; i++) inviteCode += chars[Math.floor(Math.random() * chars.length)];
+                    const letter = {
+                        id: `LTR_${now.toString(36).toUpperCase()}_${Math.random().toString(36).slice(2, 5).toUpperCase()}`,
+                        letterNo: nextLetterNumber(meta, 'RKT'),
+                        type: 'REKRUT_SURAT',
+                        tag: 'REKRUT',
+                        title: `Surat Undangan Rekrutmen — ${posTitle}`,
+                        body: msg,
+                        status: 'SIGNED_BY_INVITER',
+                        inviteCode,
+                        projectId: proj ? proj.id : '',
+                        positionTitle: posTitle,
+                        teamId: teamObj ? teamObj.id : '',
+                        teamName: teamObj ? teamObj.name : '',
+                        inviterAccountId: me.accountId,
+                        inviterMemberCode: me.memberCode,
+                        inviterName: me.nickname,
+                        inviterSignature: sig.strokes,
+                        inviteeAccountId: '',
+                        inviteeMemberCode: '',
+                        inviteeName: '',
+                        inviteeSignature: [],
+                        createdAt: now,
+                        expiresAt: now + PT_LIMITS.INVITE_TTL_MS,
+                        wita: `${ptWitaParts(now).ymd} ${ptWitaParts(now).hm} WITA`
+                    };
+                    letters.unshift(letter);
+                    await Promise.all([
+                        kv.setItem(PT_META_KEY, JSON.stringify(meta)),
+                        kv.setItem(PT_LETTERS_KEY, JSON.stringify(letters.slice(0, PT_LIMITS.LETTERS)))
+                    ]);
+                    await appendPtAudit(me.nickname, 'INVITE_CREATE', `Membuat ${letter.letterNo} (${inviteCode})`);
+                    return jsonResponse({ ok: true, inviteCode, letterNo: letter.letterNo, expiresAt: letter.expiresAt, letter, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                }
+
+                if (path === '/pt-alta/me/invite-respond' && request.method === 'POST') {
+                    const body = await request.json().catch(() => null);
+                    const authP = await verifyPtPlayer(body);
+                    if (!authP.ok) return jsonResponse({ ok: false, error: authP.error }, authP.status, STUDIO_NO_STORE_HEADERS);
+                    const code = String((body && body.inviteCode) || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 12);
+                    const decision = body && body.decision === 'decline' ? 'decline' : 'accept';
+                    const [letters, emps] = await Promise.all([loadPtList(PT_LETTERS_KEY), loadPtList(PT_EMPLOYEES_KEY)]);
+                    const l = letters.find(x => x && x.type === 'REKRUT_SURAT' && x.inviteCode === code);
+                    if (!l) return jsonResponse({ ok: false, error: 'Surat undangan tidak ditemukan.' }, 404, STUDIO_NO_STORE_HEADERS);
+                    if (l.status !== 'SIGNED_BY_INVITER') return jsonResponse({ ok: false, error: `Surat sudah berstatus ${l.status}.` }, 409, STUDIO_NO_STORE_HEADERS);
+                    if ((l.expiresAt || 0) < now) return jsonResponse({ ok: false, error: 'Surat undangan kedaluwarsa.' }, 410, STUDIO_NO_STORE_HEADERS);
+                    // Anti-exploit checks
+                    if (l.inviterAccountId === authP.accountId) {
+                        return jsonResponse({ ok: false, code: 'SELF_INVITE', error: 'Tidak bisa menandatangani surat undangan milik sendiri.' }, 400, STUDIO_NO_STORE_HEADERS);
+                    }
+                    if (emps.some(e => e && e.accountId === authP.accountId && e.status === 'active')) {
+                        return jsonResponse({ ok: false, code: 'ALREADY_EMPLOYEE', error: 'Kamu sudah terdaftar sebagai karyawan aktif PT SISTEM ALTA.' }, 409, STUDIO_NO_STORE_HEADERS);
+                    }
+                    if (letters.some(x => x && x.type === 'REKRUT_SURAT' && x.status === 'ACC' && x.inviterAccountId === l.inviterAccountId && x.inviteeAccountId === authP.accountId)) {
+                        return jsonResponse({ ok: false, code: 'DUPLICATE_PAIR', error: 'Pasangan undangan ini sudah pernah di-ACC Bos.' }, 409, STUDIO_NO_STORE_HEADERS);
+                    }
+                    const inviteeName = cleanStudioText((authP.profile && authP.profile.nickname) || authP.playerDoc.playerName || 'Pelamar', 24);
+                    const inviteeCode = cleanStudioText((authP.profile && authP.profile.memberCode) || `ALTA-${authP.accountId.slice(-4)}`, 12);
+                    l.inviteeAccountId = authP.accountId;
+                    l.inviteeMemberCode = inviteeCode;
+                    l.inviteeName = inviteeName;
+                    if (decision === 'decline') {
+                        l.status = 'DECLINED';
+                        l.respondedAt = now;
+                        await kv.setItem(PT_LETTERS_KEY, JSON.stringify(letters));
+                        return jsonResponse({ ok: true, status: 'DECLINED', serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                    }
+                    const sig = ptValidateSignature(body && body.signature);
+                    if (!sig.ok) return jsonResponse({ ok: false, error: sig.error }, 400, STUDIO_NO_STORE_HEADERS);
+                    l.inviteeSignature = sig.strokes;
+                    l.status = 'READY_FOR_ACC';
+                    l.respondedAt = now;
+                    await kv.setItem(PT_LETTERS_KEY, JSON.stringify(letters));
+                    await appendPtAudit(inviteeName, 'INVITE_SIGN', `Menandatangani ${l.letterNo} (menunggu ACC Bos)`);
+                    return jsonResponse({ ok: true, status: 'READY_FOR_ACC', letterNo: l.letterNo, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                }
+
+                if (path === '/pt-alta/me/request' && request.method === 'POST') {
+                    const body = await request.json().catch(() => null);
+                    const authP = await verifyPtPlayer(body);
+                    if (!authP.ok) return jsonResponse({ ok: false, error: authP.error }, authP.status, STUDIO_NO_STORE_HEADERS);
+                    const [meta, emps, reqs] = await Promise.all([loadPtMeta(), loadPtList(PT_EMPLOYEES_KEY), loadPtList(PT_REQUESTS_KEY)]);
+                    const me = emps.find(e => e && e.accountId === authP.accountId && e.status === 'active');
+                    if (!me) return jsonResponse({ ok: false, error: 'Khusus karyawan aktif.' }, 403, STUDIO_NO_STORE_HEADERS);
+                    const activeReqs = reqs.filter(r => r && r.memberCode === me.memberCode && r.status === 'PENDING').length;
+                    if (activeReqs >= 2) return jsonResponse({ ok: false, error: 'Maksimal 2 pengajuan aktif per karyawan.' }, 429, STUDIO_NO_STORE_HEADERS);
+                    const kind = ['REIMBURSE', 'RAISE', 'TRANSFER', 'IZIN', 'CUTI', 'RESIGN'].includes(body && body.kind) ? body.kind : 'REIMBURSE';
+                    const cap = Math.max(0, parseInt(meta.settings.reimburseCapGold, 10) || 500);
+                    const rawAmt = Math.max(0, Math.floor(Number(body && body.amountGold) || 0));
+                    if (kind === 'REIMBURSE' && rawAmt > cap) {
+                        return jsonResponse({ ok: false, error: `Klaim melebihi batas maksimal ${cap} G.` }, 400, STUDIO_NO_STORE_HEADERS);
+                    }
+                    const maxLen = kind === 'REIMBURSE' ? 120 : 160;
+                    const reason = cleanStudioText(body && body.reason, maxLen);
+                    if (reason.length < 4) return jsonResponse({ ok: false, error: 'Alasan minimal 4 karakter.' }, 400, STUDIO_NO_STORE_HEADERS);
+                    const item = {
+                        id: `REQ_${now.toString(36).toUpperCase()}_${Math.random().toString(36).slice(2, 5).toUpperCase()}`,
+                        memberCode: me.memberCode, nickname: me.nickname, accountId: me.accountId,
+                        kind, subtype: cleanStudioText(body && body.subtype, 32) || kind,
+                        amountGold: kind === 'REIMBURSE' ? rawAmt : 0,
+                        reason, status: 'PENDING', adminNote: '',
+                        createdAt: now, wita: `${ptWitaParts(now).ymd} ${ptWitaParts(now).hm} WITA`
+                    };
+                    reqs.unshift(item);
+                    await kv.setItem(PT_REQUESTS_KEY, JSON.stringify(reqs.slice(0, PT_LIMITS.REQUESTS)));
+                    return jsonResponse({ ok: true, request: item, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                }
+
+                if (path === '/pt-alta/me/feedback' && request.method === 'POST') {
+                    const body = await request.json().catch(() => null);
+                    const authP = await verifyPtPlayer(body);
+                    if (!authP.ok) return jsonResponse({ ok: false, error: authP.error }, authP.status, STUDIO_NO_STORE_HEADERS);
+                    const text = cleanStudioText(body && body.text, 200);
+                    if (text.length < 5) return jsonResponse({ ok: false, error: 'Curhat/saran minimal 5 karakter.' }, 400, STUDIO_NO_STORE_HEADERS);
+                    const fb = await loadPtList(PT_FEEDBACK_KEY);
+                    const last = fb.find(f => f && f.senderHash === authP.accountId);
+                    if (last && (now - (last.createdAt || 0)) < 60000) {
+                        return jsonResponse({ ok: false, error: 'Tunggu 60 detik sebelum mengirim curhat berikutnya.' }, 429, STUDIO_NO_STORE_HEADERS);
+                    }
+                    const anon = Boolean(body && body.anonymous);
+                    fb.unshift({
+                        id: `FB_${now.toString(36).toUpperCase()}`,
+                        anonymous: anon,
+                        senderName: anon ? 'Anonim' : cleanStudioText((authP.profile && authP.profile.nickname) || 'Karyawan', 24),
+                        senderHash: authP.accountId,
+                        text,
+                        createdAt: now,
+                        wita: `${ptWitaParts(now).ymd} ${ptWitaParts(now).hm} WITA`
+                    });
+                    await kv.setItem(PT_FEEDBACK_KEY, JSON.stringify(fb.slice(0, PT_LIMITS.FEEDBACK)));
+                    return jsonResponse({ ok: true, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                }
+
+                if (path === '/pt-alta/me/vote' && request.method === 'POST') {
+                    const body = await request.json().catch(() => null);
+                    const authP = await verifyPtPlayer(body);
+                    if (!authP.ok) return jsonResponse({ ok: false, error: authP.error }, authP.status, STUDIO_NO_STORE_HEADERS);
+                    const emps = await loadPtList(PT_EMPLOYEES_KEY);
+                    const me = emps.find(e => e && e.accountId === authP.accountId && e.status === 'active');
+                    if (!me) return jsonResponse({ ok: false, error: 'Khusus karyawan aktif.' }, 403, STUDIO_NO_STORE_HEADERS);
+                    const vote = await kvGetJson(kv, PT_VOTE_KEY).catch(() => null);
+                    if (!vote || !vote.active) return jsonResponse({ ok: false, error: 'Tidak ada voting aktif.' }, 404, STUDIO_NO_STORE_HEADERS);
+                    const optId = cleanStudioText(body && body.optionId, 32);
+                    const targetOpt = (vote.options || []).find(o => o && o.id === optId);
+                    if (!targetOpt) return jsonResponse({ ok: false, error: 'Opsi voting tidak valid.' }, 400, STUDIO_NO_STORE_HEADERS);
+                    (vote.options || []).forEach(o => {
+                        o.voters = Array.isArray(o.voters) ? o.voters.filter(v => v !== me.memberCode) : [];
+                    });
+                    targetOpt.voters.push(me.memberCode);
+                    await kv.setItem(PT_VOTE_KEY, JSON.stringify(vote));
+                    return jsonResponse({
+                        ok: true,
+                        vote: { id: vote.id, question: vote.question, options: vote.options.map(o => ({ id: o.id, label: o.label, count: o.voters.length })), myVote: optId },
+                        serverTime: now
+                    }, 200, STUDIO_NO_STORE_HEADERS);
+                }
+
+                // 5) ADMIN 3-LAYER ROUTES (/pt-alta/admin/*)
+                if (path.startsWith('/pt-alta/admin/')) {
+                    const auth = await checkAdminOrMasterAuth(request, env, kv, true);
+                    if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, auth.status || 401, STUDIO_NO_STORE_HEADERS);
+
+                    if (path === '/pt-alta/admin/dashboard' && request.method === 'GET') {
+                        const [meta, jobs, teams, emps, missions, projects, letters, att, reqs, fb, vote, payroll, audit] = await Promise.all([
+                            loadPtMeta(), loadPtJobs(), loadPtTeams(), loadPtList(PT_EMPLOYEES_KEY),
+                            loadPtList(PT_MISSIONS_KEY), loadPtList(PT_PROJECTS_KEY), loadPtList(PT_LETTERS_KEY),
+                            loadPtList(PT_ATTENDANCE_KEY), loadPtList(PT_REQUESTS_KEY), loadPtList(PT_FEEDBACK_KEY),
+                            kvGetJson(kv, PT_VOTE_KEY).catch(() => null), loadPtList(PT_PAYROLL_KEY), loadPtList(PT_AUDIT_KEY)
+                        ]);
+                        const { jm, tm } = indexMaps(jobs, teams);
+                        return jsonResponse({
+                            ok: true,
+                            meta,
+                            recruitment: ptBuildPublicRecruitment(meta, now),
+                            jobs, teams,
+                            employees: emps.map(e => Object.assign({}, e, { kpiScore: ptPublicEmployee(e, tm, jm).kpiScore })),
+                            missions, projects, letters,
+                            attendance: att.slice(0, 60),
+                            requests: reqs,
+                            feedback: fb.map(f => ({ id: f.id, anonymous: f.anonymous, senderName: f.senderName, text: f.text, wita: f.wita })),
+                            vote: vote || null,
+                            payroll,
+                            audit: audit.slice(0, PT_LIMITS.AUDIT),
+                            serverTime: now
+                        }, 200, STUDIO_NO_STORE_HEADERS);
+                    }
+
+                    if (path === '/pt-alta/admin/recruitment' && request.method === 'POST') {
+                        const body = await request.json().catch(() => null);
+                        const meta = await loadPtMeta();
+                        const active = Boolean(body && body.active);
+                        if (active) {
+                            const waveId = `WAVE_${now.toString(36).toUpperCase()}`;
+                            meta.recruitment = {
+                                active: true,
+                                waveId,
+                                positionTitle: cleanStudioText(body.positionTitle || 'Staff Studio', 30),
+                                teamId: ptSanitizeId(body.teamId, ''),
+                                salaryOfferGold: Math.max(0, Math.min(500000, Math.floor(Number(body.salaryOfferGold) || 0))),
+                                bossNote: cleanStudioText(body.bossNote || '', 120),
+                                autoHireAccepted: body.autoHireAccepted !== false,
+                                autoHireIntern: Boolean(body.autoHireIntern),
+                                roomCode: String(body.roomCode || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4),
+                                expiresAt: now + PT_LIMITS.RECRUIT_TTL_MS
+                            };
+                            await appendPtAudit('Admin', 'RECRUIT_OPEN', `Membuka rekrutmen ${meta.recruitment.positionTitle} (${waveId})`);
+                        } else {
+                            meta.recruitment = Object.assign({}, meta.recruitment, { active: false, expiresAt: 0 });
+                            await appendPtAudit('Admin', 'RECRUIT_CLOSE', 'Menutup gelombang rekrutmen PvA');
+                        }
+                        await kv.setItem(PT_META_KEY, JSON.stringify(meta));
+                        return jsonResponse({ ok: true, recruitment: ptBuildPublicRecruitment(meta, now), rawRecruitment: meta.recruitment, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                    }
+
+                    if (path === '/pt-alta/admin/jobs' && request.method === 'POST') {
+                        const body = await request.json().catch(() => null);
+                        const act = body && body.action || 'save';
+                        const jobs = await loadPtJobs();
+                        if (act === 'delete') {
+                            const id = ptSanitizeId(body.id);
+                            const next = jobs.filter(j => j.id !== id);
+                            await kv.setItem(PT_JOBS_KEY, JSON.stringify(next));
+                            await appendPtAudit('Admin', 'JOB_DELETE', `Hapus jabatan ${id}`);
+                            return jsonResponse({ ok: true, jobs: next, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                        }
+                        const name = cleanStudioText(body && body.name, 30);
+                        if (!name) return jsonResponse({ ok: false, error: 'Nama jabatan wajib diisi.' }, 400, STUDIO_NO_STORE_HEADERS);
+                        const id = ptSanitizeId(body.id || name, `job_${now.toString(36)}`);
+                        const item = {
+                            id, name,
+                            level: Math.max(1, Math.min(6, parseInt(body.level, 10) || 2)),
+                            defaultSalaryGold: Math.max(0, Math.min(500000, Math.floor(Number(body.defaultSalaryGold) || 0))),
+                            badgeColor: /^#[0-9a-f]{3,6}$/i.test(String(body.badgeColor || '')) ? String(body.badgeColor) : '#94a3b8',
+                            badgeIcon: cleanStudioText(body.badgeIcon || '🛠️', 4) || '🛠️'
+                        };
+                        const idx = jobs.findIndex(j => j.id === id);
+                        if (idx >= 0) jobs[idx] = item;
+                        else {
+                            if (jobs.length >= PT_LIMITS.JOBS) return jsonResponse({ ok: false, error: `Maksimal ${PT_LIMITS.JOBS} jabatan.` }, 400, STUDIO_NO_STORE_HEADERS);
+                            jobs.push(item);
+                        }
+                        await kv.setItem(PT_JOBS_KEY, JSON.stringify(jobs));
+                        await appendPtAudit('Admin', 'JOB_SAVE', `Jabatan ${name} (Lv.${item.level})`);
+                        return jsonResponse({ ok: true, jobs, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                    }
+
+                    if (path === '/pt-alta/admin/teams' && request.method === 'POST') {
+                        const body = await request.json().catch(() => null);
+                        const act = (body && body.action) || 'save';
+                        const [teams, jobs, emps] = await Promise.all([loadPtTeams(), loadPtJobs(), loadPtList(PT_EMPLOYEES_KEY)]);
+                        if (act === 'delete') {
+                            const id = ptSanitizeId(body.id);
+                            const next = teams.filter(t => t.id !== id);
+                            await kv.setItem(PT_TEAMS_KEY, JSON.stringify(next));
+                            await appendPtAudit('Admin', 'TEAM_DELETE', `Hapus tim ${id}`);
+                            return jsonResponse({ ok: true, teams: next, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                        }
+                        if (act === 'assign_member') {
+                            const mc = cleanStudioText(body.memberCode, 16);
+                            const tid = ptSanitizeId(body.teamId, '');
+                            const emp = emps.find(e => e && e.memberCode === mc);
+                            if (!emp) return jsonResponse({ ok: false, error: 'Karyawan tidak ditemukan.' }, 404, STUDIO_NO_STORE_HEADERS);
+                            emp.teamId = tid;
+                            ensureMemberInTeam(teams, tid, mc);
+                            await Promise.all([kv.setItem(PT_TEAMS_KEY, JSON.stringify(teams)), kv.setItem(PT_EMPLOYEES_KEY, JSON.stringify(emps))]);
+                            await syncEmpToProfile(emp, jobs, teams);
+                            await appendPtAudit('Admin', 'TEAM_MOVE', `${emp.nickname} -> ${tid || 'Tanpa Tim'}`);
+                            return jsonResponse({ ok: true, teams, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                        }
+                        if (act === 'set_lead') {
+                            const tid = ptSanitizeId(body.teamId);
+                            const mc = cleanStudioText(body.leadMemberCode || '', 16);
+                            const t = teams.find(x => x.id === tid);
+                            if (!t) return jsonResponse({ ok: false, error: 'Tim tidak ditemukan.' }, 404, STUDIO_NO_STORE_HEADERS);
+                            t.leadMemberCode = mc;
+                            if (mc && !t.members.includes(mc)) t.members.push(mc);
+                            await kv.setItem(PT_TEAMS_KEY, JSON.stringify(teams));
+                            const emp = emps.find(e => e && e.memberCode === mc);
+                            if (emp) await syncEmpToProfile(emp, jobs, teams);
+                            await appendPtAudit('Admin', 'TEAM_LEAD', `Ketua ${t.name}: ${mc || '-'}`);
+                            return jsonResponse({ ok: true, teams, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                        }
+                        const name = cleanStudioText(body && body.name, 30);
+                        if (!name) return jsonResponse({ ok: false, error: 'Nama tim wajib diisi.' }, 400, STUDIO_NO_STORE_HEADERS);
+                        const id = ptSanitizeId(body.id || name, `tim_${now.toString(36)}`);
+                        const idx = teams.findIndex(t => t.id === id);
+                        const item = {
+                            id, name,
+                            description: cleanStudioText(body.description || '', 80),
+                            leadMemberCode: idx >= 0 ? (body.leadMemberCode !== undefined ? cleanStudioText(body.leadMemberCode, 16) : teams[idx].leadMemberCode) : cleanStudioText(body.leadMemberCode || '', 16),
+                            members: idx >= 0 ? (Array.isArray(teams[idx].members) ? teams[idx].members : []) : [],
+                            colorTag: /^#[0-9a-f]{3,6}$/i.test(String(body.colorTag || '')) ? String(body.colorTag) : '#38bdf8'
+                        };
+                        if (idx >= 0) teams[idx] = item;
+                        else {
+                            if (teams.length >= PT_LIMITS.TEAMS) return jsonResponse({ ok: false, error: `Maksimal ${PT_LIMITS.TEAMS} tim.` }, 400, STUDIO_NO_STORE_HEADERS);
+                            teams.push(item);
+                        }
+                        await kv.setItem(PT_TEAMS_KEY, JSON.stringify(teams));
+                        await appendPtAudit('Admin', 'TEAM_SAVE', `Tim ${name}`);
+                        return jsonResponse({ ok: true, teams, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                    }
+
+                    if (path === '/pt-alta/admin/employee/hire' && request.method === 'POST') {
+                        const body = await request.json().catch(() => null);
+                        const aid = normalizeAccountId(body && (body.accountId || body.playerId));
+                        if (!isValidAccountId(aid)) return jsonResponse({ ok: false, error: 'ID akun resmi wajib valid (format ALTA-XXXXXX).' }, 400, STUDIO_NO_STORE_HEADERS);
+                        const [emps, jobs, teams, pDoc, prof] = await Promise.all([
+                            loadPtList(PT_EMPLOYEES_KEY), loadPtJobs(), loadPtTeams(),
+                            kvGetJson(kv, `player:${aid}`).catch(() => null),
+                            kvGetJson(kv, `${STUDIO_PROFILES_PREFIX}${aid}`).catch(() => null)
+                        ]);
+                        if (!pDoc) return jsonResponse({ ok: false, error: 'Akun pemain tidak terdaftar di server.' }, 404, STUDIO_NO_STORE_HEADERS);
+                        const existing = emps.find(e => e && e.accountId === aid);
+                        if (existing && existing.status === 'active') return jsonResponse({ ok: true, duplicate: true, employee: existing, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                        if (!existing && emps.filter(e => e.status === 'active').length >= PT_LIMITS.EMPLOYEES) {
+                            return jsonResponse({ ok: false, error: `Kuota maksimal ${PT_LIMITS.EMPLOYEES} karyawan penuh.` }, 400, STUDIO_NO_STORE_HEADERS);
+                        }
+                        const jobObj = jobs.find(j => j.id === body.jobId) || jobs[jobs.length - 1] || PT_DEFAULT_JOBS[5];
+                        const teamId = ptSanitizeId(body.teamId || (teams[0] ? teams[0].id : ''), '');
+                        const mc = cleanStudioText((prof && prof.memberCode) || `ALTA-${aid.slice(-4)}`, 12);
+                        const emp = existing ? Object.assign(existing, {
+                            status: 'active',
+                            roleStatus: body.roleStatus === 'Magang' ? 'Magang' : 'Karyawan Tetap',
+                            jobId: jobObj.id,
+                            companyTitle: cleanStudioText(body.companyTitle || jobObj.name, 30),
+                            teamId,
+                            salaryGold: Math.max(0, Math.min(500000, Math.floor(Number(body.salaryGold) || jobObj.defaultSalaryGold || 0))),
+                            hireSource: cleanStudioText(body.hireSource || 'MANUAL', 24),
+                            updatedAt: now
+                        }) : {
+                            accountId: aid,
+                            memberCode: mc,
+                            nickname: cleanStudioText(body.nickname || (prof && prof.nickname) || pDoc.playerName || 'Karyawan', 24),
+                            nikFiktif: cleanStudioText((prof && prof.nikFiktif) || '', 24),
+                            roleStatus: body.roleStatus === 'Magang' ? 'Magang' : 'Karyawan Tetap',
+                            jobId: jobObj.id,
+                            companyTitle: cleanStudioText(body.companyTitle || jobObj.name, 30),
+                            teamId,
+                            salaryGold: Math.max(0, Math.min(500000, Math.floor(Number(body.salaryGold) || jobObj.defaultSalaryGold || 0))),
+                            spCount: 0, streak: 0, attendanceDays: 0, missionsDone: 0, projectsDone: 0, recruitAccCount: 0, bestCount: 0,
+                            hireSource: cleanStudioText(body.hireSource || 'MANUAL', 24),
+                            status: 'active',
+                            joinedAt: ptWitaParts(now).ymd,
+                            updatedAt: now
+                        };
+                        if (!existing) emps.unshift(emp);
+                        ensureMemberInTeam(teams, teamId, emp.memberCode);
+                        await Promise.all([kv.setItem(PT_EMPLOYEES_KEY, JSON.stringify(emps)), kv.setItem(PT_TEAMS_KEY, JSON.stringify(teams))]);
+                        await syncEmpToProfile(emp, jobs, teams);
+                        await appendPtAudit('Admin', 'HIRE', `Merekrut ${emp.nickname} (${emp.companyTitle} · ${emp.hireSource})`);
+                        return jsonResponse({ ok: true, employee: emp, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                    }
+
+                    if (path === '/pt-alta/admin/employee/action' && request.method === 'POST') {
+                        const body = await request.json().catch(() => null);
+                        const mc = cleanStudioText(body && body.memberCode, 16);
+                        const act = cleanStudioText(body && body.action, 32);
+                        const [meta, emps, jobs, teams, letters, payroll] = await Promise.all([
+                            loadPtMeta(), loadPtList(PT_EMPLOYEES_KEY), loadPtJobs(), loadPtTeams(),
+                            loadPtList(PT_LETTERS_KEY), loadPtList(PT_PAYROLL_KEY)
+                        ]);
+                        const emp = emps.find(e => e && e.memberCode === mc);
+                        if (!emp) return jsonResponse({ ok: false, error: 'Karyawan tidak ditemukan.' }, 404, STUDIO_NO_STORE_HEADERS);
+                        const sortedJobs = jobs.slice().sort((a, b) => a.level - b.level);
+                        const curIdx = sortedJobs.findIndex(j => j.id === emp.jobId);
+                        let msg = '';
+                        if (act === 'edit') {
+                            if (body.jobId && jobs.some(j => j.id === body.jobId)) emp.jobId = body.jobId;
+                            if (body.companyTitle !== undefined) emp.companyTitle = cleanStudioText(body.companyTitle, 30) || emp.companyTitle;
+                            if (body.salaryGold !== undefined) emp.salaryGold = Math.max(0, Math.min(500000, Math.floor(Number(body.salaryGold) || 0)));
+                            if (body.roleStatus) emp.roleStatus = body.roleStatus === 'Magang' ? 'Magang' : 'Karyawan Tetap';
+                            msg = `Data ${emp.nickname} diperbarui.`;
+                        } else if (act === 'promote') {
+                            const nextJob = sortedJobs[Math.min(sortedJobs.length - 1, (curIdx < 0 ? 0 : curIdx) + 1)];
+                            if (nextJob) { emp.jobId = nextJob.id; emp.companyTitle = nextJob.name; emp.roleStatus = 'Karyawan Tetap'; }
+                            letters.unshift({ id: `LTR_${now.toString(36).toUpperCase()}`, letterNo: nextLetterNumber(meta, 'SK'), type: 'SK', tag: 'PROMOSI', title: `SK Promosi — ${emp.companyTitle}`, body: cleanStudioText(body.note || `Selamat atas promosi menjadi ${emp.companyTitle}.`, 180), status: 'ISSUED', targetMemberCode: emp.memberCode, wita: `${ptWitaParts(now).ymd} ${ptWitaParts(now).hm} WITA`, createdAt: now });
+                            msg = `${emp.nickname} dipromosikan ke ${emp.companyTitle}.`;
+                        } else if (act === 'demote') {
+                            const prevJob = sortedJobs[Math.max(0, (curIdx < 0 ? 1 : curIdx) - 1)];
+                            if (prevJob) { emp.jobId = prevJob.id; emp.companyTitle = prevJob.name; }
+                            msg = `${emp.nickname} diturunkan ke ${emp.companyTitle}.`;
+                        } else if (act === 'move_team') {
+                            emp.teamId = ptSanitizeId(body.teamId, '');
+                            ensureMemberInTeam(teams, emp.teamId, emp.memberCode);
+                            msg = `${emp.nickname} dipindahkan tim.`;
+                        } else if (act === 'best_employee') {
+                            const w = ptWitaParts(now);
+                            meta.bestEmployeeMemberCode = emp.memberCode;
+                            meta.bestEmployeeName = emp.nickname;
+                            meta.bestEmployeeMonth = w.monthKey;
+                            emp.bestCount = (emp.bestCount || 0) + 1;
+                            msg = `${emp.nickname} dinobatkan Karyawan Terbaik ${w.monthKey}!`;
+                        } else if (act === 'sp') {
+                            const spLvl = ['SP1', 'SP2', 'SP3'].includes(body.spLevel) ? body.spLevel : 'SP1';
+                            emp.spCount = (emp.spCount || 0) + 1;
+                            letters.unshift({ id: `LTR_${now.toString(36).toUpperCase()}`, letterNo: nextLetterNumber(meta, spLvl), type: spLvl, tag: 'SP', title: `Surat Peringatan ${spLvl} — ${emp.nickname}`, body: cleanStudioText(body.reason || 'Evaluasi kedisiplinan kerja.', 180), status: 'ISSUED', targetMemberCode: emp.memberCode, wita: `${ptWitaParts(now).ymd} ${ptWitaParts(now).hm} WITA`, createdAt: now });
+                            msg = `${spLvl} diterbitkan untuk ${emp.nickname}.`;
+                        } else if (act === 'phk') {
+                            const reason = cleanStudioText(body.reason || '', 160);
+                            if (reason.length < 4) return jsonResponse({ ok: false, error: 'Alasan PHK wajib diisi.' }, 400, STUDIO_NO_STORE_HEADERS);
+                            emp.status = 'terminated';
+                            ensureMemberInTeam(teams, '', emp.memberCode);
+                            letters.unshift({ id: `LTR_${now.toString(36).toUpperCase()}`, letterNo: nextLetterNumber(meta, 'PHK'), type: 'PHK', tag: 'PHK', title: `Surat Pemberhentian — ${emp.nickname}`, body: reason, status: 'ISSUED', targetMemberCode: emp.memberCode, wita: `${ptWitaParts(now).ymd} ${ptWitaParts(now).hm} WITA`, createdAt: now });
+                            msg = `${emp.nickname} telah dinonaktifkan (PHK).`;
+                        } else if (act === 'queue_salary') {
+                            const amount = Math.max(0, Math.min(500000, Math.floor(Number(body.amountGold !== undefined ? body.amountGold : emp.salaryGold) || 0)));
+                            const w = ptWitaParts(now);
+                            const slip = await queuePayrollSlip(payroll, {
+                                payoutId: `SAL_${emp.memberCode}_${w.monthKey}_${now.toString(36).slice(-3).toUpperCase()}`,
+                                memberCode: emp.memberCode, nickname: emp.nickname, accountId: emp.accountId,
+                                category: 'GAJI', label: cleanStudioText(body.label || `Gaji ${w.monthKey}`, 80),
+                                amountGold: amount, walletSource: body.walletSource
+                            });
+                            msg = slip ? `Slip gaji ${amount} G masuk antrean PENDING.` : 'Slip serupa sudah ada.';
+                        } else if (act === 'praise') {
+                            letters.unshift({ id: `LTR_${now.toString(36).toUpperCase()}`, letterNo: nextLetterNumber(meta, 'APPR'), type: 'MEMO', tag: 'BONUS', title: `Pujian Bos untuk ${emp.nickname}`, body: cleanStudioText(body.note || 'Kerja luar biasa, pertahankan!', 180), status: 'ISSUED', targetMemberCode: emp.memberCode, wita: `${ptWitaParts(now).ymd} ${ptWitaParts(now).hm} WITA`, createdAt: now });
+                            msg = `Pujian dikirim ke ${emp.nickname}.`;
+                        } else {
+                            return jsonResponse({ ok: false, error: 'Aksi karyawan tidak dikenal.' }, 400, STUDIO_NO_STORE_HEADERS);
+                        }
+                        emp.updatedAt = now;
+                        await Promise.all([
+                            kv.setItem(PT_META_KEY, JSON.stringify(meta)),
+                            kv.setItem(PT_EMPLOYEES_KEY, JSON.stringify(emps)),
+                            kv.setItem(PT_TEAMS_KEY, JSON.stringify(teams)),
+                            kv.setItem(PT_LETTERS_KEY, JSON.stringify(letters.slice(0, PT_LIMITS.LETTERS))),
+                            kv.setItem(PT_PAYROLL_KEY, JSON.stringify(payroll.slice(0, PT_LIMITS.PAYROLL)))
+                        ]);
+                        await syncEmpToProfile(emp, jobs, teams);
+                        await appendPtAudit('Admin', `EMP_${act.toUpperCase()}`, msg);
+                        return jsonResponse({ ok: true, message: msg, employee: emp, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                    }
+
+                    if (path === '/pt-alta/admin/mission' && request.method === 'POST') {
+                        const body = await request.json().catch(() => null);
+                        const act = (body && body.action) || 'save';
+                        const [missions, emps, payroll] = await Promise.all([loadPtList(PT_MISSIONS_KEY), loadPtList(PT_EMPLOYEES_KEY), loadPtList(PT_PAYROLL_KEY)]);
+                        if (act === 'review') {
+                            const m = missions.find(x => x && x.id === body.missionId);
+                            const sub = m && (m.submissions || []).find(s => s && s.memberCode === body.memberCode);
+                            if (!m || !sub) return jsonResponse({ ok: false, error: 'Laporan misi tidak ditemukan.' }, 404, STUDIO_NO_STORE_HEADERS);
+                            const decision = ['APPROVED', 'REVISION', 'REJECTED'].includes(body.decision) ? body.decision : 'APPROVED';
+                            sub.status = decision;
+                            sub.adminNote = cleanStudioText(body.adminNote || '', 120);
+                            if (decision === 'APPROVED') {
+                                const emp = emps.find(e => e && e.memberCode === sub.memberCode);
+                                if (emp) emp.missionsDone = (emp.missionsDone || 0) + 1;
+                                if ((m.rewardGold || 0) > 0) {
+                                    await queuePayrollSlip(payroll, {
+                                        payoutId: `MIS_${m.id}_${sub.memberCode}`,
+                                        memberCode: sub.memberCode, nickname: sub.nickname, accountId: sub.accountId,
+                                        category: 'MISI', label: `Hadiah Misi: ${m.title}`, amountGold: m.rewardGold, walletSource: body.walletSource
+                                    });
+                                }
+                            }
+                            await Promise.all([
+                                kv.setItem(PT_MISSIONS_KEY, JSON.stringify(missions)),
+                                kv.setItem(PT_EMPLOYEES_KEY, JSON.stringify(emps)),
+                                kv.setItem(PT_PAYROLL_KEY, JSON.stringify(payroll.slice(0, PT_LIMITS.PAYROLL)))
+                            ]);
+                            await appendPtAudit('Admin', 'MISSION_REVIEW', `${decision}: ${m.title} (${sub.nickname})`);
+                            return jsonResponse({ ok: true, missions, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                        }
+                        if (act === 'delete') {
+                            const next = missions.filter(x => x && x.id !== body.id);
+                            await kv.setItem(PT_MISSIONS_KEY, JSON.stringify(next));
+                            return jsonResponse({ ok: true, missions: next, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                        }
+                        const title = cleanStudioText(body && body.title, 60);
+                        if (!title) return jsonResponse({ ok: false, error: 'Judul misi wajib diisi.' }, 400, STUDIO_NO_STORE_HEADERS);
+                        const id = cleanStudioText(body.id || `MIS_${now.toString(36).toUpperCase()}`, 48);
+                        const idx = missions.findIndex(x => x && x.id === id);
+                        if (idx < 0 && missions.filter(x => x.status !== 'archived').length >= PT_LIMITS.MISSIONS_ACTIVE) {
+                            return jsonResponse({ ok: false, error: `Maksimal ${PT_LIMITS.MISSIONS_ACTIVE} misi aktif.` }, 400, STUDIO_NO_STORE_HEADERS);
+                        }
+                        const item = {
+                            id, title,
+                            instruction: cleanStudioText(body.instruction || '', 220),
+                            rewardGold: Math.max(0, Math.min(200000, Math.floor(Number(body.rewardGold) || 0))),
+                            deadline: cleanStudioText(body.deadline || '', 24),
+                            targetType: ['all', 'team', 'employee'].includes(body.targetType) ? body.targetType : 'all',
+                            targetId: cleanStudioText(body.targetId || '', 32),
+                            status: ['open', 'closed', 'archived'].includes(body.status) ? body.status : 'open',
+                            submissions: idx >= 0 ? (missions[idx].submissions || []) : []
+                        };
+                        if (idx >= 0) missions[idx] = item; else missions.unshift(item);
+                        await kv.setItem(PT_MISSIONS_KEY, JSON.stringify(missions));
+                        await appendPtAudit('Admin', 'MISSION_SAVE', `Misi: ${title} (${item.rewardGold} G)`);
+                        return jsonResponse({ ok: true, missions, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                    }
+
+                    if (path === '/pt-alta/admin/project' && request.method === 'POST') {
+                        const body = await request.json().catch(() => null);
+                        const act = (body && body.action) || 'save';
+                        const [projects, emps, payroll] = await Promise.all([loadPtList(PT_PROJECTS_KEY), loadPtList(PT_EMPLOYEES_KEY), loadPtList(PT_PAYROLL_KEY)]);
+                        if (act === 'delete') {
+                            const next = projects.filter(p => p && p.id !== body.id);
+                            await kv.setItem(PT_PROJECTS_KEY, JSON.stringify(next));
+                            return jsonResponse({ ok: true, projects: next, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                        }
+                        if (act === 'complete') {
+                            const p = projects.find(x => x && x.id === body.id);
+                            if (!p) return jsonResponse({ ok: false, error: 'Proyek tidak ditemukan.' }, 404, STUDIO_NO_STORE_HEADERS);
+                            p.status = 'Selesai';
+                            p.progress = 100;
+                            const recipients = p.teamId ? emps.filter(e => e && e.status === 'active' && e.teamId === p.teamId) : emps.filter(e => e && e.status === 'active');
+                            const pool = Math.max(0, Math.floor(Number(p.bonusPoolGold) || 0));
+                            const perHead = (pool > 0 && recipients.length > 0) ? Math.floor(pool / recipients.length) : 0;
+                            for (const r of recipients) {
+                                r.projectsDone = (r.projectsDone || 0) + 1;
+                                if (perHead > 0) {
+                                    await queuePayrollSlip(payroll, {
+                                        payoutId: `PRJ_${p.id}_${r.memberCode}`,
+                                        memberCode: r.memberCode, nickname: r.nickname, accountId: r.accountId,
+                                        category: 'PROYEK', label: `Bonus Proyek: ${p.title}`, amountGold: perHead, walletSource: body.walletSource
+                                    });
+                                }
+                            }
+                            await Promise.all([
+                                kv.setItem(PT_PROJECTS_KEY, JSON.stringify(projects)),
+                                kv.setItem(PT_EMPLOYEES_KEY, JSON.stringify(emps)),
+                                kv.setItem(PT_PAYROLL_KEY, JSON.stringify(payroll.slice(0, PT_LIMITS.PAYROLL)))
+                            ]);
+                            await appendPtAudit('Admin', 'PROJECT_DONE', `Proyek ${p.title} selesai (${perHead} G/org PENDING)`);
+                            return jsonResponse({ ok: true, projects, perHead, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                        }
+                        const title = cleanStudioText(body && body.title, 60);
+                        if (!title) return jsonResponse({ ok: false, error: 'Judul proyek wajib diisi.' }, 400, STUDIO_NO_STORE_HEADERS);
+                        const id = cleanStudioText(body.id || `PRJ_${now.toString(36).toUpperCase()}`, 48);
+                        const idx = projects.findIndex(x => x && x.id === id);
+                        if (idx < 0 && projects.filter(x => x.status !== 'archived').length >= PT_LIMITS.PROJECTS_ACTIVE) {
+                            return jsonResponse({ ok: false, error: `Maksimal ${PT_LIMITS.PROJECTS_ACTIVE} proyek aktif.` }, 400, STUDIO_NO_STORE_HEADERS);
+                        }
+                        const item = {
+                            id, title,
+                            type: body.type === 'REKRUT_SURAT' ? 'REKRUT_SURAT' : 'PROJECT',
+                            desc: cleanStudioText(body.desc || '', 180),
+                            teamId: ptSanitizeId(body.teamId || '', ''),
+                            status: ['Draft', 'Berjalan', 'Review Bos', 'Selesai', 'archived'].includes(body.status) ? body.status : 'Berjalan',
+                            progress: Math.max(0, Math.min(100, parseInt(body.progress, 10) || 0)),
+                            milestones: Array.isArray(body.milestones) ? body.milestones.slice(0, 8).map(ms => ({ label: cleanStudioText(ms && ms.label, 60), done: Boolean(ms && ms.done) })) : [],
+                            bonusPoolGold: Math.max(0, Math.min(500000, Math.floor(Number(body.bonusPoolGold) || 0))),
+                            targetCount: Math.max(0, Math.min(50, parseInt(body.targetCount, 10) || 0)),
+                            completedCount: idx >= 0 ? (projects[idx].completedCount || 0) : 0,
+                            defaultPosition: cleanStudioText(body.defaultPosition || 'Staff', 30),
+                            defaultTeamId: ptSanitizeId(body.defaultTeamId || '', ''),
+                            inviterBonusGold: Math.max(0, Math.min(200000, Math.floor(Number(body.inviterBonusGold) || 0))),
+                            inviteeBonusGold: Math.max(0, Math.min(200000, Math.floor(Number(body.inviteeBonusGold) || 0)))
+                        };
+                        if (idx >= 0) projects[idx] = item; else projects.unshift(item);
+                        await kv.setItem(PT_PROJECTS_KEY, JSON.stringify(projects));
+                        await appendPtAudit('Admin', 'PROJECT_SAVE', `Proyek ${item.type}: ${title}`);
+                        return jsonResponse({ ok: true, projects, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                    }
+
+                    if (path === '/pt-alta/admin/letter' && request.method === 'POST') {
+                        const body = await request.json().catch(() => null);
+                        const act = (body && body.action) || 'create_memo';
+                        const [meta, letters, emps, jobs, teams, projects, payroll] = await Promise.all([
+                            loadPtMeta(), loadPtList(PT_LETTERS_KEY), loadPtList(PT_EMPLOYEES_KEY),
+                            loadPtJobs(), loadPtTeams(), loadPtList(PT_PROJECTS_KEY), loadPtList(PT_PAYROLL_KEY)
+                        ]);
+                        if (act === 'create_memo') {
+                            const title = cleanStudioText(body.title, 70);
+                            const text = cleanStudioText(body.body, 280);
+                            if (!title || !text) return jsonResponse({ ok: false, error: 'Judul dan isi memo wajib diisi.' }, 400, STUDIO_NO_STORE_HEADERS);
+                            const ltr = {
+                                id: `LTR_${now.toString(36).toUpperCase()}`,
+                                letterNo: nextLetterNumber(meta, 'MEMO'),
+                                type: 'MEMO',
+                                tag: ['INFO', 'URGENT', 'LIBUR', 'BONUS'].includes(body.tag) ? body.tag : 'INFO',
+                                title, body: text, status: 'ISSUED',
+                                targetMemberCode: cleanStudioText(body.targetMemberCode || '', 16),
+                                wita: `${ptWitaParts(now).ymd} ${ptWitaParts(now).hm} WITA`, createdAt: now
+                            };
+                            letters.unshift(ltr);
+                            await Promise.all([kv.setItem(PT_META_KEY, JSON.stringify(meta)), kv.setItem(PT_LETTERS_KEY, JSON.stringify(letters.slice(0, PT_LIMITS.LETTERS)))]);
+                            await appendPtAudit('Admin', 'MEMO_ISSUE', `${ltr.letterNo}: ${title}`);
+                            return jsonResponse({ ok: true, letter: ltr, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                        }
+                        if (act === 'acc_recruit' || act === 'reject_recruit') {
+                            const l = letters.find(x => x && x.id === body.letterId && x.type === 'REKRUT_SURAT');
+                            if (!l) return jsonResponse({ ok: false, error: 'Surat rekrutmen tidak ditemukan.' }, 404, STUDIO_NO_STORE_HEADERS);
+                            if (l.status !== 'READY_FOR_ACC') return jsonResponse({ ok: false, error: `Status surat saat ini: ${l.status}.` }, 409, STUDIO_NO_STORE_HEADERS);
+                            if (act === 'reject_recruit') {
+                                l.status = 'REJECTED_BY_BOSS';
+                                l.adminNote = cleanStudioText(body.adminNote || '', 120);
+                                await kv.setItem(PT_LETTERS_KEY, JSON.stringify(letters));
+                                await appendPtAudit('Admin', 'RECRUIT_REJECT', `Tolak berkas ${l.letterNo}`);
+                                return jsonResponse({ ok: true, letter: l, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                            }
+                            l.status = 'ACC';
+                            l.accAt = now;
+                            l.adminNote = cleanStudioText(body.adminNote || 'Disetujui Bos PT SISTEM ALTA', 120);
+                            const inviter = emps.find(e => e && e.accountId === l.inviterAccountId);
+                            if (inviter) inviter.recruitAccCount = (inviter.recruitAccCount || 0) + 1;
+                            // Optional hire invitee
+                            if (body.hireInvitee !== false && l.inviteeAccountId && !emps.some(e => e && e.accountId === l.inviteeAccountId && e.status === 'active')) {
+                                const jobObj = jobs.find(j => j.name.toLowerCase() === String(l.positionTitle || '').toLowerCase()) || jobs[jobs.length - 1] || PT_DEFAULT_JOBS[5];
+                                const tid = l.teamId || (teams[0] ? teams[0].id : '');
+                                const newEmp = {
+                                    accountId: l.inviteeAccountId,
+                                    memberCode: l.inviteeMemberCode || `ALTA-${l.inviteeAccountId.slice(-4)}`,
+                                    nickname: l.inviteeName || 'Karyawan Baru',
+                                    nikFiktif: '', roleStatus: body.roleStatus === 'Magang' ? 'Magang' : 'Karyawan Tetap',
+                                    jobId: jobObj.id, companyTitle: l.positionTitle || jobObj.name, teamId: tid,
+                                    salaryGold: Math.max(0, parseInt(body.salaryGold, 10) || 0),
+                                    spCount: 0, streak: 0, attendanceDays: 0, missionsDone: 0, projectsDone: 0, recruitAccCount: 0, bestCount: 0,
+                                    hireSource: 'REKRUT_SURAT', status: 'active', joinedAt: ptWitaParts(now).ymd, updatedAt: now
+                                };
+                                emps.unshift(newEmp);
+                                ensureMemberInTeam(teams, tid, newEmp.memberCode);
+                                await syncEmpToProfile(newEmp, jobs, teams);
+                            }
+                            const proj = projects.find(p => p && p.id === l.projectId && p.type === 'REKRUT_SURAT');
+                            if (proj) {
+                                proj.completedCount = (proj.completedCount || 0) + 1;
+                                if (proj.targetCount > 0) proj.progress = Math.min(100, Math.round((proj.completedCount / proj.targetCount) * 100));
+                            }
+                            const invBonus = Math.max(0, parseInt(body.inviterBonusGold !== undefined ? body.inviterBonusGold : (proj ? proj.inviterBonusGold : 0), 10) || 0);
+                            const newBonus = Math.max(0, parseInt(body.inviteeBonusGold !== undefined ? body.inviteeBonusGold : (proj ? proj.inviteeBonusGold : 0), 10) || 0);
+                            if (invBonus > 0 && inviter) {
+                                await queuePayrollSlip(payroll, {
+                                    payoutId: `RKT_INV_${l.id}`, memberCode: inviter.memberCode, nickname: inviter.nickname, accountId: inviter.accountId,
+                                    category: 'REKRUT_SURAT', label: `Bonus Pengundang (${l.letterNo})`, amountGold: invBonus, walletSource: body.walletSource
+                                });
+                            }
+                            if (newBonus > 0 && l.inviteeAccountId) {
+                                await queuePayrollSlip(payroll, {
+                                    payoutId: `RKT_NEW_${l.id}`, memberCode: l.inviteeMemberCode, nickname: l.inviteeName, accountId: l.inviteeAccountId,
+                                    category: 'REKRUT_SURAT', label: `Bonus Karyawan Baru (${l.letterNo})`, amountGold: newBonus, walletSource: body.walletSource
+                                });
+                            }
+                            await Promise.all([
+                                kv.setItem(PT_LETTERS_KEY, JSON.stringify(letters)),
+                                kv.setItem(PT_EMPLOYEES_KEY, JSON.stringify(emps)),
+                                kv.setItem(PT_TEAMS_KEY, JSON.stringify(teams)),
+                                kv.setItem(PT_PROJECTS_KEY, JSON.stringify(projects)),
+                                kv.setItem(PT_PAYROLL_KEY, JSON.stringify(payroll.slice(0, PT_LIMITS.PAYROLL)))
+                            ]);
+                            await appendPtAudit('Admin', 'RECRUIT_ACC', `ACC ${l.letterNo} (inviter=${invBonus}G, invitee=${newBonus}G PENDING)`);
+                            return jsonResponse({ ok: true, letter: l, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                        }
+                        return jsonResponse({ ok: false, error: 'Aksi surat tidak valid.' }, 400, STUDIO_NO_STORE_HEADERS);
+                    }
+
+                    if (path === '/pt-alta/admin/request/action' && request.method === 'POST') {
+                        const body = await request.json().catch(() => null);
+                        const [reqs, payroll, emps, jobs, teams] = await Promise.all([
+                            loadPtList(PT_REQUESTS_KEY), loadPtList(PT_PAYROLL_KEY), loadPtList(PT_EMPLOYEES_KEY), loadPtJobs(), loadPtTeams()
+                        ]);
+                        const r = reqs.find(x => x && x.id === body.requestId);
+                        if (!r) return jsonResponse({ ok: false, error: 'Pengajuan tidak ditemukan.' }, 404, STUDIO_NO_STORE_HEADERS);
+                        const act = body.decision === 'reject' ? 'REJECTED' : 'APPROVED';
+                        r.status = act;
+                        r.adminNote = cleanStudioText(body.adminNote || '', 120);
+                        if (act === 'APPROVED' && r.kind === 'REIMBURSE' && (r.amountGold || 0) > 0) {
+                            await queuePayrollSlip(payroll, {
+                                payoutId: `RMB_${r.id}`, memberCode: r.memberCode, nickname: r.nickname, accountId: r.accountId,
+                                category: 'REIMBURSE', label: `Reimburse: ${r.subtype}`, amountGold: r.amountGold, walletSource: body.walletSource
+                            });
+                        }
+                        if (act === 'APPROVED' && r.kind === 'RESIGN') {
+                            const emp = emps.find(e => e && e.memberCode === r.memberCode);
+                            if (emp) { emp.status = 'terminated'; ensureMemberInTeam(teams, '', emp.memberCode); await syncEmpToProfile(emp, jobs, teams); }
+                        }
+                        await Promise.all([
+                            kv.setItem(PT_REQUESTS_KEY, JSON.stringify(reqs)),
+                            kv.setItem(PT_PAYROLL_KEY, JSON.stringify(payroll.slice(0, PT_LIMITS.PAYROLL))),
+                            kv.setItem(PT_EMPLOYEES_KEY, JSON.stringify(emps)),
+                            kv.setItem(PT_TEAMS_KEY, JSON.stringify(teams))
+                        ]);
+                        await appendPtAudit('Admin', `REQ_${act}`, `${r.kind} ${r.nickname} (${r.amountGold || 0} G)`);
+                        return jsonResponse({ ok: true, request: r, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                    }
+
+                    if (path === '/pt-alta/admin/attendance/allowance' && request.method === 'POST') {
+                        const body = await request.json().catch(() => null);
+                        const [meta, emps, payroll] = await Promise.all([loadPtMeta(), loadPtList(PT_EMPLOYEES_KEY), loadPtList(PT_PAYROLL_KEY)]);
+                        const amount = Math.max(0, Math.min(100000, Math.floor(Number(body.amountGold !== undefined ? body.amountGold : meta.settings.attendanceAllowanceGold) || 0)));
+                        const minStreak = Math.max(1, parseInt(body.minStreak, 10) || 1);
+                        const w = ptWitaParts(now);
+                        let queued = 0;
+                        for (const emp of emps.filter(e => e && e.status === 'active' && (e.streak || 0) >= minStreak)) {
+                            const slip = await queuePayrollSlip(payroll, {
+                                payoutId: `ATT_${emp.memberCode}_${w.monthKey}`,
+                                memberCode: emp.memberCode, nickname: emp.nickname, accountId: emp.accountId,
+                                category: 'ABSENSI', label: `Tunjangan Kerajinan ${w.monthKey}`, amountGold: amount, walletSource: body.walletSource
+                            });
+                            if (slip) queued++;
+                        }
+                        await kv.setItem(PT_PAYROLL_KEY, JSON.stringify(payroll.slice(0, PT_LIMITS.PAYROLL)));
+                        await appendPtAudit('Admin', 'ATT_ALLOWANCE', `Queued ${queued} slip tunjangan absensi (${amount} G PENDING)`);
+                        return jsonResponse({ ok: true, queued, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                    }
+
+                    if (path === '/pt-alta/admin/vote' && request.method === 'POST') {
+                        const body = await request.json().catch(() => null);
+                        if (body && body.action === 'close') {
+                            const v = await kvGetJson(kv, PT_VOTE_KEY).catch(() => null);
+                            if (v) { v.active = false; await kv.setItem(PT_VOTE_KEY, JSON.stringify(v)); }
+                            return jsonResponse({ ok: true, vote: v, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                        }
+                        const q = cleanStudioText(body && body.question, 120);
+                        const optsRaw = Array.isArray(body && body.options) ? body.options.map(o => cleanStudioText(o, 40)).filter(Boolean).slice(0, 4) : [];
+                        if (!q || optsRaw.length < 2) return jsonResponse({ ok: false, error: 'Pertanyaan & 2–4 opsi wajib diisi.' }, 400, STUDIO_NO_STORE_HEADERS);
+                        const vote = {
+                            id: `VOTE_${now.toString(36).toUpperCase()}`, active: true, question: q,
+                            options: optsRaw.map((label, i) => ({ id: `opt_${i + 1}`, label, voters: [] })),
+                            createdAt: now
+                        };
+                        await kv.setItem(PT_VOTE_KEY, JSON.stringify(vote));
+                        await appendPtAudit('Admin', 'VOTE_OPEN', q);
+                        return jsonResponse({ ok: true, vote, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                    }
+
+                    if (path === '/pt-alta/admin/settings' && request.method === 'POST') {
+                        const body = await request.json().catch(() => null);
+                        const meta = await loadPtMeta();
+                        if (body && body.reimburseCapGold !== undefined) meta.settings.reimburseCapGold = Math.max(0, Math.min(50000, Math.floor(Number(body.reimburseCapGold) || 0)));
+                        if (body && body.leaderboardEnabled !== undefined) meta.settings.leaderboardEnabled = Boolean(body.leaderboardEnabled);
+                        if (body && body.attendanceAllowanceGold !== undefined) meta.settings.attendanceAllowanceGold = Math.max(0, Math.min(50000, Math.floor(Number(body.attendanceAllowanceGold) || 0)));
+                        await kv.setItem(PT_META_KEY, JSON.stringify(meta));
+                        await appendPtAudit('Admin', 'SETTINGS', `Cap=${meta.settings.reimburseCapGold}G LB=${meta.settings.leaderboardEnabled}`);
+                        return jsonResponse({ ok: true, settings: meta.settings, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                    }
+
+                    // MANUAL 2-STEP PAYROLL PAYOUT (CLOSED-LOOP 10M G, DRIFT 0 G, IDEMPOTENT payoutId)
+                    if (path === '/pt-alta/admin/payroll/pay' && request.method === 'POST') {
+                        const body = await request.json().catch(() => null);
+                        if (!body || body.confirmStep2 !== true || !isFreshWebAuthnAdmin(auth)) {
+                            return jsonResponse({ ok: false, code: 'FRESH_3LAYER_REQUIRED', error: 'Pencairan wajib konfirmasi 2 langkah + sesi Admin 3-lapis (WebAuthn) segar.' }, 403, STUDIO_NO_STORE_HEADERS);
+                        }
+                        const payoutId = cleanStudioText(body.payoutId, 64);
+                        const walletSource = body.walletSource === 'tower_quiz' ? 'tower_quiz' : 'vault';
+                        const payroll = await loadPtList(PT_PAYROLL_KEY);
+                        const slip = payroll.find(s => s && s.payoutId === payoutId);
+                        if (!slip) return jsonResponse({ ok: false, error: 'Slip payroll tidak ditemukan.' }, 404, STUDIO_NO_STORE_HEADERS);
+                        if (slip.status === 'PAID') return jsonResponse({ ok: true, duplicate: true, slip, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                        if (slip.status !== 'PENDING') return jsonResponse({ ok: false, error: `Slip berstatus ${slip.status}.` }, 409, STUDIO_NO_STORE_HEADERS);
+
+                        const [{ ecosystem }, { vault }, playerDoc] = await Promise.all([
+                            getValidatedEcosystem(request, ctx, kv),
+                            loadGoldVaultWithMintTick(kv, now),
+                            kvGetJson(kv, `player:${slip.accountId}`).catch(() => null)
+                        ]);
+                        if (!playerDoc) return jsonResponse({ ok: false, error: 'Akun pemain penerima tidak ditemukan.' }, 404, STUDIO_NO_STORE_HEADERS);
+                        if (hasProcessedTx(vault, payoutId)) return jsonResponse({ ok: true, duplicate: true, slip, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+
+                        const amount = Math.max(0, Math.floor(Number(slip.amountGold) || 0));
+                        if (amount > 0) {
+                            if (walletSource === 'vault') {
+                                if (vault.adminVaultGold < amount) return jsonResponse({ ok: false, error: `Saldo Brankas Admin tidak cukup (${vault.adminVaultGold} G).` }, 400, STUDIO_NO_STORE_HEADERS);
+                                vault.adminVaultGold -= amount;
+                            } else {
+                                const pool = (vault.quizPoolGold || 0) + (vault.towerPoolGold || 0);
+                                if (pool < amount) return jsonResponse({ ok: false, error: `Saldo Kas Menara & Kuis tidak cukup (${pool} G).` }, 400, STUDIO_NO_STORE_HEADERS);
+                                let rem = amount;
+                                const cutQuiz = Math.min(vault.quizPoolGold || 0, rem);
+                                vault.quizPoolGold = (vault.quizPoolGold || 0) - cutQuiz;
+                                rem -= cutQuiz;
+                                if (rem > 0) vault.towerPoolGold = (vault.towerPoolGold || 0) - rem;
+                            }
+                            syncGoldIntoPlayerDoc(playerDoc, getAuthoritativePlayerGold(playerDoc) + amount);
+                            playerDoc.stateRevision = (Math.max(0, parseInt(playerDoc.stateRevision, 10) || 0)) + 1;
+                            playerDoc.updatedAt = now;
+                            vault.ledgerVersion += 1;
+                            vault.updatedAt = now;
+                            recordProcessedTx(vault, payoutId, { type: 'PT_PAYROLL', category: slip.category, accountId: slip.accountId, gold: amount, source: walletSource });
+                            await kv.setItem(`player:${slip.accountId}`, JSON.stringify(playerDoc));
+                            await sealVaultHash(kv, vault);
+                            await kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault));
+                            await appendChainBlock(kv, env, 'PT_PAYROLL', { txId: payoutId, category: slip.category, accountId: slip.accountId, gold: amount, source: walletSource }, vault, ecosystem, now).catch(() => {});
+                        }
+                        slip.status = 'PAID';
+                        slip.walletSource = walletSource;
+                        slip.paidAt = now;
+                        await kv.setItem(PT_PAYROLL_KEY, JSON.stringify(payroll));
+                        await appendPtAudit('Admin', 'PAYROLL_PAID', `${payoutId} ${amount} G -> ${slip.nickname} (${walletSource})`);
+                        return jsonResponse({ ok: true, slip, paidGold: amount, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                    }
+
+                    if (path === '/pt-alta/admin/payroll/cancel' && request.method === 'POST') {
+                        const body = await request.json().catch(() => null);
+                        const payoutId = cleanStudioText(body && body.payoutId, 64);
+                        const reason = cleanStudioText(body && body.reason, 160);
+                        if (!payoutId || reason.length < 4) return jsonResponse({ ok: false, error: 'payoutId & alasan pembatalan wajib diisi.' }, 400, STUDIO_NO_STORE_HEADERS);
+                        const payroll = await loadPtList(PT_PAYROLL_KEY);
+                        const slip = payroll.find(s => s && s.payoutId === payoutId);
+                        if (!slip) return jsonResponse({ ok: false, error: 'Slip payroll tidak ditemukan.' }, 404, STUDIO_NO_STORE_HEADERS);
+                        if (slip.status !== 'PENDING') return jsonResponse({ ok: false, error: `Slip ${slip.status} tidak bisa dibatalkan.` }, 409, STUDIO_NO_STORE_HEADERS);
+                        slip.status = 'CANCELLED';
+                        slip.cancelReason = reason;
+                        await kv.setItem(PT_PAYROLL_KEY, JSON.stringify(payroll));
+                        await appendPtAudit('Admin', 'PAYROLL_CANCEL', `${payoutId}: ${reason}`);
+                        return jsonResponse({ ok: true, slip, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                    }
+
+                    if (path === '/pt-alta/admin/backup' && request.method === 'GET') {
+                        const [meta, jobs, teams, emps, missions, projects, letters, att, reqs, vote, payroll, audit] = await Promise.all([
+                            loadPtMeta(), loadPtJobs(), loadPtTeams(), loadPtList(PT_EMPLOYEES_KEY),
+                            loadPtList(PT_MISSIONS_KEY), loadPtList(PT_PROJECTS_KEY), loadPtList(PT_LETTERS_KEY),
+                            loadPtList(PT_ATTENDANCE_KEY), loadPtList(PT_REQUESTS_KEY), kvGetJson(kv, PT_VOTE_KEY).catch(() => null),
+                            loadPtList(PT_PAYROLL_KEY), loadPtList(PT_AUDIT_KEY)
+                        ]);
+                        return jsonResponse({
+                            ok: true,
+                            exportedAt: now,
+                            wita: `${ptWitaParts(now).ymd} ${ptWitaParts(now).hm} WITA`,
+                            data: { meta, jobs, teams, employees: emps, missions, projects, letters, attendance: att, requests: reqs, vote, payroll, audit }
+                        }, 200, STUDIO_NO_STORE_HEADERS);
+                    }
+                }
+
+                return jsonResponse({ ok: false, error: 'Endpoint PT SISTEM ALTA tidak ditemukan.' }, 404, STUDIO_NO_STORE_HEADERS);
+            }
+
+
             // ---------- EVENT & PESAN LIVE SERVER (WITA + MODIFIER + HADIAH 1:1) ----------
             if (path === '/api/events/publish' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
@@ -10623,20 +11965,23 @@ export default {
                     online: isOnline,
                     lastSeen: isOnline ? now : Math.max(0, Number(body && body.lastSeen) || (now - PRESENCE_ONLINE_WINDOW_MS - 1000))
                 };
-                const [, ptr, onlinePing, liveInt] = await Promise.all([
+                const [, ptr, onlinePing, liveInt, ptMeta] = await Promise.all([
                     kv.setItem(`presence:${accountId}`, JSON.stringify(payload), { expirationTtl: 86400 }),
                     getCatalogDrivePointerCached(request, ctx, kv).catch(() => null),
                     writeOnlineUserPing(ctx, { ...payload, rankTier: body && body.rankTier }, now).catch(() => null),
-                    kvGetJson(kv, INTERVIEW_LIVE_KEY).catch(() => null)
+                    kvGetJson(kv, INTERVIEW_LIVE_KEY).catch(() => null),
+                    kvGetJson(kv, PT_META_KEY).catch(() => null)
                 ]);
                 const catVer = ptr ? (Number(ptr.catalogVersion) || 0) : 0;
                 const interviewVersion = Math.max(1, parseInt(liveInt && liveInt.liveVersion, 10) || 1);
+                const pvaRecruitment = ptBuildPublicRecruitment(ptMeta, now);
                 return jsonResponse({
                     ok: true,
                     presence: payload,
                     onlineCount: onlinePing ? onlinePing.onlineCount : 0,
                     catalogVersion: catVer,
                     interviewVersion,
+                    pvaRecruitment,
                     serverTime: now
                 }, 200, {
                     ...(catVer ? { 'X-Alta-Catalog-Version': String(catVer) } : {}),

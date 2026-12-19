@@ -9,6 +9,7 @@
     <meta name="robots" content="noindex,nofollow">
     <script src="./js/alta-fx-guard.js"></script>
     <link rel="stylesheet" href="./css/admin-it.css">
+    <link rel="stylesheet" href="./css/pt-alta.css">
 </head>
 <body class="it-locked">
     <!-- Sticky Enterprise IT Header -->
@@ -22,7 +23,7 @@
                 </div>
             </div>
             <div class="it-header-actions">
-                <span id="topbar-version-pill" class="it-pill mono" data-alta-version>v2.9.0</span>
+                <span id="topbar-version-pill" class="it-pill mono" data-alta-version>v2.10.0</span>
                 <button type="button" class="online-badge-btn" id="topbar-online-badge" onclick="if(typeof showOnlinePlayersModal==='function')showOnlinePlayersModal()" title="Pemain Online">
                     <span>🟢</span><span id="topbar-online-count" class="mono">0</span>
                 </button>
@@ -64,16 +65,18 @@
             <button type="button" class="it-nav-btn is-active" data-it-cat="overview" onclick="ALTA_ADMIN_SHELL.selectCategory('overview')"><span>📊 Overview</span></button>
             <button type="button" class="it-nav-btn" data-it-cat="economy" onclick="ALTA_ADMIN_SHELL.selectCategory('economy')"><span>💰 Ekonomi &amp; Kas</span></button>
             <button type="button" class="it-nav-btn" data-it-cat="studio" onclick="ALTA_ADMIN_SHELL.selectCategory('studio')"><span>🏪 Etalase &amp; QA</span><span class="it-nav-badge hidden" data-it-badge="studio">0</span></button>
+            <button type="button" class="it-nav-btn" data-it-cat="company" onclick="ALTA_ADMIN_SHELL.selectCategory('company')"><span>🏢 Perusahaan</span><span class="it-nav-badge hidden" data-it-badge="company">0</span></button>
             <button type="button" class="it-nav-btn" data-it-cat="ops" onclick="ALTA_ADMIN_SHELL.selectCategory('ops')"><span>🎮 Operasional</span><span class="it-nav-badge hidden" data-it-badge="ops">0</span></button>
             <button type="button" class="it-nav-btn" data-it-cat="system" onclick="ALTA_ADMIN_SHELL.selectCategory('system')"><span>🛡️ Pemain &amp; Sistem</span></button>
         </aside>
 
         <main class="it-main it-content-area">
-            <!-- Mobile Horizontal 5-Category Tabs -->
+            <!-- Mobile Horizontal 6-Category Tabs -->
             <div class="it-cat-tabs" role="tablist">
                 <button type="button" class="it-cat-tab is-active" data-it-cat="overview" onclick="ALTA_ADMIN_SHELL.selectCategory('overview')">📊 Overview</button>
                 <button type="button" class="it-cat-tab" data-it-cat="economy" onclick="ALTA_ADMIN_SHELL.selectCategory('economy')">💰 Ekonomi</button>
                 <button type="button" class="it-cat-tab" data-it-cat="studio" onclick="ALTA_ADMIN_SHELL.selectCategory('studio')">🏪 Etalase &amp; QA <span class="it-nav-badge hidden" data-it-badge="studio">0</span></button>
+                <button type="button" class="it-cat-tab" data-it-cat="company" onclick="ALTA_ADMIN_SHELL.selectCategory('company')">🏢 Perusahaan <span class="it-nav-badge hidden" data-it-badge="company">0</span></button>
                 <button type="button" class="it-cat-tab" data-it-cat="ops" onclick="ALTA_ADMIN_SHELL.selectCategory('ops')">🎮 Operasional <span class="it-nav-badge hidden" data-it-badge="ops">0</span></button>
                 <button type="button" class="it-cat-tab" data-it-cat="system" onclick="ALTA_ADMIN_SHELL.selectCategory('system')">🛡️ Sistem</button>
             </div>
@@ -102,7 +105,7 @@
                     <div class="it-kpi-card">
                         <div class="it-kpi-label">Status Layanan</div>
                         <div class="it-kpi-val">ONLINE</div>
-                        <div class="it-kpi-sub">v2.9.0 • PvP Online Aktif</div>
+                        <div class="it-kpi-sub">v2.10.0 • Perusahaan Aktif</div>
                     </div>
                 </div>
 
@@ -126,6 +129,18 @@
                     </div>
                     <div id="it-overview-appeals"><div class="muted">Login 3-lapis untuk memuat antrean banding.</div></div>
                 </div>
+            </section>
+
+            <!-- NEW 3: PERUSAHAAN (PT SISTEM ALTA GELOMBANG 2) -->
+            <section class="screen" id="sec-pt-alta">
+                <div class="it-card">
+                    <div class="it-card-head">
+                        <span class="it-card-title">🏢 PT SISTEM ALTA — Ekosistem Perusahaan</span>
+                        <button type="button" class="it-btn it-btn-sm it-btn-cyan" onclick="ALTA_ADMIN_PT.refreshAll()">↻ Muat Ulang</button>
+                    </div>
+                    <div class="muted" style="font-size:0.74rem;">Tanpa auto-deduct / tanpa auto-payroll. Semua tagihan masuk antrean PENDING hingga dikonfirmasi 2 langkah dengan sesi Admin 3-lapis segar.</div>
+                </div>
+                <div id="it-pt-alta-root"><div class="it-card"><div class="muted">Login 3-lapis untuk membuka konsol PT SISTEM ALTA.</div></div></div>
             </section>
 
             <!-- NEW 2: ETALASE & QA (PT SISTEM ALTA) -->
@@ -187,7 +202,7 @@
                 <div class="row-wrap" style="gap:6px;">
                     <span class="pill" id="master-cfg-pill" title="Status &amp; rotasi Kunci Master">MEMERIKSA...</span>
                     <span class="pill pill-cyan mono" id="auth-session-countdown" title="Sisa waktu sesi aktif (2 jam)">00:00:00</span>
-                    <span class="pill mono" id="adm-ui-version-pill" data-alta-version title="Versi Sistem / UI Resmi">v2.9.0</span>
+                    <span class="pill mono" id="adm-ui-version-pill" data-alta-version title="Versi Sistem / UI Resmi">v2.10.0</span>
                 </div>
             </div>
             <div id="master-lockout-banner" class="alert-banner-red hidden"></div>
@@ -395,17 +410,17 @@
         <div class="card" id="card-system-version-control" style="border-color:rgba(34,211,238,0.45);">
             <div class="row" style="margin-bottom:8px;">
                 <strong style="color:#22d3ee;">🧭 Kontrol Versi Sistem</strong>
-                <span class="pill pill-ok mono" id="sys-ver-current-pill" data-alta-version>v2.9.0</span>
+                <span class="pill pill-ok mono" id="sys-ver-current-pill" data-alta-version>v2.10.0</span>
             </div>
             <div class="status-text" style="margin-top:0;margin-bottom:10px;font-size:0.78rem;">
-                Versi aktif saat ini: <strong class="mono" id="sys-ver-active-label" data-alta-version style="color:#67e8f9;">v2.9.0</strong>
+                Versi aktif saat ini: <strong class="mono" id="sys-ver-active-label" data-alta-version style="color:#67e8f9;">v2.10.0</strong>
                 · Terakhir diubah: <span class="mono" id="sys-ver-updated-wita" style="color:#e2e8f0;">-</span>
                 <span style="display:block;font-size:0.7rem;color:#94a3b8;margin-top:2px;">Terpisah dari protokol penyimpanan <span class="mono">ALTA-Chain v17</span>.</span>
             </div>
             <div class="stat-grid-2">
                 <div>
-                    <label class="lbl" for="sys-ver-input">Nomor Versi (mis. v2.9.0)</label>
-                    <input type="text" id="sys-ver-input" class="mono" maxlength="16" placeholder="v2.9.0" autocomplete="off">
+                    <label class="lbl" for="sys-ver-input">Nomor Versi (mis. v2.10.0)</label>
+                    <input type="text" id="sys-ver-input" class="mono" maxlength="16" placeholder="v2.10.0" autocomplete="off">
                 </div>
                 <div>
                     <label class="lbl" for="sys-ver-note">Catatan Singkat (Opsional)</label>
@@ -519,7 +534,7 @@
         <div class="card alta-card-gold">
             <div class="row" style="margin-bottom:8px;">
                 <strong style="color:#67e8f9;">🚀 Versi Game &amp; Catatan Update</strong>
-                <span class="pill pill-ok mono" id="eco-ver-pill" data-alta-version>v2.9.0</span>
+                <span class="pill pill-ok mono" id="eco-ver-pill" data-alta-version>v2.10.0</span>
             </div>
             <input type="hidden" id="eco-update-edit-id" value="">
             <div class="stat-grid-2">
@@ -3203,5 +3218,6 @@
     <script src="./js/admin-interview.js"></script>
     <script src="./js/admin-shell.js"></script>
     <script src="./js/admin-studio.js"></script>
+    <script src="./js/admin-pt-alta.js"></script>
 </body>
 </html>

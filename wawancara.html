@@ -10,6 +10,7 @@
     <link rel="icon" type="image/svg+xml" href="./public/icon.svg">
     <link rel="apple-touch-icon" href="./public/apple-touch-icon.png">
     <link rel="stylesheet" href="./css/wawancara.css">
+    <link rel="stylesheet" href="./css/pt-alta.css">
 </head>
 <body>
     <div id="ww-toast" class="ww-toast mono" role="status" aria-live="polite"></div>
@@ -19,9 +20,10 @@
             <div class="ww-top-row ww-top-row-primary">
                 <div class="ww-top-left">
                     <a href="./index.html" class="ww-back-btn">← Lobi</a>
-                    <span id="ww-version-pill" class="ww-ver-pill mono" data-alta-version>v2.9.0</span>
+                    <span id="ww-version-pill" class="ww-ver-pill mono" data-alta-version>v2.10.0</span>
                 </div>
                 <div class="ww-top-right">
+                    <button type="button" id="ww-btn-pt" class="ww-chip-btn ww-pt-btn mono" title="Portal PT SISTEM ALTA">🏢 PT</button>
                     <button type="button" id="ww-btn-gallery" class="ww-chip-btn mono" title="Galeri Gelar">🏅 <span id="ww-gallery-count">0/13</span></button>
                     <button type="button" id="ww-btn-mute" class="ww-chip-btn" aria-label="Bisukan suara">🔊</button>
                     <button type="button" id="ww-btn-refresh" class="ww-chip-btn" title="Segarkan pengaturan live">↻</button>
@@ -342,5 +344,6 @@
     <script src="./js/wawancara-ai.js"></script>
     <script src="./js/wawancara-engine.js"></script>
     <script src="./js/wawancara-ui.js"></script>
+    <script src="./js/pt-alta-client.js"></script>
 </body>
 </html>

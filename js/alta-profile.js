@@ -228,6 +228,9 @@
             skills,
             roleStatus,
             companyTitle: raw.companyTitle ? cleanText(raw.companyTitle, 32) : null,
+            team: raw.team ? cleanText(raw.team, 32) : '',
+            teamColor: /^#[0-9a-f]{3,6}$/i.test(String(raw.teamColor || '')) ? String(raw.teamColor) : '',
+            isTeamLead: Boolean(raw.isTeamLead),
             joinedAt: /^\d{4}-\d{2}-\d{2}$/.test(String(raw.joinedAt || '')) ? String(raw.joinedAt) : todayYmd(),
             updatedAt: Number(raw.updatedAt) || Date.now()
         };
@@ -793,6 +796,19 @@
         }
     }
 
+    function syncCompanyBadge(info) {
+        if (!info || typeof info !== 'object') return getProfile();
+        const cur = getOrCreateProfile();
+        const merged = Object.assign({}, cur, {
+            roleStatus: info.roleStatus || cur.roleStatus,
+            companyTitle: info.companyTitle !== undefined ? info.companyTitle : cur.companyTitle,
+            team: info.team !== undefined ? info.team : cur.team,
+            teamColor: info.teamColor !== undefined ? info.teamColor : cur.teamColor,
+            isTeamLead: Boolean(info.isTeamLead)
+        });
+        return saveProfile(merged);
+    }
+
     global.ALTA_PROFILE = {
         ALLOWED_SKILLS,
         AVATARS,
@@ -803,6 +819,7 @@
         getProfile,
         getOrCreateProfile,
         saveProfile,
+        syncCompanyBadge,
         getPublicProfile,
         getCvSummaryForInterview,
         compressPhotoTo15Kb,

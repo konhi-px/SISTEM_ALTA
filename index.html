@@ -21,6 +21,7 @@
     <script src="./js/alta-fx-guard.js"></script>
     <link rel="stylesheet" href="./css/alta-theme.css">
     <link rel="stylesheet" href="./css/alta-studio.css">
+    <link rel="stylesheet" href="./css/pt-alta.css">
     <link id="tw-compiled" rel="stylesheet" href="./css/alta-tailwind.css">
 </head>
 <body class="px-3 sm:px-4 flex flex-col items-center justify-start">
@@ -42,7 +43,7 @@
         <div class="flex items-center justify-between gap-1.5 w-full min-w-0">
             <div class="flex items-center gap-1.5 min-w-0">
                 <div class="dual-mode-brand truncate">PT SISTEM ALTA</div>
-                <button type="button" id="ui-build-version-btn" onclick="openUpdateLogsModal()" title="Klik untuk melihat catatan pembaruan" class="px-1.5 py-0.5 rounded bg-slate-900 border border-cyan-500/40 font-mono text-[9px] font-bold text-cyan-300 hover:border-cyan-300 shrink-0"><span id="ui-build-version-top" data-alta-version>v2.9.0</span></button>
+                <button type="button" id="ui-build-version-btn" onclick="openUpdateLogsModal()" title="Klik untuk melihat catatan pembaruan" class="px-1.5 py-0.5 rounded bg-slate-900 border border-cyan-500/40 font-mono text-[9px] font-bold text-cyan-300 hover:border-cyan-300 shrink-0"><span id="ui-build-version-top" data-alta-version>v2.10.0</span></button>
                 <span id="ui-online-pill" class="px-1.5 py-0.5 rounded bg-emerald-950/80 border border-emerald-500/40 font-mono text-[9px] font-bold text-emerald-300 shrink-0">🟢 <span id="ui-online-count">0</span></span>
             </div>
             <div class="flex items-center gap-1 shrink-0">
@@ -1689,7 +1690,7 @@
     <div id="modal-update-logs" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-3">
         <div class="status-frame rounded-xl w-full max-w-[460px] p-4 sm:p-5 space-y-3 font-mono text-xs max-h-[88dvh] overflow-y-auto border border-cyan-500/50">
             <div class="flex items-center justify-between pb-2 border-b border-cyan-500/35">
-                <span class="sys-title font-bold text-sm tracking-wider text-cyan-300">📜 CATATAN PEMBARUAN (<span id="modal-update-ver-label" data-alta-version>v2.9.0</span>)</span>
+                <span class="sys-title font-bold text-sm tracking-wider text-cyan-300">📜 CATATAN PEMBARUAN (<span id="modal-update-ver-label" data-alta-version>v2.10.0</span>)</span>
                 <button type="button" onclick="closeModal('modal-update-logs')" class="text-slate-400 hover:text-white text-base px-1">✕</button>
             </div>
             <div id="modal-update-logs-list" class="space-y-2 text-[11px]"></div>
@@ -1755,5 +1756,6 @@
     <script src="./js/alta-gameplay.js"></script>
     <script src="./js/alta-profile.js"></script>
     <script src="./js/alta-studio.js"></script>
+    <script src="./js/pt-alta-client.js"></script>
 </body>
 </html>

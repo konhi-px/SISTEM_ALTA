@@ -2135,6 +2135,9 @@
             } else {
                 state.presenceMap[snap.accountId] = payload;
             }
+            if (res && res.pvaRecruitment && globalScope.ALTA_PT_CLIENT && typeof globalScope.ALTA_PT_CLIENT.handleRecruitmentSignal === 'function') {
+                globalScope.ALTA_PT_CLIENT.handleRecruitmentSignal(res.pvaRecruitment);
+            }
             resetPresenceHeartbeatTimer(false);
             return true;
         } catch (err) {

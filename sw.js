@@ -1,4 +1,4 @@
-const ALTA_SW_CACHE = 'alta-pwa-v2.9.0';
+const ALTA_SW_CACHE = 'alta-pwa-v2.10.0';
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
@@ -37,6 +37,9 @@ const APP_SHELL_ASSETS = [
   './js/alta-studio.js',
   './js/admin-shell.js',
   './js/admin-studio.js',
+  './css/pt-alta.css',
+  './js/pt-alta-client.js',
+  './js/admin-pt-alta.js',
   './manifest.json',
   './public/icon.svg',
   './public/pwa-192x192.png',
@@ -82,6 +85,8 @@ function isApiNetworkOnlyRequest(url) {
     path.startsWith('/chat/') ||
     path.startsWith('/studio/') ||
     path.includes('/studio/') ||
+    path.startsWith('/pt-alta/') ||
+    path.includes('/pt-alta/') ||
     path.includes('/api/interview/room/') ||
     path === '/admin/presence'
   ) {

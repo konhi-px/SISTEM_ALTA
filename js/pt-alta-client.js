@@ -1,0 +1,911 @@
+/* ==========================================================================
+   PT SISTEM ALTA — Wave 2 Client Module (Popup Undangan PvA, Drawer 🏢 PT,
+   9 Tab Karyawan, REKRUT_SURAT 2-Canvas Ter-normalisasi, Anti-XSS 100% textContent)
+   Zero extra polling di index.html: menumpang /presence/heartbeat + BroadcastChannel.
+   ========================================================================== */
+(function (global) {
+    'use strict';
+
+    const API_BASE = 'https://alta-social-backend.opguwehmc.workers.dev';
+    const SAVE_KEY = 'SISTEM_ALTA_CANON_V6';
+    const PLAYER_KEY_STORAGE = 'ALTA_PLAYER_KEY';
+    const DISMISS_WAVE_KEY = 'ALTA_DISMISSED_WAVE_ID';
+    const MAX_SIG_POINTS = 150;
+    const MAX_SIG_STROKES = 24;
+
+    let popupEl = null;
+    let drawerEl = null;
+    let activeTab = 'idcard';
+    let lastPublic = null;
+    let lastMe = null;
+    let busy = false;
+    let msgText = '';
+    let msgErr = false;
+
+    function el(tag, cls, text) {
+        const n = document.createElement(tag);
+        if (cls) n.className = cls;
+        if (text !== undefined && text !== null) n.textContent = String(text);
+        return n;
+    }
+
+    function clearEl(n) {
+        while (n && n.firstChild) n.removeChild(n.firstChild);
+    }
+
+    function readAuth() {
+        let playerId = '';
+        let playerSecret = '';
+        try {
+            const raw = global.localStorage && global.localStorage.getItem(SAVE_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                playerId = String((parsed && (parsed.accountId || parsed.playerId)) || '').trim().toUpperCase();
+                playerSecret = String((parsed && parsed.playerSecret) || '').trim();
+            }
+            if (!playerSecret) {
+                playerSecret = String((global.localStorage && global.localStorage.getItem(PLAYER_KEY_STORAGE)) || '').trim();
+            }
+        } catch (_) {}
+        return { playerId, playerSecret, isVerified: Boolean(/^ALTA-[A-Z0-9]{4,10}$/.test(playerId) && playerSecret.length >= 6) };
+    }
+
+    function showBannerMsg(txt, isErr) {
+        msgText = String(txt || '');
+        msgErr = Boolean(isErr);
+        const box = document.getElementById('pt-client-msg');
+        if (box) {
+            box.textContent = msgText;
+            box.style.color = msgErr ? '#fecaca' : '#a7f3d0';
+            box.classList.toggle('hidden', !msgText);
+        }
+    }
+
+    async function apiGet(path) {
+        const res = await fetch(`${API_BASE}${path}`, { cache: 'no-store' });
+        const data = await res.json().catch(() => null);
+        return { ok: res.ok, status: res.status, data };
+    }
+
+    async function apiPost(path, body) {
+        const res = await fetch(`${API_BASE}${path}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body || {})
+        });
+        const data = await res.json().catch(() => null);
+        return { ok: res.ok, status: res.status, data };
+    }
+
+    // ---------- NORMALIZED CANVAS SIGNATURE (0..1, max 150 points) ----------
+    function renderStrokesToCanvas(canvas, strokes, color) {
+        if (!canvas || !canvas.getContext) return;
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width || 300;
+        const h = canvas.height || 100;
+        ctx.clearRect(0, 0, w, h);
+        if (!Array.isArray(strokes) || !strokes.length) return;
+        ctx.strokeStyle = color || '#0f172a';
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        strokes.forEach(stroke => {
+            if (!Array.isArray(stroke) || stroke.length < 2) return;
+            ctx.beginPath();
+            stroke.forEach((pt, i) => {
+                const x = (Array.isArray(pt) ? Number(pt[0]) : Number(pt && pt.x)) * w;
+                const y = (Array.isArray(pt) ? Number(pt[1]) : Number(pt && pt.y)) * h;
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            });
+            ctx.stroke();
+        });
+    }
+
+    function createSignaturePad(labelText) {
+        const wrap = el('div', 'pt-sig-wrap');
+        wrap.appendChild(el('label', 'pt-label', labelText || 'Tanda Tangan Digital (Gores di Kotak)'));
+        const canvas = document.createElement('canvas');
+        canvas.className = 'pt-sig-canvas';
+        canvas.width = 320;
+        canvas.height = 110;
+        wrap.appendChild(canvas);
+
+        const info = el('div', 'pt-muted', '0 / 150 titik');
+        const strokes = [];
+        let drawing = false;
+        let current = [];
+        let totalPts = 0;
+
+        function getNormPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            const src = e.touches && e.touches[0] ? e.touches[0] : e;
+            const x = Math.max(0, Math.min(1, (src.clientX - rect.left) / Math.max(1, rect.width)));
+            const y = Math.max(0, Math.min(1, (src.clientY - rect.top) / Math.max(1, rect.height)));
+            return [Math.round(x * 1000) / 1000, Math.round(y * 1000) / 1000];
+        }
+
+        function start(e) {
+            if (strokes.length >= MAX_SIG_STROKES || totalPts >= MAX_SIG_POINTS) return;
+            e.preventDefault();
+            drawing = true;
+            const p = getNormPos(e);
+            current = [p];
+            strokes.push(current);
+            totalPts++;
+            renderStrokesToCanvas(canvas, strokes, '#0f172a');
+            info.textContent = `${totalPts} / ${MAX_SIG_POINTS} titik`;
+        }
+
+        function move(e) {
+            if (!drawing) return;
+            e.preventDefault();
+            if (totalPts >= MAX_SIG_POINTS) { drawing = false; return; }
+            const p = getNormPos(e);
+            const last = current[current.length - 1];
+            if (last && Math.hypot(p[0] - last[0], p[1] - last[1]) < 0.025) return;
+            current.push(p);
+            totalPts++;
+            renderStrokesToCanvas(canvas, strokes, '#0f172a');
+            info.textContent = `${totalPts} / ${MAX_SIG_POINTS} titik`;
+        }
+
+        function end() { drawing = false; }
+
+        canvas.addEventListener('pointerdown', start);
+        canvas.addEventListener('pointermove', move);
+        global.addEventListener('pointerup', end);
+
+        const row = el('div', 'pt-row-between');
+        const clrBtn = el('button', 'pt-btn pt-btn-sm', 'Hapus Tanda Tangan');
+        clrBtn.type = 'button';
+        clrBtn.onclick = () => {
+            strokes.length = 0;
+            current = [];
+            totalPts = 0;
+            renderStrokesToCanvas(canvas, [], '#0f172a');
+            info.textContent = `0 / ${MAX_SIG_POINTS} titik`;
+        };
+        row.appendChild(info);
+        row.appendChild(clrBtn);
+        wrap.appendChild(row);
+
+        return {
+            el: wrap,
+            getStrokes: () => strokes.filter(s => s.length >= 2),
+            clear: () => clrBtn.click()
+        };
+    }
+
+    // ---------- RECRUITMENT POPUP (PIGGYBACKED, 1x PER WAVE) ----------
+    function handleRecruitmentSignal(rec) {
+        if (!rec || !rec.active || !rec.waveId) return false;
+        try {
+            if (global.sessionStorage && global.sessionStorage.getItem(DISMISS_WAVE_KEY) === rec.waveId) {
+                return false;
+            }
+        } catch (_) {}
+        if (document.getElementById('pt-recruit-popup')) return false;
+        showRecruitmentPopup(rec);
+        return true;
+    }
+
+    function showRecruitmentPopup(rec) {
+        if (!document.body) return;
+        if (popupEl && popupEl.parentNode) popupEl.parentNode.removeChild(popupEl);
+        const ov = el('div', 'pt-overlay');
+        ov.id = 'pt-recruit-popup';
+        const card = el('div', 'pt-popup-card');
+        card.appendChild(el('div', 'pt-popup-kicker', 'PT SISTEM ALTA • UNDANGAN REKRUTMEN LIVE'));
+        card.appendChild(el('h3', 'pt-popup-title', 'Admin Membuka Rekrutmen (Jadi HRD)!'));
+        if (rec.bossNote) {
+            card.appendChild(el('div', 'pt-muted', `"${rec.bossNote}"`));
+        }
+        const meta = el('div', 'pt-popup-meta');
+        const p1 = el('div', 'pt-popup-stat');
+        p1.appendChild(el('div', 'pt-popup-stat-lbl', 'Posisi'));
+        p1.appendChild(el('div', 'pt-popup-stat-val', rec.positionTitle || 'Staff Studio'));
+        const p2 = el('div', 'pt-popup-stat');
+        p2.appendChild(el('div', 'pt-popup-stat-lbl', 'Tawaran Gaji'));
+        p2.appendChild(el('div', 'pt-popup-stat-val', `${Number(rec.salaryOfferGold) || 0} G`));
+        meta.appendChild(p1);
+        meta.appendChild(p2);
+        card.appendChild(meta);
+
+        const row = el('div', 'pt-btn-row');
+        const joinBtn = el('button', 'pt-btn pt-btn-amber', '🎤 Gabung Jadi Pelamar');
+        joinBtn.type = 'button';
+        joinBtn.style.flex = '1';
+        joinBtn.onclick = () => {
+            try { global.sessionStorage.setItem(DISMISS_WAVE_KEY, rec.waveId); } catch (_) {}
+            const rc = encodeURIComponent(String(rec.roomCode || ''));
+            global.location.href = `./wawancara.html${rc ? `?pva=${rc}` : ''}`;
+        };
+        const skipBtn = el('button', 'pt-btn', 'Nanti Saja');
+        skipBtn.type = 'button';
+        skipBtn.onclick = () => {
+            try { global.sessionStorage.setItem(DISMISS_WAVE_KEY, rec.waveId); } catch (_) {}
+            ov.remove();
+            popupEl = null;
+        };
+        row.appendChild(joinBtn);
+        row.appendChild(skipBtn);
+        card.appendChild(row);
+        ov.appendChild(card);
+        document.body.appendChild(ov);
+        popupEl = ov;
+    }
+
+    // ---------- SYNC TO KTP & CV DIGITAL ----------
+    function syncToProfileCard(meData) {
+        if (!meData || !meData.employee || !global.ALTA_PROFILE) return;
+        const emp = meData.employee;
+        if (typeof global.ALTA_PROFILE.syncCompanyBadge === 'function') {
+            global.ALTA_PROFILE.syncCompanyBadge({
+                roleStatus: emp.roleStatus || 'Karyawan Tetap',
+                companyTitle: emp.companyTitle || 'Staff',
+                team: emp.teamName || '',
+                teamColor: emp.teamColor || '',
+                isTeamLead: Boolean(emp.isTeamLead)
+            });
+        }
+    }
+
+    // ---------- DATA LOADING ----------
+    async function loadData() {
+        const pub = await apiGet('/pt-alta/public/summary');
+        if (pub.ok && pub.data && pub.data.ok) {
+            lastPublic = pub.data;
+        }
+        const auth = readAuth();
+        if (auth.isVerified) {
+            const me = await apiPost('/pt-alta/me', { playerId: auth.playerId, playerSecret: auth.playerSecret });
+            if (me.ok && me.data && me.data.ok) {
+                lastMe = me.data;
+                syncToProfileCard(lastMe);
+            }
+        } else {
+            lastMe = null;
+        }
+    }
+
+    // ---------- DRAWER UI (9 TABS) ----------
+    const TABS = [
+        { id: 'idcard', label: '🪪 ID Card' },
+        { id: 'team', label: '👥 Tim Saya' },
+        { id: 'absen', label: '⏰ Absen' },
+        { id: 'missions', label: '🎯 Misi Bos' },
+        { id: 'projects', label: '📦 Proyek' },
+        { id: 'letters', label: '📜 Surat' },
+        { id: 'requests', label: '📝 Pengajuan' },
+        { id: 'ranking', label: '🏆 Ranking & Vote' },
+        { id: 'payroll', label: '💰 Slip Gaji' }
+    ];
+
+    function ensureDrawer() {
+        if (drawerEl) return drawerEl;
+        const ov = el('div', 'pt-overlay hidden');
+        ov.id = 'pt-alta-drawer';
+        const card = el('div', 'pt-drawer-card');
+
+        const head = el('div', 'pt-drawer-head');
+        head.appendChild(el('h3', 'pt-drawer-title', '🏢 PT SISTEM ALTA — Portal Karyawan'));
+        const closeBtn = el('button', 'pt-btn pt-btn-sm', '✕ Tutup');
+        closeBtn.type = 'button';
+        closeBtn.onclick = () => ov.classList.add('hidden');
+        head.appendChild(closeBtn);
+        card.appendChild(head);
+
+        const tabs = el('div', 'pt-drawer-tabs');
+        tabs.id = 'pt-client-tabs';
+        TABS.forEach(t => {
+            const b = el('button', `pt-tab-btn${t.id === activeTab ? ' is-active' : ''}`, t.label);
+            b.type = 'button';
+            b.dataset.ptTab = t.id;
+            b.onclick = () => { activeTab = t.id; renderDrawer(); };
+            tabs.appendChild(b);
+        });
+        card.appendChild(tabs);
+
+        const msgBox = el('div', 'pt-card hidden');
+        msgBox.id = 'pt-client-msg';
+        msgBox.style.margin = '8px 12px 0';
+        msgBox.style.fontSize = '11.5px';
+        card.appendChild(msgBox);
+
+        const body = el('div', 'pt-drawer-body');
+        body.id = 'pt-client-body';
+        card.appendChild(body);
+        ov.appendChild(card);
+        document.body.appendChild(ov);
+        drawerEl = ov;
+        return ov;
+    }
+
+    function renderNotEmployeeNotice(container, title) {
+        const c = el('div', 'pt-card pt-card-gold');
+        c.appendChild(el('div', 'pt-card-title', title || 'Status: Belum Menjadi Karyawan Resmi'));
+        const auth = readAuth();
+        c.appendChild(el('div', 'pt-muted', auth.isVerified
+            ? 'Ikuti wawancara PvA saat Admin membuka rekrutmen, atau gunakan kode Surat Undangan (?pt_invite=...) dari karyawan aktif.'
+            : 'Mode TAMU LOKAL hanya simbolis (0 G & tidak masuk roster Payroll). Buat/muat akun resmi terlebih dahulu untuk fitur karyawan.'));
+        container.appendChild(c);
+    }
+
+    function renderDrawer() {
+        ensureDrawer();
+        document.querySelectorAll('#pt-client-tabs [data-pt-tab]').forEach(b => {
+            b.classList.toggle('is-active', b.dataset.ptTab === activeTab);
+        });
+        const body = document.getElementById('pt-client-body');
+        if (!body) return;
+        clearEl(body);
+        const me = lastMe;
+        const emp = me && me.employee;
+        const auth = readAuth();
+
+        // 1. ID CARD
+        if (activeTab === 'idcard') {
+            if (emp) {
+                const c = el('div', 'pt-card pt-card-gold');
+                const h = el('div', 'pt-card-head');
+                h.appendChild(el('span', 'pt-card-title', `${emp.jobIcon || '🪪'} ${emp.nickname}`));
+                h.appendChild(el('span', 'pt-badge pt-badge-amber', emp.roleStatus));
+                c.appendChild(h);
+                c.appendChild(el('div', 'pt-muted', `Kode: ${emp.memberCode} · NIK Fiktif: ${emp.nikFiktif || '-'}`));
+                c.appendChild(el('div', 'pt-muted', `Jabatan: ${emp.companyTitle} (Lv.${emp.jobLevel})`));
+                c.appendChild(el('div', 'pt-muted', `Tim: ${emp.teamName || 'Belum ada tim'}${emp.isTeamLead ? ' · ⭐ Ketua Tim' : ''}`));
+                c.appendChild(el('div', 'pt-muted', `Gaji Referensi: ${emp.salaryGold || 0} G · KPI: ${emp.kpiScore || 0} · SP: ${emp.spCount || 0} · Streak: ${emp.streak || 0} hari`));
+                body.appendChild(c);
+            } else {
+                renderNotEmployeeNotice(body);
+            }
+            if (lastPublic && lastPublic.bestEmployee) {
+                const b = el('div', 'pt-card');
+                b.appendChild(el('div', 'pt-card-title', `🏆 Karyawan Terbaik (${lastPublic.bestEmployee.month})`));
+                b.appendChild(el('div', 'pt-muted', `${lastPublic.bestEmployee.name} (${lastPublic.bestEmployee.memberCode})`));
+                body.appendChild(b);
+            }
+            // Input invite code shortcut
+            const invCard = el('div', 'pt-card');
+            invCard.appendChild(el('div', 'pt-card-title', '✉️ Punya Kode Surat Undangan?'));
+            const inp = el('input', 'pt-input');
+            inp.placeholder = 'Contoh: ALXXXXXX';
+            inp.maxLength = 12;
+            const btn = el('button', 'pt-btn pt-btn-amber pt-btn-sm', 'Buka Surat Undangan');
+            btn.type = 'button';
+            btn.onclick = () => openInvitePeekModal(inp.value.trim().toUpperCase());
+            invCard.appendChild(inp);
+            const r = el('div', 'pt-btn-row');
+            r.appendChild(btn);
+            invCard.appendChild(r);
+            body.appendChild(invCard);
+            return;
+        }
+
+        // 2. TIM SAYA & ORG CHART
+        if (activeTab === 'team') {
+            if (emp && me.teamMembers && me.teamMembers.length) {
+                const c = el('div', 'pt-card pt-card-gold');
+                c.appendChild(el('div', 'pt-card-title', `👥 ${emp.teamName || 'Tim Saya'} (${me.teamMembers.length})`));
+                me.teamMembers.forEach(m => {
+                    const row = el('div', 'pt-org-member');
+                    row.appendChild(el('span', '', `${m.isTeamLead ? '⭐ ' : ''}${m.nickname} (${m.memberCode})`));
+                    row.appendChild(el('span', 'pt-badge', m.companyTitle));
+                    c.appendChild(row);
+                });
+                body.appendChild(c);
+            }
+            const oc = el('div', 'pt-card');
+            oc.appendChild(el('div', 'pt-card-title', '🗺️ Struktur Organisasi PT SISTEM ALTA'));
+            const grid = el('div', 'pt-org-grid');
+            ((lastPublic && lastPublic.teams) || []).forEach(t => {
+                const box = el('div', 'pt-org-team');
+                box.style.borderTopColor = t.colorTag || '#f59e0b';
+                box.appendChild(el('div', 'pt-org-team-name', `${t.name} (${t.memberCount})`));
+                if (!t.members || !t.members.length) {
+                    box.appendChild(el('div', 'pt-muted', 'Belum ada anggota'));
+                } else {
+                    t.members.forEach(m => {
+                        const mr = el('div', 'pt-org-member');
+                        mr.appendChild(el('span', '', `${m.isTeamLead ? '⭐ ' : ''}${m.nickname}`));
+                        mr.appendChild(el('span', '', m.companyTitle));
+                        box.appendChild(mr);
+                    });
+                }
+                grid.appendChild(box);
+            });
+            oc.appendChild(grid);
+            body.appendChild(oc);
+            return;
+        }
+
+        // 3. ABSENSI WITA
+        if (activeTab === 'absen') {
+            if (!emp) return renderNotEmployeeNotice(body, 'Absensi Khusus Karyawan Resmi');
+            const c = el('div', 'pt-card pt-card-gold');
+            c.appendChild(el('div', 'pt-card-title', '⏰ Absensi Harian (WITA / UTC+8)'));
+            const td = me.todayAttendance;
+            c.appendChild(el('div', 'pt-muted', td
+                ? `Hari ini: Masuk ${td.inHm || '-'} · Pulang ${td.outHm || '-'} · Status: ${td.status}`
+                : 'Belum absen hari ini.'));
+            c.appendChild(el('div', 'pt-muted', `Streak kehadiran: ${emp.streak || 0} hari · Total: ${emp.attendanceDays || 0} hari`));
+            const row = el('div', 'pt-btn-row');
+            const bIn = el('button', 'pt-btn pt-btn-ok', '✅ Absen Masuk');
+            bIn.type = 'button';
+            bIn.disabled = Boolean(td && td.inAt) || busy;
+            bIn.onclick = async () => {
+                busy = true;
+                const res = await apiPost('/pt-alta/me/attendance', { playerId: auth.playerId, playerSecret: auth.playerSecret, mode: 'in' });
+                busy = false;
+                if (!res.ok || !res.data || !res.data.ok) return showBannerMsg((res.data && res.data.error) || 'Gagal absen masuk.', true);
+                showBannerMsg(`Absen Masuk berhasil (${res.data.attendance.status})!`, false);
+                await loadData();
+                renderDrawer();
+            };
+            const bOut = el('button', 'pt-btn pt-btn-amber', '🏁 Absen Pulang');
+            bOut.type = 'button';
+            bOut.disabled = !td || Boolean(td.outAt) || busy;
+            bOut.onclick = async () => {
+                busy = true;
+                const res = await apiPost('/pt-alta/me/attendance', { playerId: auth.playerId, playerSecret: auth.playerSecret, mode: 'out' });
+                busy = false;
+                if (!res.ok || !res.data || !res.data.ok) return showBannerMsg((res.data && res.data.error) || 'Gagal absen pulang.', true);
+                showBannerMsg(`Absen Pulang tercatat (${res.data.attendance.status})!`, false);
+                await loadData();
+                renderDrawer();
+            };
+            row.appendChild(bIn);
+            row.appendChild(bOut);
+            c.appendChild(row);
+            body.appendChild(c);
+            const hCard = el('div', 'pt-card');
+            hCard.appendChild(el('div', 'pt-card-title', 'Riwayat Absensi Terbaru'));
+            (me.attendanceHistory || []).forEach(a => {
+                hCard.appendChild(el('div', 'pt-muted', `${a.ymd} · ${a.inHm || '-'}–${a.outHm || '-'} · ${a.status}`));
+            });
+            body.appendChild(hCard);
+            return;
+        }
+
+        // 4. MISI BOS
+        if (activeTab === 'missions') {
+            if (!emp) return renderNotEmployeeNotice(body, 'Misi Bos Khusus Karyawan Resmi');
+            const list = me.missions || [];
+            if (!list.length) body.appendChild(el('div', 'pt-card', 'Belum ada misi aktif dari Bos.'));
+            list.forEach(m => {
+                const c = el('div', 'pt-card');
+                const h = el('div', 'pt-card-head');
+                h.appendChild(el('span', 'pt-card-title', m.title));
+                h.appendChild(el('span', 'pt-badge pt-badge-amber', `${m.rewardGold || 0} G`));
+                c.appendChild(h);
+                c.appendChild(el('div', 'pt-muted', m.instruction || '-'));
+                if (m.mySubmission) {
+                    c.appendChild(el('div', 'pt-badge pt-badge-cyan', `Status laporan: ${m.mySubmission.status}`));
+                }
+                const ta = el('textarea', 'pt-textarea');
+                ta.maxLength = 240;
+                ta.placeholder = 'Tulis laporan progres (maks 240 karakter)...';
+                ta.value = m.mySubmission ? m.mySubmission.report : '';
+                const b = el('button', 'pt-btn pt-btn-ok pt-btn-sm', 'Kirim Laporan');
+                b.type = 'button';
+                b.onclick = async () => {
+                    const res = await apiPost('/pt-alta/me/mission-report', { playerId: auth.playerId, playerSecret: auth.playerSecret, missionId: m.id, report: ta.value });
+                    if (!res.ok || !res.data || !res.data.ok) return showBannerMsg((res.data && res.data.error) || 'Gagal kirim laporan.', true);
+                    showBannerMsg('Laporan misi terkirim (menunggu review Bos).', false);
+                    await loadData();
+                    renderDrawer();
+                };
+                c.appendChild(ta);
+                const br = el('div', 'pt-btn-row'); br.appendChild(b); c.appendChild(br);
+                body.appendChild(c);
+            });
+            return;
+        }
+
+        // 5. PROYEK & REKRUT_SURAT
+        if (activeTab === 'projects') {
+            if (emp) {
+                const invBtnCard = el('div', 'pt-card pt-card-gold');
+                invBtnCard.appendChild(el('div', 'pt-card-title', '✉️ Buat Surat Undangan Rekrutmen (REKRUT_SURAT)'));
+                invBtnCard.appendChild(el('div', 'pt-muted', 'Ajak teman bergabung dengan surat bertanda tangan digital 2 pihak + ACC Bos.'));
+                const openInv = el('button', 'pt-btn pt-btn-amber', '✍️ Buat Surat Undangan');
+                openInv.type = 'button';
+                openInv.onclick = () => openCreateInviteModal('');
+                const r = el('div', 'pt-btn-row'); r.appendChild(openInv); invBtnCard.appendChild(r);
+                body.appendChild(invBtnCard);
+            }
+            const list = (me && me.projects) || [];
+            if (!list.length) body.appendChild(el('div', 'pt-card', 'Belum ada proyek berjalan.'));
+            list.forEach(p => {
+                const c = el('div', 'pt-card');
+                const h = el('div', 'pt-card-head');
+                h.appendChild(el('span', 'pt-card-title', `${p.type === 'REKRUT_SURAT' ? '✉️ ' : '📦 '}${p.title}`));
+                h.appendChild(el('span', 'pt-badge pt-badge-cyan', p.status));
+                c.appendChild(h);
+                c.appendChild(el('div', 'pt-muted', p.desc || ''));
+                const bar = el('div', 'pt-progress');
+                const fill = el('div', 'pt-progress-fill');
+                fill.style.width = `${p.progress || 0}%`;
+                bar.appendChild(fill);
+                c.appendChild(bar);
+                c.appendChild(el('div', 'pt-muted', p.type === 'REKRUT_SURAT'
+                    ? `Target: ${p.completedCount || 0}/${p.targetCount || 0} · Bonus Pengundang: ${p.inviterBonusGold || 0} G · Diundang: ${p.inviteeBonusGold || 0} G`
+                    : `Progres: ${p.progress || 0}% · Bonus Pool: ${p.bonusPoolGold || 0} G`));
+                if (emp && p.type === 'REKRUT_SURAT') {
+                    const b = el('button', 'pt-btn pt-btn-amber pt-btn-sm', '✍️ Undang untuk Proyek Ini');
+                    b.type = 'button';
+                    b.onclick = () => openCreateInviteModal(p.id, p.defaultPosition, p.defaultTeamId);
+                    const br = el('div', 'pt-btn-row'); br.appendChild(b); c.appendChild(br);
+                }
+                body.appendChild(c);
+            });
+            return;
+        }
+
+        // 6. SURAT RESMI
+        if (activeTab === 'letters') {
+            const list = (me && me.letters) || [];
+            if (!list.length) body.appendChild(el('div', 'pt-card', 'Kotak surat resmi masih kosong.'));
+            list.forEach(l => {
+                const c = el('div', 'pt-letterhead');
+                const top = el('div', 'pt-letterhead-top');
+                top.appendChild(el('div', 'pt-letterhead-co', 'PT SISTEM ALTA'));
+                top.appendChild(el('div', 'pt-letterhead-no', `${l.letterNo} · ${l.tag || l.type} · ${l.status}`));
+                c.appendChild(top);
+                c.appendChild(el('div', '', l.title || ''));
+                const p = el('div', '', l.body || '');
+                p.style.fontSize = '12px';
+                p.style.marginTop = '4px';
+                c.appendChild(p);
+                if (l.inviteCode) {
+                    const share = el('div', '', `Kode: ${l.inviteCode} · Link: ./wawancara.html?pt_invite=${l.inviteCode}`);
+                    share.style.fontSize = '10.5px'; share.style.marginTop = '6px'; share.style.fontFamily = 'monospace';
+                    c.appendChild(share);
+                }
+                if (l.status === 'ACC') {
+                    c.appendChild(el('div', 'pt-acc-stamp', 'ACC BOS'));
+                }
+                if (emp && ['SP1', 'SP2', 'SP3', 'PHK', 'SK'].includes(l.type) && l.status === 'ISSUED') {
+                    const ackBtn = el('button', 'pt-btn pt-btn-amber pt-btn-sm', '✍️ Tanda Tangani Telah Membaca');
+                    ackBtn.type = 'button';
+                    ackBtn.style.marginTop = '8px';
+                    ackBtn.onclick = () => openAckModal(l);
+                    c.appendChild(ackBtn);
+                }
+                body.appendChild(c);
+            });
+            return;
+        }
+
+        // 7. PENGAJUAN & CURHAT
+        if (activeTab === 'requests') {
+            if (!emp) return renderNotEmployeeNotice(body, 'Pengajuan Khusus Karyawan Resmi');
+            const cap = (me.settings && me.settings.reimburseCapGold) || 500;
+            const form = el('div', 'pt-card pt-card-gold');
+            form.appendChild(el('div', 'pt-card-title', `📝 Pengajuan Baru (Maks 2 aktif · Cap Reimburse ${cap} G)`));
+            const selKind = el('select', 'pt-select');
+            [['REIMBURSE', 'Reimburse / Lembur'], ['RAISE', 'Kenaikan Gaji'], ['TRANSFER', 'Pindah Tim'], ['IZIN', 'Izin'], ['CUTI', 'Cuti'], ['RESIGN', 'Resign']].forEach(([v, lbl]) => {
+                const o = document.createElement('option'); o.value = v; o.textContent = lbl; selKind.appendChild(o);
+            });
+            const selSub = el('select', 'pt-select');
+            ['Kopi Sachet', 'Tambal Ban', 'Kuota Internet', 'Lemburan', 'Lainnya'].forEach(lbl => {
+                const o = document.createElement('option'); o.value = lbl; o.textContent = lbl; selSub.appendChild(o);
+            });
+            const inpAmt = el('input', 'pt-input'); inpAmt.type = 'number'; inpAmt.min = '0'; inpAmt.max = String(cap); inpAmt.value = '0';
+            const inpReason = el('textarea', 'pt-textarea'); inpReason.maxLength = 160; inpReason.placeholder = 'Tulis alasan singkat...';
+            form.appendChild(el('label', 'pt-label', 'Jenis Pengajuan')); form.appendChild(selKind);
+            form.appendChild(el('label', 'pt-label', 'Kategori (untuk Reimburse)')); form.appendChild(selSub);
+            form.appendChild(el('label', 'pt-label', 'Nominal Gold (default 0 G)')); form.appendChild(inpAmt);
+            form.appendChild(el('label', 'pt-label', 'Alasan')); form.appendChild(inpReason);
+            const btnSend = el('button', 'pt-btn pt-btn-amber', 'Kirim Pengajuan');
+            btnSend.type = 'button';
+            btnSend.onclick = async () => {
+                const res = await apiPost('/pt-alta/me/request', {
+                    playerId: auth.playerId, playerSecret: auth.playerSecret,
+                    kind: selKind.value, subtype: selSub.value, amountGold: Number(inpAmt.value) || 0, reason: inpReason.value
+                });
+                if (!res.ok || !res.data || !res.data.ok) return showBannerMsg((res.data && res.data.error) || 'Gagal kirim pengajuan.', true);
+                showBannerMsg('Pengajuan masuk antrean Bos (tidak ada auto-deduct).', false);
+                await loadData(); renderDrawer();
+            };
+            const br = el('div', 'pt-btn-row'); br.appendChild(btnSend); form.appendChild(br);
+            body.appendChild(form);
+
+            // Curhat / Kotak Saran
+            const fbCard = el('div', 'pt-card');
+            fbCard.appendChild(el('div', 'pt-card-title', '💬 Kotak Saran & Curhat (Khusus Bos, cooldown 60d)'));
+            const fbText = el('textarea', 'pt-textarea'); fbText.maxLength = 200; fbText.placeholder = 'Tulis saran atau curhat kantor...';
+            const chkLbl = el('label', 'pt-muted'); chkLbl.style.display = 'flex'; chkLbl.style.gap = '6px'; chkLbl.style.alignItems = 'center'; chkLbl.style.marginTop = '6px';
+            const chk = document.createElement('input'); chk.type = 'checkbox'; chk.checked = true;
+            chkLbl.appendChild(chk); chkLbl.appendChild(document.createTextNode('Kirim sebagai Anonim'));
+            const fbBtn = el('button', 'pt-btn pt-btn-sm', 'Kirim Curhat');
+            fbBtn.type = 'button';
+            fbBtn.onclick = async () => {
+                const res = await apiPost('/pt-alta/me/feedback', { playerId: auth.playerId, playerSecret: auth.playerSecret, text: fbText.value, anonymous: chk.checked });
+                if (!res.ok || !res.data || !res.data.ok) return showBannerMsg((res.data && res.data.error) || 'Gagal kirim curhat.', true);
+                fbText.value = '';
+                showBannerMsg('Curhat terkirim aman ke kotak Bos.', false);
+            };
+            fbCard.appendChild(fbText); fbCard.appendChild(chkLbl);
+            const fbr = el('div', 'pt-btn-row'); fbr.appendChild(fbBtn); fbCard.appendChild(fbr);
+            body.appendChild(fbCard);
+
+            (me.requests || []).forEach(rq => {
+                const c = el('div', 'pt-card');
+                c.appendChild(el('div', 'pt-card-title', `${rq.kind} · ${rq.subtype} (${rq.amountGold || 0} G) — ${rq.status}`));
+                c.appendChild(el('div', 'pt-muted', rq.reason));
+                body.appendChild(c);
+            });
+            return;
+        }
+
+        // 8. RANKING & VOTING
+        if (activeTab === 'ranking') {
+            const v = (me && me.vote) || (lastPublic && lastPublic.vote);
+            if (v) {
+                const vc = el('div', 'pt-card pt-card-gold');
+                vc.appendChild(el('div', 'pt-card-title', `🗳️ Voting Kantor: ${v.question}`));
+                (v.options || []).forEach(opt => {
+                    const row = el('div', 'pt-row-between');
+                    row.style.marginTop = '6px';
+                    row.appendChild(el('span', 'pt-muted', `${opt.label} (${opt.count} suara)`));
+                    if (emp) {
+                        const vb = el('button', `pt-btn pt-btn-sm${v.myVote === opt.id ? ' pt-btn-ok' : ''}`, v.myVote === opt.id ? '✅ Dipilih' : 'Pilih');
+                        vb.type = 'button';
+                        vb.onclick = async () => {
+                            const res = await apiPost('/pt-alta/me/vote', { playerId: auth.playerId, playerSecret: auth.playerSecret, optionId: opt.id });
+                            if (!res.ok || !res.data || !res.data.ok) return showBannerMsg((res.data && res.data.error) || 'Gagal voting.', true);
+                            showBannerMsg('Suara kamu tercatat!', false);
+                            await loadData(); renderDrawer();
+                        };
+                        row.appendChild(vb);
+                    }
+                    vc.appendChild(row);
+                });
+                body.appendChild(vc);
+            }
+            const lbs = (me && me.leaderboards) || (lastPublic && lastPublic.leaderboards);
+            if (!lbs) {
+                body.appendChild(el('div', 'pt-card', 'Papan peringkat sedang dinonaktifkan Bos.'));
+            } else {
+                const sections = [
+                    ['🏆 Karyawan Teladan (KPI)', lbs.teladan, e => `${e.kpiScore} KPI`],
+                    ['🤝 Top HRD Jalur Orang Dalam', lbs.topHrd, e => `${e.recruitAccCount} ACC`],
+                    ['⏰ Paling Rajin Absen', lbs.rajinAbsen, e => `${e.streak} hari`],
+                    ['📎 Kolektor SP', lbs.kolektorSp, e => `${e.spCount} SP`]
+                ];
+                sections.forEach(([title, arr, fmt]) => {
+                    const c = el('div', 'pt-card');
+                    c.appendChild(el('div', 'pt-card-title', title));
+                    if (!arr || !arr.length) c.appendChild(el('div', 'pt-muted', 'Belum ada data'));
+                    else arr.forEach((item, i) => {
+                        const row = el('div', 'pt-org-member');
+                        row.appendChild(el('span', '', `#${i + 1} ${item.nickname} (${item.memberCode})`));
+                        row.appendChild(el('span', 'pt-badge', fmt(item)));
+                        c.appendChild(row);
+                    });
+                    body.appendChild(c);
+                });
+            }
+            return;
+        }
+
+        // 9. SLIP GAJI
+        if (activeTab === 'payroll') {
+            if (!emp) return renderNotEmployeeNotice(body, 'Slip Gaji Khusus Karyawan Resmi');
+            const list = me.payrollSlips || [];
+            if (!list.length) body.appendChild(el('div', 'pt-card', 'Belum ada slip gaji atau bonus.'));
+            list.forEach(s => {
+                const c = el('div', 'pt-card');
+                const h = el('div', 'pt-card-head');
+                h.appendChild(el('span', 'pt-card-title', `${s.category}: ${s.label}`));
+                const badgeCls = s.status === 'PAID' ? 'pt-badge-ok' : (s.status === 'CANCELLED' ? 'pt-badge-err' : 'pt-badge-amber');
+                h.appendChild(el('span', `pt-badge ${badgeCls}`, s.status === 'PAID' ? 'Dibayar!' : (s.status === 'CANCELLED' ? 'Dibatalkan' : 'Menunggu konfirmasi Admin...')));
+                c.appendChild(h);
+                c.appendChild(el('div', 'pt-muted', `${s.amountGold || 0} G · ID: ${s.payoutId} · ${s.wita || ''}`));
+                if (s.cancelReason) c.appendChild(el('div', 'pt-muted', `Alasan batal: ${s.cancelReason}`));
+                body.appendChild(c);
+            });
+        }
+    }
+
+    // ---------- MODALS: CREATE INVITE, PEEK/SIGN INVITE, ACK LETTER ----------
+    function openCreateInviteModal(projectId, defaultPos, defaultTeamId) {
+        const auth = readAuth();
+        if (!auth.isVerified) return showBannerMsg('Harus login akun resmi.', true);
+        const ov = el('div', 'pt-overlay');
+        const card = el('div', 'pt-popup-card');
+        card.style.maxWidth = '420px';
+        card.appendChild(el('h3', 'pt-popup-title', '✍️ Buat Surat Undangan (REKRUT_SURAT)'));
+        const inpPos = el('input', 'pt-input'); inpPos.value = defaultPos || 'Staff'; inpPos.maxLength = 30;
+        const inpMsg = el('textarea', 'pt-textarea'); inpMsg.maxLength = 120; inpMsg.placeholder = 'Pesan ajakan bergabung (maks 120 karakter)...';
+        const sigPad = createSignaturePad('Tanda Tangan Pengundang (0..1, maks 150 titik)');
+        card.appendChild(el('label', 'pt-label', 'Jabatan yang Ditawarkan')); card.appendChild(inpPos);
+        card.appendChild(el('label', 'pt-label', 'Pesan Undangan')); card.appendChild(inpMsg);
+        card.appendChild(sigPad.el);
+        const status = el('div', 'pt-muted'); status.style.marginTop = '6px';
+        card.appendChild(status);
+
+        const row = el('div', 'pt-btn-row');
+        const send = el('button', 'pt-btn pt-btn-amber', 'Terbitkan Surat (TTL 24 Jam)');
+        send.type = 'button';
+        send.onclick = async () => {
+            const strokes = sigPad.getStrokes();
+            if (!strokes.length) { status.textContent = 'Tanda tangan wajib digoreskan.'; return; }
+            send.disabled = true;
+            const res = await apiPost('/pt-alta/me/invite-create', {
+                playerId: auth.playerId, playerSecret: auth.playerSecret,
+                projectId: projectId || '', positionTitle: inpPos.value, teamId: defaultTeamId || '',
+                message: inpMsg.value, signature: strokes
+            });
+            send.disabled = false;
+            if (!res.ok || !res.data || !res.data.ok) {
+                status.textContent = (res.data && res.data.error) || 'Gagal menerbitkan surat.';
+                return;
+            }
+            const link = `./wawancara.html?pt_invite=${res.data.inviteCode}`;
+            showBannerMsg(`Surat terbit! Kode: ${res.data.inviteCode} (${link})`, false);
+            ov.remove();
+            await loadData();
+            activeTab = 'letters';
+            renderDrawer();
+        };
+        const close = el('button', 'pt-btn', 'Batal'); close.type = 'button'; close.onclick = () => ov.remove();
+        row.appendChild(send); row.appendChild(close);
+        card.appendChild(row);
+        ov.appendChild(card);
+        document.body.appendChild(ov);
+    }
+
+    async function openInvitePeekModal(code) {
+        if (!code) return;
+        const res = await apiGet(`/pt-alta/invite/peek?code=${encodeURIComponent(code)}`);
+        if (!res.ok || !res.data || !res.data.ok) {
+            showBannerMsg((res.data && res.data.error) || 'Surat undangan tidak ditemukan.', true);
+            return;
+        }
+        const l = res.data.letter;
+        const auth = readAuth();
+        const ov = el('div', 'pt-overlay');
+        const card = el('div', 'pt-popup-card');
+        card.style.maxWidth = '430px';
+
+        const lh = el('div', 'pt-letterhead');
+        const top = el('div', 'pt-letterhead-top');
+        top.appendChild(el('div', 'pt-letterhead-co', 'PT SISTEM ALTA'));
+        top.appendChild(el('div', 'pt-letterhead-no', `${l.letterNo} · Kode: ${l.inviteCode}`));
+        lh.appendChild(top);
+        lh.appendChild(el('div', '', `Jabatan: ${l.positionTitle}${l.teamName ? ` · ${l.teamName}` : ''}`));
+        lh.appendChild(el('div', '', `Dari: ${l.inviterName} (${l.inviterMemberCode})`));
+        const msgEl = el('div', '', `"${l.message}"`); msgEl.style.fontSize = '12px'; msgEl.style.margin = '6px 0';
+        lh.appendChild(msgEl);
+        const cvA = document.createElement('canvas'); cvA.className = 'pt-sig-preview'; cvA.width = 280; cvA.height = 76;
+        renderStrokesToCanvas(cvA, l.inviterSignature, '#0f172a');
+        lh.appendChild(el('div', 'pt-letterhead-no', 'Tanda Tangan Pengundang:'));
+        lh.appendChild(cvA);
+        card.appendChild(lh);
+
+        const status = el('div', 'pt-muted'); status.style.marginTop = '8px';
+        if (l.status !== 'SIGNED_BY_INVITER') {
+            status.textContent = `Status surat saat ini: ${l.status}`;
+            card.appendChild(status);
+            const cl = el('button', 'pt-btn', 'Tutup'); cl.type = 'button'; cl.onclick = () => ov.remove();
+            const rr = el('div', 'pt-btn-row'); rr.appendChild(cl); card.appendChild(rr);
+        } else if (!auth.isVerified) {
+            status.textContent = 'Login dengan akun resmi (bukan TAMU LOKAL) untuk menandatangani surat ini.';
+            card.appendChild(status);
+            const cl = el('button', 'pt-btn', 'Tutup'); cl.type = 'button'; cl.onclick = () => ov.remove();
+            const rr = el('div', 'pt-btn-row'); rr.appendChild(cl); card.appendChild(rr);
+        } else {
+            const sigPad = createSignaturePad('Tanda Tangan Kamu (Pelamar)');
+            card.appendChild(sigPad.el);
+            card.appendChild(status);
+            const rr = el('div', 'pt-btn-row');
+            const accBtn = el('button', 'pt-btn pt-btn-ok', '✅ Terima & Tanda Tangani');
+            accBtn.type = 'button';
+            accBtn.onclick = async () => {
+                const strokes = sigPad.getStrokes();
+                if (!strokes.length) { status.textContent = 'Goreskan tanda tangan terlebih dahulu.'; return; }
+                const r2 = await apiPost('/pt-alta/me/invite-respond', { playerId: auth.playerId, playerSecret: auth.playerSecret, inviteCode: l.inviteCode, decision: 'accept', signature: strokes });
+                if (!r2.ok || !r2.data || !r2.data.ok) { status.textContent = (r2.data && r2.data.error) || 'Gagal tanda tangan.'; return; }
+                status.textContent = 'Berhasil ditandatangani! Menunggu ACC Bos.';
+                setTimeout(() => ov.remove(), 1200);
+            };
+            const decBtn = el('button', 'pt-btn pt-btn-danger', 'Tolak');
+            decBtn.type = 'button';
+            decBtn.onclick = async () => {
+                await apiPost('/pt-alta/me/invite-respond', { playerId: auth.playerId, playerSecret: auth.playerSecret, inviteCode: l.inviteCode, decision: 'decline' });
+                ov.remove();
+            };
+            const cl = el('button', 'pt-btn', 'Tutup'); cl.type = 'button'; cl.onclick = () => ov.remove();
+            rr.appendChild(accBtn); rr.appendChild(decBtn); rr.appendChild(cl);
+            card.appendChild(rr);
+        }
+        ov.appendChild(card);
+        document.body.appendChild(ov);
+    }
+
+    function openAckModal(letter) {
+        const auth = readAuth();
+        const ov = el('div', 'pt-overlay');
+        const card = el('div', 'pt-popup-card');
+        card.appendChild(el('h3', 'pt-popup-title', `Konfirmasi Baca: ${letter.letterNo}`));
+        const sigPad = createSignaturePad('Tanda Tangan Telah Membaca');
+        card.appendChild(sigPad.el);
+        const st = el('div', 'pt-muted'); card.appendChild(st);
+        const rr = el('div', 'pt-btn-row');
+        const okBtn = el('button', 'pt-btn pt-btn-amber', 'Kirim Tanda Tangan');
+        okBtn.type = 'button';
+        okBtn.onclick = async () => {
+            const strokes = sigPad.getStrokes();
+            if (!strokes.length) { st.textContent = 'Tanda tangan wajib diisi.'; return; }
+            const r = await apiPost('/pt-alta/me/letter-ack', { playerId: auth.playerId, playerSecret: auth.playerSecret, letterId: letter.id, signature: strokes });
+            if (!r.ok || !r.data || !r.data.ok) { st.textContent = (r.data && r.data.error) || 'Gagal kirim.'; return; }
+            ov.remove();
+            await loadData();
+            renderDrawer();
+        };
+        const cl = el('button', 'pt-btn', 'Batal'); cl.type = 'button'; cl.onclick = () => ov.remove();
+        rr.appendChild(okBtn); rr.appendChild(cl); card.appendChild(rr);
+        ov.appendChild(card);
+        document.body.appendChild(ov);
+    }
+
+    async function openDrawer(tabOpt) {
+        if (tabOpt) activeTab = tabOpt;
+        const ov = ensureDrawer();
+        ov.classList.remove('hidden');
+        const body = document.getElementById('pt-client-body');
+        if (body) { clearEl(body); body.appendChild(el('div', 'pt-card', 'Memuat data PT SISTEM ALTA...')); }
+        await loadData();
+        renderDrawer();
+    }
+
+    // Listen to BroadcastChannel('alta_config_sync') for instant cross-tab recruitment waves
+    try {
+        if (typeof global.BroadcastChannel === 'function') {
+            const bc = new global.BroadcastChannel('alta_config_sync');
+            bc.onmessage = (ev) => {
+                if (ev && ev.data && ev.data.type === 'PVA_RECRUITMENT' && ev.data.recruitment) {
+                    handleRecruitmentSignal(ev.data.recruitment);
+                }
+            };
+        }
+    } catch (_) {}
+
+    // Handle deep links on wawancara.html (?pt_invite=CODE or ?pva=ROOM)
+    function checkDeepLinks() {
+        try {
+            const sp = new URLSearchParams(global.location.search || '');
+            const invite = sp.get('pt_invite');
+            if (invite) {
+                setTimeout(() => openInvitePeekModal(invite.trim().toUpperCase()), 450);
+            }
+            const pvaCode = sp.get('pva');
+            if (pvaCode && document.getElementById('ww-room-code-input')) {
+                const inp = document.getElementById('ww-room-code-input');
+                inp.value = String(pvaCode).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+            }
+        } catch (_) {}
+    }
+
+    global.ALTA_PT_CLIENT = {
+        openDrawer,
+        handleRecruitmentSignal,
+        openInvitePeekModal,
+        renderStrokesToCanvas,
+        createSignaturePad,
+        checkDeepLinks
+    };
+
+    if (typeof document !== 'undefined') {
+        const boot = () => {
+            const btn = document.getElementById('ww-btn-pt');
+            if (btn) btn.addEventListener('click', () => openDrawer('idcard'));
+            checkDeepLinks();
+        };
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+        else boot();
+    }
+})(window);
