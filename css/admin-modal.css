@@ -1,0 +1,2 @@
+        .adm-ios-modal { position:fixed; inset:0; z-index:120; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,0.75); padding:16px; }
+        .adm-ios-modal.hidden { display:none !important; }

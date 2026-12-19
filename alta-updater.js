@@ -139,13 +139,13 @@
     }
 
     function getVersion() {
-        return (currentState && currentState.version) || 'v2.7.0';
+        return (currentState && currentState.version) || 'v2.7.1';
     }
 
     function getState() {
         return currentState ? { ...currentState } : {
-            version: 'v2.7.0',
-            buildId: '20261218-2',
+            version: 'v2.7.1',
+            buildId: '20261218-3',
             note: '',
             forceReload: false,
             updatedAt: 0,
@@ -466,8 +466,8 @@
             currentState = initialCached;
         } else {
             currentState = sanitizeState({
-                version: 'v2.7.0',
-                buildId: '20261218-2',
+                version: 'v2.7.1',
+                buildId: '20261218-3',
                 note: '',
                 forceReload: false,
                 updatedAt: 0
