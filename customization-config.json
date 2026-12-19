@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.12.18-v2.7",
+  "updatedAt": 1797669900000,
+  "updatedAtWita": "2026-12-18 16:45:00 WITA",
+  "prices": {
+    "name": 500,
+    "age": 250,
+    "title": 400,
+    "job": 1000,
+    "avatarDefault": 300
+  },
+  "toggles": {
+    "name": true,
+    "age": true,
+    "title": true,
+    "job": true,
+    "avatar": true,
+    "skins": true,
+    "canonSingleJobLock": true
+  },
+  "rules": {
+    "maxNameLen": 28,
+    "maxTitleLen": 40,
+    "minAge": 1,
+    "maxAge": 9999,
+    "cooldownSeconds": 10,
+    "blockedWords": [
+      "admin",
+      "moderator",
+      "system",
+      "owner",
+      "gm"
+    ]
+  },
+  "avatars": [
+    { "id": "AV_SWORD", "icon": "⚔️", "label": "Pedang", "enabled": true, "priceOverride": null, "minRank": "" },
+    { "id": "AV_SHIELD", "icon": "🛡️", "label": "Perisai", "enabled": true, "priceOverride": null, "minRank": "" },
+    { "id": "AV_MAGE", "icon": "🧙", "label": "Penyihir", "enabled": true, "priceOverride": null, "minRank": "" },
+    { "id": "AV_ARCHER", "icon": "🏹", "label": "Pemanah", "enabled": true, "priceOverride": null, "minRank": "" },
+    { "id": "AV_WAND", "icon": "🪄", "label": "Tongkat", "enabled": true, "priceOverride": null, "minRank": "" },
+    { "id": "AV_CROWN", "icon": "👑", "label": "Mahkota", "enabled": true, "priceOverride": 750, "minRank": "D" },
+    { "id": "AV_FIRE", "icon": "🔥", "label": "Api", "enabled": true, "priceOverride": null, "minRank": "" },
+    { "id": "AV_ICE", "icon": "❄️", "label": "Es", "enabled": true, "priceOverride": null, "minRank": "" },
+    { "id": "AV_BOLT", "icon": "⚡", "label": "Petir", "enabled": true, "priceOverride": null, "minRank": "" },
+    { "id": "AV_DRAGON", "icon": "🐉", "label": "Naga", "enabled": true, "priceOverride": 1000, "minRank": "C" },
+    { "id": "AV_MOON", "icon": "🌙", "label": "Bulan", "enabled": true, "priceOverride": null, "minRank": "" },
+    { "id": "AV_SUN", "icon": "☀️", "label": "Mentari", "enabled": true, "priceOverride": 600, "minRank": "E" }
+  ],
+  "skins": [
+    {
+      "id": "SKIN_SURYA_BALI",
+      "name": "Jubah Surya Bali",
+      "description": "Jubah tenun emas berkilau cahaya fajar Pulau Dewata.",
+      "price": 1500,
+      "rarity": "Epik",
+      "previewStyle": "linear-gradient(135deg, rgba(245,197,66,0.28), rgba(15,23,42,0.94)); border-color: #f5c542;",
+      "imageUrl": "",
+      "allowedJobs": [],
+      "minRank": "E",
+      "stock": -1,
+      "published": true,
+      "icon": "🧥",
+      "accentColor": "#f5c542",
+      "modelGlbUrl": "",
+      "buffs": { "atkPct": 5, "defPct": 5, "agiPct": 0, "intPct": 0, "hpPct": 5, "critPct": 2 }
+    },
+    {
+      "id": "SKIN_BAYU_MALAM",
+      "name": "Aura Bayu Malam",
+      "description": "Selubung bayangan perak dengan kilat biru samudra.",
+      "price": 2500,
+      "rarity": "Legendaris",
+      "previewStyle": "linear-gradient(135deg, rgba(56,189,248,0.28), rgba(15,23,42,0.94)); border-color: #38bdf8;",
+      "imageUrl": "",
+      "allowedJobs": [],
+      "minRank": "D",
+      "stock": 50,
+      "published": true,
+      "icon": "🌙",
+      "accentColor": "#38bdf8",
+      "modelGlbUrl": "",
+      "buffs": { "atkPct": 6, "defPct": 4, "agiPct": 8, "intPct": 4, "hpPct": 4, "critPct": 4 }
+    },
+    {
+      "id": "SKIN_NAGA_KENCANA",
+      "name": "Zirah Naga Kencana",
+      "description": "Pelindung naga purba berlapis emas merah bara.",
+      "price": 5000,
+      "rarity": "Mitos",
+      "previewStyle": "linear-gradient(135deg, rgba(251,113,133,0.32), rgba(28,25,23,0.95)); border-color: #fb7185;",
+      "imageUrl": "",
+      "allowedJobs": [],
+      "minRank": "C",
+      "stock": 20,
+      "published": true,
+      "icon": "🐉",
+      "accentColor": "#fb7185",
+      "modelGlbUrl": "",
+      "buffs": { "atkPct": 10, "defPct": 8, "agiPct": 5, "intPct": 5, "hpPct": 10, "critPct": 5 }
+    }
+  ]
+}

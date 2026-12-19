@@ -22,8 +22,6 @@ const GITHUB_FILE_KEY_MAP = {
 
 const ALLOWED_ADMIN_ORIGINS = new Set([
     'https://konhi-px.github.io',
-    'https://localhost',
-    'capacitor://localhost',
     'http://localhost:3000',
     'http://127.0.0.1:3000',
     'http://localhost:5173',
@@ -38,62 +36,22 @@ function getAllowedCorsOrigin(request) {
     return '';
 }
 
-function isAdminEndpointPath(pathname) {
-    const p = String(pathname || '').replace(/\/+$/, '') || '/';
-    return (
-        p.startsWith('/api/master') ||
-        p.startsWith('/api/admin') ||
-        p.startsWith('/api/chain') ||
-        p.startsWith('/api/economy') ||
-        p.startsWith('/api/account') ||
-        p.startsWith('/api/player') ||
-        p.startsWith('/api/pvp/room/') ||
-        p.startsWith('/api/arena/') ||
-        p.startsWith('/api/quiz/') ||
-        p.startsWith('/api/tower/') ||
-        p.startsWith('/api/bugs') ||
-        p.startsWith('/api/tickets') ||
-        p.startsWith('/api/events') ||
-        p.startsWith('/api/online/ping') ||
-        p.startsWith('/api/ecosystem/save') ||
-        p.startsWith('/api/catalog/purge') ||
-        p.startsWith('/api/catalog/empty') ||
-        p.startsWith('/api/github') ||
-        p.startsWith('/api/permissions') ||
-        p.startsWith('/presence') ||
-        p.startsWith('/chat/') ||
-        p.startsWith('/admin/') ||
-        p === '/system/version' ||
-        p === '/api/system/version' ||
-        p === '/set' ||
-        p === '/delete' ||
-        p === '/get' ||
-        p === '/list'
-    );
-}
-
 function getCorsHeaders(request = null, extra = null) {
     const allowedOrigin = getAllowedCorsOrigin(request);
-    let reqPath = '/';
-    try {
-        if (request && request.url) reqPath = new URL(request.url).pathname;
-    } catch (_) {}
-    const adminRoute = isAdminEndpointPath(reqPath);
-    const corsOrigin = allowedOrigin || (adminRoute ? 'https://konhi-px.github.io' : '*');
     const base = {
-        'Access-Control-Allow-Origin': corsOrigin,
-        'Access-Control-Allow-Methods': 'GET, POST, HEAD, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Master-Token, X-Alta-Master-Token, X-Alta-Master-Key, X-Alta-Session, X-Admin-Key, X-Alta-Tx-Id, X-Vault-Key, X-Alta-Account-Id, X-Alta-Player-Secret, X-GitHub-Token, X-Drive-Ledger-Id',
-        'Access-Control-Expose-Headers': 'X-Alta-Catalog-Version, X-Alta-Ecosystem-Version, X-Alta-Cache, X-Alta-Zero-KV, X-Alta-Session-Expires',
+        'Access-Control-Allow-Origin': allowedOrigin || '*',
+        'Access-Control-Allow-Methods': 'GET, POST, PUT, HEAD, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Master-Token, X-Vault-Key, X-Alta-Account-Id, X-GitHub-Token, X-Drive-Ledger-Id',
+        'Access-Control-Expose-Headers': 'X-Alta-Catalog-Version, X-Alta-Ecosystem-Version, X-Alta-Customization-Version, X-Alta-Cache, X-Alta-Zero-KV, X-Alta-Session-Expires',
         'Access-Control-Max-Age': '86400',
-        'Cache-Control': 'no-store, no-cache, private, max-age=0',
+        'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
         'Pragma': 'no-cache',
         'Expires': '0',
-        'Vary': 'Origin, Authorization, Cookie',
         'X-Alta-Zero-KV': 'true'
     };
-    if (allowedOrigin || adminRoute) {
+    if (allowedOrigin) {
         base['Access-Control-Allow-Credentials'] = 'true';
+        base['Vary'] = 'Origin';
     }
     return extra ? { ...base, ...extra } : base;
 }
@@ -118,9 +76,10 @@ const GOLD_MINT_DURATION_MS = 86400000; // 1 Gold = 24 jam real-time (86.400.000
 
 const ECOSYSTEM_CONFIG_KEY = 'config:ecosystem';
 const ECOSYSTEM_EDGE_CACHE_MAX_AGE_SEC = 300;
-const SYSTEM_VERSION_KEY = 'system:version';
-const SYSTEM_VERSION_EDGE_CACHE_URL = 'https://internal.alta/system-version-edge';
-const SYSTEM_VERSION_REGEX = /^v?\d+\.\d+\.\d+(-[a-zA-Z0-9.]+)?$/;
+const CUSTOMIZATION_LIVE_KEY = 'config:customization_live';
+const CUSTOMIZATION_BASELINE_FILE = 'customization-config.json';
+const CUSTOMIZATION_BASELINE_CACHE_MS = 60000;
+let _custBaselineMemCache = { at: 0, doc: null };
 
 const ONLINE_USERS_CACHE_URL = 'https://internal.alta/online-users';
 const ONLINE_USERS_TTL_MS = 300000; // 5 menit (0-KV)
@@ -149,7 +108,7 @@ const MAX_GLB_FILE_SIZE_MB = 5;
 const CACHEABLE_PRESENCE_HEADERS = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, POST, HEAD, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Master-Token, X-Alta-Master-Token, X-Alta-Master-Key, X-Alta-Session, X-Admin-Key, X-Alta-Tx-Id, X-Vault-Key, X-Alta-Account-Id, X-GitHub-Token, X-Drive-Ledger-Id',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Master-Token, X-Vault-Key, X-Alta-Account-Id, X-GitHub-Token, X-Drive-Ledger-Id',
     'Access-Control-Expose-Headers': 'X-Alta-Catalog-Version, X-Alta-Ecosystem-Version, X-Alta-Cache, X-Alta-Zero-KV',
     'Access-Control-Max-Age': '86400',
     'Cache-Control': `public, max-age=${PRESENCE_CACHE_MAX_AGE_SEC}`,
@@ -159,7 +118,7 @@ const CACHEABLE_PRESENCE_HEADERS = {
 const CACHEABLE_CATALOG_HEADERS = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, POST, HEAD, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Master-Token, X-Alta-Master-Token, X-Alta-Master-Key, X-Alta-Session, X-Admin-Key, X-Alta-Tx-Id, X-Vault-Key, X-Alta-Account-Id, X-GitHub-Token, X-Drive-Ledger-Id',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Master-Token, X-Vault-Key, X-Alta-Account-Id, X-GitHub-Token, X-Drive-Ledger-Id',
     'Access-Control-Expose-Headers': 'X-Alta-Catalog-Version, X-Alta-Ecosystem-Version, X-Alta-Cache, X-Alta-Zero-KV',
     'Access-Control-Max-Age': '86400',
     'Cache-Control': `public, max-age=${CATALOG_EDGE_CACHE_MAX_AGE_SEC}`,
@@ -169,7 +128,7 @@ const CACHEABLE_CATALOG_HEADERS = {
 const CACHEABLE_ECOSYSTEM_HEADERS = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, POST, HEAD, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Master-Token, X-Alta-Master-Token, X-Alta-Master-Key, X-Alta-Session, X-Admin-Key, X-Alta-Tx-Id, X-Vault-Key, X-Alta-Account-Id, X-GitHub-Token, X-Drive-Ledger-Id',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Master-Token, X-Vault-Key, X-Alta-Account-Id, X-GitHub-Token, X-Drive-Ledger-Id',
     'Access-Control-Expose-Headers': 'X-Alta-Catalog-Version, X-Alta-Ecosystem-Version, X-Alta-Cache, X-Alta-Zero-KV',
     'Access-Control-Max-Age': '86400',
     'Cache-Control': `public, max-age=${ECOSYSTEM_EDGE_CACHE_MAX_AGE_SEC}`,
@@ -314,9 +273,6 @@ function createHybridEdgeStore(request, env, ctx) {
                         if (eventsRepo && Array.isArray(eventsRepo.events) && (!Array.isArray(enriched.events) || enriched.events.length === 0)) {
                             enriched.events = eventsRepo.events;
                         }
-                        // Hitung ulang integrityHash secara atomik setelah penggabungan quiz/tower/events agar tidak memicu false integrityHash mismatch
-                        enriched.integrityHash = await computeEcosystemIntegrityHash(enriched);
-                        enriched.lastKnownGood = stripEcosystemMeta(enriched);
                     }
                     const serialized = JSON.stringify(enriched);
                     HYBRID_MEM_STORE.set(k, { value: serialized, expiresAt: 0 });
@@ -352,8 +308,7 @@ function createHybridEdgeStore(request, env, ctx) {
                         'Cache-Control': `public, max-age=${ttlSec}`
                     }
                 })).catch(() => {});
-                const mustAwaitEdgePut = k.startsWith('player:') || k === ECONOMY_VAULT_KEY || k === PLAYERS_INDEX_KEY || k === CHAIN_LEDGER_KEY;
-                if (ctx && typeof ctx.waitUntil === 'function' && !mustAwaitEdgePut) ctx.waitUntil(putP);
+                if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(putP);
                 else await putP;
             }
 
@@ -446,8 +401,7 @@ async function purgeHybridEdgeKeys(request, keys = []) {
     const ops = [];
     for (const key of keys) {
         if (!key) continue;
-        // JANGAN hapus getHybridCacheReq(key) di sini karena caches.default adalah penyimpanan persisten 0-KV
-        // (penghapusan nyata dilakukan lewat kv.removeItem(key), sedangkan setItem sudah menimpa isi terbaru).
+        ops.push(cache.delete(getHybridCacheReq(key)).catch(() => false));
         ops.push(cache.delete(new Request(`${reqUrl.origin}/get?key=${encodeURIComponent(key)}`, { method: 'GET' })).catch(() => false));
     }
     await Promise.all(ops);
@@ -481,214 +435,8 @@ function normalizeAccountId(raw) {
     return String(raw || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
 }
 
-const LEGACY_TEMPLATE_ACCOUNT_ID = 'ALTA-TN7XK9';
-const ALLOWED_STARTER_JOBS = ['Warrior', 'Mage', 'Archer', 'Assassin', 'Tank', 'Cleric'];
-const ACCOUNT_ID_CHARSET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-
 function isValidAccountId(id) {
     return /^ALTA-[A-Z0-9]{4,16}$/.test(id);
-}
-
-function isLegacyTemplateAccountId(id) {
-    return normalizeAccountId(id) === LEGACY_TEMPLATE_ACCOUNT_ID;
-}
-
-function isValidPlayerSecret(secret) {
-    if (typeof secret !== 'string') return false;
-    const s = secret.trim();
-    return s.length >= 43 && s.length <= 256 && /^[A-Za-z0-9\-_]+$/.test(s);
-}
-
-function generateCryptoRandomBase64Url(byteLen = 32) {
-    const arr = new Uint8Array(Math.max(32, byteLen));
-    crypto.getRandomValues(arr);
-    let bin = '';
-    for (let i = 0; i < arr.length; i++) bin += String.fromCharCode(arr[i]);
-    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
-}
-
-function generateCryptoHex(byteLen = 16) {
-    const arr = new Uint8Array(Math.max(16, byteLen));
-    crypto.getRandomValues(arr);
-    let hex = '';
-    for (let i = 0; i < arr.length; i++) hex += arr[i].toString(16).padStart(2, '0');
-    return hex;
-}
-
-function generateUniqueAccountIdCandidate() {
-    const arr = new Uint8Array(6);
-    crypto.getRandomValues(arr);
-    let suffix = '';
-    for (let i = 0; i < 6; i++) suffix += ACCOUNT_ID_CHARSET[arr[i] % ACCOUNT_ID_CHARSET.length];
-    return `ALTA-${suffix}`;
-}
-
-async function hashPlayerSecret(secret, saltHex) {
-    return await sha256Hex(`ALTA_PLAYER_SECRET_V1|${String(saltHex || '')}|${String(secret || '').trim()}`);
-}
-
-function sanitizePlayerDocForClient(doc) {
-    if (!doc || typeof doc !== 'object') return doc;
-    const copy = JSON.parse(JSON.stringify(doc));
-    delete copy.secretHash;
-    delete copy.secretSalt;
-    if (copy.saveData && typeof copy.saveData === 'object') {
-        delete copy.saveData.playerSecret;
-        delete copy.saveData.secretHash;
-        delete copy.saveData.secretSalt;
-    }
-    return copy;
-}
-
-function extractPlayerSecretFromRequest(request, body = null, url = null) {
-    try {
-        if (request && request.headers) {
-            const direct = String(request.headers.get('X-Alta-Player-Secret') || '').trim();
-            if (direct) return direct;
-            const authHdr = String(request.headers.get('Authorization') || '').trim();
-            if (/^Bearer\s+/i.test(authHdr)) {
-                const token = authHdr.replace(/^Bearer\s+/i, '').trim();
-                // Hindari salah baca token sesi master Admin (ALTA_MS_*)
-                if (token && !token.startsWith('ALTA_MS_')) return token;
-            }
-        }
-    } catch (_) {}
-    if (body && typeof body === 'object' && typeof body.playerSecret === 'string' && body.playerSecret.trim()) {
-        return body.playerSecret.trim();
-    }
-    if (url && url.searchParams) {
-        const qp = String(url.searchParams.get('playerSecret') || '').trim();
-        if (qp) return qp;
-    }
-    return '';
-}
-
-async function verifyPlayerAuth(kv, env, request, targetAccountId, body = null, url = null, opts = {}) {
-    const accId = normalizeAccountId(targetAccountId);
-    if (!isValidAccountId(accId) || isLegacyTemplateAccountId(accId)) {
-        return { ok: false, status: 403, error: 'ID Akun tidak valid atau merupakan akun template yang telah dihapus.' };
-    }
-    // Izinkan Admin/Master terverifikasi bila route memperbolehkan
-    if (!opts.disallowAdmin) {
-        const staticAuth = checkStaticAdminSecret(request, env);
-        const masterSession = await verifyMasterSessionToken(request, kv, env);
-        if ((staticAuth.configured && staticAuth.matched) || (masterSession && !masterSession.expired)) {
-            const adminDoc = await kvGetJson(kv, `player:${accId}`).catch(() => null);
-            return { ok: true, accountId: accId, playerDoc: adminDoc, isAdmin: true };
-        }
-    }
-    const secret = extractPlayerSecretFromRequest(request, body, url);
-    if (!secret) {
-        return { ok: false, status: 401, code: 'AUTH_REQUIRED', error: 'Token rahasia akun (playerSecret) diperlukan.' };
-    }
-    if (!isValidPlayerSecret(secret)) {
-        return { ok: false, status: 401, code: 'INVALID_SECRET_FORMAT', error: 'Format token rahasia akun tidak valid.' };
-    }
-    const playerDoc = await kvGetJson(kv, `player:${accId}`).catch(() => null);
-    if (!playerDoc || typeof playerDoc !== 'object') {
-        return { ok: false, status: 401, code: 'ACCOUNT_NOT_FOUND', error: 'Akun belum terdaftar. Silakan buat akun baru terlebih dahulu.' };
-    }
-    if (!playerDoc.secretHash || !playerDoc.secretSalt) {
-        return { ok: false, status: 401, code: 'LEGACY_ACCOUNT_BLOCKED', error: 'Akun lama tanpa token terverifikasi tidak dapat diakses. Silakan buat akun baru.' };
-    }
-    const computed = await hashPlayerSecret(secret, playerDoc.secretSalt);
-    if (!timingSafeEqualStr(computed, String(playerDoc.secretHash))) {
-        return { ok: false, status: 403, code: 'SECRET_MISMATCH', error: 'Token rahasia akun tidak cocok dengan ID ini.' };
-    }
-    return { ok: true, accountId: accId, playerDoc, isAdmin: false };
-}
-
-async function purgeLegacyTemplateAccount(kv, ctx, env, now = Date.now()) {
-    const id = LEGACY_TEMPLATE_ACCOUNT_ID;
-    let removedCount = 0;
-    let returnedGold = 0;
-
-    // 1. Cek & hapus player:ALTA-TN7XK9 (kembalikan gold bila ada agar total kas 10M tetap utuh, tanpa mencetak)
-    const oldPlayer = await kvGetJson(kv, `player:${id}`).catch(() => null);
-    if (oldPlayer && typeof oldPlayer === 'object') {
-        returnedGold = getAuthoritativePlayerGold(oldPlayer);
-        if (oldPlayer.activeKey) {
-            await kv.removeItem(`pkey:${oldPlayer.activeKey}`).catch(() => {});
-        }
-        await kv.removeItem(`player:${id}`).catch(() => {});
-        removedCount++;
-    } else {
-        await kv.removeItem(`player:${id}`).catch(() => {});
-    }
-    await kv.removeItem(`presence:${id}`).catch(() => {});
-    await kv.removeItem(`chat:admin:${id}`).catch(() => {});
-
-    // 2. Bersihkan index:players
-    const idxRaw = await kvGetJson(kv, PLAYERS_INDEX_KEY).catch(() => null);
-    if (idxRaw && Array.isArray(idxRaw.keys)) {
-        const cleanedKeys = idxRaw.keys.filter(k => String(k || '').trim().toUpperCase() !== `PLAYER:${id}`);
-        if (cleanedKeys.length !== idxRaw.keys.length) {
-            await kv.setItem(PLAYERS_INDEX_KEY, JSON.stringify({ keys: cleanedKeys, updatedAt: now }), { skipIndexUpdate: true });
-            removedCount++;
-        }
-    }
-
-    // 3. Bersihkan online-users cache
-    await writeOnlineUserPing(ctx, { accountId: id, online: false }, now).catch(() => {});
-
-    // 4. Bersihkan catatan/flag anti-cheat, hukuman & bug log terkait ALTA-TN7XK9
-    for (const logKey of [CHEAT_INCIDENTS_KEY, PUNISHMENT_AUDIT_KEY, BUG_REPORTS_KEY]) {
-        const doc = await kvGetJson(kv, logKey).catch(() => null);
-        if (!doc || typeof doc !== 'object') continue;
-        let changed = false;
-        if (Array.isArray(doc.incidents)) {
-            const f = doc.incidents.filter(x => normalizeAccountId(x && (x.accountId || x.targetId)) !== id);
-            if (f.length !== doc.incidents.length) { doc.incidents = f; changed = true; }
-        }
-        if (Array.isArray(doc.entries)) {
-            const f = doc.entries.filter(x => normalizeAccountId(x && (x.accountId || x.targetId)) !== id);
-            if (f.length !== doc.entries.length) { doc.entries = f; changed = true; }
-        }
-        if (Array.isArray(doc.logs)) {
-            const f = doc.logs.filter(x => normalizeAccountId(x && x.accountId) !== id && !String((x && x.message) || '').toUpperCase().includes(id));
-            if (f.length !== doc.logs.length) { doc.logs = f; changed = true; }
-        }
-        if (Array.isArray(doc.reports)) {
-            const f = doc.reports.filter(x => normalizeAccountId(x && x.accountId) !== id && !String((x && x.message) || '').toUpperCase().includes(id));
-            if (f.length !== doc.reports.length) { doc.reports = f; changed = true; }
-        }
-        if (changed) {
-            await kv.setItem(logKey, JSON.stringify(doc)).catch(() => {});
-            removedCount++;
-        }
-    }
-
-    // 5. Bersihkan blok ALTA-TN7XK9 dari chain:ledger (tetap pertahankan blok Genesis!)
-    const chainDoc = await kvGetJson(kv, CHAIN_LEDGER_KEY).catch(() => null);
-    if (chainDoc && typeof chainDoc === 'object' && Array.isArray(chainDoc.blocks)) {
-        const filteredBlocks = chainDoc.blocks.filter((b, idx) => {
-            if (idx === 0 || (b && b.actionType === 'GENESIS_LEDGER')) return true;
-            const summary = String((b && b.publicSummary) || '').toUpperCase();
-            const actor = String((b && b.actor) || '').toUpperCase();
-            return !summary.includes(id) && actor !== id;
-        });
-        if (filteredBlocks.length !== chainDoc.blocks.length) {
-            chainDoc.blocks = filteredBlocks;
-            chainDoc.updatedAt = now;
-            chainDoc.updatedAtWita = formatWitaDateTime(now);
-            await kv.setItem(CHAIN_LEDGER_KEY, JSON.stringify(chainDoc), { skipGithubPush: true });
-            removedCount++;
-        }
-    }
-
-    // 6. Re-seal economy:gold_vault agar Hash Match tetap MATCH dengan total 10.000.000 G (drift 0 G)
-    const { vault } = await loadGoldVaultWithMintTick(kv, now);
-    if (returnedGold > 0) {
-        vault.adminVaultGold += returnedGold;
-    }
-    const prevHash = String(vault.recordedHash || '').trim();
-    await sealVaultHash(kv, vault);
-    if (returnedGold > 0 || prevHash !== vault.recordedHash) {
-        vault.ledgerVersion = Math.max(1, parseInt(vault.ledgerVersion, 10) || 1) + (returnedGold > 0 ? 1 : 0);
-        vault.updatedAt = now;
-        await kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault), { skipGithubPush: true });
-    }
-    return { purged: true, removedCount, returnedGold, recordedHash: vault.recordedHash };
 }
 
 function isValidDriveFileId(id) {
@@ -1090,7 +838,7 @@ function extractMasterTokenFromRequest(request) {
     if (cookies[MASTER_SESSION_COOKIE_NAME] && String(cookies[MASTER_SESSION_COOKIE_NAME]).trim()) {
         return { token: String(cookies[MASTER_SESSION_COOKIE_NAME]).trim(), viaCookie: true };
     }
-    const hdr = request.headers.get('X-Master-Token') || request.headers.get('X-Alta-Master-Token') || request.headers.get('X-Alta-Session') || '';
+    const hdr = request.headers.get('X-Master-Token') || '';
     if (hdr.trim()) return { token: hdr.trim(), viaCookie: false };
     const auth = request.headers.get('Authorization') || '';
     if (/^Master\s+/i.test(auth)) return { token: auth.replace(/^Master\s+/i, '').trim(), viaCookie: false };
@@ -1181,14 +929,6 @@ async function checkAdminOrMasterAuth(request, env, kv, requireStrictWhenUnconfi
         return { ok: true, mode: 'master_session', session: masterSession };
     }
     const clearCookie = Boolean(masterSession && masterSession.expired);
-    if (clearCookie) {
-        return {
-            ok: false,
-            status: 401,
-            clearCookie: true,
-            error: 'Sesi Admin (2 jam) telah kedaluwarsa. Silakan login ulang.'
-        };
-    }
     if (!staticAuth.configured && !requireStrictWhenUnconfigured) {
         return { ok: true, mode: 'open_fallback', clearCookie };
     }
@@ -1277,7 +1017,6 @@ async function readOnlineUsersCache(now = Date.now()) {
     const onlineList = [];
     for (const [accId, entry] of Object.entries(rawUsers)) {
         if (!entry || typeof entry !== 'object') continue;
-        if (isLegacyTemplateAccountId(accId)) continue;
         const lastSeen = Number(entry.lastSeen) || 0;
         if (entry.online !== false && lastSeen > 0 && (now - lastSeen) <= ONLINE_USERS_TTL_MS) {
             activeUsers[accId] = entry;
@@ -1291,7 +1030,6 @@ async function readOnlineUsersCache(now = Date.now()) {
 async function writeOnlineUserPing(ctx, meta, now = Date.now()) {
     const accountId = normalizeAccountId(meta && meta.accountId);
     if (!isValidAccountId(accountId)) return null;
-    if (isLegacyTemplateAccountId(accountId) && !(meta && meta.online === false)) return null;
     const cache = (typeof caches !== 'undefined' && caches && caches.default) ? caches.default : null;
     const isOnline = !(meta && meta.online === false);
     const entry = {
@@ -1664,6 +1402,404 @@ function sanitizeSkinsCatalog(rawSkins, now = Date.now(), allowedHosts = DEFAULT
             buffs
         };
     }).filter(Boolean);
+}
+
+const DEFAULT_CUSTOMIZATION_AVATARS = [
+    { id: 'AV_SWORD', icon: '⚔️', label: 'Pedang', enabled: true, priceOverride: null, minRank: '' },
+    { id: 'AV_SHIELD', icon: '🛡️', label: 'Perisai', enabled: true, priceOverride: null, minRank: '' },
+    { id: 'AV_MAGE', icon: '🧙', label: 'Penyihir', enabled: true, priceOverride: null, minRank: '' },
+    { id: 'AV_ARCHER', icon: '🏹', label: 'Pemanah', enabled: true, priceOverride: null, minRank: '' },
+    { id: 'AV_WAND', icon: '🪄', label: 'Tongkat', enabled: true, priceOverride: null, minRank: '' },
+    { id: 'AV_CROWN', icon: '👑', label: 'Mahkota', enabled: true, priceOverride: 750, minRank: 'D' },
+    { id: 'AV_FIRE', icon: '🔥', label: 'Api', enabled: true, priceOverride: null, minRank: '' },
+    { id: 'AV_ICE', icon: '❄️', label: 'Es', enabled: true, priceOverride: null, minRank: '' },
+    { id: 'AV_BOLT', icon: '⚡', label: 'Petir', enabled: true, priceOverride: null, minRank: '' },
+    { id: 'AV_DRAGON', icon: '🐉', label: 'Naga', enabled: true, priceOverride: 1000, minRank: 'C' },
+    { id: 'AV_MOON', icon: '🌙', label: 'Bulan', enabled: true, priceOverride: null, minRank: '' },
+    { id: 'AV_SUN', icon: '☀️', label: 'Mentari', enabled: true, priceOverride: 600, minRank: 'E' }
+];
+
+function createDefaultCustomizationBaseline(now = Date.now()) {
+    return {
+        schemaVersion: 1,
+        version: '2026.12.18-v2.7',
+        updatedAt: now,
+        updatedAtWita: formatWitaDateTime(now),
+        prices: { name: 500, age: 250, title: 400, job: 1000, avatarDefault: 300 },
+        toggles: { name: true, age: true, title: true, job: true, avatar: true, skins: true, canonSingleJobLock: true },
+        rules: { maxNameLen: 28, maxTitleLen: 40, minAge: 1, maxAge: 9999, cooldownSeconds: 10, blockedWords: ['admin', 'moderator', 'system', 'owner', 'gm'] },
+        avatars: DEFAULT_CUSTOMIZATION_AVATARS.map(a => ({ ...a })),
+        skins: []
+    };
+}
+
+function sanitizeCustomizationImageUrl(raw) {
+    const val = String(raw || '').trim();
+    if (!val) return '';
+    if (val.length > 500) return '';
+    try {
+        const u = new URL(val);
+        if (u.protocol !== 'https:') return '';
+        return u.href;
+    } catch (_) {
+        return '';
+    }
+}
+
+function sanitizeCustomizationPreviewStyle(raw) {
+    const val = String(raw || '').trim();
+    if (!val) return '';
+    if (/url\s*\(|expression\s*\(|@import|javascript:|data:|<|>|"/i.test(val)) return '';
+    return val.slice(0, 240);
+}
+
+function sanitizeCustomizationSkinEntry(sk, idx = 0, now = Date.now(), allowedHosts = DEFAULT_GLB_ALLOWED_HOSTS, maxGlbMb = MAX_GLB_FILE_SIZE_MB) {
+    if (!sk || typeof sk !== 'object') return null;
+    const rawId = sanitizePlainText(sk.id || `SKIN_${now.toString(36)}_${idx}`, 48).toUpperCase().replace(/[^A-Z0-9_-]/g, '_');
+    if (!rawId) return null;
+    const allowedRarities = ['Normal', 'Langka', 'Epik', 'Legendaris', 'Mitos'];
+    const rawRarity = sanitizePlainText(sk.rarity || sk.tier || 'Epik', 20);
+    const rarity = allowedRarities.includes(rawRarity) ? rawRarity : 'Epik';
+    const priceRaw = sk.price !== undefined ? sk.price : sk.priceGold;
+    const price = Math.floor(clampNumber(priceRaw, 0, 5000000, 0));
+    const stockRaw = sk.stock !== undefined && sk.stock !== null && sk.stock !== '' ? Number(sk.stock) : -1;
+    const stock = Number.isFinite(stockRaw) ? (stockRaw < 0 ? -1 : Math.floor(Math.min(1000000, stockRaw))) : -1;
+    const allowedJobs = Array.isArray(sk.allowedJobs)
+        ? Array.from(new Set(sk.allowedJobs.map(j => sanitizePlainText(j, 36)).filter(Boolean))).slice(0, 20)
+        : [];
+    const minRank = sanitizePlainText(String(sk.minRank || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), 8);
+    const published = sk.published !== undefined ? Boolean(sk.published) : (sk.active !== false);
+    const buffKeys = ['atkPct', 'defPct', 'agiPct', 'intPct', 'vitPct', 'lukPct', 'hpPct', 'mpPct', 'critPct'];
+    const rawBuffs = (sk.buffs && typeof sk.buffs === 'object') ? sk.buffs : {};
+    const buffs = {};
+    buffKeys.forEach(bk => { buffs[bk] = Math.round(clampNumber(rawBuffs[bk], -50, 100, 0)); });
+    const glbCheck = validateGlbModelUrl(sk.modelGlbUrl || sk.glbUrl || '', allowedHosts, sk.glbSizeMb || 0, maxGlbMb);
+    return {
+        id: rawId,
+        name: sanitizePlainText(sk.name || `Skin ${rawId}`, 48),
+        description: sanitizePlainText(sk.description !== undefined ? sk.description : (sk.desc || ''), 200),
+        price,
+        rarity,
+        previewStyle: sanitizeCustomizationPreviewStyle(sk.previewStyle || ''),
+        imageUrl: sanitizeCustomizationImageUrl(sk.imageUrl || ''),
+        allowedJobs,
+        minRank,
+        stock,
+        published,
+        icon: sanitizePlainText(sk.icon || '🧥', 12) || '🧥',
+        accentColor: sanitizeHexColor(sk.accentColor, '#f5c542'),
+        modelGlbUrl: glbCheck.ok ? glbCheck.url : '',
+        glbSizeMb: glbCheck.ok ? glbCheck.sizeMb : 0,
+        buffs
+    };
+}
+
+function sanitizeCustomizationBaseline(raw, now = Date.now()) {
+    const def = createDefaultCustomizationBaseline(now);
+    const src = (raw && typeof raw === 'object') ? raw : {};
+    const pSrc = (src.prices && typeof src.prices === 'object') ? src.prices : {};
+    const tSrc = (src.toggles && typeof src.toggles === 'object') ? src.toggles : {};
+    const rSrc = (src.rules && typeof src.rules === 'object') ? src.rules : {};
+    const prices = {
+        name: Math.floor(clampNumber(pSrc.name, 0, 5000000, def.prices.name)),
+        age: Math.floor(clampNumber(pSrc.age, 0, 5000000, def.prices.age)),
+        title: Math.floor(clampNumber(pSrc.title, 0, 5000000, def.prices.title)),
+        job: Math.floor(clampNumber(pSrc.job, 0, 5000000, def.prices.job)),
+        avatarDefault: Math.floor(clampNumber(pSrc.avatarDefault, 0, 5000000, def.prices.avatarDefault))
+    };
+    const toggles = {
+        name: tSrc.name !== false,
+        age: tSrc.age !== false,
+        title: tSrc.title !== false,
+        job: tSrc.job !== false,
+        avatar: tSrc.avatar !== false,
+        skins: tSrc.skins !== false,
+        canonSingleJobLock: tSrc.canonSingleJobLock !== false
+    };
+    const minAge = Math.floor(clampNumber(rSrc.minAge, 0, 99999, def.rules.minAge));
+    const maxAge = Math.max(minAge, Math.floor(clampNumber(rSrc.maxAge, 1, 999999, def.rules.maxAge)));
+    const rules = {
+        maxNameLen: Math.floor(clampNumber(rSrc.maxNameLen, 4, 60, def.rules.maxNameLen)),
+        maxTitleLen: Math.floor(clampNumber(rSrc.maxTitleLen, 4, 80, def.rules.maxTitleLen)),
+        minAge,
+        maxAge,
+        cooldownSeconds: Math.floor(clampNumber(rSrc.cooldownSeconds, 0, 86400, def.rules.cooldownSeconds)),
+        blockedWords: Array.isArray(rSrc.blockedWords)
+            ? Array.from(new Set(rSrc.blockedWords.map(w => sanitizePlainText(w, 32).toLowerCase()).filter(Boolean))).slice(0, 100)
+            : def.rules.blockedWords.slice()
+    };
+    const rawAvs = Array.isArray(src.avatars) && src.avatars.length > 0 ? src.avatars : def.avatars;
+    const avatars = rawAvs.slice(0, 24).map((av, idx) => {
+        if (!av || typeof av !== 'object') return null;
+        const id = sanitizePlainText(av.id || `AV_${idx + 1}`, 32).toUpperCase().replace(/[^A-Z0-9_-]/g, '_');
+        const icon = sanitizePlainText(av.icon || '⚔️', 12) || '⚔️';
+        const priceOv = (av.priceOverride !== null && av.priceOverride !== undefined && av.priceOverride !== '')
+            ? Math.floor(clampNumber(av.priceOverride, 0, 5000000, 0))
+            : null;
+        return {
+            id,
+            icon,
+            label: sanitizePlainText(av.label || id, 28),
+            enabled: av.enabled !== false,
+            priceOverride: priceOv,
+            minRank: sanitizePlainText(String(av.minRank || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), 8)
+        };
+    }).filter(Boolean);
+    const skins = Array.isArray(src.skins)
+        ? src.skins.slice(0, 60).map((s, i) => sanitizeCustomizationSkinEntry(s, i, now)).filter(Boolean)
+        : [];
+    return {
+        schemaVersion: 1,
+        version: sanitizePlainText(src.version || def.version, 40, def.version),
+        updatedAt: Math.max(0, Math.floor(Number(src.updatedAt) || now)),
+        updatedAtWita: sanitizePlainText(src.updatedAtWita || formatWitaDateTime(Number(src.updatedAt) || now), 48),
+        prices,
+        toggles,
+        rules,
+        avatars: avatars.length > 0 ? avatars : def.avatars.map(a => ({ ...a })),
+        skins
+    };
+}
+
+function createEmptyCustomizationLive(now = Date.now()) {
+    return {
+        schemaVersion: 1,
+        liveVersion: 1,
+        updatedAt: now,
+        updatedAtWita: formatWitaDateTime(now),
+        prices: {},
+        toggles: {},
+        rules: {},
+        avatarOverrides: {},
+        skinOverrides: {},
+        extraSkins: [],
+        recentTransactions: [],
+        integrityHash: ''
+    };
+}
+
+function sanitizeCustomizationLiveInput(raw, existingLive = null, now = Date.now(), allowedHosts = DEFAULT_GLB_ALLOWED_HOSTS, maxGlbMb = MAX_GLB_FILE_SIZE_MB) {
+    const prev = (existingLive && typeof existingLive === 'object') ? existingLive : createEmptyCustomizationLive(now);
+    const src = (raw && typeof raw === 'object') ? raw : {};
+
+    const nextPrices = { ...(prev.prices && typeof prev.prices === 'object' ? prev.prices : {}) };
+    if (src.prices && typeof src.prices === 'object') {
+        ['name', 'age', 'title', 'job', 'avatarDefault'].forEach(k => {
+            if (src.prices[k] !== undefined && src.prices[k] !== null && src.prices[k] !== '') {
+                nextPrices[k] = Math.floor(clampNumber(src.prices[k], 0, 5000000, 0));
+            }
+        });
+    }
+
+    const nextToggles = { ...(prev.toggles && typeof prev.toggles === 'object' ? prev.toggles : {}) };
+    if (src.toggles && typeof src.toggles === 'object') {
+        ['name', 'age', 'title', 'job', 'avatar', 'skins', 'canonSingleJobLock'].forEach(k => {
+            if (src.toggles[k] !== undefined) nextToggles[k] = Boolean(src.toggles[k]);
+        });
+    }
+
+    const nextRules = { ...(prev.rules && typeof prev.rules === 'object' ? prev.rules : {}) };
+    if (src.rules && typeof src.rules === 'object') {
+        if (src.rules.maxNameLen !== undefined) nextRules.maxNameLen = Math.floor(clampNumber(src.rules.maxNameLen, 4, 60, 28));
+        if (src.rules.maxTitleLen !== undefined) nextRules.maxTitleLen = Math.floor(clampNumber(src.rules.maxTitleLen, 4, 80, 40));
+        if (src.rules.minAge !== undefined) nextRules.minAge = Math.floor(clampNumber(src.rules.minAge, 0, 99999, 1));
+        if (src.rules.maxAge !== undefined) nextRules.maxAge = Math.max(Number(nextRules.minAge || 1), Math.floor(clampNumber(src.rules.maxAge, 1, 999999, 9999)));
+        if (src.rules.cooldownSeconds !== undefined) nextRules.cooldownSeconds = Math.floor(clampNumber(src.rules.cooldownSeconds, 0, 86400, 10));
+        if (Array.isArray(src.rules.blockedWords)) {
+            nextRules.blockedWords = Array.from(new Set(src.rules.blockedWords.map(w => sanitizePlainText(w, 32).toLowerCase()).filter(Boolean))).slice(0, 100);
+        }
+    }
+
+    const nextAvatarOv = src.replaceAvatarOverrides === true
+        ? {}
+        : { ...(prev.avatarOverrides && typeof prev.avatarOverrides === 'object' ? prev.avatarOverrides : {}) };
+    if (src.avatarOverrides && typeof src.avatarOverrides === 'object') {
+        Object.entries(src.avatarOverrides).slice(0, 24).forEach(([k, v]) => {
+            if (!v || typeof v !== 'object') return;
+            const key = sanitizePlainText(k, 32).toUpperCase().replace(/[^A-Z0-9_-]/g, '_');
+            if (!key) return;
+            const entry = { ...(nextAvatarOv[key] || {}) };
+            if (v.enabled !== undefined) entry.enabled = Boolean(v.enabled);
+            if (v.priceOverride !== undefined) {
+                entry.priceOverride = (v.priceOverride === null || v.priceOverride === '')
+                    ? null
+                    : Math.floor(clampNumber(v.priceOverride, 0, 5000000, 0));
+            }
+            if (v.minRank !== undefined) {
+                entry.minRank = sanitizePlainText(String(v.minRank || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), 8);
+            }
+            nextAvatarOv[key] = entry;
+        });
+    }
+
+    const nextSkinOv = src.replaceSkinOverrides === true
+        ? {}
+        : { ...(prev.skinOverrides && typeof prev.skinOverrides === 'object' ? prev.skinOverrides : {}) };
+    if (src.skinOverrides && typeof src.skinOverrides === 'object') {
+        Object.entries(src.skinOverrides).slice(0, 80).forEach(([k, v]) => {
+            const sid = sanitizePlainText(k, 48).toUpperCase().replace(/[^A-Z0-9_-]/g, '_');
+            if (!sid || !v || typeof v !== 'object') return;
+            if (v.deleted === true) {
+                nextSkinOv[sid] = { deleted: true };
+            } else {
+                const clean = sanitizeCustomizationSkinEntry({ ...v, id: sid }, 0, now, allowedHosts, maxGlbMb);
+                if (clean) nextSkinOv[sid] = clean;
+            }
+        });
+    }
+
+    const nextExtraSkins = Array.isArray(src.extraSkins)
+        ? src.extraSkins.slice(0, 60).map((s, i) => sanitizeCustomizationSkinEntry(s, i, now, allowedHosts, maxGlbMb)).filter(Boolean)
+        : (Array.isArray(prev.extraSkins) ? prev.extraSkins.slice(0, 60) : []);
+
+    const recentTransactions = Array.isArray(prev.recentTransactions)
+        ? prev.recentTransactions.slice(0, 100)
+        : [];
+
+    return {
+        schemaVersion: 1,
+        liveVersion: Math.max(1, parseInt(prev.liveVersion, 10) || 1),
+        updatedAt: now,
+        updatedAtWita: formatWitaDateTime(now),
+        prices: nextPrices,
+        toggles: nextToggles,
+        rules: nextRules,
+        avatarOverrides: nextAvatarOv,
+        skinOverrides: nextSkinOv,
+        extraSkins: nextExtraSkins,
+        recentTransactions,
+        integrityHash: ''
+    };
+}
+
+async function computeCustomizationLiveHash(liveDoc) {
+    const copy = JSON.parse(JSON.stringify(liveDoc || {}));
+    delete copy.integrityHash;
+    return sha256Hex(`ALTA_CUSTOM_LIVE_V1|${canonicalStringify(copy)}`);
+}
+
+function mergeCustomizationConfig(baselineRaw, liveRaw) {
+    const base = sanitizeCustomizationBaseline(baselineRaw);
+    const live = (liveRaw && typeof liveRaw === 'object') ? liveRaw : createEmptyCustomizationLive();
+    const prices = { ...base.prices };
+    if (live.prices && typeof live.prices === 'object') {
+        ['name', 'age', 'title', 'job', 'avatarDefault'].forEach(k => {
+            if (live.prices[k] !== undefined && Number.isFinite(Number(live.prices[k]))) {
+                prices[k] = Math.max(0, Math.floor(Number(live.prices[k])));
+            }
+        });
+    }
+    const toggles = { ...base.toggles };
+    if (live.toggles && typeof live.toggles === 'object') {
+        ['name', 'age', 'title', 'job', 'avatar', 'skins', 'canonSingleJobLock'].forEach(k => {
+            if (live.toggles[k] !== undefined) toggles[k] = Boolean(live.toggles[k]);
+        });
+    }
+    const rules = { ...base.rules };
+    if (live.rules && typeof live.rules === 'object') {
+        if (live.rules.maxNameLen !== undefined) rules.maxNameLen = Math.floor(clampNumber(live.rules.maxNameLen, 4, 60, base.rules.maxNameLen));
+        if (live.rules.maxTitleLen !== undefined) rules.maxTitleLen = Math.floor(clampNumber(live.rules.maxTitleLen, 4, 80, base.rules.maxTitleLen));
+        if (live.rules.minAge !== undefined) rules.minAge = Math.floor(clampNumber(live.rules.minAge, 0, 99999, base.rules.minAge));
+        if (live.rules.maxAge !== undefined) rules.maxAge = Math.max(rules.minAge, Math.floor(clampNumber(live.rules.maxAge, 1, 999999, base.rules.maxAge)));
+        if (live.rules.cooldownSeconds !== undefined) rules.cooldownSeconds = Math.floor(clampNumber(live.rules.cooldownSeconds, 0, 86400, base.rules.cooldownSeconds));
+        if (Array.isArray(live.rules.blockedWords)) {
+            rules.blockedWords = Array.from(new Set(live.rules.blockedWords.map(w => String(w || '').trim().toLowerCase()).filter(Boolean))).slice(0, 100);
+        }
+    }
+    const avOv = (live.avatarOverrides && typeof live.avatarOverrides === 'object') ? live.avatarOverrides : {};
+    const avatars = base.avatars.map(av => {
+        const ov = avOv[av.id] || avOv[av.icon];
+        if (!ov || typeof ov !== 'object') return { ...av };
+        return {
+            ...av,
+            enabled: ov.enabled !== undefined ? Boolean(ov.enabled) : av.enabled,
+            priceOverride: ov.priceOverride !== undefined
+                ? (ov.priceOverride === null ? null : Math.max(0, Math.floor(Number(ov.priceOverride) || 0)))
+                : av.priceOverride,
+            minRank: ov.minRank !== undefined ? String(ov.minRank || '').toUpperCase() : av.minRank
+        };
+    });
+    const skOv = (live.skinOverrides && typeof live.skinOverrides === 'object') ? live.skinOverrides : {};
+    const skinMap = new Map();
+    base.skins.forEach(sk => {
+        const ov = skOv[sk.id];
+        if (ov && ov.deleted === true) return;
+        skinMap.set(sk.id, ov ? { ...sk, ...ov, id: sk.id } : { ...sk });
+    });
+    (Array.isArray(live.extraSkins) ? live.extraSkins : []).forEach(sk => {
+        if (!sk || !sk.id) return;
+        const ov = skOv[sk.id];
+        if (ov && ov.deleted === true) {
+            skinMap.delete(sk.id);
+            return;
+        }
+        skinMap.set(sk.id, ov ? { ...sk, ...ov, id: sk.id } : { ...sk });
+    });
+    return {
+        schemaVersion: 1,
+        version: base.version,
+        liveVersion: Math.max(1, parseInt(live.liveVersion, 10) || 1),
+        updatedAt: Math.max(Number(base.updatedAt) || 0, Number(live.updatedAt) || 0),
+        updatedAtWita: live.updatedAtWita || base.updatedAtWita,
+        prices,
+        toggles,
+        rules,
+        avatars,
+        skins: Array.from(skinMap.values())
+    };
+}
+
+async function loadCustomizationBaselineAndLive(kv, now = Date.now(), forceBaseline = false) {
+    let baseline = _custBaselineMemCache.doc;
+    if (forceBaseline || !baseline || (now - _custBaselineMemCache.at) > CUSTOMIZATION_BASELINE_CACHE_MS) {
+        const fetched = await fetchGithubRawJson(CUSTOMIZATION_BASELINE_FILE).catch(() => null);
+        baseline = sanitizeCustomizationBaseline(fetched || createDefaultCustomizationBaseline(now), now);
+        _custBaselineMemCache = { at: now, doc: baseline };
+    }
+    const rawLive = await kvGetJson(kv, CUSTOMIZATION_LIVE_KEY).catch(() => null);
+    const live = (rawLive && typeof rawLive === 'object')
+        ? {
+            ...createEmptyCustomizationLive(now),
+            ...rawLive,
+            liveVersion: Math.max(1, parseInt(rawLive.liveVersion, 10) || 1),
+            prices: (rawLive.prices && typeof rawLive.prices === 'object') ? rawLive.prices : {},
+            toggles: (rawLive.toggles && typeof rawLive.toggles === 'object') ? rawLive.toggles : {},
+            rules: (rawLive.rules && typeof rawLive.rules === 'object') ? rawLive.rules : {},
+            avatarOverrides: (rawLive.avatarOverrides && typeof rawLive.avatarOverrides === 'object') ? rawLive.avatarOverrides : {},
+            skinOverrides: (rawLive.skinOverrides && typeof rawLive.skinOverrides === 'object') ? rawLive.skinOverrides : {},
+            extraSkins: Array.isArray(rawLive.extraSkins) ? rawLive.extraSkins : [],
+            recentTransactions: Array.isArray(rawLive.recentTransactions) ? rawLive.recentTransactions.slice(0, 100) : []
+        }
+        : createEmptyCustomizationLive(now);
+    return {
+        baseline,
+        live,
+        merged: mergeCustomizationConfig(baseline, live)
+    };
+}
+
+function getRankOrderIndex(tierId, ecosystem) {
+    const tiers = (ecosystem && ecosystem.rankConfig && Array.isArray(ecosystem.rankConfig.tiers) && ecosystem.rankConfig.tiers.length > 0)
+        ? ecosystem.rankConfig.tiers
+        : [{ id: 'F' }, { id: 'E' }, { id: 'D' }, { id: 'C' }, { id: 'B' }, { id: 'A' }, { id: 'S' }, { id: 'SS' }, { id: 'SSS' }];
+    const norm = String(tierId || 'F').trim().toUpperCase();
+    const idx = tiers.findIndex(t => String((t && t.id) || '').trim().toUpperCase() === norm);
+    return idx >= 0 ? idx : 0;
+}
+
+async function verifyPlayerSecretForPurchase(kv, accId, rawSecret, playerDoc) {
+    const secret = String(rawSecret || '').trim().toUpperCase();
+    if (!secret) {
+        return { ok: false, status: 401, code: 'MISSING_PLAYER_SECRET', error: 'Kunci pemain (playerSecret) wajib disertakan.' };
+    }
+    const pkeyDoc = await kvGetJson(kv, `pkey:${secret}`).catch(() => null);
+    if (!pkeyDoc || typeof pkeyDoc !== 'object' || pkeyDoc.active === false || normalizeAccountId(pkeyDoc.accountId) !== accId) {
+        return { ok: false, status: 403, code: 'INVALID_PLAYER_SECRET', error: 'Kunci pemain (playerSecret) tidak valid atau tidak cocok dengan ID akun.' };
+    }
+    if (playerDoc && playerDoc.activeKey && String(playerDoc.activeKey).trim().toUpperCase() !== secret) {
+        return { ok: false, status: 403, code: 'STALE_PLAYER_SECRET', error: 'Kunci pemain bukan kunci aktif akun ini.' };
+    }
+    return { ok: true, secret };
 }
 
 function sanitizeThemeConfig(raw) {
@@ -2254,7 +2390,7 @@ function validateHtmlVfxCode(rawHtml) {
     }
     const dangerousPatterns = [
         { re: /\b(?:window|globalThis|self)\s*\.\s*(?:top|parent|opener|frameElement)\b/i, reason: 'Akses ke frame induk (window.top/parent/opener) dilarang.' },
-        { re: /\bparent\s*\.\s*(?:document|window|location|postMessage)\b/i, reason: 'Akses parent.document/location dilarang.' },
+        { re: /\bparent\s*\.\s*(?:document|window|location|opener|top|frameElement)\b/i, reason: 'Akses parent.document/location/window dilarang (hanya parent.postMessage yang diizinkan).' },
         { re: /\btop\s*\.\s*(?:document|window|location)\b/i, reason: 'Akses top.location/document dilarang.' },
         { re: /\bdocument\s*\.\s*cookie\b/i, reason: 'Akses document.cookie dilarang di plugin VFX.' },
         { re: /\b(?:localStorage|sessionStorage|indexedDB)\b/i, reason: 'Akses storage browser dilarang di plugin VFX.' },
@@ -2330,17 +2466,9 @@ async function appendBugLogEntry(kv, entry) {
                 ? entry.context.recentLogs.slice(-20).map(l => sanitizePlainText(l, 220)).filter(Boolean)
                 : []);
         const userAgent = sanitizePlainText((entry && entry.userAgent) || (entry && entry.context && entry.context.userAgent) || '', 240);
-        const rawDiag = (entry && entry.diagSnapshot && typeof entry.diagSnapshot === 'object')
-            ? { ...entry.diagSnapshot }
-            : ((entry && entry.context && entry.context.diagSnapshot && typeof entry.context.diagSnapshot === 'object') ? { ...entry.context.diagSnapshot } : {});
-        if (!rawDiag.uiVersion || rawDiag.uiVersion === '-') {
-            const sysVer = await loadCanonicalSystemVersion(null, null, kv).catch(() => null);
-            rawDiag.uiVersion = (sysVer && normalizeSystemVersionCode(sysVer.version)) ? normalizeSystemVersionCode(sysVer.version) : 'v2.5.5';
-        }
-        if (!rawDiag.chainProtocol || rawDiag.chainProtocol === '-') {
-            rawDiag.chainProtocol = 'ALTA_CHAIN_V17';
-        }
-        const diagSnapshot = rawDiag;
+        const diagSnapshot = (entry && entry.diagSnapshot && typeof entry.diagSnapshot === 'object')
+            ? entry.diagSnapshot
+            : ((entry && entry.context && entry.context.diagSnapshot && typeof entry.context.diagSnapshot === 'object') ? entry.context.diagSnapshot : null);
 
         // Auto-dedup: jika sudah ada bug terbuka dengan accountId + category + message sama, naikkan badge xN
         const matchIdx = logs.findIndex(l => l && (l.status || 'open') === 'open' && makeBugFingerprint(l) === fp);
@@ -2351,7 +2479,7 @@ async function appendBugLogEntry(kv, entry) {
             target.lastWitaTime = formatWitaDateTime(now);
             if (userAgent) target.userAgent = userAgent;
             if (recentLogs.length) target.recentLogs = recentLogs;
-            target.diagSnapshot = { ...(target.diagSnapshot && typeof target.diagSnapshot === 'object' ? target.diagSnapshot : {}), ...diagSnapshot };
+            if (diagSnapshot) target.diagSnapshot = diagSnapshot;
             if (entry && entry.context) target.context = entry.context;
             logs[matchIdx] = target;
             // Pindahkan ke paling atas agar terlihat Admin
@@ -2443,8 +2571,7 @@ async function getValidatedEcosystem(request, ctx, kv, bypassEdgeCache = false) 
                 category: 'ecosystem_corruption_rollback',
                 severity: 'high',
                 message: `config:ecosystem terdeteksi korup (${structCheck.ok ? 'integrityHash mismatch' : structCheck.error}) dan otomatis di-rollback ke lastKnownGood.`,
-                status: 'auto_healed',
-                diagSnapshot: { chainProtocol: 'ALTA_CHAIN_V17', hashStatus: 'MISMATCH' }
+                status: 'auto_healed'
             });
         }
     }
@@ -2564,139 +2691,11 @@ async function saveValidatedEcosystem(request, kv, incomingPayload, now = Date.n
     merged.updatedAt = now;
     merged.updatedAtWita = formatWitaDateTime(now);
     merged.integrityHash = await computeEcosystemIntegrityHash(merged);
-    merged.lastKnownGood = stripEcosystemMeta(merged);
+    merged.lastKnownGood = prevGood || stripEcosystemMeta(merged);
 
     await kv.setItem(ECOSYSTEM_CONFIG_KEY, JSON.stringify(merged));
     await purgeEcosystemEdgeCache(request);
     return { ok: true, ecosystem: merged };
-}
-
-/* ==========================================================================
-   SATU SUMBER KEBENARAN VERSI SISTEM/UI ('system:version' · 0-KV)
-   ========================================================================== */
-
-function normalizeSystemVersionCode(raw) {
-    const clean = String(raw || '').trim();
-    if (!clean || clean.length > 24 || !SYSTEM_VERSION_REGEX.test(clean)) return '';
-    return (clean[0] === 'v' || clean[0] === 'V') ? `v${clean.slice(1)}` : `v${clean}`;
-}
-
-function getWitaCompactDate(tsMs = Date.now()) {
-    const wita = new Date(Number(tsMs) + 8 * 3600 * 1000);
-    const y = wita.getUTCFullYear();
-    const m = String(wita.getUTCMonth() + 1).padStart(2, '0');
-    const d = String(wita.getUTCDate()).padStart(2, '0');
-    return `${y}${m}${d}`;
-}
-
-function buildNextSystemBuildId(prevBuildId = '', now = Date.now()) {
-    const today = getWitaCompactDate(now);
-    const m = String(prevBuildId || '').trim().match(/^(\d{8})-(\d+)$/);
-    if (m && m[1] === today) {
-        return `${today}-${Math.max(1, parseInt(m[2], 10) + 1)}`;
-    }
-    return `${today}-1`;
-}
-
-function sanitizeSystemVersionDoc(raw, fallbackTs = 1797601200000) {
-    const obj = (raw && typeof raw === 'object') ? raw : {};
-    const ver = normalizeSystemVersionCode(obj.version || obj.uiVersion) || 'v2.5.4';
-    const updatedAt = Math.max(0, Number(obj.updatedAt) || 0) || fallbackTs;
-    const buildId = String(obj.buildId || '').trim().slice(0, 32) || `${getWitaCompactDate(updatedAt)}-1`;
-    const note = String(obj.note || '').trim().slice(0, 160);
-    return {
-        version: ver,
-        buildId,
-        note,
-        forceReload: Boolean(obj.forceReload),
-        updatedAt,
-        updatedAtWita: formatWitaDateTime(updatedAt)
-    };
-}
-
-async function purgeSystemVersionEdgeCache() {
-    HYBRID_MEM_STORE.delete(SYSTEM_VERSION_KEY);
-    const cache = (typeof caches !== 'undefined' && caches && caches.default) ? caches.default : null;
-    if (!cache) return;
-    await Promise.all([
-        cache.delete(getHybridCacheReq(SYSTEM_VERSION_KEY)).catch(() => false),
-        cache.delete(new Request(SYSTEM_VERSION_EDGE_CACHE_URL, { method: 'GET' })).catch(() => false)
-    ]);
-}
-
-async function loadCanonicalSystemVersion(request, ctx, kv, bypassEdge = false) {
-    const cache = (typeof caches !== 'undefined' && caches && caches.default) ? caches.default : null;
-    let stored = await kvGetJson(kv, SYSTEM_VERSION_KEY).catch(() => null);
-    if ((!stored || typeof stored !== 'object' || !stored.version) && cache && !bypassEdge) {
-        const cachedResp = await cache.match(new Request(SYSTEM_VERSION_EDGE_CACHE_URL, { method: 'GET' })).catch(() => null);
-        if (cachedResp) {
-            stored = await cachedResp.json().catch(() => null);
-        }
-    }
-    if (stored && typeof stored === 'object' && normalizeSystemVersionCode(stored.version)) {
-        return sanitizeSystemVersionDoc(stored);
-    }
-
-    // Seed awal dari ui-version.json statis HANYA jika backend belum punya data (tidak pernah menimpa backend yg lebih baru)
-    const staticUi = await fetchGithubRawJson('ui-version.json').catch(() => null);
-    if (staticUi && typeof staticUi === 'object' && normalizeSystemVersionCode(staticUi.version || staticUi.uiVersion)) {
-        const seeded = sanitizeSystemVersionDoc({
-            version: staticUi.version || staticUi.uiVersion,
-            buildId: staticUi.buildId || `${getWitaCompactDate(Number(staticUi.updatedAt) || 1797601200000)}-1`,
-            note: staticUi.note || '',
-            forceReload: false,
-            updatedAt: Number(staticUi.updatedAt) || 1797601200000
-        });
-        return seeded;
-    }
-
-    return sanitizeSystemVersionDoc({
-        version: 'v2.5.4',
-        buildId: '20261218-1',
-        note: '',
-        forceReload: false,
-        updatedAt: 1797601200000
-    });
-}
-
-async function saveCanonicalSystemVersion(kv, payload, now = Date.now()) {
-    const rawVer = payload && (payload.version !== undefined ? payload.version : payload.uiVersion);
-    const normalizedVer = normalizeSystemVersionCode(rawVer);
-    if (!normalizedVer) {
-        return { ok: false, error: 'Format versi tidak valid. Gunakan format semver mis. v2.5.4 (maks 16–24 karakter).' };
-    }
-    if (normalizedVer.length > 24) {
-        return { ok: false, error: 'Nomor versi terlalu panjang.' };
-    }
-
-    const prev = await kvGetJson(kv, SYSTEM_VERSION_KEY).catch(() => null);
-    const prevUpdatedAt = (prev && Number(prev.updatedAt)) ? Number(prev.updatedAt) : 0;
-    const nextUpdatedAt = Math.max(now, prevUpdatedAt + 1);
-    const customBuildId = String((payload && payload.buildId) || '').trim().replace(/[^a-zA-Z0-9._-]/g, '').slice(0, 32);
-    const nextBuildId = customBuildId || buildNextSystemBuildId(prev && prev.buildId, nextUpdatedAt);
-
-    const nextDoc = {
-        version: normalizedVer,
-        buildId: nextBuildId,
-        note: String((payload && payload.note) || '').trim().slice(0, 160),
-        forceReload: Boolean(payload && payload.forceReload),
-        updatedAt: nextUpdatedAt,
-        updatedAtWita: formatWitaDateTime(nextUpdatedAt)
-    };
-
-    await purgeSystemVersionEdgeCache();
-    await kv.setItem(SYSTEM_VERSION_KEY, JSON.stringify(nextDoc));
-    const cache = (typeof caches !== 'undefined' && caches && caches.default) ? caches.default : null;
-    if (cache) {
-        await cache.put(
-            new Request(SYSTEM_VERSION_EDGE_CACHE_URL, { method: 'GET' }),
-            new Response(JSON.stringify(nextDoc), {
-                status: 200,
-                headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=86400' }
-            })
-        ).catch(() => {});
-    }
-    return { ok: true, systemVersion: nextDoc };
 }
 
 /* ==========================================================================
@@ -2787,10 +2786,8 @@ async function sealVaultHash(kv, vault) {
     let pGold = 0;
     let escGold = 0;
     await runPool(playerKeys, 12, async (k) => {
-        const readRes = await readPlayerDocWithDiagnostics(kv, k, [k]);
-        if (!readRes.ok) return;
-        const goldRes = parseStrictPlayerGoldForAudit(readRes.doc);
-        if (goldRes.ok) pGold += goldRes.gold;
+        const d = await kvGetJson(kv, k).catch(() => null);
+        if (d && typeof d === 'object') pGold += getAuthoritativePlayerGold(d);
     });
     await runPool(pvpKeys.concat(arenaKeys), 10, async (rk) => {
         const r = await kvGetJson(kv, rk).catch(() => null);
@@ -2886,261 +2883,60 @@ function syncGoldIntoPlayerDoc(playerDoc, nextGold) {
     return cleanGold;
 }
 
-function truncateAuditReason(val, maxLen = 96) {
-    const clean = String(val === undefined || val === null ? '' : val).replace(/\s+/g, ' ').trim();
-    return clean.length > maxLen ? `${clean.slice(0, maxLen - 1)}…` : clean;
-}
-
-function unwrapPlayerDocForAudit(parsed) {
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return parsed;
-    const hasCoreFields =
-        parsed.accountId !== undefined ||
-        parsed.playerId !== undefined ||
-        parsed.id !== undefined ||
-        parsed.gold !== undefined ||
-        (parsed.saveData && typeof parsed.saveData === 'object');
-    if (hasCoreFields) return parsed;
-    for (const wrapperKey of ['account', 'data', 'save']) {
-        const inner = parsed[wrapperKey];
-        if (inner && typeof inner === 'object' && !Array.isArray(inner)) {
-            if (
-                inner.accountId !== undefined ||
-                inner.playerId !== undefined ||
-                inner.id !== undefined ||
-                inner.gold !== undefined ||
-                (inner.saveData && typeof inner.saveData === 'object')
-            ) {
-                return inner;
-            }
-        }
-    }
-    return parsed;
-}
-
-function parseStrictPlayerGoldForAudit(doc) {
-    if (!doc || typeof doc !== 'object') {
-        return { ok: false, code: 'INVALID_TYPE', reason: 'objek akun bukan JSON object' };
-    }
-    const sdPl = (doc.saveData && typeof doc.saveData === 'object' && doc.saveData.player && typeof doc.saveData.player === 'object')
-        ? doc.saveData.player
-        : null;
-    const rawGold = doc.gold !== undefined && doc.gold !== null && doc.gold !== ''
-        ? doc.gold
-        : (sdPl && sdPl.gold !== undefined && sdPl.gold !== null && sdPl.gold !== '' ? sdPl.gold : 0);
-    if (typeof rawGold === 'number') {
-        if (!Number.isFinite(rawGold) || rawGold < 0) {
-            return { ok: false, code: 'INVALID_GOLD', reason: `INVALID_GOLD: nilai tidak valid (${String(rawGold)})` };
-        }
-        return { ok: true, gold: Math.floor(rawGold) };
-    }
-    if (typeof rawGold === 'string') {
-        const trimmed = rawGold.trim();
-        if (!trimmed) return { ok: true, gold: 0 };
-        const numeric = Number(trimmed);
-        if (Number.isFinite(numeric) && numeric >= 0) {
-            return { ok: true, gold: Math.floor(numeric) };
-        }
-        return { ok: false, code: 'INVALID_GOLD', reason: `INVALID_GOLD: string tidak valid ("${truncateAuditReason(trimmed, 24)}")` };
-    }
-    return { ok: false, code: 'INVALID_GOLD', reason: `INVALID_GOLD: tipe tidak valid (${typeof rawGold})` };
-}
-
-async function readPlayerDocWithDiagnostics(kv, canonicalKey, candidateKeys) {
-    const tries = [];
-    const seen = new Set();
-    const pushTry = (k) => {
-        const clean = String(k || '').trim();
-        if (!clean || seen.has(clean)) return;
-        seen.add(clean);
-        tries.push(clean);
-    };
-    pushTry(canonicalKey);
-    if (Array.isArray(candidateKeys)) candidateKeys.forEach(pushTry);
-    const suffix = canonicalKey.startsWith('player:') ? canonicalKey.slice('player:'.length) : canonicalKey;
-    const normId = normalizeAccountId(suffix);
-    if (normId) {
-        pushTry(`player:${normId}`);
-        pushTry(`player:${normId.toLowerCase()}`);
-    }
-
-    let lastErr = null;
-    let chosenKey = canonicalKey;
-    let raw = null;
-    for (const k of tries) {
-        try {
-            const val = await kv.getItem(k, 'text');
-            if (val !== null && val !== undefined && val !== '') {
-                raw = val;
-                chosenKey = k;
-                break;
-            }
-        } catch (err) {
-            lastErr = err;
-            chosenKey = k;
-        }
-    }
-    if (raw === null || raw === undefined || raw === '') {
-        if (lastErr) {
-            return {
-                ok: false,
-                key: chosenKey,
-                code: 'READ_ERROR',
-                reason: `${lastErr.name || 'Error'}: ${truncateAuditReason(lastErr.message || String(lastErr), 64)}`
-            };
-        }
-        return { ok: false, key: canonicalKey, code: 'KEY_NOT_FOUND', reason: 'KEY_NOT_FOUND (kosong di RAM & Edge Cache)' };
-    }
-
-    let parsed = raw;
-    if (typeof parsed === 'string') {
-        try {
-            parsed = JSON.parse(parsed);
-        } catch (err) {
-            return {
-                ok: false,
-                key: chosenKey,
-                code: 'BAD_JSON',
-                reason: `BAD_JSON: ${truncateAuditReason(err && err.message ? err.message : String(err), 64)}`
-            };
-        }
-        if (typeof parsed === 'string') {
-            try {
-                parsed = JSON.parse(parsed);
-            } catch (err) {
-                return {
-                    ok: false,
-                    key: chosenKey,
-                    code: 'BAD_JSON',
-                    reason: `BAD_JSON(double-encoded): ${truncateAuditReason(err && err.message ? err.message : String(err), 48)}`
-                };
-            }
-        }
-    }
-
-    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
-        const typeLabel = parsed === null ? 'null' : (Array.isArray(parsed) ? 'array' : typeof parsed);
-        return { ok: false, key: chosenKey, code: 'INVALID_TYPE', reason: `INVALID_TYPE:${typeLabel}` };
-    }
-
-    const doc = unwrapPlayerDocForAudit(parsed);
-    if (!doc || typeof doc !== 'object' || Array.isArray(doc)) {
-        return { ok: false, key: chosenKey, code: 'INVALID_TYPE', reason: 'INVALID_TYPE:unwrapped_non_object' };
-    }
-    return { ok: true, key: chosenKey, doc };
-}
-
 async function computeEconomyAudit(kv, vault) {
-    let chainReadError = '';
-    const [playerKeys, pvpKeys, arenaKeys, onlineState, playersIndexDoc, chainLedgerDoc] = await Promise.all([
-        kvListAllKeys(kv, 'player:').catch(() => []),
-        kvListAllKeys(kv, 'pvp:room:').catch(() => []),
-        kvListAllKeys(kv, ARENA_ROOM_PREFIX).catch(() => []),
-        readOnlineUsersCache(Date.now()).catch(() => ({ users: {} })),
-        kvGetJson(kv, PLAYERS_INDEX_KEY).catch(() => null),
-        kv.getItem(CHAIN_LEDGER_KEY, 'text')
-            .then((txt) => {
-                if (txt === null || txt === undefined || txt === '') return null;
-                if (typeof txt !== 'string') return txt;
-                return JSON.parse(txt);
-            })
-            .catch((err) => {
-                chainReadError = `CHAIN_PARSE_ERROR: ${truncateAuditReason(err && err.message ? err.message : String(err), 48)}`;
-                return null;
-            })
+    const [playerKeys, pvpKeys, arenaKeys, onlineState] = await Promise.all([
+        kvListAllKeys(kv, 'player:'),
+        kvListAllKeys(kv, 'pvp:room:'),
+        kvListAllKeys(kv, ARENA_ROOM_PREFIX),
+        readOnlineUsersCache(Date.now()).catch(() => ({ users: {} }))
     ]);
-    const indexKeys = (playersIndexDoc && Array.isArray(playersIndexDoc.keys))
-        ? playersIndexDoc.keys.filter(k => typeof k === 'string' && /^player:/i.test(k.trim()))
-        : [];
-    const onlineIds = (onlineState && onlineState.users && typeof onlineState.users === 'object')
-        ? Object.keys(onlineState.users).map(normalizeAccountId).filter(isValidAccountId)
-        : [];
-
-    const canonicalKeyCandidates = new Map();
-    const registerCandidateKey = (rawKey) => {
-        const clean = String(rawKey || '').trim();
-        if (!clean || !/^player:/i.test(clean)) return;
-        const suffix = clean.slice('player:'.length);
-        const normId = normalizeAccountId(suffix);
-        const canonical = normId ? `player:${normId}` : `player:${suffix}`;
-        if (!canonicalKeyCandidates.has(canonical)) canonicalKeyCandidates.set(canonical, []);
-        const list = canonicalKeyCandidates.get(canonical);
-        if (!list.includes(clean)) list.push(clean);
-    };
-    playerKeys.forEach(registerCandidateKey);
-    indexKeys.forEach(registerCandidateKey);
-    onlineIds.forEach(accId => registerCandidateKey(`player:${accId}`));
-
-    const expectedKeys = Array.from(canonicalKeyCandidates.keys());
-    const failedKeys = [];
-    const failedReads = [];
-    const recordFailedRead = (key, code, reason) => {
-        missingPlayerReads++;
-        if (failedKeys.length < 25) failedKeys.push(key);
-        if (failedReads.length < 25) {
-            failedReads.push({
-                key: String(key || ''),
-                code: String(code || 'READ_ERROR'),
-                reason: truncateAuditReason(reason || code || 'READ_ERROR', 96)
-            });
-        }
-    };
+    const mergedPlayerKeySet = new Set(playerKeys);
+    if (onlineState && onlineState.users) {
+        Object.keys(onlineState.users).forEach(accId => {
+            if (isValidAccountId(accId)) mergedPlayerKeySet.add(`player:${accId}`);
+        });
+    }
 
     let totalPlayerGold = 0;
     let totalPvpEscrowGold = 0;
     let activePvpRooms = 0;
     let missingPlayerReads = 0;
     const players = [];
-    await runPool(expectedKeys, 12, async (k) => {
-        try {
-            const readRes = await readPlayerDocWithDiagnostics(kv, k, canonicalKeyCandidates.get(k));
-            if (!readRes.ok) {
-                recordFailedRead(readRes.key || k, readRes.code, readRes.reason);
-                return;
-            }
-            const doc = readRes.doc;
-            const rawAccId = doc.accountId || doc.playerId || doc.id || k.slice('player:'.length);
-            const accId = normalizeAccountId(rawAccId);
-            if (!isValidAccountId(accId)) {
-                recordFailedRead(readRes.key || k, 'INVALID_ACCOUNT_ID', `INVALID_ACCOUNT_ID:${truncateAuditReason(rawAccId || 'kosong', 32)}`);
-                return;
-            }
-            const goldRes = parseStrictPlayerGoldForAudit(doc);
-            if (!goldRes.ok) {
-                recordFailedRead(readRes.key || k, goldRes.code, goldRes.reason);
-                return;
-            }
-            const gold = goldRes.gold;
-            totalPlayerGold += gold;
-            const sdPl = (doc.saveData && typeof doc.saveData === 'object' && doc.saveData.player && typeof doc.saveData.player === 'object')
-                ? doc.saveData.player
-                : {};
-            players.push({
-                accountId: accId,
-                playerName: String(doc.playerName || sdPl.name || accId),
-                level: Math.max(1, parseInt(doc.level || sdPl.level, 10) || 1),
-                job: String(doc.job || sdPl.job || 'Adventurer'),
-                unlockedFloor: Math.max(1, parseInt(doc.unlockedFloor || sdPl.unlockedFloor, 10) || 1),
-                gold,
-                rankTier: String(doc.rankTier || sdPl.rankTier || 'F').toUpperCase(),
-                rankStars: Math.max(0, parseInt(doc.rankStars ?? sdPl.rankStars, 10) || 0),
-                seasonEpoch: Math.max(1, parseInt(doc.seasonEpoch, 10) || 1),
-                quizCurrentLevel: Math.max(1, parseInt(doc.quizCurrentLevel, 10) || 1),
-                stateRevision: Math.max(0, parseInt(doc.stateRevision, 10) || 0),
-                cheatFlagged: Boolean(doc.cheatFlagged),
-                cheatReason: doc.cheatReason || '',
-                cheatDestroyedGold: Math.max(0, parseInt(doc.cheatDestroyedGold, 10) || 0),
-                suspendedUntil: Math.max(0, Number(doc.suspendedUntil) || 0),
-                punishmentRevision: Math.max(0, parseInt(doc.punishmentRevision, 10) || 0),
-                permissions: {
-                    customMusicUnlocked: Boolean(doc.permissions && doc.permissions.customMusicUnlocked)
-                },
-                hasActiveKey: Boolean(doc.activeKey),
-                activeKey: doc.activeKey || '',
-                updatedAt: Number(doc.updatedAt) || 0
-            });
-        } catch (err) {
-            recordFailedRead(k, 'READ_ERROR', `${(err && err.name) || 'Error'}: ${truncateAuditReason(err && err.message ? err.message : String(err), 64)}`);
+    await runPool(Array.from(mergedPlayerKeySet), 12, async (k) => {
+        const doc = await kvGetJson(kv, k).catch(() => null);
+        if (!doc || typeof doc !== 'object') {
+            missingPlayerReads++;
+            return;
         }
+        const accId = normalizeAccountId(doc.accountId || k.slice('player:'.length));
+        if (!isValidAccountId(accId)) return;
+        const gold = getAuthoritativePlayerGold(doc);
+        totalPlayerGold += gold;
+        const sdPl = (doc.saveData && doc.saveData.player) ? doc.saveData.player : {};
+        players.push({
+            accountId: accId,
+            playerName: String(doc.playerName || sdPl.name || accId),
+            level: Math.max(1, parseInt(doc.level || sdPl.level, 10) || 1),
+            job: String(doc.job || sdPl.job || 'Adventurer'),
+            unlockedFloor: Math.max(1, parseInt(doc.unlockedFloor || sdPl.unlockedFloor, 10) || 1),
+            gold,
+            rankTier: String(doc.rankTier || sdPl.rankTier || 'F').toUpperCase(),
+            rankStars: Math.max(0, parseInt(doc.rankStars ?? sdPl.rankStars, 10) || 0),
+            seasonEpoch: Math.max(1, parseInt(doc.seasonEpoch, 10) || 1),
+            quizCurrentLevel: Math.max(1, parseInt(doc.quizCurrentLevel, 10) || 1),
+            stateRevision: Math.max(0, parseInt(doc.stateRevision, 10) || 0),
+            cheatFlagged: Boolean(doc.cheatFlagged),
+            cheatReason: doc.cheatReason || '',
+            cheatDestroyedGold: Math.max(0, parseInt(doc.cheatDestroyedGold, 10) || 0),
+            suspendedUntil: Math.max(0, Number(doc.suspendedUntil) || 0),
+            punishmentRevision: Math.max(0, parseInt(doc.punishmentRevision, 10) || 0),
+            permissions: {
+                customMusicUnlocked: Boolean(doc.permissions && doc.permissions.customMusicUnlocked)
+            },
+            hasActiveKey: Boolean(doc.activeKey),
+            activeKey: doc.activeKey || '',
+            updatedAt: Number(doc.updatedAt) || 0
+        });
     });
 
     await runPool(pvpKeys.concat(arenaKeys), 10, async (pk) => {
@@ -3169,28 +2965,9 @@ async function computeEconomyAudit(kv, vault) {
         reconciliationArchiveGold;
 
     const discrepancy = calculatedTotal - UNIVERSE_TOTAL_GOLD;
-    const expectedPlayers = expectedKeys.length;
-    const loadedPlayers = players.length;
-    const rawChainFormat = (chainLedgerDoc && typeof chainLedgerDoc === 'object' && chainLedgerDoc.format)
-        ? String(chainLedgerDoc.format).trim()
-        : '';
-    const isSupportedChainFormat = !rawChainFormat || rawChainFormat === 'ALTA_CHAIN_V17' || rawChainFormat === 'ALTA_CHAIN_V16' || rawChainFormat === 'ALTA_CHAIN_V15';
-    const chainFormat = rawChainFormat || 'ALTA_CHAIN_V17';
-    if (!isSupportedChainFormat && !chainReadError) {
-        chainReadError = `CHAIN_MISMATCH: format tidak dikenal (${truncateAuditReason(rawChainFormat, 24)})`;
-    }
-    const chainBlocksCount = (chainLedgerDoc && Array.isArray(chainLedgerDoc.blocks))
-        ? chainLedgerDoc.blocks.length
-        : 0;
-    const chainNote = chainReadError ? `${chainFormat}(${chainBlocksCount} blok; ${chainReadError})` : `${chainFormat}(${chainBlocksCount} blok)`;
-    const sourceSummary = `mem=${playerKeys.length}, index=${indexKeys.length}, online=${onlineIds.length}, chain=${chainNote}`;
-    const failedReasons = failedReads.map(f => `${f.key} => ${f.reason}`);
-
-    // Guard ERROR_LOAD_LEDGER: 0 akun terdaftar (termuat 0/0, gagal baca 0, index 0) SAH apabila Brankas utuh 10.000.000 G.
-    // ERROR_LOAD_LEDGER aktif jika gagal baca > 0, ada selisih jumlah antara index dan akun terbaca, atau Brankas < 10M tanpa akun terbaca.
-    const vaultImpliesCirculatingPlayerGold = adminVaultGold < UNIVERSE_TOTAL_GOLD && discrepancy < 0 && loadedPlayers === 0;
-    const hasIndexCountMismatch = indexKeys.length > 0 && loadedPlayers !== indexKeys.length;
-    const auditError = (vaultImpliesCirculatingPlayerGold || missingPlayerReads > 0 || hasIndexCountMismatch)
+    // Guard ERROR_LOAD_LEDGER: jangan fallback diam-diam 0 G jika Brankas aktif (< 10M) tapi daftar pemain kosong/gagal termuat
+    const vaultImpliesCirculatingPlayerGold = adminVaultGold < UNIVERSE_TOTAL_GOLD && discrepancy < 0 && players.length === 0;
+    const auditError = (vaultImpliesCirculatingPlayerGold || (missingPlayerReads > 0 && players.length === 0))
         ? 'ERROR_LOAD_LEDGER'
         : '';
 
@@ -3200,11 +2977,8 @@ async function computeEconomyAudit(kv, vault) {
     if (discrepancy !== 0) {
         diffFields.push(`Selisih total 8-kantong: ${discrepancy > 0 ? '+' : ''}${discrepancy.toLocaleString('id-ID')} Gold`);
     }
-    const reasonSummary = failedReasons.slice(0, 3).join(' | ');
     if (auditError) {
-        diffFields.push(`ERROR_LOAD_LEDGER: termuat ${loadedPlayers}/${expectedPlayers} akun (gagal baca: ${missingPlayerReads}; ${reasonSummary ? `alasan: ${reasonSummary}; ` : ''}${sourceSummary})`);
-    } else if (missingPlayerReads > 0) {
-        diffFields.push(`Peringatan: ${missingPlayerReads} key pemain gagal dibaca (${loadedPlayers}/${expectedPlayers} termuat; ${reasonSummary ? `alasan: ${reasonSummary}; ` : ''}${sourceSummary})`);
+        diffFields.push('ERROR_LOAD_LEDGER: sumber daftar pemain tidak termuat penuh saat Vault beredar');
     }
     let hashMatch = 'MATCH';
     if (!recordedHash) {
@@ -3232,19 +3006,7 @@ async function computeEconomyAudit(kv, vault) {
         discrepancy,
         auditOk,
         auditError,
-        ledgerLoadComplete: !auditError && missingPlayerReads === 0,
-        loadedPlayers,
-        expectedPlayers,
-        missingPlayerReads,
-        indexCount: indexKeys.length,
-        onlineCount: onlineIds.length,
-        failedKeys,
-        failedReads,
-        failedReasons,
-        chainFormat,
-        chainBlocksCount,
-        chainReadError,
-        sourceSummary,
+        ledgerLoadComplete: !auditError,
         recordedHash,
         computedHash,
         hashMatch,
@@ -3259,7 +3021,7 @@ async function computeEconomyAudit(kv, vault) {
             escrow: totalPvpEscrowGold,
             arsipRekonsiliasi: reconciliationArchiveGold
         },
-        playerCount: loadedPlayers,
+        playerCount: players.length,
         players
     };
 }
@@ -3915,16 +3677,15 @@ function toZeroLeakPublicLedger(ledger) {
         chainLength: blocks.length,
         updatedAt: Number(ledger && ledger.updatedAt) || Date.now(),
         updatedAtWita: (ledger && ledger.updatedAtWita) || formatWitaDateTime(Date.now()),
-        blocks: blocks.map(b => (b && b.publicSummary && typeof b.publicSummary === 'object' && !Array.isArray(b.publicSummary)) ? { ...b.publicSummary } : {
+        blocks: blocks.map(b => b && b.publicSummary ? { ...b.publicSummary } : {
             index: Number(b && b.index) || 0,
-            chainFormat: (b && b.chainFormat) || 'ALTA_CHAIN_V17',
+            chainFormat: (b && b.chainFormat) || 'ALTA_CHAIN_V16',
             witaTimestamp: (b && b.witaTimestamp) || '-',
             actionType: (b && b.actionType) || 'AUDIT',
             txId: (b && b.txId) || '',
             prevHash: (b && b.prevHash) || '',
             stateRoot: (b && b.stateRoot) || '',
             hash: (b && b.hash) || '',
-            publicSummary: (b && typeof b.publicSummary === 'string') ? b.publicSummary : '',
             status: 'TERSEGEL'
         })
     };
@@ -3933,15 +3694,6 @@ function toZeroLeakPublicLedger(ledger) {
 async function handleGetDriveCatalog(request, ctx, kv) {
     const reqUrl = new URL(request.url);
     const forceRefresh = reqUrl.searchParams.get('refresh') === '1';
-    const allowedOrigin = getAllowedCorsOrigin(request);
-    const catalogCorsHeaders = allowedOrigin
-        ? {
-            ...CACHEABLE_CATALOG_HEADERS,
-            'Access-Control-Allow-Origin': allowedOrigin,
-            'Access-Control-Allow-Credentials': 'true',
-            'Vary': 'Origin'
-        }
-        : CACHEABLE_CATALOG_HEADERS;
     const { ecosystem } = await getValidatedEcosystem(request, ctx, kv, forceRefresh).catch(() => ({ ecosystem: null }));
     if (ecosystem && ecosystem.catalogMeta && ecosystem.catalogMeta.antiRespawnAll === true) {
         const emptyVer = Number(ecosystem.catalogMeta.catalogVersion) || Date.now();
@@ -3954,7 +3706,7 @@ async function handleGetDriveCatalog(request, ctx, kv) {
             updatedAt: Number(ecosystem.catalogMeta.emptiedAt) || emptyVer,
             items: [],
             limitedShop: []
-        }, 200, { 'X-Alta-Catalog-Version': String(emptyVer) }, request);
+        }, 200, { 'X-Alta-Catalog-Version': String(emptyVer) });
     }
 
     const ptr = await getCatalogDrivePointerCached(request, ctx, kv, forceRefresh);
@@ -3972,7 +3724,7 @@ async function handleGetDriveCatalog(request, ctx, kv) {
                 updatedAt: Number(repoCat.updatedAt) || ver,
                 items,
                 limitedShop
-            }, 200, { 'X-Alta-Catalog-Version': String(ver) }, request);
+            }, 200, { 'X-Alta-Catalog-Version': String(ver) });
         }
         return jsonResponse({
             ok: true,
@@ -3981,7 +3733,7 @@ async function handleGetDriveCatalog(request, ctx, kv) {
             catalogVersion: 0,
             items: [],
             limitedShop: []
-        }, 200, null, request);
+        }, 200);
     }
 
     const cache = (typeof caches !== 'undefined' && caches && caches.default) ? caches.default : null;
@@ -3992,7 +3744,7 @@ async function handleGetDriveCatalog(request, ctx, kv) {
             const cachedVer = Number(cachedResp.headers.get('X-Alta-Catalog-Version') || 0);
             if (!ptr.catalogVersion || cachedVer === ptr.catalogVersion) {
                 const headers = new Headers(cachedResp.headers);
-                Object.entries(catalogCorsHeaders).forEach(([k, v]) => headers.set(k, v));
+                Object.entries(CACHEABLE_CATALOG_HEADERS).forEach(([k, v]) => headers.set(k, v));
                 headers.set('Content-Type', 'application/json; charset=utf-8');
                 headers.set('X-Alta-Cache', 'HIT');
                 headers.set('X-Alta-Catalog-Version', String(ptr.catalogVersion));
@@ -4020,7 +3772,7 @@ async function handleGetDriveCatalog(request, ctx, kv) {
         status: 200,
         headers: {
             'Content-Type': 'application/json; charset=utf-8',
-            ...catalogCorsHeaders,
+            ...CACHEABLE_CATALOG_HEADERS,
             'X-Alta-Cache': 'MISS',
             'X-Alta-Catalog-Version': String(effectiveVer)
         }
@@ -4032,6 +3784,90 @@ async function handleGetDriveCatalog(request, ctx, kv) {
         else await putP;
     }
     return resp;
+}
+
+async function commitCatalogItemToCanonicalRegistry(request, ctx, kv, itemId, itemObj, isDelete = false, now = Date.now()) {
+    const id = String(itemId || '').trim();
+    if (!id) return null;
+    const existingRepo = await kvGetJson(kv, 'catalog:repo').catch(() => null);
+    const repo = (existingRepo && typeof existingRepo === 'object' && !Array.isArray(existingRepo))
+        ? {
+            format: existingRepo.format || 'ALTA_MASTER_CATALOG_V1',
+            antiRespawnAll: Boolean(existingRepo.antiRespawnAll),
+            catalogVersion: Number(existingRepo.catalogVersion) || now,
+            updatedAt: Number(existingRepo.updatedAt) || now,
+            items: Array.isArray(existingRepo.items) ? existingRepo.items.slice() : [],
+            limitedShop: Array.isArray(existingRepo.limitedShop) ? existingRepo.limitedShop.slice() : []
+        }
+        : {
+            format: 'ALTA_MASTER_CATALOG_V1',
+            antiRespawnAll: false,
+            catalogVersion: now,
+            updatedAt: now,
+            items: Array.isArray(existingRepo) ? existingRepo.slice() : [],
+            limitedShop: []
+        };
+
+    const idx = repo.items.findIndex(x => x && x.id === id);
+    const limIdx = repo.limitedShop.findIndex(x => x && x.id === id);
+
+    if (isDelete || (itemObj && String(itemObj.status || '').toLowerCase() === 'deleted')) {
+        if (idx >= 0) repo.items.splice(idx, 1);
+        if (limIdx >= 0) repo.limitedShop.splice(limIdx, 1);
+    } else if (itemObj && typeof itemObj === 'object') {
+        const cleanItem = { ...itemObj, id };
+        if (idx >= 0) repo.items[idx] = cleanItem;
+        else if (limIdx >= 0) repo.limitedShop[limIdx] = cleanItem;
+        else repo.items.push(cleanItem);
+        repo.antiRespawnAll = false;
+    }
+
+    repo.catalogVersion = now;
+    repo.updatedAt = now;
+    await kv.setItem('catalog:repo', JSON.stringify(repo));
+
+    try {
+        const { ecosystem } = await getValidatedEcosystem(request, ctx, kv, true);
+        const nextOverrides = { ...(ecosystem && ecosystem.itemsOverride ? ecosystem.itemsOverride : {}) };
+        if (isDelete || (itemObj && String(itemObj.status || '').toLowerCase() === 'deleted')) {
+            delete nextOverrides[id];
+        } else if (itemObj && typeof itemObj === 'object') {
+            nextOverrides[id] = {
+                ...(nextOverrides[id] || {}),
+                id,
+                name: itemObj.name || id,
+                icon: itemObj.icon || '📦',
+                category: itemObj.category || 'ITEM',
+                price: Math.max(0, Math.round(Number(itemObj.price) || 0)),
+                effect: itemObj.effect || '',
+                effectType: itemObj.effectType || 'special',
+                effectValue: Number(itemObj.effectValue) || 0,
+                element: itemObj.element || 'Netral',
+                activeDurationSec: Math.max(0, Number(itemObj.activeDurationSec) || 0),
+                cooldownSec: Math.max(0, Number(itemObj.cooldownSec) || 0),
+                mp: Math.max(0, Math.round(Number(itemObj.mp) || 0)),
+                tier: itemObj.tier || '',
+                status: itemObj.status || 'active',
+                active: String(itemObj.status || 'active').toLowerCase() !== 'disabled',
+                ...(itemObj.stats ? { stats: itemObj.stats } : {}),
+                ...(itemObj.htmlVfx ? { htmlVfx: itemObj.htmlVfx } : {})
+            };
+        }
+        const curMeta = (ecosystem && ecosystem.catalogMeta && typeof ecosystem.catalogMeta === 'object') ? ecosystem.catalogMeta : {};
+        await saveValidatedEcosystem(request, kv, {
+            itemsOverride: nextOverrides,
+            catalogMeta: {
+                ...curMeta,
+                antiRespawnAll: Boolean(repo.antiRespawnAll),
+                catalogVersion: now,
+                updatedAt: now
+            }
+        }, now);
+    } catch (_) {}
+
+    await purgeCatalogEdgeCaches(request, String(now));
+    await purgeHybridEdgeKeys(request, ['catalog:repo', `catalog:item:${id}`]);
+    return { catalogVersion: now, count: repo.items.length };
 }
 
 function computePresenceOnline(pres, now) {
@@ -4227,325 +4063,72 @@ export default {
             };
             return new Response(JSON.stringify(payload), { status, headers });
         };
-        const denyAuth = (auth) => jsonResponse(
-            {
-                ok: false,
-                error: (auth && auth.error) || 'Otorisasi Admin diperlukan.',
-                ...(auth && auth.clearCookie ? { sessionExpired: true } : {})
-            },
-            (auth && auth.status) || 401,
-            (auth && auth.clearCookie) ? { 'Set-Cookie': clearMasterSessionCookie() } : null
-        );
+
+        const url = new URL(request.url);
+        const path = url.pathname.replace(/\/+$/, '') || '/';
+        const kv = getKvBinding(env, request, ctx);
+
+        if (request.method === 'HEAD') {
+            return new Response(null, {
+                status: 200,
+                headers: reqCorsHeaders
+            });
+        }
+
+        if (path === '/status' || path === '/') {
+            const [ptr, onlineState] = await Promise.all([
+                getCatalogDrivePointerCached(request, ctx, kv).catch(() => null),
+                readOnlineUsersCache(Date.now()).catch(() => ({ onlineCount: 0 }))
+            ]);
+            const catVer = ptr ? (Number(ptr.catalogVersion) || 0) : 0;
+            return jsonResponse({
+                ok: true,
+                service: 'alta-hybrid-backend',
+                storageMode: 'hybrid-github-drive-edge-0kv',
+                online: true,
+                zeroKv: true,
+                kvReads: 0,
+                kvWrites: 0,
+                kvBound: false,
+                defaultDriveClientId: PERMANENT_GDRIVE_CLIENT_ID,
+                onlineCount: onlineState.onlineCount || 0,
+                catalogVersion: catVer,
+                timestamp: Date.now()
+            }, 200, catVer ? { 'X-Alta-Catalog-Version': String(catVer) } : null);
+        }
 
         try {
-            const url = new URL(request.url);
-            const path = url.pathname.replace(/\/+$/, '') || '/';
-            const kv = getKvBinding(env, request, ctx);
-
-            if (request.method === 'HEAD') {
-                return new Response(null, {
-                    status: 200,
-                    headers: reqCorsHeaders
-                });
-            }
-
-            if (path === '/status' || path === '/') {
-                const [ptr, onlineState, sysVer] = await Promise.all([
-                    getCatalogDrivePointerCached(request, ctx, kv).catch(() => null),
-                    readOnlineUsersCache(Date.now()).catch(() => ({ onlineCount: 0 })),
-                    loadCanonicalSystemVersion(request, ctx, kv).catch(() => sanitizeSystemVersionDoc(null))
-                ]);
-                const catVer = ptr ? (Number(ptr.catalogVersion) || 0) : 0;
-                return jsonResponse({
-                    ok: true,
-                    service: 'alta-hybrid-backend',
-                    storageMode: 'hybrid-github-drive-edge-0kv',
-                    online: true,
-                    zeroKv: true,
-                    kvReads: 0,
-                    kvWrites: 0,
-                    kvBound: false,
-                    defaultDriveClientId: PERMANENT_GDRIVE_CLIENT_ID,
-                    onlineCount: onlineState.onlineCount || 0,
-                    catalogVersion: catVer,
-                    systemVersion: sysVer,
-                    timestamp: Date.now()
-                }, 200, catVer ? { 'X-Alta-Catalog-Version': String(catVer) } : null);
-            }
-
-            if ((path === '/system/version' || path === '/api/system/version') && request.method === 'GET') {
-                const now = Date.now();
-                const sysVer = await loadCanonicalSystemVersion(request, ctx, kv, true);
-                return jsonResponse({
-                    ok: true,
-                    zeroKv: true,
-                    ...sysVer,
-                    serverTime: now
-                }, 200);
-            }
-
-            if ((path === '/admin/system/version' || path === '/api/admin/system/version') && request.method === 'POST') {
-                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return denyAuth(auth);
-                const body = await request.json().catch(() => null);
-                if (!body || typeof body !== 'object') {
-                    return jsonResponse({ ok: false, error: 'Payload JSON versi sistem wajib valid.' }, 400);
-                }
-                const saved = await saveCanonicalSystemVersion(kv, body, Date.now());
-                if (!saved.ok) {
-                    return jsonResponse({ ok: false, error: saved.error }, 400);
-                }
-                return jsonResponse({
-                    ok: true,
-                    zeroKv: true,
-                    saved: true,
-                    ...saved.systemVersion,
-                    systemVersion: saved.systemVersion,
-                    serverTime: Date.now()
-                }, 200);
-            }
-            // ---------- PENDAFTARAN, VERIFIKASI & ISOLASI AKUN UNIK PER-USER (playerId + playerSecret) ----------
-            if (path === '/api/account/register' && request.method === 'POST') {
-                const body = await request.json().catch(() => null);
-                const rawName = sanitizePlainText((body && body.name) || '', 24);
-                if (!rawName || rawName.length < 2) {
-                    return jsonResponse({ ok: false, error: 'Nama karakter minimal 2 karakter.' }, 400);
-                }
-                const rawJob = sanitizePlainText((body && body.job) || 'Warrior', 24);
-                const job = ALLOWED_STARTER_JOBS.find(j => j.toLowerCase() === rawJob.toLowerCase()) || '';
-                if (!job) {
-                    return jsonResponse({ ok: false, error: `Job awal tidak valid. Pilih: ${ALLOWED_STARTER_JOBS.join(', ')}.` }, 400);
-                }
-                const allowedElements = ['Api', 'Air', 'Tanah', 'Angin', 'Petir', 'Es', 'Cahaya', 'Gelap'];
-                const rawEl = sanitizePlainText((body && body.element) || 'Api', 16);
-                const element = allowedElements.find(e => e.toLowerCase() === rawEl.toLowerCase()) || 'Api';
-
-                // Pastikan anti-tabrakan ID unik (ALTA-XXXXXX) menggunakan crypto.getRandomValues
-                let accId = '';
-                const preferred = normalizeAccountId(body && body.preferredAccountId);
-                if (preferred && isValidAccountId(preferred) && !isLegacyTemplateAccountId(preferred)) {
-                    const exists = await kvGetJson(kv, `player:${preferred}`).catch(() => null);
-                    if (!exists) accId = preferred;
-                }
-                for (let attempt = 0; !accId && attempt < 16; attempt++) {
-                    const cand = generateUniqueAccountIdCandidate();
-                    if (isLegacyTemplateAccountId(cand)) continue;
-                    const exists = await kvGetJson(kv, `player:${cand}`).catch(() => null);
-                    if (!exists) accId = cand;
-                }
-                if (!accId) {
-                    return jsonResponse({ ok: false, error: 'Gagal membuat ID akun unik, silakan coba lagi.' }, 503);
-                }
-
-                // Token rahasia minimal 32 byte; server hanya menyimpan hash + salt
-                const providedSecret = (body && typeof body.playerSecret === 'string') ? body.playerSecret.trim() : '';
-                const usingProvidedSecret = isValidPlayerSecret(providedSecret);
-                const plainSecret = usingProvidedSecret ? providedSecret : generateCryptoRandomBase64Url(32);
-                const secretSalt = generateCryptoHex(16);
-                const secretHash = await hashPlayerSecret(plainSecret, secretSalt);
-                const now = Date.now();
-
-                const cleanStarterSave = (body && body.starterSaveData && typeof body.starterSaveData === 'object')
-                    ? JSON.parse(JSON.stringify(body.starterSaveData))
-                    : {};
-                if (!cleanStarterSave.player || typeof cleanStarterSave.player !== 'object') cleanStarterSave.player = {};
-                cleanStarterSave.accountId = accId;
-                cleanStarterSave.quizCurrentLevel = 1;
-                cleanStarterSave.solvedQuizIds = [];
-                cleanStarterSave.cheatFlagged = false;
-                cleanStarterSave.stateRevision = 1;
-                cleanStarterSave.player.name = rawName;
-                cleanStarterSave.player.job = job;
-                cleanStarterSave.player.element = element;
-                cleanStarterSave.player.level = 1;
-                cleanStarterSave.player.exp = 0;
-                cleanStarterSave.player.gold = 0;
-                cleanStarterSave.player.rankTier = 'F';
-                cleanStarterSave.player.rankStars = 0;
-                cleanStarterSave.player.unlockedFloor = 1;
-                cleanStarterSave.player.highestFloor = 1;
-                delete cleanStarterSave.playerSecret;
-                delete cleanStarterSave.secretHash;
-                delete cleanStarterSave.secretSalt;
-
-                const playerDoc = {
-                    accountId: accId,
-                    playerName: rawName,
-                    job,
-                    element,
-                    level: 1,
-                    gold: 0,
-                    rankTier: 'F',
-                    rankStars: 0,
-                    unlockedFloor: 1,
-                    seasonEpoch: 1,
-                    quizCurrentLevel: 1,
-                    solvedQuizIds: [],
-                    cheatFlagged: false,
-                    stateRevision: 1,
-                    secretSalt,
-                    secretHash,
-                    permissions: { customMusicUnlocked: false },
-                    saveData: cleanStarterSave,
-                    createdAt: now,
-                    updatedAt: now
-                };
-
-                await kv.setItem(`player:${accId}`, JSON.stringify(playerDoc));
-                await writeOnlineUserPing(ctx, { accountId: accId, playerName: rawName, level: 1, job, rankTier: 'F', online: true }, now).catch(() => {});
-                await purgeHybridEdgeKeys(request, [`player:${accId}`]);
-
-                // Perbarui segel ekonomi (saldo 0 G tidak mengubah total 10.000.000 G)
-                const { vault } = await loadGoldVaultWithMintTick(kv, now);
-                await sealVaultHash(kv, vault);
-                await kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault), { skipGithubPush: true });
-
-                return jsonResponse({
-                    ok: true,
-                    registered: true,
-                    accountId: accId,
-                    ...(usingProvidedSecret ? {} : { playerSecret: plainSecret }),
-                    player: sanitizePlayerDocForClient(playerDoc),
-                    serverTime: now
-                }, 201);
-            }
-
-            if (path === '/api/account/verify' && request.method === 'POST') {
-                const body = await request.json().catch(() => null);
-                const accId = normalizeAccountId((body && (body.accountId || body.playerId)) || '');
-                const pAuth = await verifyPlayerAuth(kv, env, request, accId, body, url, { disallowAdmin: true });
-                if (!pAuth.ok) {
-                    return jsonResponse({ ok: false, code: pAuth.code || 'UNAUTHORIZED', error: pAuth.error }, pAuth.status || 401);
-                }
-                const now = Date.now();
-                await writeOnlineUserPing(ctx, {
-                    accountId: accId,
-                    playerName: pAuth.playerDoc.playerName || accId,
-                    level: pAuth.playerDoc.level || 1,
-                    job: pAuth.playerDoc.job || 'Warrior',
-                    rankTier: pAuth.playerDoc.rankTier || 'F',
-                    online: true
-                }, now).catch(() => {});
-                return jsonResponse({
-                    ok: true,
-                    verified: true,
-                    accountId: accId,
-                    player: sanitizePlayerDocForClient(pAuth.playerDoc),
-                    serverTime: now
-                }, 200);
-            }
-
-            if (path === '/api/account/profile' && request.method === 'GET') {
-                const accId = normalizeAccountId(url.searchParams.get('accountId') || request.headers.get('X-Alta-Account-Id') || '');
-                const pAuth = await verifyPlayerAuth(kv, env, request, accId, null, url);
-                if (!pAuth.ok) {
-                    return jsonResponse({ ok: false, code: pAuth.code || 'UNAUTHORIZED', error: pAuth.error }, pAuth.status || 401);
-                }
-                if (!pAuth.playerDoc) {
-                    return jsonResponse({ ok: false, error: 'Akun tidak ditemukan.' }, 404);
-                }
-                return jsonResponse({
-                    ok: true,
-                    accountId: accId,
-                    player: sanitizePlayerDocForClient(pAuth.playerDoc),
-                    serverTime: Date.now()
-                }, 200);
-            }
-
-            if (path === '/api/account/sync' && request.method === 'POST') {
-                const body = await request.json().catch(() => null);
-                const accId = normalizeAccountId((body && (body.accountId || body.playerId)) || request.headers.get('X-Alta-Account-Id') || '');
-                const pAuth = await verifyPlayerAuth(kv, env, request, accId, body, url);
-                if (!pAuth.ok) {
-                    return jsonResponse({ ok: false, code: pAuth.code || 'UNAUTHORIZED', error: pAuth.error }, pAuth.status || 401);
-                }
-                const existing = pAuth.playerDoc;
-                if (!existing) {
-                    return jsonResponse({ ok: false, error: 'Akun tidak ditemukan.' }, 404);
-                }
-                const now = Date.now();
-                const authGold = getAuthoritativePlayerGold(existing);
-                const nextDoc = JSON.parse(JSON.stringify(existing));
-                if (body && body.saveData && typeof body.saveData === 'object') {
-                    const sd = JSON.parse(JSON.stringify(body.saveData));
-                    delete sd.playerSecret;
-                    delete sd.secretHash;
-                    delete sd.secretSalt;
-                    sd.accountId = accId;
-                    nextDoc.saveData = sd;
-                    if (sd.player && typeof sd.player === 'object') {
-                        if (sd.player.name) nextDoc.playerName = sanitizePlainText(sd.player.name, 24) || nextDoc.playerName;
-                        if (sd.player.job) nextDoc.job = sanitizePlainText(sd.player.job, 24) || nextDoc.job;
-                        if (Number.isFinite(Number(sd.player.level))) nextDoc.level = Math.max(1, Math.min(120, parseInt(sd.player.level, 10) || 1));
-                        if (Number.isFinite(Number(sd.player.unlockedFloor))) nextDoc.unlockedFloor = Math.max(1, parseInt(sd.player.unlockedFloor, 10) || 1);
-                    }
-                }
-                syncGoldIntoPlayerDoc(nextDoc, authGold);
-                nextDoc.secretSalt = existing.secretSalt;
-                nextDoc.secretHash = existing.secretHash;
-                nextDoc.cheatFlagged = Boolean(existing.cheatFlagged);
-                nextDoc.permissions = existing.permissions || { customMusicUnlocked: false };
-                nextDoc.stateRevision = Math.max(parseInt(existing.stateRevision, 10) || 0, parseInt(body && body.stateRevision, 10) || 0);
-                nextDoc.updatedAt = now;
-                await kv.setItem(`player:${accId}`, JSON.stringify(nextDoc));
-                await purgeHybridEdgeKeys(request, [`player:${accId}`]);
-                return jsonResponse({
-                    ok: true,
-                    synced: true,
-                    accountId: accId,
-                    gold: authGold,
-                    player: sanitizePlayerDocForClient(nextDoc),
-                    serverTime: now
-                }, 200);
-            }
-
-            if (path === '/api/admin/purge-template' && request.method === 'POST') {
-                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return denyAuth(auth);
-                const now = Date.now();
-                const purgeRes = await purgeLegacyTemplateAccount(kv, ctx, env, now);
-                const { vault } = await loadGoldVaultWithMintTick(kv, now);
-                const afterAudit = await computeEconomyAudit(kv, vault);
-                return jsonResponse({
-                    ok: true,
-                    ...purgeRes,
-                    vault,
-                    audit: afterAudit,
-                    serverTime: now
-                }, 200);
-            }
-
             // ---------- INDIKATOR PLAYER ONLINE 0-KV (caches.default 5 MENIT) ----------
             if (path === '/api/online/ping' && request.method === 'POST') {
                 const body = await request.json().catch(() => null);
                 const accId = normalizeAccountId(body && body.accountId);
-                const pAuth = await verifyPlayerAuth(kv, env, request, accId, body, url);
-                if (!pAuth.ok) {
-                    return jsonResponse({ ok: false, code: pAuth.code || 'UNAUTHORIZED', error: pAuth.error }, pAuth.status || 401);
+                if (!isValidAccountId(accId)) {
+                    return jsonResponse({ ok: false, error: 'Format accountId tidak valid.' }, 400);
                 }
                 const now = Date.now();
-                const res = await writeOnlineUserPing(ctx, { ...body, accountId: accId }, now);
+                const [res, liveCust] = await Promise.all([
+                    writeOnlineUserPing(ctx, { ...body, accountId: accId }, now),
+                    kvGetJson(kv, CUSTOMIZATION_LIVE_KEY).catch(() => null)
+                ]);
+                const customVersion = Math.max(1, parseInt(liveCust && liveCust.liveVersion, 10) || 1);
                 return jsonResponse({
                     ok: true,
                     zeroKv: true,
                     onlineCount: res ? res.onlineCount : 0,
+                    customVersion,
                     entry: res ? res.entry : null,
                     serverTime: now
-                }, 200);
+                }, 200, { 'X-Alta-Customization-Version': String(customVersion) });
             }
 
-            if ((path === '/api/online/count' || path === '/online-count') && request.method === 'GET') {
+            if (path === '/api/online/count' && request.method === 'GET') {
                 const now = Date.now();
-                const [state, sysVer] = await Promise.all([
-                    readOnlineUsersCache(now),
-                    loadCanonicalSystemVersion(request, ctx, kv).catch(() => sanitizeSystemVersionDoc(null))
-                ]);
+                const state = await readOnlineUsersCache(now);
                 return jsonResponse({
                     ok: true,
                     zeroKv: true,
                     onlineCount: state.onlineCount,
                     users: state.onlineList,
-                    systemVersion: sysVer,
                     serverTime: now
                 }, 200);
             }
@@ -4714,7 +4297,7 @@ export default {
             // Lapis 2: File Kunci .alta-key (PBKDF2 + AES-256-GCM verifikasi 0-KV)
             if (path === '/api/master/keyfile/register' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return denyAuth(auth);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, auth.status || 401);
                 const body = await request.json().catch(() => null);
                 const keyId = sanitizePlainText((body && body.keyId) || '', 64);
                 const proofHex = String((body && body.proofHex) || '').trim();
@@ -4798,7 +4381,7 @@ export default {
 
             if (path === '/api/master/webauthn/register' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return denyAuth(auth);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, auth.status || 401);
                 const body = await request.json().catch(() => null);
                 const credentialIdB64u = String((body && body.credentialIdB64u) || '').trim();
                 const publicKeySpkiB64u = String((body && body.publicKeySpkiB64u) || '').trim();
@@ -4914,31 +4497,18 @@ export default {
             // ---------- PUSAT KONFIGURASI EKOSISTEM & RANK DINAMIS ('config:ecosystem') ----------
             if (path === '/api/ecosystem' && request.method === 'GET') {
                 const bypass = url.searchParams.get('refresh') === '1';
-                const [{ ecosystem, cacheHit, rolledBack }, sysVer] = await Promise.all([
-                    getValidatedEcosystem(request, ctx, kv, bypass),
-                    loadCanonicalSystemVersion(request, ctx, kv).catch(() => sanitizeSystemVersionDoc(null))
-                ]);
+                const { ecosystem, cacheHit, rolledBack } = await getValidatedEcosystem(request, ctx, kv, bypass);
                 const ecoVer = Number(ecosystem.ecosystemVersion) || 1;
-                const allowedOrigin = getAllowedCorsOrigin(request);
-                const ecoCors = allowedOrigin
-                    ? {
-                        ...CACHEABLE_ECOSYSTEM_HEADERS,
-                        'Access-Control-Allow-Origin': allowedOrigin,
-                        'Access-Control-Allow-Credentials': 'true',
-                        'Vary': 'Origin'
-                    }
-                    : CACHEABLE_ECOSYSTEM_HEADERS;
                 return new Response(JSON.stringify({
                     ok: true,
                     ecosystem,
-                    systemVersion: sysVer,
                     rolledBack,
                     serverTime: Date.now()
                 }), {
                     status: 200,
                     headers: {
                         'Content-Type': 'application/json; charset=utf-8',
-                        ...ecoCors,
+                        ...CACHEABLE_ECOSYSTEM_HEADERS,
                         'X-Alta-Cache': cacheHit ? 'HIT' : 'MISS',
                         'X-Alta-Ecosystem-Version': String(ecoVer)
                     }
@@ -4947,7 +4517,7 @@ export default {
 
             if (path === '/api/ecosystem/save' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return denyAuth(auth);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
                 const body = await request.json().catch(() => null);
                 const payload = (body && body.ecosystem && typeof body.ecosystem === 'object') ? body.ecosystem : body;
                 const saved = await saveValidatedEcosystem(request, kv, payload, Date.now());
@@ -4962,10 +4532,87 @@ export default {
                 }, 200, { 'X-Alta-Ecosystem-Version': String(saved.ecosystem.ecosystemVersion) });
             }
 
+            // ---------- HYBRID KUSTOMISASI BERBAYAR & STUDIO SKIN (LIVE OVERRIDE) ----------
+            if (path === '/api/customization/live' && request.method === 'GET') {
+                const now = Date.now();
+                const { baseline, live, merged } = await loadCustomizationBaselineAndLive(kv, now, false);
+                const includeTx = url.searchParams.get('includeTx') === '1';
+                let isAdminReq = false;
+                if (includeTx) {
+                    const auth = await checkAdminOrMasterAuth(request, env, kv, true).catch(() => ({ ok: false }));
+                    isAdminReq = Boolean(auth && auth.ok);
+                }
+                const publicLive = {
+                    schemaVersion: live.schemaVersion || 1,
+                    liveVersion: live.liveVersion || 1,
+                    updatedAt: live.updatedAt || now,
+                    updatedAtWita: live.updatedAtWita || formatWitaDateTime(now),
+                    prices: live.prices || {},
+                    toggles: live.toggles || {},
+                    rules: live.rules || {},
+                    avatarOverrides: live.avatarOverrides || {},
+                    skinOverrides: live.skinOverrides || {},
+                    extraSkins: live.extraSkins || [],
+                    integrityHash: live.integrityHash || ''
+                };
+                if (isAdminReq) publicLive.recentTransactions = Array.isArray(live.recentTransactions) ? live.recentTransactions : [];
+                return jsonResponse({
+                    ok: true,
+                    liveVersion: publicLive.liveVersion,
+                    live: publicLive,
+                    baseline,
+                    merged,
+                    serverTime: now
+                }, 200, {
+                    'Cache-Control': 'no-store, no-cache, private, max-age=0',
+                    'Vary': 'Origin',
+                    'X-Alta-Customization-Version': String(publicLive.liveVersion)
+                });
+            }
+
+            if (path === '/api/customization/live' && (request.method === 'POST' || request.method === 'PUT')) {
+                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
+                const body = await request.json().catch(() => null);
+                if (!body || typeof body !== 'object') {
+                    return jsonResponse({ ok: false, error: 'Payload konfigurasi kustomisasi tidak valid.' }, 400);
+                }
+                const now = Date.now();
+                const [{ ecosystem }, curData] = await Promise.all([
+                    getValidatedEcosystem(request, ctx, kv, false),
+                    loadCustomizationBaselineAndLive(kv, now, false)
+                ]);
+                const nextLive = sanitizeCustomizationLiveInput(
+                    body,
+                    curData.live,
+                    now,
+                    Array.isArray(ecosystem.glbAllowedHosts) && ecosystem.glbAllowedHosts.length ? ecosystem.glbAllowedHosts : DEFAULT_GLB_ALLOWED_HOSTS,
+                    clampNumber(ecosystem.glbMaxSizeMb, 1, 5, MAX_GLB_FILE_SIZE_MB)
+                );
+                nextLive.liveVersion = Math.max(1, parseInt(curData.live.liveVersion, 10) || 1) + 1;
+                nextLive.integrityHash = await computeCustomizationLiveHash(nextLive);
+                await kv.setItem(CUSTOMIZATION_LIVE_KEY, JSON.stringify(nextLive));
+                await purgeHybridEdgeKeys(request, [CUSTOMIZATION_LIVE_KEY]);
+                const merged = mergeCustomizationConfig(curData.baseline, nextLive);
+                return jsonResponse({
+                    ok: true,
+                    saved: true,
+                    liveVersion: nextLive.liveVersion,
+                    live: nextLive,
+                    baseline: curData.baseline,
+                    merged,
+                    serverTime: now
+                }, 200, {
+                    'Cache-Control': 'no-store, no-cache, private, max-age=0',
+                    'Vary': 'Origin',
+                    'X-Alta-Customization-Version': String(nextLive.liveVersion)
+                });
+            }
+
             // ---------- EVENT & PESAN LIVE SERVER (WITA + MODIFIER + HADIAH 1:1) ----------
             if (path === '/api/events/publish' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return denyAuth(auth);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
                 const body = await request.json().catch(() => null);
                 if (!body || typeof body !== 'object') {
                     return jsonResponse({ ok: false, error: 'Payload event wajib valid.' }, 400);
@@ -5111,16 +4758,12 @@ export default {
                 if (!isValidAccountId(accId) || !evId) {
                     return jsonResponse({ ok: false, error: 'accountId dan eventId wajib valid.' }, 400);
                 }
-                const pAuth = await verifyPlayerAuth(kv, env, request, accId, body, url);
-                if (!pAuth.ok) {
-                    return jsonResponse({ ok: false, code: pAuth.code || 'UNAUTHORIZED', error: pAuth.error }, pAuth.status || 401);
-                }
                 const now = Date.now();
-                const [{ ecosystem }, { vault }] = await Promise.all([
+                const [{ ecosystem }, { vault }, playerDoc] = await Promise.all([
                     getValidatedEcosystem(request, ctx, kv),
-                    loadGoldVaultWithMintTick(kv, now)
+                    loadGoldVaultWithMintTick(kv, now),
+                    kvGetJson(kv, `player:${accId}`).catch(() => null)
                 ]);
-                const playerDoc = pAuth.playerDoc;
                 if (!playerDoc || typeof playerDoc !== 'object') {
                     return jsonResponse({ ok: false, error: 'Akun pemain belum terdaftar di server.' }, 404);
                 }
@@ -5169,7 +4812,7 @@ export default {
             }
 
             // ---------- EKONOMI TERTUTUP 1:1, TOKO ATOMIK, MENARA/KUIS & MESIN MINT 24 JAM ----------
-            if ((path === '/api/economy/status' || path === '/economy/vault') && request.method === 'GET') {
+            if (path === '/api/economy/status' && request.method === 'GET') {
                 const now = Date.now();
                 const { vault, tickRes } = await loadGoldVaultWithMintTick(kv, now);
                 return jsonResponse({
@@ -5182,12 +4825,8 @@ export default {
 
             if (path === '/api/economy/audit' && request.method === 'GET') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return denyAuth(auth);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
                 const now = Date.now();
-                const hasLegacyInMem = HYBRID_MEM_STORE.has(`player:${LEGACY_TEMPLATE_ACCOUNT_ID}`);
-                if (hasLegacyInMem) {
-                    await purgeLegacyTemplateAccount(kv, ctx, env, now).catch(() => null);
-                }
                 const { vault, tickRes } = await loadGoldVaultWithMintTick(kv, now);
                 const audit = await computeEconomyAudit(kv, vault);
                 return jsonResponse({
@@ -5207,27 +4846,7 @@ export default {
                 const { vault } = await loadGoldVaultWithMintTick(kv, now);
                 const beforeAudit = await computeEconomyAudit(kv, vault);
                 if (beforeAudit.auditError === 'ERROR_LOAD_LEDGER') {
-                    const reasonDetail = Array.isArray(beforeAudit.failedReasons) && beforeAudit.failedReasons.length > 0
-                        ? ` · alasan: ${beforeAudit.failedReasons.slice(0, 3).join(' | ')}`
-                        : (beforeAudit.chainReadError ? ` · alasan: ${beforeAudit.chainReadError}` : '');
-                    return jsonResponse({
-                        ok: false,
-                        auditError: 'ERROR_LOAD_LEDGER',
-                        failedStep: 'compute_economy_audit',
-                        loadedPlayers: beforeAudit.loadedPlayers,
-                        expectedPlayers: beforeAudit.expectedPlayers,
-                        missingPlayerReads: beforeAudit.missingPlayerReads,
-                        indexCount: beforeAudit.indexCount,
-                        onlineCount: beforeAudit.onlineCount,
-                        failedKeys: beforeAudit.failedKeys,
-                        failedReads: beforeAudit.failedReads,
-                        failedReasons: beforeAudit.failedReasons,
-                        chainFormat: beforeAudit.chainFormat,
-                        chainBlocksCount: beforeAudit.chainBlocksCount,
-                        chainReadError: beforeAudit.chainReadError || '',
-                        sourceSummary: beforeAudit.sourceSummary,
-                        error: `ERROR_LOAD_LEDGER: Daftar akun pemain belum termuat penuh (${beforeAudit.loadedPlayers}/${beforeAudit.expectedPlayers} akun, gagal baca: ${beforeAudit.missingPlayerReads}${reasonDetail}), rekonsiliasi dibatalkan demi mencegah kehilangan saldo.`
-                    }, 409);
+                    return jsonResponse({ ok: false, auditError: 'ERROR_LOAD_LEDGER', error: 'ERROR_LOAD_LEDGER: Daftar akun pemain belum termuat penuh, rekonsiliasi dibatalkan demi mencegah kehilangan saldo.' }, 409);
                 }
                 const disc = Number(beforeAudit.discrepancy) || 0;
                 if (disc !== 0) {
@@ -5278,7 +4897,7 @@ export default {
 
             if (path === '/api/economy/allocate-tower' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return denyAuth(auth);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, auth.status || 401);
                 const body = await request.json().catch(() => null);
                 const amount = Math.floor(Number(body && body.amount) || 0);
                 const targetPool = String((body && body.targetPool) || 'tower').toLowerCase() === 'quiz' ? 'quizPoolGold' : 'towerPoolGold';
@@ -5302,7 +4921,7 @@ export default {
 
             if (path === '/api/economy/stock' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return denyAuth(auth);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, auth.status || 401);
                 const body = await request.json().catch(() => null);
                 const itemId = String((body && body.itemId) || '').trim();
                 const stockVal = Math.max(0, Math.floor(Number(body && body.stock) || 0));
@@ -5325,7 +4944,7 @@ export default {
 
             if (path === '/api/economy/grant' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return denyAuth(auth);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, auth.status || 401);
                 const body = await request.json().catch(() => null);
                 const accId = normalizeAccountId(body && body.accountId);
                 const amount = Math.floor(Number(body && body.amount) || 0);
@@ -5376,10 +4995,6 @@ export default {
                 const txId = sanitizePlainText((body && body.txId) || '', 80);
                 if (!isValidAccountId(accId) || !itemId) {
                     return jsonResponse({ ok: false, error: 'accountId dan itemId wajib valid.' }, 400);
-                }
-                const pAuth = await verifyPlayerAuth(kv, env, request, accId, body, url);
-                if (!pAuth.ok) {
-                    return jsonResponse({ ok: false, code: pAuth.code || 'UNAUTHORIZED', error: pAuth.error }, pAuth.status || 401);
                 }
 
                 const MAX_CAS_RETRIES = 3;
@@ -5433,6 +5048,7 @@ export default {
                     const repoMatch = repoItems.find(x => x && x.id === itemId) || repoLimited.find(x => x && x.id === itemId) || null;
                     const itemMeta = { ...(repoMatch || {}), ...(legacyShopItem || {}), ...(itemOverride || {}), id: itemId };
 
+                    const hasCanonicalItem = Boolean(itemOverride || legacyShopItem || repoMatch);
                     const unitPrice = Math.floor(Number(
                         (itemOverride && itemOverride.price !== undefined) ? itemOverride.price
                             : (legacyShopItem && legacyShopItem.price !== undefined) ? legacyShopItem.price
@@ -5440,7 +5056,7 @@ export default {
                                     : (repoMatch && repoMatch.price !== undefined) ? repoMatch.price
                                         : (body && body.price)
                     ) || 0);
-                    if (unitPrice <= 0) {
+                    if (unitPrice < 0 || (unitPrice === 0 && !hasCanonicalItem)) {
                         return jsonResponse({ ok: false, error: 'Harga item toko tidak valid.' }, 400);
                     }
                     if (body && body.clientPrice !== undefined && Math.floor(Number(body.clientPrice)) < unitPrice) {
@@ -5548,7 +5164,7 @@ export default {
 
             if (path === '/api/economy/shop-delete' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return denyAuth(auth);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
                 const body = await request.json().catch(() => null);
                 const itemId = sanitizePlainText((body && body.itemId) || '', 80);
                 if (!itemId) {
@@ -5589,23 +5205,20 @@ export default {
                 if (!isValidAccountId(accId)) {
                     return jsonResponse({ ok: false, error: 'Format accountId tidak valid.' }, 400);
                 }
-                const pAuth = await verifyPlayerAuth(kv, env, request, accId, body, url);
-                if (!pAuth.ok) {
-                    return jsonResponse({ ok: false, code: pAuth.code || 'UNAUTHORIZED', error: pAuth.error }, pAuth.status || 401);
-                }
                 const source = path === '/api/tower/claim' ? 'tower'
                     : path === '/api/quiz/claim' ? 'quiz'
                         : (String((body && body.source) || 'tower').toLowerCase() === 'quiz' ? 'quiz' : 'tower');
 
                 const now = Date.now();
-                const [{ vault }, { ecosystem }] = await Promise.all([
+                const [{ vault }, existingPlayer, { ecosystem }] = await Promise.all([
                     loadGoldVaultWithMintTick(kv, now),
+                    kvGetJson(kv, `player:${accId}`).catch(() => null),
                     getValidatedEcosystem(request, ctx, kv)
                 ]);
-                const playerDoc = pAuth.playerDoc;
-                if (!playerDoc || typeof playerDoc !== 'object') {
-                    return jsonResponse({ ok: false, error: 'Akun belum terdaftar di server.' }, 401);
-                }
+
+                const playerDoc = (existingPlayer && typeof existingPlayer === 'object')
+                    ? existingPlayer
+                    : { accountId: accId, playerName: accId, level: 1, gold: 0, rankTier: 'F', rankStars: 0, quizCurrentLevel: 1, solvedQuizIds: [], saveData: { player: { name: accId, level: 1, gold: 0 } } };
 
                 if (playerDoc.cheatFlagged) {
                     return jsonResponse({ ok: false, cheatFlagged: true, gold: 0, error: 'Akun ditandai anti-cheat, klaim Gold ditolak.' }, 403);
@@ -5718,7 +5331,7 @@ export default {
 
             if (path === '/api/economy/punish' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return denyAuth(auth);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
                 const body = await request.json().catch(() => null);
                 const accId = normalizeAccountId(body && body.accountId);
                 if (!isValidAccountId(accId)) {
@@ -5737,7 +5350,7 @@ export default {
             // ---------- MODUL ⚖️ HUKUMAN BERTINGKAT (LOOKUP, DRY-RUN PREVIEW, EXECUTE + SNAPSHOT, PARDON/UNDO, AUDIT) ----------
             if (path === '/api/admin/punish/lookup' && request.method === 'GET') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return denyAuth(auth);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
                 const accId = normalizeAccountId(url.searchParams.get('accountId'));
                 if (!isValidAccountId(accId)) {
                     return jsonResponse({ ok: false, error: 'Format accountId tidak valid (contoh: ALTA-XXXXXX).' }, 400);
@@ -5788,7 +5401,7 @@ export default {
 
             if (path === '/api/admin/punish/audit' && request.method === 'GET') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return denyAuth(auth);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
                 const now = Date.now();
                 const [auditDoc, incDoc] = await Promise.all([
                     kvGetJson(kv, PUNISHMENT_AUDIT_KEY).catch(() => null),
@@ -5805,7 +5418,7 @@ export default {
 
             if (path === '/api/admin/punish/preview' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return denyAuth(auth);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
                 const body = await request.json().catch(() => null);
                 const accId = normalizeAccountId(body && body.accountId);
                 if (!isValidAccountId(accId)) {
@@ -5827,7 +5440,7 @@ export default {
 
             if (path === '/api/admin/punish/execute' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return denyAuth(auth);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
                 const body = await request.json().catch(() => null);
                 if (String((body && body.confirmText) || '').trim().toUpperCase() !== 'EKSEKUSI HUKUMAN') {
                     return jsonResponse({ ok: false, error: 'Konfirmasi ketik wajib persis "EKSEKUSI HUKUMAN".' }, 400);
@@ -6086,7 +5699,7 @@ export default {
 
             if (path === '/api/admin/punish/pardon' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return denyAuth(auth);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
                 const body = await request.json().catch(() => null);
                 const caseId = sanitizePlainText(body && body.caseId, 64);
                 if (!caseId) {
@@ -6225,7 +5838,7 @@ export default {
 
             if (path === '/api/admin/glb/validate' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, false);
-                if (!auth.ok) return denyAuth(auth);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
                 const body = await request.json().catch(() => null);
                 const { ecosystem } = await getValidatedEcosystem(request, ctx, kv);
                 const res = validateGlbModelUrl(
@@ -6239,7 +5852,7 @@ export default {
 
             if (path === '/api/economy/mint/start' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return denyAuth(auth);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
                 const body = await request.json().catch(() => ({}));
                 const now = Date.now();
                 const { vault } = await loadGoldVaultWithMintTick(kv, now);
@@ -6269,7 +5882,7 @@ export default {
 
             if (path === '/api/economy/mint/stop' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return denyAuth(auth);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
                 const now = Date.now();
                 const { vault } = await loadGoldVaultWithMintTick(kv, now);
                 vault.mintJob.active = false;
@@ -6279,186 +5892,402 @@ export default {
                 return jsonResponse({ ok: true, stopped: true, mintJob: vault.mintJob, vault, serverTime: now }, 200);
             }
 
-            // ---------- KUSTOMISASI KARAKTER 1:1 & SKIN STUDIO ----------
-            if (path === '/api/economy/customize' && request.method === 'POST') {
+            // ---------- KUSTOMISASI KARAKTER 1:1 & STUDIO SKIN (ATOMIC HYBRID + BRANKAS 10M) ----------
+            if (
+                (path === '/api/customization/purchase' || path === '/api/economy/customize' || path === '/api/economy/skin-buy') &&
+                request.method === 'POST'
+            ) {
                 const body = await request.json().catch(() => null);
-                const accId = normalizeAccountId(body && body.accountId);
-                const field = String((body && body.field) || '').trim().toLowerCase();
-                const allowedFields = {
-                    name: { toggle: 'allowNameChange', fee: 'nameFeeGold', maxLen: 28 },
-                    age: { toggle: 'allowAgeChange', fee: 'ageFeeGold', maxLen: 24 },
-                    title: { toggle: 'allowTitleChange', fee: 'titleFeeGold', maxLen: 40 },
-                    avatar: { toggle: 'allowAvatarChange', fee: 'avatarFeeGold', maxLen: 16 },
-                    job: { toggle: 'allowJobChange', fee: 'jobFeeGold', maxLen: 36 }
-                };
-                if (!isValidAccountId(accId) || !allowedFields[field]) {
-                    return jsonResponse({ ok: false, error: 'accountId atau field kustomisasi tidak valid.' }, 400);
+                const accId = normalizeAccountId(body && (body.accountId || body.playerId));
+                const rawSecret = body && (body.playerSecret || body.playerKey || request.headers.get('X-Player-Secret') || '');
+                const reqType = String(
+                    (body && (body.type || body.field)) ||
+                    (path === '/api/economy/skin-buy' ? 'skin' : '')
+                ).trim().toLowerCase();
+                const action = String((body && body.action) || (reqType === 'skin' ? 'buy' : 'update')).trim().toLowerCase();
+
+                if (!isValidAccountId(accId)) {
+                    return jsonResponse({ ok: false, error: 'accountId / playerId tidak valid.' }, 400);
                 }
+                const validTypes = ['name', 'age', 'title', 'job', 'avatar', 'skin'];
+                if (!validTypes.includes(reqType)) {
+                    return jsonResponse({ ok: false, error: 'Tipe kustomisasi tidak valid.' }, 400);
+                }
+
                 const now = Date.now();
-                const [{ ecosystem }, { vault }, playerDoc] = await Promise.all([
+                const [{ ecosystem }, { vault }, playerDoc, custData] = await Promise.all([
                     getValidatedEcosystem(request, ctx, kv),
                     loadGoldVaultWithMintTick(kv, now),
-                    kvGetJson(kv, `player:${accId}`).catch(() => null)
+                    kvGetJson(kv, `player:${accId}`).catch(() => null),
+                    loadCustomizationBaselineAndLive(kv, now, false)
                 ]);
+
                 if (!playerDoc || typeof playerDoc !== 'object') {
                     return jsonResponse({ ok: false, error: 'Akun pemain belum terdaftar di server.' }, 404);
+                }
+                const authCheck = await verifyPlayerSecretForPurchase(kv, accId, rawSecret, playerDoc);
+                if (!authCheck.ok) {
+                    return jsonResponse({ ok: false, code: authCheck.code, error: authCheck.error }, authCheck.status);
                 }
                 if (playerDoc.cheatFlagged) {
                     return jsonResponse({ ok: false, cheatFlagged: true, error: 'Akun ditandai anti-cheat.' }, 403);
                 }
-                const custCfg = sanitizeGameCustomization(ecosystem.gameCustomization);
-                const meta = allowedFields[field];
-                if (!custCfg[meta.toggle]) {
-                    return jsonResponse({ ok: false, error: `Fitur ubah ${field.toUpperCase()} sedang dinonaktifkan oleh Admin.` }, 403);
-                }
-                const cleanVal = sanitizePlainText(body && body.value, meta.maxLen);
-                if (!cleanVal) {
-                    return jsonResponse({ ok: false, error: `Nilai ${field} tidak boleh kosong.` }, 400);
-                }
-                if (field === 'job') {
-                    const customJobNames = (Array.isArray(ecosystem.jobs) ? ecosystem.jobs : []).map(j => String(j.name || j.id || ''));
-                    const validJobPool = BUILTIN_STANDARD_JOBS.concat(CANON_EXCLUSIVE_JOBS).concat(customJobNames);
-                    if (!validJobPool.includes(cleanVal)) {
-                        return jsonResponse({ ok: false, error: `Job "${cleanVal}" tidak terdaftar di ekosistem ALTA.` }, 400);
-                    }
-                    const currentJob = String(playerDoc.job || (playerDoc.saveData && playerDoc.saveData.player && playerDoc.saveData.player.job) || 'Warrior');
-                    if (custCfg.canonSingleJobLock) {
-                        if (CANON_EXCLUSIVE_JOBS.includes(cleanVal) && currentJob !== cleanVal) {
-                            return jsonResponse({ ok: false, error: `Job Tunggal Dunia (${cleanVal}) terkunci oleh Hukum Canon ALTA.` }, 403);
-                        }
-                        if (CANON_EXCLUSIVE_JOBS.includes(currentJob) && cleanVal !== currentJob) {
-                            return jsonResponse({ ok: false, error: `Pemegang Job Tunggal Dunia (${currentJob}) terkunci oleh Hukum Canon.` }, 403);
-                        }
-                    }
-                }
 
-                const feeGold = Math.max(0, Math.floor(Number(custCfg[meta.fee]) || 0));
-                const playerGold = getAuthoritativePlayerGold(playerDoc);
-                if (playerGold < feeGold) {
-                    return jsonResponse({ ok: false, error: `Gold tidak cukup untuk ubah ${field} (biaya ${feeGold} Gold, saldo ${playerGold}).` }, 400);
-                }
-
-                const nextGold = syncGoldIntoPlayerDoc(playerDoc, playerGold - feeGold);
-                if (feeGold > 0) {
-                    vault.adminVaultGold += feeGold;
-                    vault.ledgerVersion += 1;
-                    vault.updatedAt = now;
-                }
                 if (!playerDoc.saveData || typeof playerDoc.saveData !== 'object') playerDoc.saveData = {};
                 if (!playerDoc.saveData.player || typeof playerDoc.saveData.player !== 'object') playerDoc.saveData.player = {};
-                playerDoc.saveData.player[field] = cleanVal;
-                if (field === 'name') playerDoc.playerName = cleanVal;
-                if (field === 'job') playerDoc.job = cleanVal;
-                playerDoc.updatedAt = now;
 
-                const writes = [kv.setItem(`player:${accId}`, JSON.stringify(playerDoc))];
-                if (feeGold > 0) writes.push(kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault)));
-                await Promise.all(writes);
-                return jsonResponse({
-                    ok: true,
-                    field,
-                    value: cleanVal,
-                    feeGold,
-                    gold: nextGold,
-                    vault,
-                    serverTime: now
-                }, 200);
-            }
+                const merged = custData.merged;
+                const live = custData.live;
+                const rules = merged.rules || {};
+                const toggles = merged.toggles || {};
+                const prices = merged.prices || {};
 
-            if (path === '/api/economy/skin-buy' && request.method === 'POST') {
-                const body = await request.json().catch(() => null);
-                const accId = normalizeAccountId(body && body.accountId);
-                const skinId = sanitizePlainText(body && body.skinId, 48).toUpperCase().replace(/[^A-Z0-9_-]/g, '_');
-                const action = String((body && body.action) || 'buy').toLowerCase();
-                if (!isValidAccountId(accId) || (!skinId && action !== 'unequip')) {
-                    return jsonResponse({ ok: false, error: 'accountId dan skinId wajib valid.' }, 400);
-                }
-                const pAuth = await verifyPlayerAuth(kv, env, request, accId, body, url);
-                if (!pAuth.ok) {
-                    return jsonResponse({ ok: false, code: pAuth.code || 'UNAUTHORIZED', error: pAuth.error }, pAuth.status || 401);
-                }
-                const now = Date.now();
-                const [{ ecosystem }, { vault }, playerDoc] = await Promise.all([
-                    getValidatedEcosystem(request, ctx, kv),
-                    loadGoldVaultWithMintTick(kv, now),
-                    kvGetJson(kv, `player:${accId}`).catch(() => null)
-                ]);
-                if (!playerDoc || typeof playerDoc !== 'object') {
-                    return jsonResponse({ ok: false, error: 'Akun pemain belum terdaftar di server.' }, 404);
-                }
-                if (playerDoc.cheatFlagged) {
-                    return jsonResponse({ ok: false, cheatFlagged: true, error: 'Akun ditandai anti-cheat.' }, 403);
-                }
-                if (!playerDoc.saveData || typeof playerDoc.saveData !== 'object') playerDoc.saveData = {};
-                if (!playerDoc.saveData.player || typeof playerDoc.saveData.player !== 'object') playerDoc.saveData.player = {};
-                const unlocked = Array.isArray(playerDoc.unlockedSkins)
-                    ? playerDoc.unlockedSkins.slice()
-                    : (Array.isArray(playerDoc.saveData.player.unlockedSkins) ? playerDoc.saveData.player.unlockedSkins.slice() : []);
+                const ownedAvatars = Array.from(new Set(
+                    []
+                        .concat(Array.isArray(playerDoc.ownedAvatars) ? playerDoc.ownedAvatars : [])
+                        .concat(Array.isArray(playerDoc.saveData.player.ownedAvatars) ? playerDoc.saveData.player.ownedAvatars : [])
+                        .map(x => String(x || '').trim())
+                        .filter(Boolean)
+                ));
+                const ownedSkins = Array.from(new Set(
+                    []
+                        .concat(Array.isArray(playerDoc.ownedSkins) ? playerDoc.ownedSkins : [])
+                        .concat(Array.isArray(playerDoc.unlockedSkins) ? playerDoc.unlockedSkins : [])
+                        .concat(Array.isArray(playerDoc.saveData.player.ownedSkins) ? playerDoc.saveData.player.ownedSkins : [])
+                        .concat(Array.isArray(playerDoc.saveData.player.unlockedSkins) ? playerDoc.saveData.player.unlockedSkins : [])
+                        .map(x => sanitizePlainText(x, 48).toUpperCase().replace(/[^A-Z0-9_-]/g, '_'))
+                        .filter(Boolean)
+                ));
 
-                if (action === 'unequip') {
-                    playerDoc.activeSkinId = '';
-                    playerDoc.saveData.player.activeSkinId = '';
-                    playerDoc.updatedAt = now;
-                    await kv.setItem(`player:${accId}`, JSON.stringify(playerDoc));
-                    return jsonResponse({ ok: true, activeSkinId: '', unlockedSkins: unlocked, gold: getAuthoritativePlayerGold(playerDoc), serverTime: now }, 200);
-                }
+                const playerRank = String(playerDoc.rankTier || playerDoc.saveData.player.rankTier || 'F').toUpperCase();
+                const playerJob = String(playerDoc.job || playerDoc.saveData.player.job || 'Warrior');
+                const hasExpectedPrice = body && body.expectedPrice !== undefined && body.expectedPrice !== null && body.expectedPrice !== '';
+                const expectedPrice = hasExpectedPrice ? Math.floor(Number(body.expectedPrice)) : null;
 
-                const skins = Array.isArray(ecosystem.skinsCatalog) ? ecosystem.skinsCatalog : [];
-                const skin = skins.find(s => s && s.id === skinId);
-                if (!skin) {
-                    return jsonResponse({ ok: false, error: 'Skin tidak ditemukan di katalog.' }, 404);
-                }
-                if (skin.active === false) {
-                    return jsonResponse({ ok: false, error: 'Skin ini sedang dinonaktifkan oleh Admin.' }, 403);
-                }
-                if (skin.releaseAt && now < Number(skin.releaseAt)) {
-                    return jsonResponse({ ok: false, error: `Skin baru rilis pada ${formatWitaDateTime(skin.releaseAt)}.` }, 403);
-                }
+                let serverPrice = 0;
+                let txLabel = '';
+                let txTargetId = '';
+                let stockDecremented = false;
+                let shouldRecordTx = false;
+                let responseExtra = {};
 
-                let feePaid = 0;
-                if (!unlocked.includes(skinId)) {
-                    if (action === 'equip' && skin.priceGold > 0) {
-                        return jsonResponse({ ok: false, error: 'Anda harus membeli skin ini terlebih dahulu.' }, 400);
+                if (reqType === 'skin') {
+                    const skinId = sanitizePlainText(body && (body.skinId || body.itemId || body.value), 48).toUpperCase().replace(/[^A-Z0-9_-]/g, '_');
+                    if (action === 'unequip') {
+                        playerDoc.activeSkinId = '';
+                        playerDoc.saveData.player.activeSkinId = '';
+                        playerDoc.ownedSkins = ownedSkins;
+                        playerDoc.unlockedSkins = ownedSkins;
+                        playerDoc.saveData.player.ownedSkins = ownedSkins;
+                        playerDoc.saveData.player.unlockedSkins = ownedSkins;
+                        playerDoc.stateRevision = (Math.max(0, parseInt(playerDoc.stateRevision, 10) || 0)) + 1;
+                        playerDoc.updatedAt = now;
+                        await kv.setItem(`player:${accId}`, JSON.stringify(playerDoc));
+                        await purgeHybridEdgeKeys(request, [`player:${accId}`]);
+                        return jsonResponse({
+                            ok: true,
+                            type: 'skin',
+                            action: 'unequip',
+                            activeSkinId: '',
+                            ownedSkins,
+                            unlockedSkins: ownedSkins,
+                            ownedAvatars,
+                            gold: getAuthoritativePlayerGold(playerDoc),
+                            stateRevision: playerDoc.stateRevision,
+                            liveVersion: live.liveVersion,
+                            serverTime: now
+                        }, 200);
                     }
-                    feePaid = Math.max(0, Math.floor(Number(skin.priceGold) || 0));
-                    const pGold = getAuthoritativePlayerGold(playerDoc);
-                    if (pGold < feePaid) {
-                        return jsonResponse({ ok: false, error: `Gold tidak cukup untuk membeli skin (${feePaid} Gold, saldo ${pGold}).` }, 400);
+                    if (!skinId) return jsonResponse({ ok: false, error: 'skinId wajib valid.' }, 400);
+                    const skin = (Array.isArray(merged.skins) ? merged.skins : []).find(s => s && s.id === skinId);
+                    if (!skin) return jsonResponse({ ok: false, error: 'Skin tidak ditemukan di katalog.' }, 404);
+                    const alreadyOwned = ownedSkins.includes(skinId);
+                    if (!alreadyOwned) {
+                        if (toggles.skins === false) {
+                            return jsonResponse({ ok: false, error: 'Toko Studio Skin sedang dinonaktifkan oleh Admin.' }, 403);
+                        }
+                        if (skin.published === false) {
+                            return jsonResponse({ ok: false, error: 'Skin ini sedang dalam status draft / tidak dijual.' }, 403);
+                        }
+                        if (skin.minRank && getRankOrderIndex(playerRank, ecosystem) < getRankOrderIndex(skin.minRank, ecosystem)) {
+                            return jsonResponse({ ok: false, error: `Memerlukan minimal Rank ${skin.minRank} untuk membeli skin ini.` }, 403);
+                        }
+                        if (Array.isArray(skin.allowedJobs) && skin.allowedJobs.length > 0 && !skin.allowedJobs.includes(playerJob)) {
+                            return jsonResponse({ ok: false, error: `Skin ini khusus untuk Job: ${skin.allowedJobs.join(', ')}.` }, 403);
+                        }
+                        if (skin.stock === 0) {
+                            return jsonResponse({ ok: false, code: 'OUT_OF_STOCK', error: 'Stok skin ini sudah habis.' }, 409);
+                        }
+                        if (action === 'equip') {
+                            return jsonResponse({ ok: false, error: 'Anda belum memiliki skin ini.' }, 400);
+                        }
+                        serverPrice = Math.max(0, Math.floor(Number(skin.price) || 0));
+                    } else {
+                        serverPrice = 0;
                     }
-                    if (feePaid > 0) {
-                        syncGoldIntoPlayerDoc(playerDoc, pGold - feePaid);
-                        vault.adminVaultGold += feePaid;
+
+                    if (hasExpectedPrice && expectedPrice !== serverPrice) {
+                        return jsonResponse({
+                            ok: false,
+                            code: 'PRICE_CHANGED',
+                            error: `Harga skin berubah menjadi ${serverPrice} Gold. Mohon konfirmasi ulang.`,
+                            serverPrice,
+                            liveVersion: live.liveVersion,
+                            config: merged
+                        }, 409);
+                    }
+
+                    const playerGold = getAuthoritativePlayerGold(playerDoc);
+                    if (playerGold < serverPrice) {
+                        return jsonResponse({ ok: false, error: `Gold tidak cukup (${serverPrice} Gold, saldo ${playerGold}).` }, 400);
+                    }
+
+                    if (serverPrice > 0) {
+                        syncGoldIntoPlayerDoc(playerDoc, playerGold - serverPrice);
+                        vault.adminVaultGold += serverPrice;
                         vault.ledgerVersion += 1;
                         vault.updatedAt = now;
                     }
-                    unlocked.push(skinId);
+                    if (!alreadyOwned) {
+                        ownedSkins.push(skinId);
+                        shouldRecordTx = true;
+                        if (skin.stock > 0) {
+                            const nextStock = Math.max(0, skin.stock - 1);
+                            if (!live.skinOverrides || typeof live.skinOverrides !== 'object') live.skinOverrides = {};
+                            live.skinOverrides[skinId] = { ...skin, stock: nextStock };
+                            live.extraSkins = (Array.isArray(live.extraSkins) ? live.extraSkins : []).map(ex => (ex && ex.id === skinId ? { ...ex, stock: nextStock } : ex));
+                            live.liveVersion = Math.max(1, parseInt(live.liveVersion, 10) || 1) + 1;
+                            stockDecremented = true;
+                        }
+                    }
+                    playerDoc.ownedSkins = ownedSkins;
+                    playerDoc.unlockedSkins = ownedSkins;
+                    playerDoc.activeSkinId = skinId;
+                    playerDoc.saveData.player.ownedSkins = ownedSkins;
+                    playerDoc.saveData.player.unlockedSkins = ownedSkins;
+                    playerDoc.saveData.player.activeSkinId = skinId;
+                    txLabel = `Skin: ${skin.name}`;
+                    txTargetId = skinId;
+                    responseExtra = { skinId, activeSkinId: skinId, ownedSkins, unlockedSkins: ownedSkins };
+                } else if (reqType === 'avatar') {
+                    if (toggles.avatar === false) {
+                        return jsonResponse({ ok: false, error: 'Fitur ubah AVATAR sedang dinonaktifkan oleh Admin.' }, 403);
+                    }
+                    const targetVal = sanitizePlainText(body && (body.avatarId || body.value), 32);
+                    const av = (Array.isArray(merged.avatars) ? merged.avatars : []).find(
+                        a => a && (a.id === targetVal.toUpperCase() || a.icon === targetVal)
+                    );
+                    if (!av) return jsonResponse({ ok: false, error: 'Avatar tidak ditemukan di katalog resmi.' }, 404);
+                    const alreadyOwned = ownedAvatars.includes(av.id) || ownedAvatars.includes(av.icon) || String(playerDoc.saveData.player.avatar || '') === av.icon;
+                    if (!alreadyOwned) {
+                        if (av.enabled === false) {
+                            return jsonResponse({ ok: false, error: 'Avatar ini sedang dinonaktifkan oleh Admin.' }, 403);
+                        }
+                        if (av.minRank && getRankOrderIndex(playerRank, ecosystem) < getRankOrderIndex(av.minRank, ecosystem)) {
+                            return jsonResponse({ ok: false, error: `Avatar ${av.icon} memerlukan minimal Rank ${av.minRank}.` }, 403);
+                        }
+                        serverPrice = av.priceOverride !== null && av.priceOverride !== undefined
+                            ? Math.max(0, Math.floor(Number(av.priceOverride) || 0))
+                            : Math.max(0, Math.floor(Number(prices.avatarDefault) || 0));
+                    } else {
+                        serverPrice = 0;
+                    }
+
+                    if (hasExpectedPrice && expectedPrice !== serverPrice) {
+                        return jsonResponse({
+                            ok: false,
+                            code: 'PRICE_CHANGED',
+                            error: `Harga avatar berubah menjadi ${serverPrice} Gold. Mohon konfirmasi ulang.`,
+                            serverPrice,
+                            liveVersion: live.liveVersion,
+                            config: merged
+                        }, 409);
+                    }
+
+                    const playerGold = getAuthoritativePlayerGold(playerDoc);
+                    if (playerGold < serverPrice) {
+                        return jsonResponse({ ok: false, error: `Gold tidak cukup (${serverPrice} Gold, saldo ${playerGold}).` }, 400);
+                    }
+
+                    if (serverPrice > 0) {
+                        syncGoldIntoPlayerDoc(playerDoc, playerGold - serverPrice);
+                        vault.adminVaultGold += serverPrice;
+                        vault.ledgerVersion += 1;
+                        vault.updatedAt = now;
+                    }
+                    if (!ownedAvatars.includes(av.id)) {
+                        ownedAvatars.push(av.id);
+                        shouldRecordTx = true;
+                    }
+                    playerDoc.avatar = av.icon;
+                    playerDoc.ownedAvatars = ownedAvatars;
+                    playerDoc.saveData.player.avatar = av.icon;
+                    playerDoc.saveData.player.ownedAvatars = ownedAvatars;
+                    txLabel = `Avatar: ${av.icon} ${av.label}`;
+                    txTargetId = av.id;
+                    responseExtra = { field: 'avatar', value: av.icon, avatarId: av.id, ownedAvatars };
+                } else {
+                    if (toggles[reqType] === false) {
+                        return jsonResponse({ ok: false, error: `Fitur ubah ${reqType.toUpperCase()} sedang dinonaktifkan oleh Admin.` }, 403);
+                    }
+                    const maxLen = reqType === 'name'
+                        ? Math.floor(clampNumber(rules.maxNameLen, 4, 60, 28))
+                        : (reqType === 'title' ? Math.floor(clampNumber(rules.maxTitleLen, 4, 80, 40)) : 36);
+                    const cleanVal = sanitizePlainText(body && body.value, maxLen);
+                    if (!cleanVal) {
+                        return jsonResponse({ ok: false, error: `Nilai ${reqType} tidak boleh kosong.` }, 400);
+                    }
+                    if (reqType === 'name' || reqType === 'title') {
+                        const lowerVal = cleanVal.toLowerCase();
+                        const blocked = Array.isArray(rules.blockedWords) ? rules.blockedWords : [];
+                        const hit = blocked.find(w => w && lowerVal.includes(String(w).toLowerCase()));
+                        if (hit) {
+                            return jsonResponse({ ok: false, error: `Teks mengandung kata terlarang: "${hit}".` }, 400);
+                        }
+                    }
+                    if (reqType === 'age') {
+                        const ageNum = Number(cleanVal);
+                        const minA = Math.floor(clampNumber(rules.minAge, 0, 99999, 1));
+                        const maxA = Math.max(minA, Math.floor(clampNumber(rules.maxAge, 1, 999999, 9999)));
+                        if (!Number.isFinite(ageNum) || !Number.isInteger(ageNum) || ageNum < minA || ageNum > maxA) {
+                            return jsonResponse({ ok: false, error: `Umur harus angka bulat antara ${minA} dan ${maxA}.` }, 400);
+                        }
+                    }
+                    if (reqType === 'job') {
+                        const customJobNames = (Array.isArray(ecosystem.jobs) ? ecosystem.jobs : []).map(j => String(j.name || j.id || ''));
+                        const validJobPool = BUILTIN_STANDARD_JOBS.concat(CANON_EXCLUSIVE_JOBS).concat(customJobNames);
+                        if (!validJobPool.includes(cleanVal)) {
+                            return jsonResponse({ ok: false, error: `Job "${cleanVal}" tidak terdaftar di ekosistem ALTA.` }, 400);
+                        }
+                        if (toggles.canonSingleJobLock !== false) {
+                            if (CANON_EXCLUSIVE_JOBS.includes(cleanVal) && playerJob !== cleanVal) {
+                                return jsonResponse({ ok: false, error: `Job Tunggal Dunia (${cleanVal}) terkunci oleh Hukum Canon ALTA.` }, 403);
+                            }
+                            if (CANON_EXCLUSIVE_JOBS.includes(playerJob) && cleanVal !== playerJob) {
+                                return jsonResponse({ ok: false, error: `Pemegang Job Tunggal Dunia (${playerJob}) terkunci oleh Hukum Canon.` }, 403);
+                            }
+                        }
+                    }
+                    const currentVal = String(
+                        reqType === 'name' ? (playerDoc.playerName || playerDoc.saveData.player.name || '') :
+                        reqType === 'job' ? playerJob :
+                        (playerDoc.saveData.player[reqType] || '')
+                    ).trim();
+                    if (currentVal === cleanVal) {
+                        return jsonResponse({ ok: false, error: `Nilai ${reqType.toUpperCase()} sama dengan profil saat ini.` }, 400);
+                    }
+                    const cdSec = Math.max(0, Math.floor(Number(rules.cooldownSeconds) || 0));
+                    const lastCustAt = Math.max(0, Number(playerDoc.lastCustomizeAt) || 0);
+                    if (cdSec > 0 && lastCustAt > 0 && (now - lastCustAt) < cdSec * 1000) {
+                        const waitSec = Math.ceil((cdSec * 1000 - (now - lastCustAt)) / 1000);
+                        return jsonResponse({ ok: false, code: 'COOLDOWN', error: `Tunggu ${waitSec} detik sebelum mengubah identitas lagi.` }, 429);
+                    }
+
+                    serverPrice = Math.max(0, Math.floor(Number(prices[reqType]) || 0));
+                    if (hasExpectedPrice && expectedPrice !== serverPrice) {
+                        return jsonResponse({
+                            ok: false,
+                            code: 'PRICE_CHANGED',
+                            error: `Harga ubah ${reqType.toUpperCase()} berubah menjadi ${serverPrice} Gold. Mohon konfirmasi ulang.`,
+                            serverPrice,
+                            liveVersion: live.liveVersion,
+                            config: merged
+                        }, 409);
+                    }
+
+                    const playerGold = getAuthoritativePlayerGold(playerDoc);
+                    if (playerGold < serverPrice) {
+                        return jsonResponse({ ok: false, error: `Gold tidak cukup (${serverPrice} Gold, saldo ${playerGold}).` }, 400);
+                    }
+
+                    if (serverPrice > 0) {
+                        syncGoldIntoPlayerDoc(playerDoc, playerGold - serverPrice);
+                        vault.adminVaultGold += serverPrice;
+                        vault.ledgerVersion += 1;
+                        vault.updatedAt = now;
+                    }
+                    playerDoc.saveData.player[reqType] = reqType === 'age' ? String(Math.floor(Number(cleanVal))) : cleanVal;
+                    if (reqType === 'name') playerDoc.playerName = cleanVal;
+                    if (reqType === 'job') playerDoc.job = cleanVal;
+                    if (reqType === 'title') playerDoc.title = cleanVal;
+                    if (reqType === 'age') playerDoc.age = String(Math.floor(Number(cleanVal)));
+                    playerDoc.lastCustomizeAt = now;
+                    shouldRecordTx = serverPrice > 0;
+                    txLabel = `Ubah ${reqType.toUpperCase()}: ${cleanVal}`;
+                    txTargetId = reqType;
+                    responseExtra = { field: reqType, value: playerDoc.saveData.player[reqType] };
                 }
 
-                playerDoc.unlockedSkins = Array.from(new Set(unlocked));
-                playerDoc.activeSkinId = skinId;
-                playerDoc.saveData.player.unlockedSkins = playerDoc.unlockedSkins;
-                playerDoc.saveData.player.activeSkinId = skinId;
+                playerDoc.stateRevision = (Math.max(0, parseInt(playerDoc.stateRevision, 10) || 0)) + 1;
                 playerDoc.updatedAt = now;
 
-                const writes = [kv.setItem(`player:${accId}`, JSON.stringify(playerDoc))];
-                if (feePaid > 0) writes.push(kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault)));
-                await Promise.all(writes);
+                // Tulis player dulu agar sealVaultHash (v17) membaca saldo terbaru (drift 0 G / Hash Match)
+                await kv.setItem(`player:${accId}`, JSON.stringify(playerDoc));
+
+                if (serverPrice > 0) {
+                    await sealVaultHash(kv, vault);
+                    await kv.setItem(ECONOMY_VAULT_KEY, JSON.stringify(vault));
+                }
+
+                if (shouldRecordTx || stockDecremented) {
+                    const txId = `CUST_${now.toString(36).toUpperCase()}_${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+                    const nextTx = {
+                        txId,
+                        at: now,
+                        witaTime: formatWitaDateTime(now),
+                        accountId: accId,
+                        playerName: sanitizePlainText(playerDoc.playerName || playerDoc.saveData.player.name || accId, 40),
+                        type: reqType,
+                        targetId: txTargetId,
+                        label: sanitizePlainText(txLabel, 96),
+                        priceGold: serverPrice,
+                        vaultAfter: vault.adminVaultGold
+                    };
+                    live.recentTransactions = [nextTx].concat(Array.isArray(live.recentTransactions) ? live.recentTransactions : []).slice(0, 100);
+                    live.updatedAt = now;
+                    live.updatedAtWita = formatWitaDateTime(now);
+                    live.integrityHash = await computeCustomizationLiveHash(live);
+                    await kv.setItem(CUSTOMIZATION_LIVE_KEY, JSON.stringify(live));
+                    if (serverPrice > 0) {
+                        await appendChainBlock(kv, env, 'CUSTOMIZATION_PURCHASE', {
+                            txId,
+                            accountId: accId,
+                            type: reqType,
+                            targetId: txTargetId,
+                            priceGold: serverPrice,
+                            destination: 'adminVaultGold'
+                        }, vault, ecosystem, now).catch(() => {});
+                    }
+                }
+
+                const purgeList = [`player:${accId}`];
+                if (serverPrice > 0) purgeList.push(ECONOMY_VAULT_KEY);
+                if (shouldRecordTx || stockDecremented) purgeList.push(CUSTOMIZATION_LIVE_KEY);
+                await purgeHybridEdgeKeys(request, purgeList);
+
+                const nextMerged = stockDecremented ? mergeCustomizationConfig(custData.baseline, live) : merged;
                 return jsonResponse({
                     ok: true,
-                    skinId,
-                    feePaid,
-                    activeSkinId: skinId,
-                    unlockedSkins: playerDoc.unlockedSkins,
+                    type: reqType,
+                    action,
+                    feeGold: serverPrice,
+                    feePaid: serverPrice,
                     gold: getAuthoritativePlayerGold(playerDoc),
+                    stateRevision: playerDoc.stateRevision,
                     vault,
+                    liveVersion: live.liveVersion,
+                    config: nextMerged,
+                    ownedAvatars,
+                    ownedSkins,
+                    ...responseExtra,
                     serverTime: now
-                }, 200);
+                }, 200, { 'X-Alta-Customization-Version': String(live.liveVersion) });
             }
 
             // ---------- CUSTOM-NERF SEASON RESET (DRY-RUN PREVIEW + SNAPSHOT + TAX 1:1) ----------
             if (path === '/api/admin/season-reset/preview' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return denyAuth(auth);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
                 const body = await request.json().catch(() => ({}));
                 const now = Date.now();
                 const [{ ecosystem }, { vault }, playerKeys] = await Promise.all([
@@ -6530,7 +6359,7 @@ export default {
 
             if (path === '/api/admin/season-reset/execute' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return denyAuth(auth);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
                 const body = await request.json().catch(() => ({}));
                 if (String((body && body.confirmText) || '').trim().toUpperCase() !== 'RESET SEASON') {
                     return jsonResponse({ ok: false, error: 'Konfirmasi ketik wajib persis "RESET SEASON".' }, 400);
@@ -6663,7 +6492,7 @@ export default {
             // ---------- KELOLA MENARA: BULK FLOOR RANGE EDITOR (PREVIEW, SNAPSHOT, KONFIRMASI, AUDIT) ----------
             if (path === '/api/admin/tower/bulk-preview' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return denyAuth(auth);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
                 const body = await request.json().catch(() => ({}));
                 const now = Date.now();
                 const { ecosystem } = await getValidatedEcosystem(request, ctx, kv, true);
@@ -6685,7 +6514,7 @@ export default {
 
             if (path === '/api/admin/tower/bulk-execute' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return denyAuth(auth);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
                 const body = await request.json().catch(() => ({}));
                 if (String((body && body.confirmText) || '').trim().toUpperCase() !== 'UBAH MENARA MASSAL') {
                     return jsonResponse({ ok: false, error: 'Konfirmasi ketik wajib persis "UBAH MENARA MASSAL".' }, 400);
@@ -6746,7 +6575,7 @@ export default {
             // ---------- EDITOR SP, STAT & VITAL PER AKUN (SIGNED 1-TIME CLAIM BLOCKCHAIN V16) ----------
             if (path === '/api/admin/player/vital-sp' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return denyAuth(auth);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
                 const body = await request.json().catch(() => null);
                 const accId = normalizeAccountId(body && body.accountId);
                 if (!isValidAccountId(accId)) {
@@ -6850,12 +6679,8 @@ export default {
                 if (!isValidAccountId(accId)) {
                     return jsonResponse({ ok: false, error: 'accountId wajib valid (ALTA-XXXXXX).' }, 400);
                 }
-                const pAuth = await verifyPlayerAuth(kv, env, request, accId, null, url);
-                if (!pAuth.ok) {
-                    return jsonResponse({ ok: false, code: pAuth.code || 'UNAUTHORIZED', error: pAuth.error }, pAuth.status || 401);
-                }
                 const now = Date.now();
-                const playerDoc = pAuth.playerDoc;
+                const playerDoc = await kvGetJson(kv, `player:${accId}`).catch(() => null);
                 const pendingClaims = (playerDoc && Array.isArray(playerDoc.pendingVitalSpClaims))
                     ? playerDoc.pendingVitalSpClaims.filter(c => c && c.claimId && c.hmacSignature)
                     : [];
@@ -6878,10 +6703,6 @@ export default {
                 const clientSig = sanitizePlainText((body && body.hmacSignature) || '', 128);
                 if (!isValidAccountId(accId) || !claimId) {
                     return jsonResponse({ ok: false, error: 'accountId dan claimId wajib diisi.' }, 400);
-                }
-                const pAuth = await verifyPlayerAuth(kv, env, request, accId, body, url);
-                if (!pAuth.ok) {
-                    return jsonResponse({ ok: false, code: pAuth.code || 'UNAUTHORIZED', error: pAuth.error }, pAuth.status || 401);
                 }
                 const now = Date.now();
                 const [{ vault }, { ecosystem }, playerDoc] = await Promise.all([
@@ -7015,10 +6836,6 @@ export default {
                 if (!isValidAccountId(accId)) {
                     return jsonResponse({ ok: false, error: 'accountId wajib valid.' }, 400);
                 }
-                const pAuth = await verifyPlayerAuth(kv, env, request, accId, body, url);
-                if (!pAuth.ok) {
-                    return jsonResponse({ ok: false, code: pAuth.code || 'UNAUTHORIZED', error: pAuth.error }, pAuth.status || 401);
-                }
                 const now = Date.now();
                 const [{ ecosystem }, playerDoc] = await Promise.all([
                     getValidatedEcosystem(request, ctx, kv),
@@ -7112,10 +6929,6 @@ export default {
                 if (!isValidAccountId(accId) || !roomId) {
                     return jsonResponse({ ok: false, error: 'accountId dan roomId wajib valid.' }, 400);
                 }
-                const pAuth = await verifyPlayerAuth(kv, env, request, accId, body, url);
-                if (!pAuth.ok) {
-                    return jsonResponse({ ok: false, code: pAuth.code || 'UNAUTHORIZED', error: pAuth.error }, pAuth.status || 401);
-                }
                 const now = Date.now();
                 const [{ ecosystem }, room, guestDoc] = await Promise.all([
                     getValidatedEcosystem(request, ctx, kv),
@@ -7191,10 +7004,6 @@ export default {
                 const action = String((body && body.action) || 'attack').toLowerCase();
                 if (!isValidAccountId(accId) || !roomId) {
                     return jsonResponse({ ok: false, error: 'accountId dan roomId wajib valid.' }, 400);
-                }
-                const pAuth = await verifyPlayerAuth(kv, env, request, accId, body, url);
-                if (!pAuth.ok) {
-                    return jsonResponse({ ok: false, code: pAuth.code || 'UNAUTHORIZED', error: pAuth.error }, pAuth.status || 401);
                 }
                 const now = Date.now();
                 const [{ ecosystem }, room] = await Promise.all([
@@ -7337,16 +7146,12 @@ export default {
 
                 if (mode === 'admin_refund') {
                     const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                    if (!auth.ok) return denyAuth(auth);
+                    if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
                     const settled = await settlePvpRoomEscrow(kv, room, '', 'Ditutup & Refund oleh Admin.', ecosystem, now);
                     return jsonResponse({ ok: true, settled: true, ...settled, serverTime: now }, 200);
                 }
 
                 if (room.status === 'WAITING' && accId && accId === normalizeAccountId(room.hostId)) {
-                    const pAuth = await verifyPlayerAuth(kv, env, request, accId, body, url);
-                    if (!pAuth.ok) {
-                        return jsonResponse({ ok: false, code: pAuth.code || 'UNAUTHORIZED', error: pAuth.error }, pAuth.status || 401);
-                    }
                     const settled = await settlePvpRoomEscrow(kv, room, '', 'Host membatalkan antrean PvP (Refund).', ecosystem, now);
                     return jsonResponse({ ok: true, settled: true, ...settled, serverTime: now }, 200);
                 }
@@ -7365,7 +7170,7 @@ export default {
             // ---------- KUNCI BUG & BUG AI V2 ('logs:bug_reports') ----------
             if (path === '/api/bugs/list' && request.method === 'GET') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return denyAuth(auth);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, auth.status || 401);
                 const doc = (await kvGetJson(kv, BUG_REPORTS_KEY).catch(() => null)) || { logs: [], autoHealHistory: [] };
                 return jsonResponse({ ok: true, bugReports: doc, serverTime: Date.now() }, 200);
             }
@@ -7395,7 +7200,7 @@ export default {
 
             if (path === '/api/bugs/merge-duplicates' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return denyAuth(auth);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, auth.status || 401);
                 const now = Date.now();
                 const doc = (await kvGetJson(kv, BUG_REPORTS_KEY).catch(() => null)) || { logs: [], autoHealHistory: [] };
                 const logs = Array.isArray(doc.logs) ? doc.logs : [];
@@ -7425,7 +7230,7 @@ export default {
 
             if (path === '/api/bugs/clear-resolved' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return denyAuth(auth);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, auth.status || 401);
                 const now = Date.now();
                 const doc = (await kvGetJson(kv, BUG_REPORTS_KEY).catch(() => null)) || { logs: [], autoHealHistory: [] };
                 const prevLogs = Array.isArray(doc.logs) ? doc.logs : [];
@@ -7438,7 +7243,7 @@ export default {
 
             if (path === '/api/bugs/scan' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return denyAuth(auth);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, auth.status || 401);
                 const now = Date.now();
                 const [{ ecosystem }, { vault }, playerKeys, bugDocRaw] = await Promise.all([
                     getValidatedEcosystem(request, ctx, kv),
@@ -7492,7 +7297,7 @@ export default {
 
             if (path === '/api/bugs/heal' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return denyAuth(auth);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, auth.status || 401);
                 const body = await request.json().catch(() => ({}));
                 const now = Date.now();
                 const accId = normalizeAccountId(body && body.accountId);
@@ -7550,10 +7355,6 @@ export default {
                 const accId = normalizeAccountId(body && body.accountId);
                 if (!isValidAccountId(accId)) {
                     return jsonResponse({ ok: false, error: 'accountId wajib valid.' }, 400);
-                }
-                const pAuth = await verifyPlayerAuth(kv, env, request, accId, body, url);
-                if (!pAuth.ok) {
-                    return jsonResponse({ ok: false, code: pAuth.code || 'UNAUTHORIZED', error: pAuth.error }, pAuth.status || 401);
                 }
                 const now = Date.now();
                 const txId = sanitizePlainText((body && body.txId) || '', 80);
@@ -7723,10 +7524,6 @@ export default {
                 if (!isValidAccountId(accId) || !roomId) {
                     return jsonResponse({ ok: false, error: 'accountId dan roomId wajib valid.' }, 400);
                 }
-                const pAuth = await verifyPlayerAuth(kv, env, request, accId, body, url);
-                if (!pAuth.ok) {
-                    return jsonResponse({ ok: false, code: pAuth.code || 'UNAUTHORIZED', error: pAuth.error }, pAuth.status || 401);
-                }
                 const now = Date.now();
                 const [{ ecosystem }, { vault }, room, playerDoc] = await Promise.all([
                     getValidatedEcosystem(request, ctx, kv),
@@ -7745,14 +7542,34 @@ export default {
                     return jsonResponse({ ok: false, error: 'Anda bukan peserta Survival Arena ini.' }, 403);
                 }
 
+                const [repoCatalog] = await Promise.all([
+                    action === 'skill' ? kvGetJson(kv, 'catalog:repo').catch(() => null) : Promise.resolve(null)
+                ]);
                 const ownedSkills = (playerDoc && playerDoc.saveData && playerDoc.saveData.player && Array.isArray(playerDoc.saveData.player.skills))
                     ? playerDoc.saveData.player.skills : undefined;
+                const reqSkillId = body && body.skillId ? String(body.skillId) : '';
+                const ownedSkillObj = (Array.isArray(ownedSkills) && reqSkillId)
+                    ? ownedSkills.find(s => s && typeof s === 'object' && (String(s.id) === reqSkillId || String(s.catalogId || '') === reqSkillId))
+                    : null;
+                const lookupSkillKey = (ownedSkillObj && ownedSkillObj.catalogId) ? String(ownedSkillObj.catalogId) : reqSkillId;
+                const repoItems = repoCatalog && Array.isArray(repoCatalog.items) ? repoCatalog.items : [];
+                const repoSkillObj = lookupSkillKey ? repoItems.find(x => x && String(x.id) === lookupSkillKey) : null;
+                const ovSkillObj = lookupSkillKey && ecosystem && ecosystem.itemsOverride ? ecosystem.itemsOverride[lookupSkillKey] : null;
+                const resolvedSkillMeta = {
+                    ...(repoSkillObj || {}),
+                    ...(ovSkillObj || {}),
+                    ...(ownedSkillObj || {})
+                };
+                const customMpCost = action === 'skill'
+                    ? Math.max(0, Math.min(200, Math.round(Number(resolvedSkillMeta.mp !== undefined ? resolvedSkillMeta.mp : 25) || 0)))
+                    : (action === 'artifact' ? 35 : 0);
+
                 const guard = validateCombatActionServer(actor, {
                     action,
                     skillId: body && body.skillId,
                     artifactId: body && body.artifactId,
-                    mpCost: action === 'skill' ? 25 : (action === 'artifact' ? 35 : 0),
-                    cooldownKey: action === 'skill' ? (body && body.skillId ? `skill:${body.skillId}` : 'skill') : ''
+                    mpCost: customMpCost,
+                    cooldownKey: action === 'skill' ? (reqSkillId ? `skill:${reqSkillId}` : 'skill') : ''
                 }, { now, ownedSkillIds: ownedSkills, minIntervalMs: 180 });
                 if (!guard.ok) {
                     return jsonResponse({ ok: false, combatGuardBlocked: true, code: guard.code, error: guard.reason }, 403);
@@ -7769,8 +7586,7 @@ export default {
                     return jsonResponse({ ok: true, settled: true, room, serverTime: now }, 200);
                 }
 
-                const requestedTargetId = String((body && body.targetId) || '').trim();
-                const target = (requestedTargetId && opponents.find(c => c.id === requestedTargetId || normalizeAccountId(c.id) === normalizeAccountId(requestedTargetId))) || opponents[0];
+                const target = opponents[0];
                 const roundLogs = [];
                 let playerDamage = 0;
                 actor.lastActionAt = now;
@@ -7779,33 +7595,69 @@ export default {
                     actor.hp = Math.min(actor.maxHp, actor.hp + Math.round(actor.maxHp * 0.08));
                     roundLogs.push(`🛡️ [Ronde ${room.round}] ${actor.name} bertahan di zona aman (+MP & +HP).`);
                 } else {
-                    const mult = action === 'skill' ? 1.65 : (action === 'artifact' ? 1.9 : 1.0);
-                    const mpCost = action === 'skill' ? 25 : (action === 'artifact' ? 35 : 0);
-                    actor.mp = Math.max(0, actor.mp - mpCost);
+                    const effType = String(resolvedSkillMeta.effectType || resolvedSkillMeta.effectKind || '').toLowerCase();
+                    const effVal = Number(resolvedSkillMeta.effectValue) || 0;
+                    const skillEl = String(resolvedSkillMeta.element || '').trim();
+                    const elTag = skillEl && skillEl !== 'Netral' ? ` [${skillEl}]` : '';
+                    const skillLabel = resolvedSkillMeta.name ? `${resolvedSkillMeta.name}${elTag}` : action.toUpperCase();
+                    actor.mp = Math.max(0, actor.mp - customMpCost);
                     if (action === 'skill') {
                         if (!actor.cooldowns) actor.cooldowns = {};
-                        actor.cooldowns[body && body.skillId ? `skill:${body.skillId}` : 'skill'] = now + 2000;
+                        const cdSec = Math.max(2, Math.min(30, Number(resolvedSkillMeta.cooldownSec || resolvedSkillMeta.cdSec || 2) || 2));
+                        actor.cooldowns[reqSkillId ? `skill:${reqSkillId}` : 'skill'] = now + cdSec * 1000;
                     }
-                    playerDamage = Math.max(14, Math.round((actor.atk * mult - target.def * 0.35) * (0.92 + Math.random() * 0.16)));
-                    target.hp = Math.max(0, target.hp - playerDamage);
-                    roundLogs.push(`⚔️ [Ronde ${room.round}] ${actor.name} (${action.toUpperCase()}) menyerang ${target.name} (-${playerDamage} HP)!`);
-                    if (target.hp <= 0) {
-                        target.eliminated = true;
-                        actor.kills = (actor.kills || 0) + 1;
-                        roundLogs.push(`💀 ${target.name} tereliminasi oleh ${actor.name}!`);
+                    if (action === 'skill' && effType === 'heal') {
+                        const pct = effVal > 1 ? Math.min(0.65, effVal / 100) : Math.max(0.18, Math.min(0.65, effVal || 0.28));
+                        const healAmt = Math.max(20, Math.round(actor.maxHp * pct));
+                        actor.hp = Math.min(actor.maxHp, actor.hp + healAmt);
+                        roundLogs.push(`💚 [Ronde ${room.round}] ${actor.name} memakai ${skillLabel} (+${healAmt} HP)!`);
+                    } else if (action === 'skill' && effType === 'buff') {
+                        const pct = effVal > 1 ? Math.min(0.45, effVal / 100) : Math.max(0.15, Math.min(0.45, effVal || 0.20));
+                        actor.atk = Math.round(actor.atk * (1 + pct * 0.5));
+                        actor.def = Math.round(actor.def * (1 + pct * 0.4));
+                        roundLogs.push(`⚡ [Ronde ${room.round}] ${actor.name} mengaktifkan ${skillLabel} (+ATK & +DEF)!`);
+                    } else {
+                        let mult = action === 'skill' ? 1.65 : (action === 'artifact' ? 1.9 : 1.0);
+                        if (action === 'skill' && effVal > 0) {
+                            const rawMult = effVal >= 10 ? effVal / 100 : effVal;
+                            mult = Math.max(0.85, Math.min(3.2, rawMult));
+                        }
+                        playerDamage = Math.max(14, Math.round((actor.atk * mult - target.def * 0.35) * (0.92 + Math.random() * 0.16)));
+                        target.hp = Math.max(0, target.hp - playerDamage);
+                        let fxNote = '';
+                        if (action === 'skill' && effType === 'freeze' && target.hp > 0) {
+                            target.stunnedUntil = now + 45000;
+                            fxNote = ' ❄️ [BEKU]';
+                        } else if (action === 'skill' && effType === 'debuff' && target.hp > 0) {
+                            const debPct = effVal > 1 ? Math.min(0.4, effVal / 100) : Math.max(0.12, Math.min(0.4, effVal || 0.2));
+                            target.def = Math.max(0, Math.round(target.def * (1 - debPct)));
+                            target.atk = Math.max(1, Math.round(target.atk * (1 - debPct * 0.5)));
+                            fxNote = ' 🛡️ [DEBUFF]';
+                        }
+                        roundLogs.push(`⚔️ [Ronde ${room.round}] ${actor.name} (${skillLabel}) menyerang ${target.name} (-${playerDamage} HP)${fxNote}!`);
+                        if (target.hp <= 0) {
+                            target.eliminated = true;
+                            actor.kills = (actor.kills || 0) + 1;
+                            roundLogs.push(`💀 ${target.name} tereliminasi oleh ${actor.name}!`);
+                        }
                     }
                 }
 
-                // Target membalas jika masih hidup
+                // Target membalas jika masih hidup dan tidak sedang Membeku/Stun
                 if (!target.eliminated && target.hp > 0) {
-                    const defFactor = action === 'defend' ? 0.5 : 1.0;
-                    const retDmg = Math.max(6, Math.round((target.atk * 0.9 - actor.def * 0.45) * defFactor));
-                    actor.hp = Math.max(0, actor.hp - retDmg);
-                    roundLogs.push(`⚡ ${target.name} membalas ke ${actor.name} (-${retDmg} HP).`);
-                    if (actor.hp <= 0) {
-                        actor.eliminated = true;
-                        target.kills = (target.kills || 0) + 1;
-                        roundLogs.push(`💀 ${actor.name} gugur melawan ${target.name}!`);
+                    if (target.stunnedUntil && Number(target.stunnedUntil) > now) {
+                        target.stunnedUntil = 0;
+                        roundLogs.push(`❄️ ${target.name} membeku oleh efek skill dan gagal membalas!`);
+                    } else {
+                        const defFactor = action === 'defend' ? 0.5 : 1.0;
+                        const retDmg = Math.max(6, Math.round((target.atk * 0.9 - actor.def * 0.45) * defFactor));
+                        actor.hp = Math.max(0, actor.hp - retDmg);
+                        roundLogs.push(`⚡ ${target.name} membalas ke ${actor.name} (-${retDmg} HP).`);
+                        if (actor.hp <= 0) {
+                            actor.eliminated = true;
+                            target.kills = (target.kills || 0) + 1;
+                            roundLogs.push(`💀 ${actor.name} gugur melawan ${target.name}!`);
+                        }
                     }
                 }
 
@@ -7945,7 +7797,7 @@ export default {
             // ---------- BRANKAS TIKET 1:1 ('artifacts:unique_tickets' - EMAS/PERAK/KAYU) ----------
             if (path === '/api/tickets/list' && request.method === 'GET') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return denyAuth(auth);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
                 const now = Date.now();
                 const { doc, sweep } = await loadTicketsWithExpirySweep(kv, now);
                 return jsonResponse({
@@ -7959,7 +7811,7 @@ export default {
 
             if (path === '/api/tickets/create' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return denyAuth(auth);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
                 const body = await request.json().catch(() => null);
                 const tier = String((body && body.tier) || 'KAYU').trim().toUpperCase();
                 if (!VALID_TICKET_TIERS.includes(tier)) {
@@ -7993,7 +7845,7 @@ export default {
 
             if (path === '/api/tickets/assign' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return denyAuth(auth);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
                 const body = await request.json().catch(() => null);
                 const ticketId = String((body && body.ticketId) || '').trim();
                 const assignedId = normalizeAccountId(body && body.assignedAccountId);
@@ -8104,11 +7956,7 @@ export default {
                 if (!isValidAccountId(accId)) {
                     return jsonResponse({ ok: false, error: 'Parameter accountId tidak valid.' }, 400);
                 }
-                const pAuth = await verifyPlayerAuth(kv, env, request, accId, null, url);
-                if (!pAuth.ok) {
-                    return jsonResponse({ ok: false, code: pAuth.code || 'UNAUTHORIZED', error: pAuth.error }, pAuth.status || 401);
-                }
-                const playerDoc = pAuth.playerDoc;
+                const playerDoc = await kvGetJson(kv, `player:${accId}`).catch(() => null);
                 const unlocked = Boolean(playerDoc && playerDoc.permissions && playerDoc.permissions.customMusicUnlocked);
                 return jsonResponse({
                     ok: true,
@@ -8120,7 +7968,7 @@ export default {
 
             if (path === '/api/permissions/music' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return denyAuth(auth);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
                 const body = await request.json().catch(() => null);
                 const accId = normalizeAccountId(body && body.accountId);
                 if (!isValidAccountId(accId)) {
@@ -8154,7 +8002,7 @@ export default {
             // ---------- HAPUS AKUN SINGLE & MASSAL (GOLD 1:1 KEMBALI KE BRANKAS ADMIN + CHAIN V17) ----------
             if (path === '/api/admin/player/delete' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return denyAuth(auth);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, auth.status || 401);
                 const body = await request.json().catch(() => null);
                 const accId = normalizeAccountId(body && body.accountId);
                 if (!isValidAccountId(accId)) {
@@ -8189,7 +8037,7 @@ export default {
 
             if (path === '/api/admin/players/bulk-delete' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return denyAuth(auth);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, auth.status || 401);
                 const body = await request.json().catch(() => null);
                 if (String((body && body.confirmText) || '').trim().toUpperCase() !== 'HAPUS AKUN') {
                     return jsonResponse({ ok: false, error: 'Konfirmasi ketik wajib persis "HAPUS AKUN".' }, 400);
@@ -8230,12 +8078,9 @@ export default {
             // ---------- ENDPOINT GABUNGAN ADMIN BOOTSTRAP (1 REQUEST PARALEL) ----------
             if (path === '/api/admin/bootstrap' && request.method === 'GET') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, false);
-                if (!auth.ok) return denyAuth(auth);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, auth.status || 401, auth.clearCookie ? { 'Set-Cookie': clearMasterSessionCookie() } : null);
 
                 const now = Date.now();
-                if (HYBRID_MEM_STORE.has(`player:${LEGACY_TEMPLATE_ACCOUNT_ID}`)) {
-                    await purgeLegacyTemplateAccount(kv, ctx, env, now).catch(() => null);
-                }
                 const [
                     onlineState,
                     vaultRes,
@@ -8245,8 +8090,7 @@ export default {
                     masterCfg,
                     keyfileCfg,
                     webauthnCfg,
-                    masterSession,
-                    sysVer
+                    masterSession
                 ] = await Promise.all([
                     readOnlineUsersCache(now),
                     loadGoldVaultWithMintTick(kv, now),
@@ -8256,8 +8100,7 @@ export default {
                     kvGetJson(kv, MASTER_KEY_CONFIG_KEY).catch(() => null),
                     kvGetJson(kv, MASTER_KEYFILE_CONFIG_KEY).catch(() => null),
                     kvGetJson(kv, MASTER_WEBAUTHN_CONFIG_KEY).catch(() => null),
-                    verifyMasterSessionToken(request, kv, env),
-                    loadCanonicalSystemVersion(request, ctx, kv).catch(() => sanitizeSystemVersionDoc(null))
+                    verifyMasterSessionToken(request, kv, env)
                 ]);
 
                 const audit = await computeEconomyAudit(kv, vaultRes.vault);
@@ -8275,7 +8118,6 @@ export default {
                         storageMode: 'hybrid-github-drive-edge-0kv',
                         serverTime: now
                     },
-                    systemVersion: sysVer,
                     onlineCount: onlineState.onlineCount,
                     onlineUsers: onlineState.onlineList,
                     economy: {
@@ -8296,18 +8138,6 @@ export default {
                             auditOk: audit.auditOk,
                             auditError: audit.auditError,
                             ledgerLoadComplete: audit.ledgerLoadComplete,
-                            loadedPlayers: audit.loadedPlayers,
-                            expectedPlayers: audit.expectedPlayers,
-                            missingPlayerReads: audit.missingPlayerReads,
-                            indexCount: audit.indexCount,
-                            onlineCount: audit.onlineCount,
-                            failedKeys: audit.failedKeys,
-                            failedReads: audit.failedReads,
-                            failedReasons: audit.failedReasons,
-                            chainFormat: audit.chainFormat,
-                            chainBlocksCount: audit.chainBlocksCount,
-                            chainReadError: audit.chainReadError || '',
-                            sourceSummary: audit.sourceSummary,
                             recordedHash: audit.recordedHash,
                             computedHash: audit.computedHash,
                             hashMatch: audit.hashMatch,
@@ -8345,7 +8175,7 @@ export default {
             }
 
             // ---------- KATALOG DRIVE EDGE CACHE + ANTI-RESPAWN EMPTY + CHAIN V16 + GITHUB SYNC ----------
-            if ((path === '/api/catalog' || path === '/catalog/edge-cache') && request.method === 'GET') {
+            if (path === '/api/catalog' && request.method === 'GET') {
                 return await handleGetDriveCatalog(request, ctx, kv);
             }
 
@@ -8355,13 +8185,23 @@ export default {
                     return jsonResponse({ ok: false, error: 'Unauthorized catalog cache purge.' }, 401);
                 }
                 const body = await request.json().catch(() => ({}));
-                await purgeCatalogEdgeCaches(request, body && body.catalogVersion ? String(body.catalogVersion) : '');
-                return jsonResponse({ ok: true, purged: true, timestamp: Date.now() }, 200);
+                const now = Date.now();
+                const verStr = body && body.catalogVersion ? String(body.catalogVersion) : String(now);
+                try {
+                    const { ecosystem } = await getValidatedEcosystem(request, ctx, kv, true);
+                    const curMeta = (ecosystem && ecosystem.catalogMeta && typeof ecosystem.catalogMeta === 'object') ? ecosystem.catalogMeta : {};
+                    await saveValidatedEcosystem(request, kv, {
+                        catalogMeta: { ...curMeta, catalogVersion: Number(verStr) || now, updatedAt: now }
+                    }, now);
+                } catch (_) {}
+                await purgeCatalogEdgeCaches(request, verStr);
+                await purgeEcosystemEdgeCache(request);
+                return jsonResponse({ ok: true, purged: true, catalogVersion: Number(verStr) || now, timestamp: now }, 200);
             }
 
             if (path === '/api/catalog/empty' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return denyAuth(auth);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
                 const body = await request.json().catch(() => ({}));
                 if (String((body && body.confirmText) || '').trim().toUpperCase() !== 'KOSONGKAN') {
                     return jsonResponse({ ok: false, error: 'Konfirmasi ketik wajib persis "KOSONGKAN".' }, 400);
@@ -8419,7 +8259,7 @@ export default {
                 const wantsFull = url.searchParams.get('full') === '1';
                 if (wantsFull) {
                     const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                    if (!auth.ok) return denyAuth(auth);
+                    if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
                     return jsonResponse({ ok: true, zeroLeakPublic: true, ledger, serverTime: now }, 200);
                 }
                 return jsonResponse({ ok: true, zeroLeakPublic: true, ledger: toZeroLeakPublicLedger(ledger), serverTime: now }, 200);
@@ -8427,7 +8267,7 @@ export default {
 
             if (path === '/api/chain/seal' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return denyAuth(auth);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
                 const body = await request.json().catch(() => ({}));
                 const now = Date.now();
                 const [{ vault }, { ecosystem }] = await Promise.all([
@@ -8448,7 +8288,7 @@ export default {
 
             if (path === '/api/chain/decrypt' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return denyAuth(auth);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
                 const body = await request.json().catch(() => ({}));
                 const now = Date.now();
                 const ledger = await loadChainLedger(kv, now);
@@ -8485,7 +8325,7 @@ export default {
 
             if (path === '/api/github/push' && request.method === 'POST') {
                 const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                if (!auth.ok) return denyAuth(auth);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, 401);
                 const body = await request.json().catch(() => null);
                 const fileName = sanitizePlainText((body && body.fileName) || '', 80);
                 if (!fileName || !/^[a-zA-Z0-9_.-]+\.json$/.test(fileName)) {
@@ -8503,24 +8343,6 @@ export default {
                 }
                 if (key === MASTER_KEY_CONFIG_KEY || key.startsWith(MASTER_SESSION_PREFIX)) {
                     return jsonResponse({ ok: false, error: 'Key keamanan Master tidak dapat dibaca langsung.' }, 403);
-                }
-                if (key.startsWith('pkey:')) {
-                    const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                    if (!auth.ok) return denyAuth(auth);
-                }
-                if (key.startsWith('player:') || key.startsWith('save:') || key.startsWith('account:') || key.startsWith('backup:') || key.startsWith('recovery:') || key.startsWith('inbox:') || key.startsWith('chat:admin:')) {
-                    let keyOwnerId = '';
-                    if (key.startsWith('player:')) keyOwnerId = key.slice('player:'.length);
-                    else if (key.startsWith('save:')) keyOwnerId = key.slice('save:'.length);
-                    else if (key.startsWith('account:')) keyOwnerId = key.slice('account:'.length);
-                    else if (key.startsWith('backup:')) keyOwnerId = key.slice('backup:'.length);
-                    else if (key.startsWith('recovery:')) keyOwnerId = key.slice('recovery:'.length);
-                    else if (key.startsWith('inbox:')) keyOwnerId = key.slice('inbox:'.length).split(':')[0];
-                    else keyOwnerId = key.slice('chat:admin:'.length);
-                    const pAuth = await verifyPlayerAuth(kv, env, request, keyOwnerId, null, url);
-                    if (!pAuth.ok) {
-                        return jsonResponse({ ok: false, code: pAuth.code || 'UNAUTHORIZED', error: pAuth.error }, pAuth.status || 401);
-                    }
                 }
                 if (key === ECOSYSTEM_CONFIG_KEY) {
                     const { ecosystem } = await getValidatedEcosystem(request, ctx, kv);
@@ -8543,9 +8365,6 @@ export default {
                 } catch (_) {
                     parsed = raw;
                 }
-                if (key.startsWith('player:') && parsed && typeof parsed === 'object') {
-                    parsed = sanitizePlayerDocForClient(parsed);
-                }
                 return jsonResponse({ ok: true, key, found: true, value: parsed, ...(extraCatVer !== undefined ? { catalogVersion: extraCatVer } : {}) }, 200, extraHeaders);
             }
 
@@ -8553,16 +8372,6 @@ export default {
                 const prefix = String(url.searchParams.get('prefix') || '');
                 if (prefix.startsWith('master:')) {
                     return jsonResponse({ ok: false, error: 'Prefix master tidak dapat didaftar.' }, 403);
-                }
-                if (prefix.startsWith('player:') || prefix.startsWith('save:') || prefix.startsWith('account:') || prefix.startsWith('backup:') || prefix.startsWith('recovery:') || prefix.startsWith('pkey:') || prefix.startsWith('chat:')) {
-                    const auth = await checkAdminOrMasterAuth(request, env, kv, true);
-                    if (!auth.ok) return denyAuth(auth);
-                } else if (prefix.startsWith('inbox:')) {
-                    const ownerId = prefix.slice('inbox:'.length).split(':')[0];
-                    const pAuth = await verifyPlayerAuth(kv, env, request, ownerId, null, url);
-                    if (!pAuth.ok) {
-                        return jsonResponse({ ok: false, code: pAuth.code || 'UNAUTHORIZED', error: pAuth.error }, pAuth.status || 401);
-                    }
                 }
                 const allKeys = await kvListAllKeys(kv, prefix);
                 return jsonResponse({
@@ -8590,15 +8399,12 @@ export default {
                 if (isAdminOnlyKey(key)) {
                     const originCheck = validateAdminMutationOrigin(request);
                     if (!originCheck.ok) return jsonResponse({ ok: false, error: originCheck.error }, 403);
-                    if (masterSession && masterSession.expired && !(staticAuth.configured && staticAuth.matched)) {
-                        return denyAuth({ ok: false, status: 401, clearCookie: true, error: 'Sesi Admin (2 jam) telah kedaluwarsa. Silakan login ulang.' });
-                    }
                     if (staticAuth.configured && !isAdminCaller) {
                         return jsonResponse({ ok: false, error: 'Unauthorized admin write.' }, 401);
                     }
-                    if (!staticAuth.configured && !isAdminCaller) {
+                    if (!staticAuth.configured && (key === ECONOMY_VAULT_KEY || key === ECOSYSTEM_CONFIG_KEY || key === TICKETS_VAULT_KEY)) {
                         const masterCfg = await kvGetJson(kv, MASTER_KEY_CONFIG_KEY).catch(() => null);
-                        if (masterCfg && masterCfg.keyHash) {
+                        if (masterCfg && masterCfg.keyHash && !isAdminCaller) {
                             return jsonResponse({ ok: false, error: 'Sesi Kunci Master diperlukan untuk menulis key sistem ini.' }, 401);
                         }
                     }
@@ -8626,73 +8432,54 @@ export default {
 
                 const now = Date.now();
                 let nextVal = val;
-                let authGoldForResp = undefined;
-                let goldClampedForResp = false;
 
                 if (key.startsWith('player:') && nextVal && typeof nextVal === 'object' && !isAdminCaller) {
                     const accId = normalizeAccountId(key.slice('player:'.length));
-                    if (!isValidAccountId(accId) || isLegacyTemplateAccountId(accId)) {
-                        return jsonResponse({ ok: false, error: 'ID Akun tidak valid atau telah dihapus.' }, 403);
-                    }
-                    const pAuth = await verifyPlayerAuth(kv, env, request, accId, body, url, { disallowAdmin: true });
-                    if (!pAuth.ok) {
-                        return jsonResponse({ ok: false, code: pAuth.code || 'UNAUTHORIZED', error: pAuth.error }, pAuth.status || 401);
-                    }
-                    const existingPlayer = pAuth.playerDoc;
-                    const authGold = getAuthoritativePlayerGold(existingPlayer);
-                    authGoldForResp = authGold;
-                    const existingRev = Math.max(0, parseInt(existingPlayer && existingPlayer.stateRevision, 10) || 0);
-                    const incomingRev = Math.max(0, parseInt(nextVal.stateRevision, 10) || 0);
-                    const incomingTopGold = Math.floor(Number(nextVal.gold !== undefined ? nextVal.gold : (nextVal.saveData && nextVal.saveData.player ? nextVal.saveData.player.gold : 0)) || 0);
-                    const incomingSaveGold = Math.floor(Number((nextVal.saveData && nextVal.saveData.player && nextVal.saveData.player.gold !== undefined) ? nextVal.saveData.player.gold : incomingTopGold) || 0);
-                    const reportedGold = Math.max(incomingTopGold, incomingSaveGold);
+                    if (isValidAccountId(accId)) {
+                        const existingPlayer = await kvGetJson(kv, key).catch(() => null);
+                        const authGold = getAuthoritativePlayerGold(existingPlayer);
+                        const existingRev = Math.max(0, parseInt(existingPlayer && existingPlayer.stateRevision, 10) || 0);
+                        const incomingRev = Math.max(0, parseInt(nextVal.stateRevision, 10) || 0);
+                        const incomingTopGold = Math.floor(Number(nextVal.gold !== undefined ? nextVal.gold : (nextVal.saveData && nextVal.saveData.player ? nextVal.saveData.player.gold : 0)) || 0);
+                        const incomingSaveGold = Math.floor(Number((nextVal.saveData && nextVal.saveData.player && nextVal.saveData.player.gold !== undefined) ? nextVal.saveData.player.gold : incomingTopGold) || 0);
+                        const reportedGold = Math.max(incomingTopGold, incomingSaveGold);
 
-                    if (reportedGold > authGold) {
-                        goldClampedForResp = true;
-                        await recordCheatIncident(kv, accId, `LOCALSTORAGE_GOLD_CLAMP:${reportedGold}>${authGold}`, reportedGold, authGold, now);
-                    }
+                        if (reportedGold > authGold) {
+                            await recordCheatIncident(kv, accId, `LOCALSTORAGE_GOLD_CLAMP:${reportedGold}>${authGold}`, reportedGold, authGold, now);
+                        }
 
-                    nextVal = JSON.parse(JSON.stringify(nextVal));
-                    delete nextVal.playerSecret;
-                    syncGoldIntoPlayerDoc(nextVal, authGold);
-                    nextVal.stateRevision = Math.max(existingRev, incomingRev);
-                    if (existingPlayer && typeof existingPlayer === 'object') {
-                        // Wajib pertahankan hash/salt autentikasi milik server
-                        if (existingPlayer.secretSalt) nextVal.secretSalt = existingPlayer.secretSalt;
-                        if (existingPlayer.secretHash) nextVal.secretHash = existingPlayer.secretHash;
-                        if (existingPlayer.cheatFlagged) {
-                            nextVal.cheatFlagged = true;
-                            nextVal.cheatReason = existingPlayer.cheatReason || '';
+                        nextVal = JSON.parse(JSON.stringify(nextVal));
+                        syncGoldIntoPlayerDoc(nextVal, authGold);
+                        nextVal.stateRevision = Math.max(existingRev, incomingRev);
+                        if (existingPlayer && typeof existingPlayer === 'object') {
+                            if (existingPlayer.cheatFlagged) {
+                                nextVal.cheatFlagged = true;
+                                nextVal.cheatReason = existingPlayer.cheatReason || '';
+                            }
+                            if (existingPlayer.permissions) {
+                                nextVal.permissions = existingPlayer.permissions;
+                            }
+                            if (Number(existingPlayer.suspendedUntil) > 0) {
+                                nextVal.suspendedUntil = existingPlayer.suspendedUntil;
+                                nextVal.suspendedUntilWita = existingPlayer.suspendedUntilWita || '';
+                            }
+                            if (Array.isArray(existingPlayer.adminDebuffs)) {
+                                nextVal.adminDebuffs = existingPlayer.adminDebuffs.filter(d => d && (!d.expiresAt || d.expiresAt > now));
+                            }
+                            if (existingPlayer.lastPunishmentNotice) {
+                                nextVal.lastPunishmentNotice = existingPlayer.lastPunishmentNotice;
+                            }
+                            if (existingPlayer.punishmentRevision !== undefined) {
+                                nextVal.punishmentRevision = existingPlayer.punishmentRevision;
+                            }
+                            // Pertahankan item pembelian toko server-authoritative jika stateRevision klien lebih tua
+                            if (incomingRev < existingRev && existingPlayer.saveData && existingPlayer.saveData.player && nextVal.saveData && nextVal.saveData.player) {
+                                if (Array.isArray(existingPlayer.saveData.player.items)) nextVal.saveData.player.items = existingPlayer.saveData.player.items;
+                                if (Array.isArray(existingPlayer.saveData.player.skills)) nextVal.saveData.player.skills = existingPlayer.saveData.player.skills;
+                                if (existingPlayer.saveData.player.consumables) nextVal.saveData.player.consumables = existingPlayer.saveData.player.consumables;
+                                nextVal.saveData.player.goldSpent = existingPlayer.saveData.player.goldSpent;
+                            }
                         }
-                        if (existingPlayer.permissions) {
-                            nextVal.permissions = existingPlayer.permissions;
-                        }
-                        if (Number(existingPlayer.suspendedUntil) > 0) {
-                            nextVal.suspendedUntil = existingPlayer.suspendedUntil;
-                            nextVal.suspendedUntilWita = existingPlayer.suspendedUntilWita || '';
-                        }
-                        if (Array.isArray(existingPlayer.adminDebuffs)) {
-                            nextVal.adminDebuffs = existingPlayer.adminDebuffs.filter(d => d && (!d.expiresAt || d.expiresAt > now));
-                        }
-                        if (existingPlayer.lastPunishmentNotice) {
-                            nextVal.lastPunishmentNotice = existingPlayer.lastPunishmentNotice;
-                        }
-                        if (existingPlayer.punishmentRevision !== undefined) {
-                            nextVal.punishmentRevision = existingPlayer.punishmentRevision;
-                        }
-                        // Pertahankan item pembelian toko server-authoritative jika stateRevision klien lebih tua
-                        if (incomingRev < existingRev && existingPlayer.saveData && existingPlayer.saveData.player && nextVal.saveData && nextVal.saveData.player) {
-                            if (Array.isArray(existingPlayer.saveData.player.items)) nextVal.saveData.player.items = existingPlayer.saveData.player.items;
-                            if (Array.isArray(existingPlayer.saveData.player.skills)) nextVal.saveData.player.skills = existingPlayer.saveData.player.skills;
-                            if (existingPlayer.saveData.player.consumables) nextVal.saveData.player.consumables = existingPlayer.saveData.player.consumables;
-                            nextVal.saveData.player.goldSpent = existingPlayer.saveData.player.goldSpent;
-                        }
-                    }
-                } else if (key.startsWith('presence:') && !isAdminCaller) {
-                    const pAccId = normalizeAccountId(key.slice('presence:'.length));
-                    const pAuth = await verifyPlayerAuth(kv, env, request, pAccId, body, url, { disallowAdmin: true });
-                    if (!pAuth.ok) {
-                        return jsonResponse({ ok: false, code: pAuth.code || 'UNAUTHORIZED', error: pAuth.error }, pAuth.status || 401);
                     }
                 }
 
@@ -8711,20 +8498,17 @@ export default {
                     writeTasks.push(writeOnlineUserPing(ctx, piggyMeta, now));
                 }
                 await Promise.all(writeTasks);
+                if (key.startsWith('catalog:item:') && nextVal && typeof nextVal === 'object') {
+                    const catItemId = String(nextVal.id || key.slice('catalog:item:'.length)).trim();
+                    await commitCatalogItemToCanonicalRegistry(request, ctx, kv, catItemId, nextVal, false, now);
+                }
                 if (key.startsWith('player:') || key === ECONOMY_VAULT_KEY) {
                     await purgeHybridEdgeKeys(request, [key, ECONOMY_VAULT_KEY]);
                 }
                 if (key === CATALOG_DRIVE_CONFIG_KEY) {
                     await purgeCatalogEdgeCaches(request, nextVal && nextVal.catalogVersion ? String(nextVal.catalogVersion) : '');
                 }
-                return jsonResponse({
-                    ok: true,
-                    key,
-                    saved: true,
-                    piggybackUpdated: Boolean(piggyMeta),
-                    ...(authGoldForResp !== undefined ? { gold: authGoldForResp, authoritativeGold: authGoldForResp, goldClamped: goldClampedForResp } : {}),
-                    updatedAt: now
-                }, 200);
+                return jsonResponse({ ok: true, key, saved: true, piggybackUpdated: Boolean(piggyMeta), updatedAt: now }, 200);
             }
 
             if (path === '/delete' && request.method === 'POST') {
@@ -8736,9 +8520,14 @@ export default {
                 if (key === MASTER_KEY_CONFIG_KEY || key.startsWith(MASTER_SESSION_PREFIX)) {
                     return jsonResponse({ ok: false, error: 'Key keamanan Master tidak dapat dihapus langsung.' }, 403);
                 }
-                const auth = await checkAdminOrMasterAuth(request, env, kv, false);
-                if (!auth.ok) return denyAuth(auth);
+                const masterSession = await verifyMasterSessionToken(request, kv, env);
+                if (!checkAdminAuthIfConfigured(request, env, key) && !masterSession) {
+                    return jsonResponse({ ok: false, error: 'Unauthorized admin delete.' }, 401);
+                }
                 await kv.removeItem(key);
+                if (key.startsWith('catalog:item:')) {
+                    await commitCatalogItemToCanonicalRegistry(request, ctx, kv, key.slice('catalog:item:'.length), null, true, Date.now());
+                }
                 if (key === CATALOG_DRIVE_CONFIG_KEY) {
                     await purgeCatalogEdgeCaches(request);
                 }
@@ -8754,10 +8543,6 @@ export default {
                 const accountId = normalizeAccountId(body && body.accountId);
                 if (!isValidAccountId(accountId)) {
                     return jsonResponse({ ok: false, error: 'Format accountId tidak valid.' }, 400);
-                }
-                const pAuth = await verifyPlayerAuth(kv, env, request, accountId, body, url);
-                if (!pAuth.ok) {
-                    return jsonResponse({ ok: false, code: pAuth.code || 'UNAUTHORIZED', error: pAuth.error }, pAuth.status || 401);
                 }
                 const now = Date.now();
                 const isOnline = !(body && body.online === false);
@@ -8817,8 +8602,10 @@ export default {
             }
 
             if (path === '/admin/presence' && request.method === 'POST') {
-                const auth = await checkAdminOrMasterAuth(request, env, kv, false);
-                if (!auth.ok) return denyAuth(auth);
+                const masterSession = await verifyMasterSessionToken(request, kv, env);
+                if (!checkAdminAuthIfConfigured(request, env, 'config:admin_profile') && !masterSession) {
+                    return jsonResponse({ ok: false, error: 'Unauthorized admin write.' }, 401);
+                }
                 const body = await request.json().catch(() => ({}));
                 const now = Date.now();
                 const existing = (await kvGetJson(kv, 'config:admin_profile').catch(() => null)) || {};
@@ -8844,10 +8631,6 @@ export default {
                 const text = String((body && body.text) || '').trim().slice(0, 500);
                 if (!isValidAccountId(fromId) || !isValidAccountId(toId) || fromId === toId) {
                     return jsonResponse({ ok: false, error: 'ID pengirim/penerima tidak valid.' }, 400);
-                }
-                const pAuth = await verifyPlayerAuth(kv, env, request, fromId, body, url);
-                if (!pAuth.ok) {
-                    return jsonResponse({ ok: false, code: pAuth.code || 'UNAUTHORIZED', error: pAuth.error }, pAuth.status || 401);
                 }
                 if (!text) {
                     return jsonResponse({ ok: false, error: 'Pesan tidak boleh kosong.' }, 400);
@@ -8907,10 +8690,6 @@ export default {
                 if (!isValidAccountId(a) || !isValidAccountId(b) || a === b) {
                     return jsonResponse({ ok: false, error: 'Parameter a & b tidak valid.' }, 400);
                 }
-                const pAuth = await verifyPlayerAuth(kv, env, request, viewer || a, null, url);
-                if (!pAuth.ok) {
-                    return jsonResponse({ ok: false, code: pAuth.code || 'UNAUTHORIZED', error: pAuth.error }, pAuth.status || 401);
-                }
                 const now = Date.now();
                 const { key, threadId, participants } = buildFriendThreadKey(a, b);
                 const existing = (await kvGetJson(kv, key).catch(() => null)) || {
@@ -8944,10 +8723,6 @@ export default {
                 if (!isValidAccountId(accountId)) {
                     return jsonResponse({ ok: false, error: 'Parameter accountId tidak valid.' }, 400);
                 }
-                const pAuth = await verifyPlayerAuth(kv, env, request, accountId, null, url);
-                if (!pAuth.ok) {
-                    return jsonResponse({ ok: false, code: pAuth.code || 'UNAUTHORIZED', error: pAuth.error }, pAuth.status || 401);
-                }
                 const now = Date.now();
                 const keys = await kvListAllKeys(kv, 'chat:friend:');
                 const mine = keys.filter(k => k.includes(`:${accountId}`));
@@ -8973,14 +8748,9 @@ export default {
                 const body = await request.json().catch(() => null);
                 const accountId = normalizeAccountId(body && body.accountId);
                 const senderRole = (body && body.senderRole === 'admin') ? 'admin' : 'player';
-                if (senderRole === 'admin') {
-                    const auth = await checkAdminOrMasterAuth(request, env, kv, false);
-                    if (!auth.ok) return denyAuth(auth);
-                } else {
-                    const pAuth = await verifyPlayerAuth(kv, env, request, accountId, body, url, { disallowAdmin: true });
-                    if (!pAuth.ok) {
-                        return jsonResponse({ ok: false, code: pAuth.code || 'UNAUTHORIZED', error: pAuth.error }, pAuth.status || 401);
-                    }
+                const masterSession = senderRole === 'admin' ? await verifyMasterSessionToken(request, kv, env) : null;
+                if (senderRole === 'admin' && !checkAdminAuthIfConfigured(request, env, 'config:admin_chat') && !masterSession) {
+                    return jsonResponse({ ok: false, error: 'Unauthorized admin chat send.' }, 401);
                 }
                 if (!isValidAccountId(accountId)) {
                     return jsonResponse({ ok: false, error: 'accountId pemain tidak valid.' }, 400);
@@ -9051,14 +8821,9 @@ export default {
             if (path === '/chat/admin/history' && request.method === 'GET') {
                 const accountId = normalizeAccountId(url.searchParams.get('accountId'));
                 const viewer = url.searchParams.get('viewer') === 'admin' ? 'admin' : 'player';
-                if (viewer === 'admin') {
-                    const auth = await checkAdminOrMasterAuth(request, env, kv, false);
-                    if (!auth.ok) return denyAuth(auth);
-                } else {
-                    const pAuth = await verifyPlayerAuth(kv, env, request, accountId, null, url, { disallowAdmin: true });
-                    if (!pAuth.ok) {
-                        return jsonResponse({ ok: false, code: pAuth.code || 'UNAUTHORIZED', error: pAuth.error }, pAuth.status || 401);
-                    }
+                const masterSession = viewer === 'admin' ? await verifyMasterSessionToken(request, kv, env) : null;
+                if (viewer === 'admin' && !checkAdminAuthIfConfigured(request, env, 'config:admin_chat') && !masterSession) {
+                    return jsonResponse({ ok: false, error: 'Unauthorized admin chat read.' }, 401);
                 }
                 if (!isValidAccountId(accountId)) {
                     return jsonResponse({ ok: false, error: 'Parameter accountId tidak valid.' }, 400);
@@ -9103,8 +8868,10 @@ export default {
             }
 
             if (path === '/chat/admin/threads' && request.method === 'GET') {
-                const auth = await checkAdminOrMasterAuth(request, env, kv, false);
-                if (!auth.ok) return denyAuth(auth);
+                const masterSession = await verifyMasterSessionToken(request, kv, env);
+                if (!checkAdminAuthIfConfigured(request, env, 'config:admin_chat') && !masterSession) {
+                    return jsonResponse({ ok: false, error: 'Unauthorized admin inbox.' }, 401);
+                }
                 const now = Date.now();
                 const keys = await kvListAllKeys(kv, 'chat:admin:');
                 const threads = [];

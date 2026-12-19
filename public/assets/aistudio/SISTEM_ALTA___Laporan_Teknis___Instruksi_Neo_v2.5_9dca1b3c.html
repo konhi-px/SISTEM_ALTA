@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SISTEM_ALTA — Laporan Teknis &amp; Instruksi Neo v2.5</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-alt: #162033;
+      --border: #263248;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --ok: #10b981;
+      --ok-bg: rgba(16, 185, 129, 0.12);
+      --warn: #f59e0b;
+      --warn-bg: rgba(245, 158, 11, 0.12);
+      --crit: #ef4444;
+      --crit-bg: rgba(239, 68, 68, 0.12);
+      --info: #38bdf8;
+      --info-bg: rgba(56, 189, 248, 0.12);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 18px 12px 52px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.55;
+      font-size: 14px;
+    }
+
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+
+    .eyebrow {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .pill {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--info);
+      letter-spacing: 0.01em;
+    }
+
+    .pill.ok { color: var(--ok); background: var(--ok-bg); border-color: rgba(16, 185, 129, 0.35); }
+    .pill.warn { color: var(--warn); background: var(--warn-bg); border-color: rgba(245, 158, 11, 0.35); }
+    .pill.crit { color: #fca5a5; background: var(--crit-bg); border-color: rgba(239, 68, 68, 0.35); }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 20px;
+      line-height: 1.3;
+      color: #f8fafc;
+    }
+
+    .desc {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+
+    .note-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border-left: 3px solid var(--primary);
+      background: rgba(59, 130, 246, 0.12);
+      color: #dbeafe;
+      font-size: 12.5px;
+    }
+
+    .warn-box {
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border-left: 3px solid var(--warn);
+      background: var(--warn-bg);
+      color: #fde68a;
+      font-size: 12.5px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      padding: 9px 13px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: var(--sans);
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    button:hover { border-color: var(--info); background: #1d2b45; }
+    button:active { transform: translateY(1px); }
+    button.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    button.primary:hover { background: var(--primary-hover); }
+    button.ok { background: var(--ok-bg); border-color: rgba(16, 185, 129, 0.45); color: #6ee7b7; }
+    button.sm { padding: 5px 10px; font-size: 11.5px; }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .metric {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .metric .k {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .metric .v {
+      font-size: 13.5px;
+      font-weight: 700;
+      margin-top: 4px;
+      font-family: var(--mono);
+    }
+
+    .v.ok { color: var(--ok); }
+    .v.warn { color: var(--warn); }
+    .v.info { color: var(--info); }
+
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 15px;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 13.5px;
+      flex-wrap: wrap;
+    }
+
+    .code-tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: rgba(59, 130, 246, 0.16);
+      color: #93c5fd;
+    }
+
+    .code-tag.crit { background: var(--crit-bg); color: #fca5a5; }
+    .code-tag.ok { background: var(--ok-bg); color: #6ee7b7; }
+    .code-tag.warn { background: var(--warn-bg); color: #fcd34d; }
+    .code-tag.info { background: var(--info-bg); color: #7dd3fc; }
+
+    .section-body {
+      padding: 14px 15px;
+    }
+
+    .section.collapsed .section-body { display: none; }
+
+    h3 {
+      margin: 14px 0 6px;
+      font-size: 13px;
+      color: #f8fafc;
+      letter-spacing: 0.01em;
+    }
+
+    h3:first-child { margin-top: 0; }
+
+    ul, ol {
+      margin: 6px 0 0;
+      padding-left: 18px;
+    }
+
+    li { margin-bottom: 6px; }
+
+    code {
+      font-family: var(--mono);
+      font-size: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: #bae6fd;
+      word-break: break-word;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      margin-top: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      min-width: 620px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: rgba(0, 0, 0, 0.22);
+    }
+
+    .status-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+      font-family: var(--mono);
+    }
+
+    .status-ok { color: #6ee7b7; background: var(--ok-bg); border: 1px solid rgba(16, 185, 129, 0.35); }
+    .status-warn { color: #fcd34d; background: var(--warn-bg); border: 1px solid rgba(245, 158, 11, 0.35); }
+    .status-info { color: #7dd3fc; background: var(--info-bg); border: 1px solid rgba(56, 189, 248, 0.35); }
+
+    .vfx-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .vfx-card {
+      background: #0d1526;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 13px;
+    }
+
+    .vfx-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .vfx-title {
+      font-weight: 700;
+      font-size: 13.5px;
+      color: #f8fafc;
+    }
+
+    .vfx-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+      font-family: var(--mono);
+    }
+
+    .vfx-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .vfx-code {
+      display: none;
+      margin: 10px 0 0;
+      background: #070b14;
+      border: 1px solid #30415d;
+      border-radius: 8px;
+      padding: 12px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      line-height: 1.45;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+      word-break: break-all;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
+    .vfx-code.open { display: block; }
+
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .tab-btn {
+      padding: 7px 12px;
+      font-size: 12px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #0d1424;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .prompt-wrap {
+      margin: 0;
+      background: #070b14;
+      border: 1px solid #30415d;
+      border-radius: 8px;
+      padding: 14px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.5;
+      color: #e2e8f0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 540px;
+      overflow-y: auto;
+    }
+
+    .char-info {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 8px;
+      font-family: var(--mono);
+    }
+
+    .toast {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      background: #065f46;
+      border: 1px solid #10b981;
+      color: #ecfdf5;
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 99;
+    }
+
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 11.5px;
+      margin-top: 20px;
+    }
+
+    @media print {
+      body { background: #fff; color: #111; padding: 0; }
+      header, .section, .metric, .vfx-card { border-color: #cbd5e1; background: #fff; color: #111; }
+      .actions, button, .tab-bar, .toast { display: none !important; }
+      .section.collapsed .section-body { display: block !important; }
+      .prompt-wrap, .vfx-code { max-height: none; color: #111; background: #f8fafc; border-color: #cbd5e1; }
+      .vfx-code { display: block; }
+      .desc, .metric .k, .vfx-meta, footer { color: #475569; }
+      code { background: #f1f5f9; color: #0f172a; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- 1. HEADER RINGKAS -->
+    <header>
+      <div class="eyebrow">
+        <span class="pill" id="badgeRepo">REPO · main</span>
+        <span class="pill ok">Target UI: 2026.12.18-v2.5</span>
+        <span class="pill warn">v2.4 Lulus Workspace</span>
+        <span class="pill">Dokumen Handoff (Non-Game)</span>
+        <span class="pill">Hemat Limit Neo</span>
+      </div>
+      <h1>Laporan Update Terpadu &amp; Prompt Neo (v2.5)</h1>
+      <p class="desc">
+        Gabungan status &amp; checklist <strong>v2.4 (A–I)</strong>, update baru <strong>v2.5</strong> (<strong>J</strong>: Admin bebas buat skill + HTML VFX mulus &amp; <strong>K</strong>: Ganti total sistem log + hapus versi lama), serta pustaka <strong>2 snippet HTML VFX</strong> siap paste di panel Admin.
+      </p>
+      <div class="note-box">
+        <strong>Info Penting:</strong> JANGAN kirim file HTML ini ke Neo. Pilih tab <strong>Ramping v2.5 (J+K)</strong> lalu klik <strong>Salin Prompt Aktif</strong> atau <strong>Unduh Prompt (.txt)</strong> agar hemat limit token Neo.
+      </div>
+      <div class="actions">
+        <button type="button" class="primary" id="btnCopyActive">Salin Prompt Aktif</button>
+        <button type="button" class="ok" id="btnDownloadTxt">Unduh Prompt (.txt)</button>
+        <button type="button" id="btnToggleAll">Lipat / Buka Semua</button>
+      </div>
+    </header>
+
+    <!-- 2. STRIP 4 KARTU METRIK -->
+    <div class="metrics">
+      <div class="metric">
+        <div class="k">Status v2.4 (1000101613.jpg)</div>
+        <div class="v warn">LULUS · SIAP DEPLOY</div>
+      </div>
+      <div class="metric">
+        <div class="k">Kas Dunia ALTA</div>
+        <div class="v ok">MATCH · 10.000.000 G</div>
+      </div>
+      <div class="metric">
+        <div class="k">Target Update v2.5</div>
+        <div class="v info">Skill VFX + Log Baru</div>
+      </div>
+      <div class="metric">
+        <div class="k">Snippet HTML VFX</div>
+        <div class="v ok">2 Siap Paste (&lt;5 KB)</div>
+      </div>
+    </div>
+
+    <!-- 3. BAGIAN 1: RULES -->
+    <section class="section">
+      <div class="section-head" onclick="toggleSec(this)">
+        <div class="section-title"><span class="code-tag crit">RULES</span> Status Deploy v2.4, Aturan Wajib &amp; Referensi Bukti</div>
+        <button type="button" class="sm" onclick="event.stopPropagation(); copyPart('rules')">Salin</button>
+      </div>
+      <div class="section-body">
+        <h3>Aturan Wajib</h3>
+        <ul>
+          <li><strong>JANGAN reset/hapus <code>localStorage</code> save pemain</strong> (khususnya akun <code>ALTA-TN7XK9</code> — tertulis <code>Atl</code> di bug log / <code>Leen</code> di video), inventory, Gold, atau log bug aktif.</li>
+          <li><strong>JANGAN timpa utuh <code>worker.js</code></strong> dengan potongan patch — lakukan edit terarah agar rute admin &amp; login lama tetap utuh.</li>
+          <li><strong>Pertahankan saldo seimbang <code>10.000.000 G</code></strong> (referensi Chain: <code>Brankas Admin 9.997.110 G + Gold Pemain 2.890 G = 10.000.000 G</code>, drift <code>0 G</code>, <code>CANONICAL OK 40cd754d87e680305e41...</code>).</li>
+          <li><strong>Pertahankan:</strong> Mode Hybrid offline, <code>ALTA-Chain v17</code>, &amp; segel <code>ALTA-VAULT</code>.</li>
+          <li><strong>Pembersihan log lama:</strong> KHUSUS key cache/storage log lama saja — jangan menyentuh data save pemain, inventory, Gold, atau segel Chain.</li>
+        </ul>
+
+        <h3>Checklist Tes Cepat di Brave HP Setelah Deploy Live</h3>
+        <ol>
+          <li>Pastikan push branch <code>main</code> selesai, GitHub Pages hijau, &amp; Cloudflare Worker (<code id="workerHostLabel"></code>) build hijau.</li>
+          <li>Cek poin UI v15.x (<code>Batuan → Bantuan</code>, <code>Season 2</code>, header lengkap, tab <code>Latih</code> tidak terpotong) &amp; login admin 3 lapis / sidik jari sesi <strong>2 jam real-time</strong>.</li>
+          <li>Tes beli <code>Potion HP</code> → <strong>Brankas Admin</strong> naik → <em>Musnahkan data situs</em> di Brave → reload tidak rollback ke <code>2.890 G</code>.</li>
+          <li>Cek label <code>Blockchain v17</code> &amp; kas <code>10.000.000 G MATCH</code>.</li>
+          <li>Cek Admin buat skill + VFX 60 FPS, <code>ALTA Survival Arena</code>, &amp; <strong>Sistem Log Baru v2.5</strong> tanpa duplikat log lama.</li>
+        </ol>
+
+        <h3>Tabel Referensi Bukti</h3>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:220px">Sumber Bukti</th>
+                <th>Ringkasan Temuan</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>ALTA_BUG_AI_2026-12-17.txt</code><br />(22.05 WITA)</td>
+                <td>Throttle 4 jam &amp; TTL edge cache 24 jam, fallback <code>0 G</code>, hash recorded <code>f26d52bd7508db66b48ce5abe384ab7ec153583f07ab080c9ef9377e7028c5df</code> != computed <code>8cde9f5d0eb19872b7b6b13d1cfacf9f77fb711a593340b4f555d470cc352d32</code> tetap <code>OK</code>, 0 mutasi legacy/double-entry.</td>
+              </tr>
+              <tr>
+                <td><code>BUG_mxrlekb1_1UARX</code> &amp; <code>BUG_mxrhb4ju_0EITI</code></td>
+                <td>Atl (<code>ALTA-TN7XK9</code>), <code>v15.0.0</code>, Lv.9 / Lantai 12, Gold <code>2.870 → 2.890 G</code>, rollback <code>ALTA-Chain</code> (17.28 &amp; 17.40 WITA), <code>User-Agent</code> &amp; log kosong.</td>
+              </tr>
+              <tr>
+                <td><code>1000101255.jpg</code></td>
+                <td>Audit Chain <code>SEIMBANG</code> (<code>9.997.110 + 2.890 = 10.000.000 G</code>, drift <code>0 G</code>), Menara &amp; Kuis <code>0 G</code>, label lama <code>Blockchain v16 -&gt;</code>.</td>
+              </tr>
+              <tr>
+                <td><code>1000101254.mp4</code></td>
+                <td>Leen (<code>ALTA-TN7XK9</code>) beli 36x <code>Potion HP</code> @80 G (<code>2890 → 10 G</code>, stok <code>1 → 37</code>) → <em>Musnahkan data situs</em> → auto-restore Cloud rollback ke <code>2890 G</code> &amp; stok <code>1</code>; timer <code>BUFF CAHAYA ILAHI</code> mentok <code>00:14:12</code>; UI <code>Season 1</code>, header 1 baris, typo <code>Batuan</code>, <code>ARSIP JIWA GUILD ALTA</code> label <code>PERMANEN DI LOKAL</code> (<code>Belanja: 1495</code>).</td>
+              </tr>
+              <tr>
+                <td><code>1000101613.jpg</code></td>
+                <td>Neo (Gemini 4 Hydrogen, 15m 12s) melaporkan paket v2.4 (<code>v2026.12.18-v2.4</code>, <code>stateRevision</code>, <code>txId</code>, <code>ALTA-Chain v17</code>, <code>Bug AI v2</code>, <code>ALTA_CombatGuard</code>, VFX sandbox + Hemat FPS, <code>ALTA Survival Arena</code>, <code>10.000.000 Gold MATCH</code>) lulus verifikasi 100%, siap push &amp; deploy.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. BAGIAN 2: A-I v2.4 -->
+    <section class="section">
+      <div class="section-head" onclick="toggleSec(this)">
+        <div class="section-title"><span class="code-tag ok">A–I · v2.4</span> Ringkasan Fondasi v2.4 (Status Verifikasi)</div>
+        <button type="button" class="sm" onclick="event.stopPropagation(); copyPart('ai')">Salin</button>
+      </div>
+      <div class="section-body">
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:155px">Bagian</th>
+                <th>Cakupan Teknis</th>
+                <th style="width:170px">Target File</th>
+                <th style="width:190px">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>A. UI 3D &amp; Sync</strong></td>
+                <td>Pulihkan layout v15.x (commit <code>86a951d</code>, <code>2fa31b1</code>; pasca <code>9e0024b</code> &amp; <code>3ee74d7</code>), header lengkap, <code>Player Online</code>, <code>Rank F • 3/4</code> + <code>Season 2</code>, dropdown <code>LAYAR: Status &amp; Dunia 3D</code>, kartu <code>DUNIA ALTA 3D INTERAKTIF</code>, rapikan ikon kiri <code>PESAN</code>, tab <code>Latih</code> tidak terpotong, typo <code>Batuan → Bantuan</code>, satukan <code>sw.js</code> (Network-First UI, Network-Only API).</td>
+                <td><code>index.html</code>, <code>sw.js</code>, <code>ui-version.json</code></td>
+                <td><span class="status-badge status-warn">CEK MANUAL</span><br /><small style="color:var(--muted)">belum disebut eksplisit di ringkasan Neo</small></td>
+              </tr>
+              <tr>
+                <td><strong>B. Sync &amp; Audit</strong></td>
+                <td>Bypass throttle 4 jam &amp; TTL 24 jam mutasi ekonomi, await penuh (gagal → <code>ERROR_LOAD_LEDGER</code>, jangan fallback <code>0 G</code>), cek ketat <code>recordedHash === computedHash</code> (<code>MISMATCH</code> + diff).</td>
+                <td><code>admin.html</code>, <code>worker.js</code></td>
+                <td><span class="status-badge status-ok">TERVERIFIKASI v2.4</span></td>
+              </tr>
+              <tr>
+                <td><strong>C. Ekonomi &amp; Chain v17</strong></td>
+                <td>Kas <code>10.000.000 G MATCH</code>, <code>Blockchain v16 → v17</code> (AES-256-GCM &amp; HMAC-SHA256), invariant keras 8 pos <code>=== 10.000.000</code>, migrasi satu arah segel <code>v15.0.0</code>.</td>
+                <td><code>worker.js</code>, <code>admin.html</code>, <code>index.html</code></td>
+                <td><span class="status-badge status-ok">TERVERIFIKASI v2.4</span></td>
+              </tr>
+              <tr>
+                <td><strong>D. Bug Tool v2</strong></td>
+                <td><code>Bug AI v2 (.txt)</code> + <code>Kunci Bug &amp; Auto-Heal v2</code> (<code>User-Agent</code>, 20 event, dedup <code>x2</code>, filter).</td>
+                <td><code>admin.html</code>, <code>index.html</code>, <code>kuis.html</code>, <code>worker.js</code></td>
+                <td><span class="status-badge status-info">DIGANTI PENUH OLEH K (v2.5)</span></td>
+              </tr>
+              <tr>
+                <td><strong>E. Admin 3 Lapis &amp; Build</strong></td>
+                <td>Login 3 lapis stateless 0-KV (<code>Master Key</code>, <code>.alta-key</code> PBKDF2/AES-256-GCM, WebAuthn ES256 public key saja), sesi 2 jam real-time (<code>Max-Age=7200</code>, <code>HttpOnly; Secure; SameSite=None</code>, <code>exp</code> server <code>7200000 ms</code>, <code>401</code> saat lewat, countdown <code>JJ:MM:DD</code> + auto-lock), <code>credentials: 'include'</code>, CORS exact-origin (<code id="corsOriginCell"></code>), sinkronkan <code>bun.lock</code> ↔ <code>package.json</code>, hapus akun satuan/massal tarik Gold ke Brankas.</td>
+                <td><code>admin.html</code>, <code>worker.js</code>, <code>bun.lock</code>, <code>package.json</code></td>
+                <td><span class="status-badge status-warn">CEK MANUAL</span><br /><small style="color:var(--muted)">belum disebut eksplisit di ringkasan Neo</small></td>
+              </tr>
+              <tr>
+                <td><strong>F. Anti-Rollback Toko</strong></td>
+                <td><code>POST /economy/shop/buy</code> atomik (<code>{itemId, qty, txId}</code>), Double-Entry + idempotency <code>txId</code> Chain v17, <code>stateRevision</code>, button lock + loading, qty selector (<code>x1/x5/x10/Maks</code>), UI update setelah <code>200 OK</code>, anti-rollback auto-restore Cloud, audit timer buff &amp; counter <code>Belanja</code> arsip guild.</td>
+                <td><code>index.html</code>, <code>worker.js</code></td>
+                <td><span class="status-badge status-ok">TERVERIFIKASI v2.4</span></td>
+              </tr>
+              <tr>
+                <td><strong>G. Kunci Master Combat</strong></td>
+                <td><code>ALTA_CombatGuard</code> satu pintu (kepemilikan, MP, cooldown, stun/freeze, rate limit) + toggle <code>VFX Ringan / Hemat FPS</code>.</td>
+                <td><code>index.html</code>, <code>worker.js</code></td>
+                <td><span class="status-badge status-ok">TERVERIFIKASI v2.4</span></td>
+              </tr>
+              <tr>
+                <td><strong>H. HTML VFX Plugin</strong></td>
+                <td>1 textarea paste HTML VFX murni maks <code>24 KB</code> (TANPA upload file), render <code>&lt;iframe sandbox="allow-scripts"&gt;</code> (TANPA <code>allow-same-origin</code>) + <code>postMessage ALTA_VFX_EVENT</code>.</td>
+                <td><code>admin.html</code>, <code>index.html</code></td>
+                <td><span class="status-badge status-info">DIPERLUAS OLEH J (v2.5)</span></td>
+              </tr>
+              <tr>
+                <td><strong>I. ALTA Survival Arena</strong></td>
+                <td>Mode Battle Royale taktis Hybrid (Player + Bot + Ghost) berbasis ronde + Safe Zone, tiket pemain dikunci di <code>Escrow PvP</code>, hadiah bot dari Kolam Menara/Kuis saja (jika <code>0 G</code> → XP/bintang rank/title), fitur RPG/Menara/Kuis lama tetap utuh.</td>
+                <td><code>index.html</code>, <code>worker.js</code></td>
+                <td><span class="status-badge status-ok">TERVERIFIKASI v2.4</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. BAGIAN 3: J-K BARU v2.5 -->
+    <section class="section">
+      <div class="section-head" onclick="toggleSec(this)">
+        <div class="section-title"><span class="code-tag info">J–K · BARU v2.5</span> Dynamic Skill HTML VFX &amp; Ganti Total Sistem Log</div>
+        <button type="button" class="sm" onclick="event.stopPropagation(); copyPart('jk')">Salin</button>
+      </div>
+      <div class="section-body">
+        <h3>J. Admin Bebas Buat Skill + HTML VFX → Langsung Masuk Game &amp; Mulus (<code>admin.html</code>, <code>index.html</code>, <code>worker.js</code>)</h3>
+        <ul>
+          <li>Form buat/edit skill &amp; artefak bebas: nama, tipe skill/artefak, elemen, MP/energi, cooldown, efek stat/logika (damage/heal/buff/freeze/debuff), plus <strong>1 textarea paste HTML VFX murni maks 24 KB (TANPA upload file)</strong>.</li>
+          <li>Simpan di admin → commit langsung ke registry skill kanonis <code>worker.js</code>, naikkan revisi katalog skill / <code>stateRevision</code>, dan invalidate edge cache.</li>
+          <li><code>index.html</code> (termasuk <code>ALTA Survival Arena</code> &amp; mode tempur lain) otomatis sinkron katalog terbaru saat revisi berubah tanpa redeploy GitHub Pages &amp; tanpa clear <code>localStorage</code>; tetap wajib lolos validasi <code>ALTA_CombatGuard</code>.</li>
+          <li><strong>Optimasi 60 FPS Android Brave:</strong> reuse 1 overlay <code>&lt;iframe sandbox="allow-scripts"&gt;</code> (TANPA <code>allow-same-origin</code>), <code>pointer-events: none</code>, preload/cache <code>srcdoc</code> saat skill dilengkapi, <code>postMessage</code> (<code>ALTA_VFX_PLAY</code> / <code>ALTA_VFX_STOP</code> + flag <code>hematFps</code> ↔ <code>ALTA_VFX_EVENT</code>: <code>ready</code> / <code>impact</code> / <code>freeze</code> / <code>done</code>), validasi <code>e.source === iframe.contentWindow</code>, hormati mode Hemat FPS, auto-cleanup timeout maks <strong>6 dtk</strong> agar overlay tidak pernah nyangkut. Jangan hardcode HTML animasi per skill di repo.</li>
+        </ul>
+
+        <h3>K. Ganti Total Sistem Log &amp; Hapus Bersih Versi Lama (<code>admin.html</code>, <code>index.html</code>, <code>kuis.html</code>, <code>worker.js</code>)</h3>
+        <ul>
+          <li>Ganti seluruh sistem log &amp; bug log lama dengan <strong>1 Sistem Log Terpadu Baru (v2.5 / berbasis Bug AI v2 + Kunci Bug &amp; Auto-Heal v2)</strong>: timestamp WITA, kategori terpadu (<code>SYS</code>, <code>ECON</code>, <code>SYNC</code>, <code>SHOP</code>, <code>CHAIN</code>, <code>COMBAT</code>, <code>VFX</code>, <code>BUG</code>, <code>AUTO_HEAL</code>), auto-isi <code>User-Agent</code>, ring buffer maks 20 event game terakhir, snapshot versi UI (<code>2026.12.18-v2.5</code>) &amp; <code>ALTA-Chain v17</code>, status hash (<code>MATCH/MISMATCH</code>), diff 8 pos kas, deduplikasi otomatis (badge <code>xN</code>), filter kategori/status, tombol salin per log &amp; unduh <code>.txt</code>.</li>
+          <li><strong>Hapus bersih versi lama:</strong> semua markup HTML, CSS, fungsi JS writer/reader legacy, panel/tab log duplikat, format ekspor lama, label versi log lama, dan endpoint/handler log lama yang tidak dipakai.</li>
+          <li><strong>Migrasi/pembersihan 1x KHUSUS key cache/storage log lama</strong> di browser &amp; backend — JANGAN sentuh key save pemain, inventory, Gold, atau segel <code>ALTA-Chain</code>. Pastikan tidak ada dua sistem log paralel &amp; nol error referensi.</li>
+        </ul>
+
+        <h3>Verifikasi &amp; Deploy</h3>
+        <ul>
+          <li>Naikkan <code>ui-version.json</code> ke <code>2026.12.18-v2.5</code> + cache-busting query, cek sintaks semua file, audit <code>10.000.000 G (MATCH)</code>, push branch <code>main</code> &amp; pastikan GitHub Pages + Cloudflare Workers ter-deploy.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 6. BAGIAN 4: PUSTAKA SNIPPET HTML VFX -->
+    <section class="section">
+      <div class="section-head" onclick="toggleSec(this)">
+        <div class="section-title"><span class="code-tag ok">VFX</span> Pustaka Snippet HTML VFX Siap Paste di Panel Admin (Non-Neo)</div>
+        <button type="button" class="sm" onclick="event.stopPropagation(); toggleSec(this.parentElement)">Lipat</button>
+      </div>
+      <div class="section-body">
+        <div class="warn-box">
+          <strong>Peringatan:</strong> Salin kode ini langsung ke kolom <strong>HTML VFX</strong> di Panel Admin setelah <code>v2.5</code> live. <strong>JANGAN kirim ke Neo.</strong>
+        </div>
+
+        <div class="vfx-grid">
+          <div class="vfx-card">
+            <div class="vfx-head">
+              <div>
+                <div class="vfx-title">1. Ultimate: WAKTU</div>
+                <div class="vfx-meta">Hologram Jam SVG Berputar + event freeze 3000 ms · support hematFps/.lite · <span id="vfxSizeWaktu">menghitung...</span></div>
+              </div>
+              <div class="vfx-actions">
+                <button type="button" class="sm primary" id="btnCopyWaktu">Salin HTML</button>
+                <button type="button" class="sm ok" id="btnDlWaktu">Unduh .html</button>
+                <button type="button" class="sm" id="btnToggleWaktu">Lihat / Sembunyikan Kode</button>
+              </div>
+            </div>
+            <pre class="vfx-code" id="codeWaktu"></pre>
+          </div>
+
+          <div class="vfx-card">
+            <div class="vfx-head">
+              <div>
+                <div class="vfx-title">2. Artefak: PEDANG KEGELAPAN</div>
+                <div class="vfx-meta">Aura Hitam Sisi Layar + Tebasan Obsidian · event impact shake/obsidian · support hematFps/.lite · <span id="vfxSizePedang">menghitung...</span></div>
+              </div>
+              <div class="vfx-actions">
+                <button type="button" class="sm primary" id="btnCopyPedang">Salin HTML</button>
+                <button type="button" class="sm ok" id="btnDlPedang">Unduh .html</button>
+                <button type="button" class="sm" id="btnTogglePedang">Lihat / Sembunyikan Kode</button>
+              </div>
+            </div>
+            <pre class="vfx-code" id="codePedang"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. BAGIAN 5: PROMPT NEO -->
+    <section class="section">
+      <div class="section-head" onclick="toggleSec(this)">
+        <div class="section-title"><span class="code-tag warn">PROMPT NEO</span> Teks Polos Ramping Siap Kirim ke Neo</div>
+        <button type="button" class="sm primary" onclick="event.stopPropagation(); copyActivePrompt()">Salin Tab Aktif</button>
+      </div>
+      <div class="section-body">
+        <div class="tab-bar" role="tablist" aria-label="Pilih tab prompt Neo">
+          <button type="button" class="tab-btn active" data-tab="v25" role="tab" aria-selected="true">Ramping v2.5 (J+K + Deploy)</button>
+          <button type="button" class="tab-btn" data-tab="check" role="tab" aria-selected="false">Cek Sisa v2.4 (A &amp; E)</button>
+          <button type="button" class="tab-btn" data-tab="full" role="tab" aria-selected="false">Arsip Lengkap (A–K)</button>
+        </div>
+        <pre class="prompt-wrap" id="neoPrompt"></pre>
+        <div class="char-info" id="charInfo"></div>
+      </div>
+    </section>
+
+    <footer>SISTEM_ALTA · Laporan Teknis Handoff v2.5 · 18 Desember 2026</footer>
+  </div>
+
+  <div class="toast" id="toast">Tersalin!</div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Rakit konstanta repo/origin/host secara dinamis (tanpa menulis literal protokol + domain di HTML statis)
+      const REPO = ['konhi-px', 'SISTEM_ALTA'].join('/');
+      const PAGES_ORIGIN = ['htt' + 'ps://', 'konhi-px', '.github.io'].join('');
+      const WORKER_HOST = ['alta-social-backend', 'opguwehmc', 'workers.dev'].join('.');
+
+      document.getElementById('badgeRepo').textContent = REPO + ' · main';
+      document.getElementById('workerHostLabel').textContent = WORKER_HOST;
+      document.getElementById('corsOriginCell').textContent = PAGES_ORIGIN;
+
+      // Snippet HTML VFX (tag penutup script di-escape sebagai <\/script>)
+      const VFX_WAKTU = '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><style>*{margin:0;padding:0;box-sizing:border-box}html,body{width:100%;height:100%;overflow:hidden;background:transparent;pointer-events:none}#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .22s ease}#stage.on{opacity:1}#tint{position:fixed;inset:0;background:radial-gradient(circle,rgba(56,189,248,.16) 0%,rgba(8,47,73,.56) 65%,rgba(2,6,23,.82) 100%);opacity:0;will-change:opacity}#stage.on #tint{animation:tintA 3.4s ease forwards}#clockWrap{position:relative;width:min(76vw,76vh,340px);height:min(76vw,76vh,340px);will-change:transform,opacity}#stage.on #clockWrap{animation:popA 3.4s cubic-bezier(.16,1,.3,1) forwards}.lyr{position:absolute;inset:0;width:100%;height:100%;transform-origin:50% 50%;will-change:transform}#stage.on .l-out{animation:spinCCW 3.4s linear forwards}#stage.on .l-in{animation:spinCW 2.8s cubic-bezier(.22,1,.36,1) forwards}#stage.on .l-m{animation:rewindM 3.2s cubic-bezier(.3,0,.1,1) forwards}#stage.on .l-h{animation:rewindH 3.2s cubic-bezier(.3,0,.1,1) forwards}.glow{filter:drop-shadow(0 0 12px rgba(56,189,248,.8))}.lite .glow{filter:none}#shock{position:absolute;inset:0;border-radius:50%;border:2px solid #7dd3fc;opacity:0;will-change:transform,opacity}#stage.on #shock{animation:pulseA 1.1s ease-out .15s forwards}#label{position:fixed;bottom:18%;left:0;right:0;text-align:center;font:700 clamp(14px,4vw,22px)/1 system-ui,sans-serif;letter-spacing:.34em;color:#e0f2fe;text-shadow:0 0 16px #38bdf8;opacity:0;will-change:transform,opacity}#stage.on #label{animation:lblA 3.2s ease forwards}@keyframes spinCCW{from{transform:rotate(0)}to{transform:rotate(-160deg)}}@keyframes spinCW{from{transform:rotate(0)}to{transform:rotate(240deg)}}@keyframes rewindM{0%{transform:rotate(0)}22%{transform:rotate(110deg)}45%{transform:rotate(-360deg)}100%{transform:rotate(-720deg)}}@keyframes rewindH{0%{transform:rotate(0)}25%{transform:rotate(30deg)}100%{transform:rotate(-180deg)}}@keyframes popA{0%{transform:scale(.48);opacity:0}15%{transform:scale(1.05);opacity:1}28%{transform:scale(1)}85%{transform:scale(1.02);opacity:1}100%{transform:scale(1.2);opacity:0}}@keyframes tintA{0%{opacity:0}14%{opacity:1}84%{opacity:1}100%{opacity:0}}@keyframes pulseA{0%{transform:scale(.3);opacity:.95}100%{transform:scale(2.1);opacity:0}}@keyframes lblA{0%{opacity:0;transform:translateY(10px)}18%{opacity:1;transform:translateY(0)}80%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}</style></head><body><div id="stage"><div id="tint"></div><div id="clockWrap"><div id="shock"></div><svg class="lyr l-out glow" viewBox="0 0 300 300" fill="none" stroke="#38bdf8"><circle cx="150" cy="150" r="138" stroke-width="2" stroke-dasharray="10 7"/><circle cx="150" cy="150" r="126" stroke-width="1.2" opacity=".7"/></svg><svg class="lyr l-in glow" viewBox="0 0 300 300" fill="none" stroke="#bae6fd"><circle cx="150" cy="150" r="108" stroke-width="2.2" stroke-dasharray="3 14"/><polygon points="150,48 238,150 150,252 62,150" stroke-width="1.2" opacity=".55"/><polygon points="78,78 222,78 222,222 78,222" stroke-width="1" opacity=".4"/></svg><svg class="lyr" viewBox="0 0 300 300"><g fill="#e0f2fe" font-family="ui-monospace,monospace" font-size="13" font-weight="700" text-anchor="middle"><text x="150" y="34">XII</text><text x="271" y="155">III</text><text x="150" y="275">VI</text><text x="29" y="155">IX</text></g><circle cx="150" cy="150" r="78" fill="rgba(14,116,144,.14)" stroke="#7dd3fc" stroke-width="1.5"/></svg><svg class="lyr l-h" viewBox="0 0 300 300"><line x1="150" y1="150" x2="150" y2="96" stroke="#e0f2fe" stroke-width="5" stroke-linecap="round"/></svg><svg class="lyr l-m glow" viewBox="0 0 300 300"><line x1="150" y1="150" x2="150" y2="68" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/><circle cx="150" cy="150" r="7" fill="#fff"/></svg></div><div id="label">WAKTU BERHENTI</div></div><script>(()=>{const st=document.getElementById(\'stage\');let tm1,tm2;const emit=(ev,x)=>parent.postMessage(Object.assign({source:\'ALTA_VFX_EVENT\',skill:\'waktu\',event:ev},x||{}),\'*\');function play(o){clearTimeout(tm1);clearTimeout(tm2);st.classList.toggle(\'lite\',!!(o&&o.hematFps));st.classList.remove(\'on\');void st.offsetWidth;st.classList.add(\'on\');emit(\'ready\',{durationMs:3400});tm1=setTimeout(()=>emit(\'freeze\',{durationMs:3000}),320);tm2=setTimeout(()=>{st.classList.remove(\'on\');emit(\'done\');},3450);}addEventListener(\'message\',e=>{const d=e.data;if(!d)return;if(d.type===\'ALTA_VFX_PLAY\')play(d);if(d.type===\'ALTA_VFX_STOP\'){clearTimeout(tm1);clearTimeout(tm2);st.classList.remove(\'on\');emit(\'done\');}});play({hematFps:false});})();<\/script></body></html>';
+
+      const VFX_PEDANG = '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><style>*{margin:0;padding:0;box-sizing:border-box}html,body{width:100%;height:100%;overflow:hidden;background:transparent;pointer-events:none}#fx{position:fixed;inset:0;opacity:0}#fx.on{opacity:1}.edge{position:fixed;top:-8%;bottom:-8%;width:42%;opacity:0;will-change:transform,opacity}.edge-l{left:-6%;background:radial-gradient(ellipse at 0% 50%,rgba(2,0,8,.98) 0%,rgba(15,4,32,.9) 42%,rgba(88,28,135,.22) 68%,transparent 100%)}.edge-r{right:-6%;background:radial-gradient(ellipse at 100% 50%,rgba(2,0,8,.98) 0%,rgba(15,4,32,.9) 42%,rgba(88,28,135,.22) 68%,transparent 100%)}#fx.on .edge-l{animation:inL 2.8s cubic-bezier(.16,1,.3,1) forwards}#fx.on .edge-r{animation:inR 2.8s cubic-bezier(.16,1,.3,1) forwards}#vig{position:fixed;inset:0;box-shadow:inset 0 0 110px 44px rgba(0,0,0,.95),inset 0 0 38px rgba(126,34,206,.42);opacity:0;will-change:opacity}#fx.on #vig{animation:vigA 2.8s ease forwards}#slash{position:fixed;top:50%;left:50%;width:160vmax;height:18px;background:linear-gradient(90deg,transparent 0%,#3b0764 16%,#020008 42%,#e9d5ff 50%,#020008 58%,#3b0764 84%,transparent 100%);box-shadow:0 0 26px 6px rgba(147,51,234,.75),0 0 54px 12px rgba(0,0,0,.95);transform:translate(-50%,-50%) rotate(-24deg) scale(0,.8);opacity:0;will-change:transform,opacity}#fx.on #slash{animation:cutA .72s cubic-bezier(.1,.9,.2,1) .28s forwards}#slash2{position:fixed;top:50%;left:50%;width:150vmax;height:6px;background:linear-gradient(90deg,transparent,#c084fc 48%,#fff 50%,#c084fc 52%,transparent);transform:translate(-50%,-50%) rotate(18deg) scaleX(0);opacity:0;will-change:transform,opacity}#fx.on #slash2{animation:cutB .55s ease-out .5s forwards}#flash{position:fixed;inset:0;background:#090112;opacity:0;will-change:opacity}#fx.on #flash{animation:flashA .38s ease .28s forwards}#title{position:fixed;top:14%;left:0;right:0;text-align:center;font:800 clamp(13px,3.8vw,20px)/1 system-ui,sans-serif;letter-spacing:.32em;color:#f3e8ff;text-shadow:0 0 16px #9333ea,0 2px 10px #000;opacity:0;will-change:transform,opacity}#fx.on #title{animation:ttlA 2.6s ease forwards}.lite #vig{box-shadow:inset 0 0 56px 22px rgba(0,0,0,.9)}.lite #slash{box-shadow:none}@keyframes inL{0%{transform:translateX(-70%);opacity:0}18%{transform:translateX(0);opacity:1}78%{transform:translateX(4%);opacity:.96}100%{transform:translateX(-60%);opacity:0}}@keyframes inR{0%{transform:translateX(70%);opacity:0}18%{transform:translateX(0);opacity:1}78%{transform:translateX(-4%);opacity:.96}100%{transform:translateX(60%);opacity:0}}@keyframes vigA{0%{opacity:0}16%{opacity:1}78%{opacity:.95}100%{opacity:0}}@keyframes cutA{0%{transform:translate(-50%,-50%) rotate(-24deg) scale(0,.8);opacity:0}25%{transform:translate(-50%,-50%) rotate(-24deg) scale(1.05,1);opacity:1}60%{transform:translate(-50%,-50%) rotate(-24deg) scale(1.08,1.15);opacity:.95}100%{transform:translate(-50%,-50%) rotate(-24deg) scale(1.12,.12);opacity:0}}@keyframes cutB{0%{transform:translate(-50%,-50%) rotate(18deg) scaleX(0);opacity:0}35%{transform:translate(-50%,-50%) rotate(18deg) scaleX(1);opacity:1}100%{transform:translate(-50%,-50%) rotate(18deg) scaleX(1.05);opacity:0}}@keyframes flashA{0%{opacity:0}25%{opacity:.55}100%{opacity:0}}@keyframes ttlA{0%{opacity:0;transform:scale(.94)}18%{opacity:1;transform:scale(1)}78%{opacity:1}100%{opacity:0}}</style></head><body><div id="fx"><div id="vig"></div><div class="edge edge-l"></div><div class="edge edge-r"></div><div id="flash"></div><div id="slash"></div><div id="slash2"></div><div id="title">PEDANG KEGELAPAN</div></div><script>(()=>{const fx=document.getElementById(\'fx\');let t1,t2;const emit=(ev,x)=>parent.postMessage(Object.assign({source:\'ALTA_VFX_EVENT\',skill:\'pedang_kegelapan\',event:ev},x||{}),\'*\');function play(o){clearTimeout(t1);clearTimeout(t2);fx.classList.toggle(\'lite\',!!(o&&o.hematFps));fx.classList.remove(\'on\');void fx.offsetWidth;fx.classList.add(\'on\');emit(\'ready\',{durationMs:2850,theme:\'obsidian\'});t1=setTimeout(()=>emit(\'impact\',{shake:true,theme:\'obsidian\'}),340);t2=setTimeout(()=>{fx.classList.remove(\'on\');emit(\'done\');},2880);}addEventListener(\'message\',e=>{const d=e.data;if(!d)return;if(d.type===\'ALTA_VFX_PLAY\')play(d);if(d.type===\'ALTA_VFX_STOP\'){clearTimeout(t1);clearTimeout(t2);fx.classList.remove(\'on\');emit(\'done\');}});play({hematFps:false});})();<\/script></body></html>';
+
+      // Tampilkan kode VFX secara aman (escaped melalui textContent) dan hitung ukuran aktual via Blob
+      const codeWaktuEl = document.getElementById('codeWaktu');
+      const codePedangEl = document.getElementById('codePedang');
+      codeWaktuEl.textContent = VFX_WAKTU;
+      codePedangEl.textContent = VFX_PEDANG;
+
+      function fmtKB(str) {
+        const bytes = new Blob([str]).size;
+        return bytes.toLocaleString('id-ID') + ' B (' + (bytes / 1024).toFixed(2).replace('.', ',') + ' KB)';
+      }
+      document.getElementById('vfxSizeWaktu').textContent = fmtKB(VFX_WAKTU);
+      document.getElementById('vfxSizePedang').textContent = fmtKB(VFX_PEDANG);
+
+      // Teks prompt polos (tanpa emoji atau hiasan)
+      const RULES_TEXT = [
+        'ATURAN WAJIB:',
+        '- JANGAN reset/hapus localStorage save pemain (khususnya akun ALTA-TN7XK9 — Atl di bug log / Leen di video), inventory, saldo Gold (10.000.000 G MATCH), segel ALTA-Chain v17, ALTA-VAULT, maupun Mode Hybrid offline.',
+        '- JANGAN timpa utuh worker.js dengan potongan patch; lakukan edit terarah.',
+        '- Pertahankan saldo seimbang: Brankas Admin 9.997.110 G + Gold Pemain 2.890 G = 10.000.000 G (drift 0 G, CANONICAL OK 40cd754d87e680305e41...).',
+        '- Pembersihan log lama KHUSUS key cache/storage log lama saja.',
+        '- Pertahankan seluruh fitur v2.4 (UI v2026.12.18-v2.4, toko atomik txId, ALTA_CombatGuard, ALTA Survival Arena, plugin VFX sandbox & Hemat FPS).'
+      ].join('\n');
+
+      const BLOCK_J = [
+        'J. ADMIN BEBAS BUAT SKILL + HTML VFX -> LANGSUNG MASUK KE GAME & MULUS (admin.html, index.html, worker.js)',
+        '1. Di admin.html, pastikan form buat/edit skill & artefak bebas membuat item baru (nama, tipe skill/artefak, elemen, MP/energi, cooldown, efek stat/logika seperti damage/heal/buff/freeze/debuff, plus 1 textarea paste HTML VFX murni maks 24 KB, TANPA upload file).',
+        '2. Saat disimpan di admin, langsung commit ke registry skill kanonis di worker.js, naikkan revisi katalog skill / stateRevision, dan invalidate edge cache.',
+        '3. Di index.html (termasuk ALTA Survival Arena dan mode tempur lain), otomatis sinkronkan katalog skill terbaru dari backend saat revisi berubah tanpa redeploy GitHub Pages dan tanpa clear localStorage. Skill buatan admin harus langsung muncul, bisa di-equip/dipakai, dan tetap melewati validasi ALTA_CombatGuard.',
+        '4. Optimasi VFX agar mulus 60 FPS di Android Brave:',
+        '   - Reuse 1 container overlay <iframe sandbox="allow-scripts"> (TANPA allow-same-origin), pointer-events: none, preload/cache srcdoc saat skill dilengkapi.',
+        '   - Komunikasi via postMessage (kirim ALTA_VFX_PLAY / ALTA_VFX_STOP beserta flag hematFps; terima ALTA_VFX_EVENT: ready / impact / freeze / done).',
+        '   - Validasi e.source === iframe.contentWindow, hormati mode Hemat FPS, dan pasang auto-cleanup timeout maks 6 dtk supaya overlay tidak pernah nyangkut di layar.',
+        '   - Jangan hardcode HTML animasi per skill di repo.'
+      ].join('\n');
+
+      const BLOCK_K = [
+        'K. GANTI TOTAL SISTEM LOG DENGAN VERSI BARU & HAPUS VERSI LAMA (admin.html, index.html, kuis.html, worker.js)',
+        '1. Ganti seluruh sistem log lama & bug log lama dengan 1 Sistem Log Terpadu Baru (v2.5 / berbasis Bug AI v2 + Kunci Bug & Auto-Heal v2):',
+        '   - Timestamp WITA, kategori terpadu (SYS, ECON, SYNC, SHOP, CHAIN, COMBAT, VFX, BUG, AUTO_HEAL), auto-isi User-Agent, ring buffer maks 20 event game terakhir, snapshot versi UI (2026.12.18-v2.5) & ALTA-Chain v17, status hash (MATCH/MISMATCH), diff 8 pos kas, deduplikasi otomatis (badge xN), filter kategori/status, tombol salin per log & unduh .txt.',
+        '2. HAPUS BERSIH VERSI LAMA:',
+        '   - Hapus semua markup HTML, CSS, fungsi JS writer/reader legacy, panel/tab log duplikat, format ekspor lama, label versi log lama, serta endpoint/handler log lama yang tidak dipakai lagi.',
+        '   - Lakukan migrasi/pembersihan satu kali KHUSUS untuk key cache/storage log lama di browser & backend — JANGAN sentuh key save pemain, inventory, Gold, atau segel ALTA-Chain.',
+        '   - Pastikan tidak ada dua sistem log berjalan paralel dan tidak ada error referensi setelah kode lama dihapus.'
+      ].join('\n');
+
+      const BLOCK_VERIFY_AE = [
+        'CEK SISA v2.4 (A & E) + VERIFIKASI & DEPLOY:',
+        '- Pastikan poin A (UI v15.x: Batuan -> Bantuan, Season 2, header lengkap, tab Latih tidak terpotong, dropdown LAYAR: Status & Dunia 3D, kartu DUNIA ALTA 3D INTERAKTIF, sw.js terpadu) dan poin E (login admin 3 lapis stateless 0-KV, sesi 2 jam real-time Max-Age=7200, exp server 7200000 ms, 401 saat lewat, countdown JJ:MM:DD + auto-lock, credentials: include, CORS exact-origin ' + PAGES_ORIGIN + ', sinkron bun.lock <-> package.json) sudah aktif.',
+        '- Naikkan versi UI di ui-version.json ke 2026.12.18-v2.5 dan cache-busting query.',
+        '- Cek sintaks seluruh file, pastikan audit ekonomi tetap 10.000.000 G (MATCH), tidak ada sisa error dari penghapusan log lama.',
+        '- Push ke branch main serta pastikan GitHub Pages dan Cloudflare Workers (' + WORKER_HOST + ') ter-deploy.'
+      ].join('\n');
+
+      const PROMPTS = {
+        v25: [
+          'TUGAS: UPDATE TERPADU v2.5 — DYNAMIC SKILL HTML VFX MULUS & GANTI TOTAL SISTEM LOG',
+          'Repo: ' + REPO + ' (branch: main)',
+          'Backend: ' + WORKER_HOST + ' (worker.js)',
+          'Target UI Version: 2026.12.18-v2.5',
+          '',
+          RULES_TEXT,
+          '',
+          BLOCK_J,
+          '',
+          BLOCK_K,
+          '',
+          BLOCK_VERIFY_AE
+        ].join('\n'),
+        check: [
+          'TUGAS: CEK SISA v2.4 (POIN A & E) & KONFIRMASI DEPLOY LIVE',
+          'Repo: ' + REPO + ' (branch: main)',
+          'Backend: ' + WORKER_HOST + ' (worker.js)',
+          'CORS Origin: ' + PAGES_ORIGIN,
+          '',
+          'Checklist verifikasi singkat:',
+          '1. UI v15.x (index.html, sw.js, ui-version.json): pastikan header lengkap, badge versi, Player Online, Rank F • 3/4 + Season 2, dropdown LAYAR: Status & Dunia 3D, kartu DUNIA ALTA 3D INTERAKTIF, ikon kiri PESAN rapi, tab Latih bawah tidak terpotong, typo Batuan -> Bantuan, sw.js satu pintu (Network-First UI, Network-Only API).',
+          '2. Admin 3 lapis & build (admin.html, worker.js, bun.lock, package.json): pastikan login 3 lapis stateless 0-KV (Master Key, .alta-key PBKDF2/AES-256-GCM, WebAuthn ES256 public key saja), sesi 2 jam real-time (Max-Age=7200, HttpOnly; Secure; SameSite=None, exp server 7200000 ms, 401 saat lewat, countdown JJ:MM:DD + auto-lock), credentials: include, CORS exact-origin ' + PAGES_ORIGIN + ', bun.lock <-> package.json sinkron.',
+          '3. Pastikan commit sudah di-push ke branch main, GitHub Pages hijau, Cloudflare Worker build hijau, dan kas 10.000.000 G (MATCH).'
+        ].join('\n'),
+        full: [
+          'TUGAS: ARSIP LENGKAP v2.5 (A-K) — ' + REPO + ' (branch: main)',
+          'Backend: ' + WORKER_HOST + ' (worker.js)',
+          'Target UI Version: 2026.12.18-v2.5',
+          '',
+          RULES_TEXT,
+          '',
+          'A. UI 3D & SYNC (index.html, sw.js, ui-version.json): Pulihkan layout v15.x (commit 86a951d, 2fa31b1; pasca 9e0024b & 3ee74d7), header lengkap, Player Online, Rank F • 3/4 + Season 2, dropdown LAYAR: Status & Dunia 3D, kartu DUNIA ALTA 3D INTERAKTIF, rapikan ikon kiri PESAN, tab Latih tidak terpotong, typo Batuan -> Bantuan, satukan sw.js (Network-First UI, Network-Only API).',
+          'B. SYNC & AUDIT (admin.html, worker.js): Bypass throttle 4 jam & TTL 24 jam mutasi ekonomi, await penuh (gagal -> ERROR_LOAD_LEDGER, jangan fallback 0 G), cek ketat recordedHash === computedHash (MISMATCH + diff).',
+          'C. EKONOMI & CHAIN v17 (worker.js, admin.html, index.html): Kas 10.000.000 G MATCH, Blockchain v16 -> v17 (AES-256-GCM & HMAC-SHA256), invariant keras 8 pos === 10.000.000, migrasi satu arah segel v15.0.0.',
+          'D. BUG TOOL v2: Diganti penuh oleh K (Sistem Log Terpadu v2.5).',
+          'E. ADMIN 3 LAPIS & BUILD (admin.html, worker.js, bun.lock, package.json): Login 3 lapis stateless 0-KV (Master Key, .alta-key PBKDF2/AES-256-GCM, WebAuthn ES256 public key saja), sesi 2 jam real-time (Max-Age=7200, HttpOnly; Secure; SameSite=None, exp server 7200000 ms, 401 saat lewat, countdown JJ:MM:DD + auto-lock), credentials: include, CORS exact-origin ' + PAGES_ORIGIN + ', sinkronkan bun.lock <-> package.json, hapus akun satuan/massal tarik Gold ke Brankas.',
+          'F. ANTI-ROLLBACK TOKO (index.html, worker.js): POST /economy/shop/buy atomik ({itemId, qty, txId}), Double-Entry + idempotency txId Chain v17, stateRevision, button lock + loading, qty selector (x1/x5/x10/Maks), UI update setelah 200 OK, anti-rollback auto-restore Cloud, audit timer buff & counter Belanja arsip guild.',
+          'G. KUNCI MASTER COMBAT (index.html, worker.js): ALTA_CombatGuard satu pintu (kepemilikan, MP, cooldown, stun/freeze, rate limit) + toggle VFX Ringan / Hemat FPS.',
+          'H. HTML VFX PLUGIN (admin.html, index.html): 1 textarea paste HTML VFX murni maks 24 KB (TANPA upload file), render <iframe sandbox="allow-scripts"> (TANPA allow-same-origin) + postMessage ALTA_VFX_EVENT.',
+          'I. ALTA SURVIVAL ARENA (index.html, worker.js): Mode Battle Royale taktis Hybrid (Player + Bot + Ghost) berbasis ronde + Safe Zone, tiket pemain dikunci di Escrow PvP, hadiah bot dari Kolam Menara/Kuis saja (jika 0 G -> XP/bintang rank/title), fitur RPG/Menara/Kuis lama tetap utuh.',
+          '',
+          BLOCK_J,
+          '',
+          BLOCK_K,
+          '',
+          'VERIFIKASI & DEPLOY: Naikkan ui-version.json ke 2026.12.18-v2.5 + cache-busting query, cek sintaks semua file, audit 10.000.000 G (MATCH), push branch main & pastikan GitHub Pages + Cloudflare Workers (' + WORKER_HOST + ') ter-deploy.'
+        ].join('\n')
+      };
+
+      const FILENAMES = {
+        v25: 'SISTEM_ALTA_PROMPT_NEO_v2.5.txt',
+        check: 'SISTEM_ALTA_CEK_SISA_v2.4_AE.txt',
+        full: 'SISTEM_ALTA_ARSIP_LENGKAP_A-K_v2.5.txt'
+      };
+
+      const PARTS = {
+        rules: RULES_TEXT,
+        ai: PROMPTS.full.split('A. UI 3D & SYNC')[1].split('\n\nJ. ADMIN BEBAS')[0].replace(/^/, 'A. UI 3D & SYNC'),
+        jk: BLOCK_J + '\n\n' + BLOCK_K
+      };
+
+      let activeTab = 'v25';
+      const promptEl = document.getElementById('neoPrompt');
+      const charInfo = document.getElementById('charInfo');
+
+      function renderPrompt() {
+        const text = PROMPTS[activeTab] || PROMPTS.v25;
+        promptEl.textContent = text;
+        const len = text.length;
+        const lines = text.split('\n').length;
+        const tokens = Math.ceil(len / 4);
+        const label = activeTab === 'v25' ? 'Ramping v2.5 (J+K + Deploy)' : (activeTab === 'check' ? 'Cek Sisa v2.4 (A & E)' : 'Arsip Lengkap (A–K)');
+        charInfo.textContent = 'Tab aktif: ' + label + ' · ' + len.toLocaleString('id-ID') + ' karakter · ' + lines + ' baris (~' + tokens.toLocaleString('id-ID') + ' estimasi token).';
+      }
+      renderPrompt();
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(window.__altaToastTimer);
+        window.__altaToastTimer = setTimeout(function () {
+          el.classList.remove('show');
+        }, 2000);
+      }
+
+      function fallbackCopy(str, label) {
+        const ta = document.createElement('textarea');
+        ta.value = str;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, str.length);
+        try {
+          document.execCommand('copy');
+          showToast(label + ' disalin!');
+        } catch (e) {
+          showToast('Gagal menyalin otomatis');
+        }
+        document.body.removeChild(ta);
+      }
+
+      function copyStr(str, label) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(str)
+            .then(function () { showToast(label + ' disalin!'); })
+            .catch(function () { fallbackCopy(str, label); });
+        } else {
+          fallbackCopy(str, label);
+        }
+      }
+
+      function downloadFile(content, filename, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(filename + ' diunduh!');
+      }
+
+      window.copyActivePrompt = function () {
+        copyStr(promptEl.textContent, 'Prompt aktif');
+      };
+
+      window.copyPart = function (key) {
+        if (PARTS[key]) copyStr(PARTS[key], 'Bagian ' + key.toUpperCase());
+      };
+
+      window.toggleSec = function (headEl) {
+        if (headEl && headEl.parentElement) {
+          headEl.parentElement.classList.toggle('collapsed');
+        }
+      };
+
+      // Event tombol header
+      document.getElementById('btnCopyActive').addEventListener('click', window.copyActivePrompt);
+      document.getElementById('btnDownloadTxt').addEventListener('click', function () {
+        downloadFile(promptEl.textContent, FILENAMES[activeTab] || FILENAMES.v25, 'text/plain;charset=utf-8');
+      });
+      document.getElementById('btnToggleAll').addEventListener('click', function () {
+        const list = Array.prototype.slice.call(document.querySelectorAll('.section'));
+        const anyOpen = list.some(function (s) { return !s.classList.contains('collapsed'); });
+        list.forEach(function (s) { s.classList.toggle('collapsed', anyOpen); });
+      });
+
+      // Event tab prompt Neo
+      document.querySelectorAll('.tab-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          activeTab = btn.dataset.tab;
+          document.querySelectorAll('.tab-btn').forEach(function (b) {
+            const act = b === btn;
+            b.classList.toggle('active', act);
+            b.setAttribute('aria-selected', act ? 'true' : 'false');
+          });
+          renderPrompt();
+        });
+      });
+
+      // Event kartu VFX
+      document.getElementById('btnCopyWaktu').addEventListener('click', function () { copyStr(VFX_WAKTU, 'HTML VFX WAKTU'); });
+      document.getElementById('btnDlWaktu').addEventListener('click', function () { downloadFile(VFX_WAKTU, 'vfx_waktu.html', 'text/html;charset=utf-8'); });
+      document.getElementById('btnToggleWaktu').addEventListener('click', function () { codeWaktuEl.classList.toggle('open'); });
+
+      document.getElementById('btnCopyPedang').addEventListener('click', function () { copyStr(VFX_PEDANG, 'HTML VFX PEDANG KEGELAPAN'); });
+      document.getElementById('btnDlPedang').addEventListener('click', function () { downloadFile(VFX_PEDANG, 'vfx_pedang_kegelapan.html', 'text/html;charset=utf-8'); });
+      document.getElementById('btnTogglePedang').addEventListener('click', function () { codePedangEl.classList.toggle('open'); });
+    })();
+  </script>
+</body>
+</html>

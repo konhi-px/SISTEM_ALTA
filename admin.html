@@ -1065,16 +1065,16 @@
         <div class="card">
             <div class="row" style="margin-bottom:8px;">
                 <strong style="color:#fde047;">🏆 Season &amp; Custom-Nerf Reset Season Baru</strong>
-                <span class="pill pill-cyan mono" id="eco-season-pill">S1 · Epoch 1</span>
+                <span class="pill pill-cyan mono" id="eco-season-pill">S2 · Epoch 1</span>
             </div>
             <div class="stat-grid-2">
                 <div>
                     <label class="lbl" for="eco-season-num">Nomor Season</label>
-                    <input type="number" id="eco-season-num" min="1" value="1">
+                    <input type="number" id="eco-season-num" min="1" value="2">
                 </div>
                 <div>
                     <label class="lbl" for="eco-season-name">Nama Season</label>
-                    <input type="text" id="eco-season-name" placeholder="Season 1: Genesis">
+                    <input type="text" id="eco-season-name" placeholder="Season 2">
                 </div>
             </div>
             <div class="stat-grid-3">
@@ -1634,6 +1634,10 @@
                         <label class="lbl" for="f-price">Harga Gold</label>
                         <input type="number" id="f-price" min="0" value="0">
                     </div>
+                    <div style="flex:1">
+                        <label class="lbl" for="f-stock">Stok Toko</label>
+                        <input type="number" id="f-stock" min="0" value="1">
+                    </div>
                 </div>
 
                 <label class="lbl" for="f-effect">Deskripsi Efek</label>
@@ -1650,6 +1654,8 @@
                             <option value="dmg_mag">dmg_mag</option>
                             <option value="heal">heal</option>
                             <option value="buff">buff</option>
+                            <option value="freeze">freeze</option>
+                            <option value="debuff">debuff</option>
                             <option value="passive">passive</option>
                             <option value="stats">stats</option>
                             <option value="special">special</option>
@@ -1658,6 +1664,20 @@
                     <div style="flex:1">
                         <label class="lbl" for="f-effect-value">Nilai Efek</label>
                         <input type="number" id="f-effect-value" step="any" value="0">
+                    </div>
+                    <div style="flex:1">
+                        <label class="lbl" for="f-element">Elemen</label>
+                        <select id="f-element">
+                            <option value="Netral">Netral</option>
+                            <option value="Api">Api</option>
+                            <option value="Air">Air</option>
+                            <option value="Angin">Angin</option>
+                            <option value="Tanah">Tanah</option>
+                            <option value="Petir">Petir</option>
+                            <option value="Es">Es</option>
+                            <option value="Cahaya">Cahaya</option>
+                            <option value="Gelap">Kegelapan</option>
+                        </select>
                     </div>
                 </div>
 
@@ -2344,42 +2364,65 @@
 
         <div class="card">
             <div class="row" style="margin-bottom:8px;">
-                <strong style="color:#67e8f9;">🪪 Saklar Kustomisasi &amp; Tarif Gold</strong>
-                <span class="pill pill-ok mono">100% KE BRANKAS</span>
+                <strong style="color:#67e8f9;">🪪 Atur Harga Real-Time, Saklar &amp; Aturan (Ke Brankas Admin)</strong>
+                <span class="pill pill-ok mono" id="cust-live-ver-pill">vLive 1</span>
             </div>
             <div class="toggle-row">
-                <div><strong>Kunci Hukum Job Tunggal Canon</strong><span>Hero / Raja Iblis / Saint tidak bisa diganti bebas lewat shop kustomisasi</span></div>
+                <div><strong>Kunci Hukum Job Tunggal Canon</strong><span>Hero / Raja Iblis / Saint tidak bisa diganti bebas lewat kustomisasi</span></div>
                 <input type="checkbox" id="cust-canon-lock" class="switch" checked>
+            </div>
+            <div class="toggle-row">
+                <div><strong>Toko Studio Skin Aktif</strong><span>Matikan untuk menutup pembelian skin baru sementara</span></div>
+                <input type="checkbox" id="cust-allow-skins" class="switch" checked>
             </div>
             <div class="stat-grid-2" style="margin-top:8px;">
                 <div class="feed-card-row">
                     <div class="toggle-row" style="padding:2px 0;"><strong>Ubah Nama</strong><input type="checkbox" id="cust-allow-name" class="switch" checked></div>
-                    <label class="lbl">Tarif Gold</label><input type="number" id="cust-fee-name" min="0" max="1000000" value="0">
+                    <label class="lbl">Tarif Gold</label><input type="number" id="cust-fee-name" min="0" max="5000000" value="500">
                 </div>
                 <div class="feed-card-row">
                     <div class="toggle-row" style="padding:2px 0;"><strong>Ubah Umur</strong><input type="checkbox" id="cust-allow-age" class="switch" checked></div>
-                    <label class="lbl">Tarif Gold</label><input type="number" id="cust-fee-age" min="0" max="1000000" value="0">
+                    <label class="lbl">Tarif Gold</label><input type="number" id="cust-fee-age" min="0" max="5000000" value="250">
                 </div>
                 <div class="feed-card-row">
                     <div class="toggle-row" style="padding:2px 0;"><strong>Ubah Titel</strong><input type="checkbox" id="cust-allow-title" class="switch" checked></div>
-                    <label class="lbl">Tarif Gold</label><input type="number" id="cust-fee-title" min="0" max="1000000" value="0">
+                    <label class="lbl">Tarif Gold</label><input type="number" id="cust-fee-title" min="0" max="5000000" value="400">
                 </div>
                 <div class="feed-card-row">
-                    <div class="toggle-row" style="padding:2px 0;"><strong>Ubah Avatar</strong><input type="checkbox" id="cust-allow-avatar" class="switch" checked></div>
-                    <label class="lbl">Tarif Gold</label><input type="number" id="cust-fee-avatar" min="0" max="1000000" value="0">
+                    <div class="toggle-row" style="padding:2px 0;"><strong>Ubah Avatar (Default)</strong><input type="checkbox" id="cust-allow-avatar" class="switch" checked></div>
+                    <label class="lbl">Tarif Default Gold</label><input type="number" id="cust-fee-avatar" min="0" max="5000000" value="300">
                 </div>
             </div>
             <div class="feed-card-row">
                 <div class="toggle-row" style="padding:2px 0;"><strong>Ubah Job Biasa</strong><input type="checkbox" id="cust-allow-job" class="switch" checked></div>
-                <label class="lbl">Tarif Ganti Job (Gold)</label><input type="number" id="cust-fee-job" min="0" max="1000000" value="0">
+                <label class="lbl">Tarif Ganti Job (Gold)</label><input type="number" id="cust-fee-job" min="0" max="5000000" value="1000">
             </div>
-            <button type="button" class="btn btn-primary btn-full" data-kv-admin-btn onclick="saveCustomizationSettings()">💾 Simpan Aturan Kustomisasi</button>
+            <div class="stat-grid-3" style="margin-top:8px;">
+                <div><label class="lbl" for="cust-rule-maxname">Maks Nama</label><input type="number" id="cust-rule-maxname" min="4" max="60" value="28"></div>
+                <div><label class="lbl" for="cust-rule-maxtitle">Maks Titel</label><input type="number" id="cust-rule-maxtitle" min="4" max="80" value="40"></div>
+                <div><label class="lbl" for="cust-rule-cooldown">Cooldown (dtk)</label><input type="number" id="cust-rule-cooldown" min="0" max="86400" value="10"></div>
+                <div><label class="lbl" for="cust-rule-minage">Umur Min</label><input type="number" id="cust-rule-minage" min="0" max="99999" value="1"></div>
+                <div><label class="lbl" for="cust-rule-maxage">Umur Maks</label><input type="number" id="cust-rule-maxage" min="1" max="999999" value="9999"></div>
+            </div>
+            <label class="lbl" for="cust-rule-blocked">Kata Terlarang Nama/Titel (pisah koma)</label>
+            <input type="text" id="cust-rule-blocked" class="mono" placeholder="admin, moderator, system, owner, gm">
+            <button type="button" class="btn btn-primary btn-full" data-kv-admin-btn onclick="saveCustomizationSettings()">💾 Simpan Harga Live</button>
             <div id="cust-msg" class="status-text"></div>
+        </div>
+
+        <div class="card">
+            <div class="row" style="margin-bottom:8px;">
+                <strong style="color:#a5f3fc;">🧩 Kelola 12 Avatar Resmi</strong>
+                <span class="pill pill-cyan mono" id="cust-avatar-count-pill">12 Avatar</span>
+            </div>
+            <div id="cust-avatar-admin-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-bottom:8px;"></div>
+            <button type="button" class="btn btn-cyan btn-full btn-sm" data-kv-admin-btn onclick="saveAvatarOverridesLive()">💾 Simpan Perubahan 12 Avatar Live</button>
+            <div id="cust-avatar-msg" class="status-text"></div>
         </div>
 
         <div class="card alta-card-gold">
             <div class="row" style="margin-bottom:8px;">
-                <strong style="color:#fde047;">🧥 Studio Skin Karakter &amp; Jadwal Rilis (WITA)</strong>
+                <strong style="color:#fde047;">🧥 Studio Skin Karakter (CRUD Live)</strong>
                 <span class="pill pill-warn mono" id="skin-count-pill">0 Skin</span>
             </div>
             <input type="hidden" id="skin-edit-id" value="">
@@ -2390,7 +2433,7 @@
             </div>
             <div class="stat-grid-3">
                 <div>
-                    <label class="lbl" for="skin-tier">Tier</label>
+                    <label class="lbl" for="skin-tier">Rarity / Tier</label>
                     <select id="skin-tier">
                         <option value="Normal">Normal</option>
                         <option value="Langka">Langka</option>
@@ -2399,16 +2442,31 @@
                         <option value="Mitos">Mitos</option>
                     </select>
                 </div>
-                <div><label class="lbl" for="skin-price">Harga (Gold)</label><input type="number" id="skin-price" min="0" max="5000000" value="500"></div>
-                <div><label class="lbl" for="skin-accent">Warna Aura</label><input type="color" id="skin-accent" value="#f5c542" style="height:40px;padding:3px;"></div>
+                <div><label class="lbl" for="skin-price">Harga (Gold)</label><input type="number" id="skin-price" min="0" max="5000000" value="1500"></div>
+                <div><label class="lbl" for="skin-stock">Stok (-1 = ∞)</label><input type="number" id="skin-stock" min="-1" max="1000000" value="-1"></div>
             </div>
-            <div class="stat-grid-2">
-                <div><label class="lbl" for="skin-release-wita">Jadwal Rilis WITA (Opsional)</label><input type="datetime-local" id="skin-release-wita"></div>
+            <div class="stat-grid-3">
+                <div>
+                    <label class="lbl" for="skin-min-rank">Min Rank</label>
+                    <select id="skin-min-rank">
+                        <option value="">Semua Rank</option>
+                        <option value="F">F</option><option value="E">E</option><option value="D">D</option>
+                        <option value="C">C</option><option value="B">B</option><option value="A">A</option>
+                        <option value="S">S</option><option value="SS">SS</option><option value="SSS">SSS</option>
+                    </select>
+                </div>
+                <div><label class="lbl" for="skin-accent">Warna Aura</label><input type="color" id="skin-accent" value="#f5c542" style="height:40px;padding:3px;"></div>
                 <div style="display:flex;align-items:center;justify-content:space-between;padding-top:16px;">
-                    <span style="font-size:0.78rem;color:#cbd5e1;">Aktif Dijual</span>
+                    <span style="font-size:0.78rem;color:#cbd5e1;">Published</span>
                     <input type="checkbox" id="skin-active" class="switch" checked>
                 </div>
             </div>
+            <div class="stat-grid-2">
+                <div><label class="lbl" for="skin-allowed-jobs">Job Diizinkan (pisah koma, kosong = semua)</label><input type="text" id="skin-allowed-jobs" placeholder="Warrior, Mage"></div>
+                <div><label class="lbl" for="skin-image-url">URL Gambar Preview HTTPS (Opsional)</label><input type="url" id="skin-image-url" class="mono" placeholder="https://.../skin.png"></div>
+            </div>
+            <label class="lbl" for="skin-preview-style">CSS Preview Aura (Opsional, tanpa url()/script)</label>
+            <input type="text" id="skin-preview-style" class="mono" placeholder="linear-gradient(135deg, rgba(245,197,66,0.28), rgba(15,23,42,0.94)); border-color: #f5c542;">
             <label class="lbl" for="skin-desc">Deskripsi Skin</label>
             <input type="text" id="skin-desc" placeholder="Jubah eksklusif dengan aura emas.">
             <div class="stat-grid-3">
@@ -2425,11 +2483,38 @@
                 <button type="button" class="btn btn-cyan btn-sm" onclick="openAdmin3dPreview({ mode: 'skin', title: document.getElementById('skin-name').value || 'Skin Karakter', accent: document.getElementById('skin-accent').value || '#f5c542', glbUrl: document.getElementById('skin-glb-url').value })" style="flex:1;margin-bottom:10px;">👁️ Preview 3D</button>
             </div>
             <div class="row-wrap">
-                <button type="button" class="btn btn-primary btn-sm" data-kv-admin-btn onclick="saveSkinItem()">✨ Simpan Skin ke Ekosistem</button>
+                <button type="button" class="btn btn-primary btn-sm" data-kv-admin-btn onclick="saveSkinItem()">✨ Simpan Skin Live</button>
                 <button type="button" class="btn btn-sm" onclick="clearSkinForm()">Reset Form</button>
             </div>
             <div id="skin-msg" class="status-text"></div>
             <div id="skin-catalog-list" style="margin-top:8px;"></div>
+        </div>
+
+        <div class="card">
+            <div class="row" style="margin-bottom:8px;">
+                <strong style="color:#fcd34d;">📜 Riwayat Transaksi Kustomisasi (Masuk Brankas)</strong>
+                <span class="pill pill-ok mono" id="cust-tx-count-pill">0 Tx</span>
+            </div>
+            <div id="cust-tx-history-list" style="max-height:240px;overflow-y:auto;"></div>
+        </div>
+
+        <div class="card">
+            <div class="row" style="margin-bottom:8px;">
+                <strong style="color:#86efac;">📦 Sinkron Arsip ke GitHub (Opsional)</strong>
+                <span class="pill pill-cyan mono">./customization-config.json</span>
+            </div>
+            <p style="font-size:0.74rem;color:#94a3b8;margin-bottom:8px;">Export gabungan baseline GitHub + override live (UTF-8 emoji utuh). Token Fine-Grained PAT hanya disimpan lokal di perangkat ini &amp; tidak pernah dikirim ke Worker.</p>
+            <div class="row-wrap" style="margin-bottom:8px;">
+                <button type="button" class="btn btn-cyan btn-sm" onclick="copyMergedCustomizationJson()">📋 Salin JSON Final</button>
+                <button type="button" class="btn btn-sm" onclick="downloadMergedCustomizationJson()">⬇️ Unduh customization-config.json</button>
+            </div>
+            <label class="lbl" for="cust-gh-pat">Fine-Grained GitHub PAT (Lokal Saja, Opsional)</label>
+            <div class="row" style="gap:6px;">
+                <input type="password" id="cust-gh-pat" class="mono" placeholder="github_pat_..." autocomplete="off" style="flex:2;margin-bottom:0;">
+                <button type="button" class="btn btn-primary btn-sm" onclick="pushMergedCustomizationToGithub()">🚀 Push GitHub</button>
+                <button type="button" class="btn btn-sm" onclick="clearLocalGithubPat()">Hapus Token</button>
+            </div>
+            <div id="cust-gh-msg" class="status-text"></div>
         </div>
 
         <div class="card">
@@ -5894,7 +5979,7 @@
             cachedEcosystem = {
                 gameVersion: '15.0.0',
                 updateLogs: [],
-                season: { number: 1, name: 'Season 1: Genesis', startedAt: Date.now() },
+                season: { number: 2, name: 'Season 2', startedAt: Date.now() },
                 seasonEpoch: 1,
                 seasonResetConfig: { enabled: true, tierDropSteps: 1, minResetTier: 'F', statResetPercent: 0, resetStarsToZero: true },
                 rankConfig: { tiers: DEFAULT_RANK_TIERS.map(t => ({ ...t })), allowDynamicTiersAboveS: true, shopRankGateEnabled: true, towerRankGateEnabled: true },
@@ -8670,7 +8755,50 @@
         }
     }
 
-    // --- 2G. KUSTOMISASI, SKIN & TEMA LIVE (sec-customization) ---
+    // --- 2G. HYBRID KUSTOMISASI BERBAYAR, STUDIO SKIN & TEMA LIVE (sec-customization) ---
+    const ALTA_CONFIG_SYNC_CHANNEL = 'alta_config_sync';
+    const ALTA_LOCAL_GH_PAT_KEY = 'ALTA_ADMIN_CUST_GH_PAT';
+    let cachedCustomHybrid = { liveVersion: 1, baseline: null, live: null, merged: null };
+
+    function broadcastConfigSync(liveVersion, source = 'admin') {
+        try {
+            if (typeof BroadcastChannel === 'function') {
+                const ch = new BroadcastChannel(ALTA_CONFIG_SYNC_CHANNEL);
+                ch.postMessage({ type: 'CUSTOMIZATION_CONFIG_UPDATED', liveVersion: Number(liveVersion) || 1, source, ts: Date.now() });
+                ch.close();
+            }
+        } catch (_) {}
+        if (typeof broadcastAltaSync === 'function') {
+            broadcastAltaSync('CUSTOMIZATION_CONFIG_UPDATED', { liveVersion: Number(liveVersion) || 1, source });
+        }
+    }
+
+    async function loadCustomHybridData() {
+        const res = await adminWorkerFetch('/api/customization/live?includeTx=1', { method: 'GET' });
+        if (res && res.ok) {
+            cachedCustomHybrid = {
+                liveVersion: Number(res.liveVersion || (res.live && res.live.liveVersion) || 1),
+                baseline: res.baseline || null,
+                live: res.live || null,
+                merged: res.merged || null
+            };
+        }
+        return cachedCustomHybrid;
+    }
+
+    function getMergedCustomConfigForAdmin() {
+        return (cachedCustomHybrid && cachedCustomHybrid.merged) || {
+            schemaVersion: 1,
+            version: '2026.12.18-v2.7',
+            liveVersion: 1,
+            prices: { name: 500, age: 250, title: 400, job: 1000, avatarDefault: 300 },
+            toggles: { name: true, age: true, title: true, job: true, avatar: true, skins: true, canonSingleJobLock: true },
+            rules: { maxNameLen: 28, maxTitleLen: 40, minAge: 1, maxAge: 9999, cooldownSeconds: 10, blockedWords: [] },
+            avatars: [],
+            skins: []
+        };
+    }
+
     const THEME_PRESETS = {
         alta_classic: { bgMain: '#090704', cardBg: '#0c121e', accent1: '#f5c542', accent2: '#38bdf8', textMain: '#f3ecd8', fontFamily: 'Rajdhani', borderRadius: 12, glowIntensity: 1 },
         cyber_cyan: { bgMain: '#040a14', cardBg: '#0a1628', accent1: '#22d3ee', accent2: '#a78bfa', textMain: '#e2e8f0', fontFamily: 'Orbitron', borderRadius: 10, glowIntensity: 1.4 },
@@ -8680,21 +8808,45 @@
     };
 
     async function refreshCustomizationScreen() {
-        const eco = await ensureEcosystemLoaded(true).catch(() => cachedEcosystem || {});
-        const c = eco.gameCustomization || {};
-        document.getElementById('cust-canon-lock').checked = c.canonSingleJobLock !== false;
-        document.getElementById('cust-allow-name').checked = c.allowNameChange !== false;
-        document.getElementById('cust-allow-age').checked = c.allowAgeChange !== false;
-        document.getElementById('cust-allow-title').checked = c.allowTitleChange !== false;
-        document.getElementById('cust-allow-avatar').checked = c.allowAvatarChange !== false;
-        document.getElementById('cust-allow-job').checked = c.allowJobChange !== false;
-        document.getElementById('cust-fee-name').value = Number(c.nameFeeGold) || 0;
-        document.getElementById('cust-fee-age').value = Number(c.ageFeeGold) || 0;
-        document.getElementById('cust-fee-title').value = Number(c.titleFeeGold) || 0;
-        document.getElementById('cust-fee-avatar').value = Number(c.avatarFeeGold) || 0;
-        document.getElementById('cust-fee-job').value = Number(c.jobFeeGold) || 0;
+        const [eco] = await Promise.all([
+            ensureEcosystemLoaded(true).catch(() => cachedEcosystem || {}),
+            loadCustomHybridData().catch(() => cachedCustomHybrid)
+        ]);
+        const cfg = getMergedCustomConfigForAdmin();
+        const pr = cfg.prices || {};
+        const tg = cfg.toggles || {};
+        const rl = cfg.rules || {};
 
+        const verPill = document.getElementById('cust-live-ver-pill');
+        if (verPill) verPill.textContent = `vLive ${cachedCustomHybrid.liveVersion || 1}`;
+        document.getElementById('cust-canon-lock').checked = tg.canonSingleJobLock !== false;
+        if (document.getElementById('cust-allow-skins')) document.getElementById('cust-allow-skins').checked = tg.skins !== false;
+        document.getElementById('cust-allow-name').checked = tg.name !== false;
+        document.getElementById('cust-allow-age').checked = tg.age !== false;
+        document.getElementById('cust-allow-title').checked = tg.title !== false;
+        document.getElementById('cust-allow-avatar').checked = tg.avatar !== false;
+        document.getElementById('cust-allow-job').checked = tg.job !== false;
+        document.getElementById('cust-fee-name').value = Number(pr.name ?? 500);
+        document.getElementById('cust-fee-age').value = Number(pr.age ?? 250);
+        document.getElementById('cust-fee-title').value = Number(pr.title ?? 400);
+        document.getElementById('cust-fee-avatar').value = Number(pr.avatarDefault ?? 300);
+        document.getElementById('cust-fee-job').value = Number(pr.job ?? 1000);
+
+        if (document.getElementById('cust-rule-maxname')) document.getElementById('cust-rule-maxname').value = Number(rl.maxNameLen ?? 28);
+        if (document.getElementById('cust-rule-maxtitle')) document.getElementById('cust-rule-maxtitle').value = Number(rl.maxTitleLen ?? 40);
+        if (document.getElementById('cust-rule-minage')) document.getElementById('cust-rule-minage').value = Number(rl.minAge ?? 1);
+        if (document.getElementById('cust-rule-maxage')) document.getElementById('cust-rule-maxage').value = Number(rl.maxAge ?? 9999);
+        if (document.getElementById('cust-rule-cooldown')) document.getElementById('cust-rule-cooldown').value = Number(rl.cooldownSeconds ?? 10);
+        if (document.getElementById('cust-rule-blocked')) document.getElementById('cust-rule-blocked').value = Array.isArray(rl.blockedWords) ? rl.blockedWords.join(', ') : '';
+
+        const patInput = document.getElementById('cust-gh-pat');
+        if (patInput && !patInput.value) {
+            try { patInput.value = localStorage.getItem(ALTA_LOCAL_GH_PAT_KEY) || ''; } catch (_) {}
+        }
+
+        renderAvatarManagerAdmin();
         renderSkinsCatalogAdmin();
+        renderCustomTxHistoryAdmin();
 
         const th = eco.themeConfig || THEME_PRESETS.alta_classic;
         document.getElementById('theme-preset-pill').textContent = th.presetId || 'alta_classic';
@@ -8732,30 +8884,129 @@
 
     async function saveCustomizationSettings() {
         if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Master');
+        const blockedRaw = String(document.getElementById('cust-rule-blocked')?.value || '');
+        const blockedWords = blockedRaw.split(/[,;]+/).map(s => s.trim().toLowerCase()).filter(Boolean);
+        const minAge = Math.max(0, Math.floor(Number(document.getElementById('cust-rule-minage')?.value ?? 1) || 0));
+        const maxAge = Math.max(minAge, Math.floor(Number(document.getElementById('cust-rule-maxage')?.value ?? 9999) || 9999));
+        const payload = {
+            prices: {
+                name: Math.max(0, Math.floor(Number(document.getElementById('cust-fee-name').value) || 0)),
+                age: Math.max(0, Math.floor(Number(document.getElementById('cust-fee-age').value) || 0)),
+                title: Math.max(0, Math.floor(Number(document.getElementById('cust-fee-title').value) || 0)),
+                avatarDefault: Math.max(0, Math.floor(Number(document.getElementById('cust-fee-avatar').value) || 0)),
+                job: Math.max(0, Math.floor(Number(document.getElementById('cust-fee-job').value) || 0))
+            },
+            toggles: {
+                canonSingleJobLock: Boolean(document.getElementById('cust-canon-lock').checked),
+                skins: Boolean(document.getElementById('cust-allow-skins')?.checked),
+                name: Boolean(document.getElementById('cust-allow-name').checked),
+                age: Boolean(document.getElementById('cust-allow-age').checked),
+                title: Boolean(document.getElementById('cust-allow-title').checked),
+                avatar: Boolean(document.getElementById('cust-allow-avatar').checked),
+                job: Boolean(document.getElementById('cust-allow-job').checked)
+            },
+            rules: {
+                maxNameLen: Math.max(4, Math.min(60, Math.floor(Number(document.getElementById('cust-rule-maxname')?.value ?? 28) || 28))),
+                maxTitleLen: Math.max(4, Math.min(80, Math.floor(Number(document.getElementById('cust-rule-maxtitle')?.value ?? 40) || 40))),
+                minAge,
+                maxAge,
+                cooldownSeconds: Math.max(0, Math.min(86400, Math.floor(Number(document.getElementById('cust-rule-cooldown')?.value ?? 10) || 0))),
+                blockedWords
+            }
+        };
         try {
-            await saveEcosystemPatch({
-                gameCustomization: {
-                    canonSingleJobLock: Boolean(document.getElementById('cust-canon-lock').checked),
-                    allowNameChange: Boolean(document.getElementById('cust-allow-name').checked),
-                    allowAgeChange: Boolean(document.getElementById('cust-allow-age').checked),
-                    allowTitleChange: Boolean(document.getElementById('cust-allow-title').checked),
-                    allowAvatarChange: Boolean(document.getElementById('cust-allow-avatar').checked),
-                    allowJobChange: Boolean(document.getElementById('cust-allow-job').checked),
-                    nameFeeGold: Math.max(0, Math.floor(Number(document.getElementById('cust-fee-name').value) || 0)),
-                    ageFeeGold: Math.max(0, Math.floor(Number(document.getElementById('cust-fee-age').value) || 0)),
-                    titleFeeGold: Math.max(0, Math.floor(Number(document.getElementById('cust-fee-title').value) || 0)),
-                    avatarFeeGold: Math.max(0, Math.floor(Number(document.getElementById('cust-fee-avatar').value) || 0)),
-                    jobFeeGold: Math.max(0, Math.floor(Number(document.getElementById('cust-fee-job').value) || 0))
-                }
-            });
-            setMsg('cust-msg', '✓ Aturan kustomisasi & tarif tersimpan!');
+            const res = await adminWorkerFetch('/api/customization/live', { method: 'PUT', body: payload });
+            if (res && res.ok) {
+                cachedCustomHybrid = {
+                    liveVersion: Number(res.liveVersion || 1),
+                    baseline: res.baseline || cachedCustomHybrid.baseline,
+                    live: res.live || cachedCustomHybrid.live,
+                    merged: res.merged || cachedCustomHybrid.merged
+                };
+                const verPill = document.getElementById('cust-live-ver-pill');
+                if (verPill) verPill.textContent = `vLive ${cachedCustomHybrid.liveVersion}`;
+                broadcastConfigSync(cachedCustomHybrid.liveVersion, 'admin_prices');
+                setMsg('cust-msg', `✓ Harga live, saklar & aturan tersimpan (vLive ${cachedCustomHybrid.liveVersion})!`);
+            }
         } catch (err) {
             setMsg('cust-msg', err.message, true);
         }
     }
 
+    function renderAvatarManagerAdmin() {
+        const cfg = getMergedCustomConfigForAdmin();
+        const avatars = Array.isArray(cfg.avatars) ? cfg.avatars : [];
+        const pill = document.getElementById('cust-avatar-count-pill');
+        const box = document.getElementById('cust-avatar-admin-list');
+        if (pill) pill.textContent = `${avatars.length} Avatar`;
+        if (!box) return;
+        const ranks = ['', 'F', 'E', 'D', 'C', 'B', 'A', 'S', 'SS', 'SSS'];
+        box.innerHTML = avatars.map(av => {
+            const safeId = escapeHtml(av.id || '');
+            const priceVal = (av.priceOverride !== null && av.priceOverride !== undefined) ? String(av.priceOverride) : '';
+            const curRank = String(av.minRank || '').toUpperCase();
+            return `
+                <div class="feed-card-row" data-av-row="${safeId}" style="padding:8px;">
+                    <div class="row" style="margin-bottom:4px;">
+                        <strong style="font-size:0.86rem;">${escapeHtml(av.icon)} ${escapeHtml(av.label || av.id)}</strong>
+                        <input type="checkbox" class="switch" data-av-enabled="${safeId}" ${av.enabled !== false ? 'checked' : ''}>
+                    </div>
+                    <div class="stat-grid-2" style="gap:6px;">
+                        <div>
+                            <label class="lbl" style="font-size:0.65rem;">Harga Override (kosong=default)</label>
+                            <input type="number" min="0" max="5000000" data-av-price="${safeId}" value="${escapeHtml(priceVal)}" placeholder="Default" style="margin-bottom:0;padding:4px 6px;font-size:0.74rem;">
+                        </div>
+                        <div>
+                            <label class="lbl" style="font-size:0.65rem;">Min Rank</label>
+                            <select data-av-rank="${safeId}" style="margin-bottom:0;padding:4px 6px;font-size:0.74rem;">
+                                ${ranks.map(r => `<option value="${r}" ${curRank === r ? 'selected' : ''}>${r || 'Semua'}</option>`).join('')}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('') || '<div class="status-text">Daftar 12 avatar belum termuat.</div>';
+    }
+
+    async function saveAvatarOverridesLive() {
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Master');
+        const avatarOverrides = {};
+        document.querySelectorAll('[data-av-row]').forEach(row => {
+            const id = row.getAttribute('data-av-row');
+            if (!id) return;
+            const enEl = row.querySelector(`[data-av-enabled="${id}"]`);
+            const prEl = row.querySelector(`[data-av-price="${id}"]`);
+            const rkEl = row.querySelector(`[data-av-rank="${id}"]`);
+            const rawPrice = prEl ? String(prEl.value || '').trim() : '';
+            avatarOverrides[id] = {
+                enabled: enEl ? Boolean(enEl.checked) : true,
+                priceOverride: rawPrice === '' ? null : Math.max(0, Math.floor(Number(rawPrice) || 0)),
+                minRank: rkEl ? String(rkEl.value || '').toUpperCase() : ''
+            };
+        });
+        try {
+            const res = await adminWorkerFetch('/api/customization/live', { method: 'PUT', body: { avatarOverrides, replaceAvatarOverrides: true } });
+            if (res && res.ok) {
+                cachedCustomHybrid = {
+                    liveVersion: Number(res.liveVersion || 1),
+                    baseline: res.baseline || cachedCustomHybrid.baseline,
+                    live: res.live || cachedCustomHybrid.live,
+                    merged: res.merged || cachedCustomHybrid.merged
+                };
+                const verPill = document.getElementById('cust-live-ver-pill');
+                if (verPill) verPill.textContent = `vLive ${cachedCustomHybrid.liveVersion}`;
+                renderAvatarManagerAdmin();
+                broadcastConfigSync(cachedCustomHybrid.liveVersion, 'admin_avatars');
+                setMsg('cust-avatar-msg', `✓ Pengaturan 12 avatar live disimpan (vLive ${cachedCustomHybrid.liveVersion})!`);
+            }
+        } catch (err) {
+            setMsg('cust-avatar-msg', err.message, true);
+        }
+    }
+
     function renderSkinsCatalogAdmin() {
-        const list = (cachedEcosystem && Array.isArray(cachedEcosystem.skinsCatalog)) ? cachedEcosystem.skinsCatalog : [];
+        const cfg = getMergedCustomConfigForAdmin();
+        const list = Array.isArray(cfg.skins) ? cfg.skins : [];
         const pill = document.getElementById('skin-count-pill');
         const box = document.getElementById('skin-catalog-list');
         if (pill) pill.textContent = `${list.length} Skin`;
@@ -8764,16 +9015,21 @@
         box.innerHTML = list.length
             ? list.map(sk => {
                 const buffText = Object.entries(sk.buffs || {}).filter(([, v]) => Number(v) !== 0).map(([k, v]) => `${v > 0 ? 'BUFF↑' : 'NERFF↓'} ${k.replace('Pct', '').toUpperCase()} ${v > 0 ? '+' : ''}${v}%`).join(' · ');
+                const stockLabel = sk.stock === undefined || sk.stock < 0 ? '∞' : String(sk.stock);
+                const jobsLabel = Array.isArray(sk.allowedJobs) && sk.allowedJobs.length ? sk.allowedJobs.join(', ') : 'Semua Job';
+                const pubLabel = sk.published !== false ? 'PUBLISHED' : 'DRAFT';
                 return `
                     <div class="feed-card-row" style="border-left-color:${escapeHtml(sk.accentColor || '#f5c542')};">
                         <div class="row">
-                            <strong style="font-size:0.8rem;color:#f8fafc;">${escapeHtml(sk.icon || '✨')} ${escapeHtml(sk.name)} <span class="pill mono">${escapeHtml(sk.tier || 'Epik')}</span></strong>
-                            <span class="mono" style="font-size:0.74rem;color:#fde047;">🪙 ${Number(sk.priceGold || 0).toLocaleString('id-ID')}</span>
+                            <strong style="font-size:0.8rem;color:#f8fafc;">${escapeHtml(sk.icon || '🧥')} ${escapeHtml(sk.name)} <span class="pill mono">${escapeHtml(sk.rarity || 'Epik')}</span> <span class="pill mono">${pubLabel}</span></strong>
+                            <span class="mono" style="font-size:0.74rem;color:#fde047;">🪙 ${Number(sk.price || 0).toLocaleString('id-ID')}</span>
                         </div>
-                        <div style="font-size:0.7rem;color:#94a3b8;">ID: ${escapeHtml(sk.id)} · Rilis: ${escapeHtml(sk.witaRelease || 'Langsung')} · ${sk.active !== false ? 'Aktif' : 'Nonaktif'}${sk.modelGlbUrl ? ' · 🧊 3D .glb' : ''}</div>
+                        <div style="font-size:0.7rem;color:#94a3b8;">ID: ${escapeHtml(sk.id)} · Stok: ${escapeHtml(stockLabel)} · Rank: ${escapeHtml(sk.minRank || 'Semua')} · Job: ${escapeHtml(jobsLabel)}${sk.modelGlbUrl ? ' · 🧊 .glb' : ''}</div>
+                        ${sk.description ? `<div style="font-size:0.7rem;color:#cbd5e1;margin-top:2px;">${escapeHtml(sk.description)}</div>` : ''}
                         ${buffText ? `<div style="font-size:0.7rem;color:#6ee7b7;margin-top:2px;">${escapeHtml(buffText)}</div>` : ''}
                         <div class="ticket-actions-bar">
                             <button type="button" class="ticket-action-btn" onclick="editSkinItem('${escapeHtml(sk.id)}')">Edit</button>
+                            <button type="button" class="ticket-action-btn" data-kv-admin-btn ${ok ? '' : 'disabled'} onclick="toggleSkinPublish('${escapeHtml(sk.id)}', ${sk.published === false ? 'true' : 'false'})">${sk.published === false ? 'Publish' : 'Jadikan Draft'}</button>
                             <button type="button" class="ticket-action-btn" data-kv-admin-btn ${ok ? '' : 'disabled'} onclick="deleteSkinItem('${escapeHtml(sk.id)}')">Hapus</button>
                         </div>
                     </div>
@@ -8782,30 +9038,59 @@
             : '<div class="status-text" style="font-size:0.72rem;">Belum ada Skin Karakter dibuat.</div>';
     }
 
+    function renderCustomTxHistoryAdmin() {
+        const list = (cachedCustomHybrid && cachedCustomHybrid.live && Array.isArray(cachedCustomHybrid.live.recentTransactions))
+            ? cachedCustomHybrid.live.recentTransactions
+            : [];
+        const pill = document.getElementById('cust-tx-count-pill');
+        const box = document.getElementById('cust-tx-history-list');
+        if (pill) pill.textContent = `${list.length} Tx`;
+        if (!box) return;
+        if (!list.length) {
+            box.innerHTML = '<div class="status-text" style="font-size:0.72rem;">Belum ada transaksi kustomisasi yang tercatat.</div>';
+            return;
+        }
+        box.innerHTML = list.map(tx => `
+            <div class="feed-card-row" style="padding:6px 8px;margin-bottom:5px;border-left-color:#34d399;">
+                <div class="row" style="font-size:0.74rem;">
+                    <strong>${escapeHtml(tx.accountId || '-')} · ${escapeHtml(tx.label || tx.type || '-')}</strong>
+                    <span class="mono" style="color:#fde047;">+${Number(tx.priceGold || 0).toLocaleString('id-ID')} G → Brankas</span>
+                </div>
+                <div style="font-size:0.66rem;color:#94a3b8;">${escapeHtml(tx.witaTime || '-')} · ${escapeHtml(tx.txId || '')}</div>
+            </div>
+        `).join('');
+    }
+
     function clearSkinForm() {
-        ['skin-edit-id', 'skin-id', 'skin-name', 'skin-desc', 'skin-release-wita', 'skin-glb-url'].forEach(id => {
+        ['skin-edit-id', 'skin-id', 'skin-name', 'skin-desc', 'skin-glb-url', 'skin-allowed-jobs', 'skin-image-url', 'skin-preview-style'].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.value = '';
         });
         document.getElementById('skin-icon').value = '🧥';
-        document.getElementById('skin-price').value = '500';
+        document.getElementById('skin-price').value = '1500';
+        if (document.getElementById('skin-stock')) document.getElementById('skin-stock').value = '-1';
+        if (document.getElementById('skin-min-rank')) document.getElementById('skin-min-rank').value = '';
         document.getElementById('skin-active').checked = true;
     }
 
     function editSkinItem(skinId) {
-        const list = (cachedEcosystem && Array.isArray(cachedEcosystem.skinsCatalog)) ? cachedEcosystem.skinsCatalog : [];
+        const list = getMergedCustomConfigForAdmin().skins || [];
         const sk = list.find(s => s && s.id === skinId);
         if (!sk) return;
         document.getElementById('skin-edit-id').value = sk.id;
         document.getElementById('skin-id').value = sk.id;
         document.getElementById('skin-name').value = sk.name || '';
         document.getElementById('skin-icon').value = sk.icon || '🧥';
-        document.getElementById('skin-tier').value = sk.tier || 'Epik';
-        document.getElementById('skin-price').value = Number(sk.priceGold || 0);
+        document.getElementById('skin-tier').value = sk.rarity || 'Epik';
+        document.getElementById('skin-price').value = Number(sk.price ?? 0);
+        if (document.getElementById('skin-stock')) document.getElementById('skin-stock').value = Number(sk.stock ?? -1);
+        if (document.getElementById('skin-min-rank')) document.getElementById('skin-min-rank').value = String(sk.minRank || '').toUpperCase();
+        if (document.getElementById('skin-allowed-jobs')) document.getElementById('skin-allowed-jobs').value = Array.isArray(sk.allowedJobs) ? sk.allowedJobs.join(', ') : '';
+        if (document.getElementById('skin-image-url')) document.getElementById('skin-image-url').value = sk.imageUrl || '';
+        if (document.getElementById('skin-preview-style')) document.getElementById('skin-preview-style').value = sk.previewStyle || '';
         document.getElementById('skin-accent').value = sk.accentColor || '#f5c542';
-        document.getElementById('skin-release-wita').value = sk.releaseAt ? tsToWitaInputValue(sk.releaseAt) : '';
-        document.getElementById('skin-active').checked = sk.active !== false;
-        document.getElementById('skin-desc').value = sk.desc || '';
+        document.getElementById('skin-active').checked = sk.published !== false;
+        document.getElementById('skin-desc').value = sk.description || '';
         if (document.getElementById('skin-glb-url')) document.getElementById('skin-glb-url').value = sk.modelGlbUrl || '';
         const b = sk.buffs || {};
         document.getElementById('skin-b-atk').value = Number(b.atkPct || 0);
@@ -8823,7 +9108,6 @@
         if (!name) return setMsg('skin-msg', 'Nama Skin wajib diisi.', true);
         const editId = String(document.getElementById('skin-edit-id').value || '').trim();
         const skinId = editId || idRaw || `SKIN_${Date.now().toString(36).toUpperCase()}`;
-        const releaseAt = witaInputValueToTs(document.getElementById('skin-release-wita').value);
         const modelGlbUrl = String(document.getElementById('skin-glb-url')?.value || '').trim();
         if (modelGlbUrl) {
             try {
@@ -8833,17 +9117,24 @@
                 return setMsg('skin-msg', e.message, true);
             }
         }
+        const jobsRaw = String(document.getElementById('skin-allowed-jobs')?.value || '');
+        const allowedJobs = jobsRaw.split(/[,;]+/).map(s => s.trim()).filter(Boolean);
+        const rawStock = Number(document.getElementById('skin-stock')?.value ?? -1);
         const nextSkin = {
             id: skinId,
             name,
+            description: String(document.getElementById('skin-desc').value || '').trim(),
+            price: Math.max(0, Math.floor(Number(document.getElementById('skin-price').value) || 0)),
+            rarity: document.getElementById('skin-tier').value || 'Epik',
+            stock: Number.isFinite(rawStock) ? (rawStock < 0 ? -1 : Math.floor(rawStock)) : -1,
+            minRank: String(document.getElementById('skin-min-rank')?.value || '').toUpperCase(),
+            allowedJobs,
+            imageUrl: String(document.getElementById('skin-image-url')?.value || '').trim(),
+            previewStyle: String(document.getElementById('skin-preview-style')?.value || '').trim(),
+            published: Boolean(document.getElementById('skin-active').checked),
             icon: String(document.getElementById('skin-icon').value || '🧥').trim(),
-            tier: document.getElementById('skin-tier').value || 'Epik',
-            priceGold: Math.max(0, Math.floor(Number(document.getElementById('skin-price').value) || 0)),
             accentColor: document.getElementById('skin-accent').value || '#f5c542',
-            active: Boolean(document.getElementById('skin-active').checked),
-            releaseAt,
             modelGlbUrl,
-            desc: String(document.getElementById('skin-desc').value || '').trim(),
             buffs: {
                 atkPct: Number(document.getElementById('skin-b-atk').value) || 0,
                 defPct: Number(document.getElementById('skin-b-def').value) || 0,
@@ -8854,13 +9145,50 @@
             }
         };
         try {
-            const cur = await ensureEcosystemLoaded(true);
-            const nextList = (Array.isArray(cur.skinsCatalog) ? cur.skinsCatalog : []).filter(s => s && s.id !== skinId);
-            nextList.unshift(nextSkin);
-            await saveEcosystemPatch({ skinsCatalog: nextList });
-            clearSkinForm();
-            renderSkinsCatalogAdmin();
-            setMsg('skin-msg', `✓ Skin "${name}" disimpan ke ekosistem!`);
+            const baselineIds = new Set(((cachedCustomHybrid.baseline && cachedCustomHybrid.baseline.skins) || []).map(s => s.id));
+            const curExtra = (cachedCustomHybrid.live && Array.isArray(cachedCustomHybrid.live.extraSkins) ? cachedCustomHybrid.live.extraSkins : []).filter(s => s && s.id !== skinId);
+            const body = { skinOverrides: { [skinId]: nextSkin } };
+            if (!baselineIds.has(skinId)) {
+                body.extraSkins = [nextSkin].concat(curExtra);
+            }
+            const res = await adminWorkerFetch('/api/customization/live', { method: 'PUT', body });
+            if (res && res.ok) {
+                cachedCustomHybrid = {
+                    liveVersion: Number(res.liveVersion || 1),
+                    baseline: res.baseline || cachedCustomHybrid.baseline,
+                    live: res.live || cachedCustomHybrid.live,
+                    merged: res.merged || cachedCustomHybrid.merged
+                };
+                const verPill = document.getElementById('cust-live-ver-pill');
+                if (verPill) verPill.textContent = `vLive ${cachedCustomHybrid.liveVersion}`;
+                clearSkinForm();
+                renderSkinsCatalogAdmin();
+                broadcastConfigSync(cachedCustomHybrid.liveVersion, 'admin_skin_save');
+                setMsg('skin-msg', `✓ Skin "${name}" disimpan live (vLive ${cachedCustomHybrid.liveVersion})!`);
+            }
+        } catch (err) {
+            setMsg('skin-msg', err.message, true);
+        }
+    }
+
+    async function toggleSkinPublish(skinId, nextPub) {
+        if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Master');
+        const sk = (getMergedCustomConfigForAdmin().skins || []).find(s => s && s.id === skinId);
+        if (!sk) return;
+        try {
+            const updated = { ...sk, published: Boolean(nextPub) };
+            const res = await adminWorkerFetch('/api/customization/live', { method: 'PUT', body: { skinOverrides: { [skinId]: updated } } });
+            if (res && res.ok) {
+                cachedCustomHybrid = {
+                    liveVersion: Number(res.liveVersion || 1),
+                    baseline: res.baseline || cachedCustomHybrid.baseline,
+                    live: res.live || cachedCustomHybrid.live,
+                    merged: res.merged || cachedCustomHybrid.merged
+                };
+                renderSkinsCatalogAdmin();
+                broadcastConfigSync(cachedCustomHybrid.liveVersion, 'admin_skin_publish');
+                setMsg('skin-msg', `✓ Status "${sk.name}" diubah menjadi ${nextPub ? 'PUBLISHED' : 'DRAFT'}.`);
+            }
         } catch (err) {
             setMsg('skin-msg', err.message, true);
         }
@@ -8869,13 +9197,109 @@
     async function deleteSkinItem(skinId) {
         if (!isAuthorized()) return openScreen('sec-auth', '🔑 Kunci Master');
         try {
-            const cur = await ensureEcosystemLoaded(true);
-            const nextList = (Array.isArray(cur.skinsCatalog) ? cur.skinsCatalog : []).filter(s => s && s.id !== skinId);
-            await saveEcosystemPatch({ skinsCatalog: nextList });
-            renderSkinsCatalogAdmin();
-            setMsg('skin-msg', `🗑️ Skin ${skinId} dihapus.`);
+            const curExtra = (cachedCustomHybrid.live && Array.isArray(cachedCustomHybrid.live.extraSkins) ? cachedCustomHybrid.live.extraSkins : []).filter(s => s && s.id !== skinId);
+            const res = await adminWorkerFetch('/api/customization/live', {
+                method: 'PUT',
+                body: { skinOverrides: { [skinId]: { deleted: true } }, extraSkins: curExtra }
+            });
+            if (res && res.ok) {
+                cachedCustomHybrid = {
+                    liveVersion: Number(res.liveVersion || 1),
+                    baseline: res.baseline || cachedCustomHybrid.baseline,
+                    live: res.live || cachedCustomHybrid.live,
+                    merged: res.merged || cachedCustomHybrid.merged
+                };
+                renderSkinsCatalogAdmin();
+                broadcastConfigSync(cachedCustomHybrid.liveVersion, 'admin_skin_delete');
+                setMsg('skin-msg', `🗑️ Skin ${skinId} dihapus dari katalog live.`);
+            }
         } catch (err) {
             setMsg('skin-msg', err.message, true);
+        }
+    }
+
+    function buildFinalCustomizationExportObject() {
+        const merged = getMergedCustomConfigForAdmin();
+        return {
+            schemaVersion: 1,
+            version: merged.version || '2026.12.18-v2.7',
+            updatedAt: Date.now(),
+            updatedAtWita: typeof formatWitaDateTime === 'function' ? formatWitaDateTime(Date.now()) : '',
+            prices: merged.prices,
+            toggles: merged.toggles,
+            rules: merged.rules,
+            avatars: merged.avatars,
+            skins: merged.skins
+        };
+    }
+
+    async function copyMergedCustomizationJson() {
+        const txt = JSON.stringify(buildFinalCustomizationExportObject(), null, 2);
+        try {
+            await navigator.clipboard.writeText(txt);
+            setMsg('cust-gh-msg', '✓ JSON Final (UTF-8 emoji utuh) berhasil disalin ke clipboard.');
+        } catch (_) {
+            setMsg('cust-gh-msg', 'Gagal menyalin otomatis. Gunakan tombol Unduh customization-config.json.', true);
+        }
+    }
+
+    function downloadMergedCustomizationJson() {
+        const txt = JSON.stringify(buildFinalCustomizationExportObject(), null, 2);
+        const blob = new Blob([txt], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'customization-config.json';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 300);
+        setMsg('cust-gh-msg', '✓ File customization-config.json diunduh (UTF-8).');
+    }
+
+    function clearLocalGithubPat() {
+        try { localStorage.removeItem(ALTA_LOCAL_GH_PAT_KEY); } catch (_) {}
+        const el = document.getElementById('cust-gh-pat');
+        if (el) el.value = '';
+        setMsg('cust-gh-msg', 'Token GitHub lokal telah dihapus.');
+    }
+
+    async function pushMergedCustomizationToGithub() {
+        const el = document.getElementById('cust-gh-pat');
+        const pat = String((el && el.value) || '').trim();
+        if (!pat) return setMsg('cust-gh-msg', 'Masukkan Fine-Grained GitHub PAT terlebih dahulu (lokal saja).', true);
+        try { localStorage.setItem(ALTA_LOCAL_GH_PAT_KEY, pat); } catch (_) {}
+        const apiUrl = 'https://api.github.com/repos/konhi-px/SISTEM_ALTA/contents/customization-config.json';
+        const headers = {
+            'Authorization': `Bearer ${pat}`,
+            'Accept': 'application/vnd.github+json',
+            'Content-Type': 'application/json'
+        };
+        try {
+            let sha = '';
+            const getRes = await fetch(apiUrl, { headers });
+            if (getRes.ok) {
+                const meta = await getRes.json().catch(() => null);
+                sha = (meta && meta.sha) || '';
+            }
+            const jsonText = JSON.stringify(buildFinalCustomizationExportObject(), null, 2);
+            const utf8Bytes = new TextEncoder().encode(jsonText);
+            let bin = '';
+            utf8Bytes.forEach(b => { bin += String.fromCharCode(b); });
+            const contentB64 = btoa(bin);
+            const putBody = {
+                message: `chore: sync customization-config.json (vLive ${cachedCustomHybrid.liveVersion || 1})`,
+                content: contentB64,
+                branch: 'main'
+            };
+            if (sha) putBody.sha = sha;
+            const putRes = await fetch(apiUrl, { method: 'PUT', headers, body: JSON.stringify(putBody) });
+            if (!putRes.ok) {
+                const err = await putRes.json().catch(() => ({}));
+                throw new Error(err.message || `HTTP ${putRes.status}`);
+            }
+            setMsg('cust-gh-msg', '✓ Arsip customization-config.json berhasil dipush ke konhi-px/SISTEM_ALTA (main)!');
+        } catch (err) {
+            setMsg('cust-gh-msg', `Gagal push GitHub: ${err.message}`, true);
         }
     }
 
@@ -9423,9 +9847,21 @@
         document.getElementById('f-category').value = existing ? (existing.category || 'ITEM') : 'ITEM';
         document.getElementById('f-name').value = existing ? (existing.name || '') : '';
         document.getElementById('f-price').value = existing ? Number(existing.price || 0) : 100;
+        const stockInput = document.getElementById('f-stock');
+        if (stockInput) {
+            const curStock = existing && cachedEconomyVault && cachedEconomyVault.shopStock && cachedEconomyVault.shopStock[existing.id] !== undefined
+                ? Number(cachedEconomyVault.shopStock[existing.id]) || 0
+                : (existing ? 0 : 1);
+            stockInput.value = Math.max(0, Math.floor(curStock));
+        }
         document.getElementById('f-effect').value = existing ? (existing.effect || '') : '';
         document.getElementById('f-effect-type').value = existing ? (existing.effectType || 'special') : 'atk_flat';
         document.getElementById('f-effect-value').value = existing ? Number(existing.effectValue || 0) : 0;
+        const elSelect = document.getElementById('f-element');
+        if (elSelect) {
+            const rawElem = existing && existing.element ? String(existing.element).trim() : 'Netral';
+            elSelect.value = rawElem === 'Kegelapan' ? 'Gelap' : (rawElem || 'Netral');
+        }
         setDhmsInputs('f-dur', existing ? Number(existing.activeDurationSec || 0) : 0);
         setDhmsInputs('f-cd', existing ? Number(existing.cooldownSec || 0) : 0);
         document.getElementById('f-mp').value = existing ? Number(existing.mp || 0) : 0;
@@ -9470,8 +9906,8 @@
             if (vfxBytes > 24576) {
                 return setMsg('cat-msg', `HTML VFX Plugin melebihi batas 24 KB (${vfxBytes} byte > 24.576 byte).`, true);
             }
-            if (/\b(?:window\.parent|parent\.|top\.location|document\.cookie|localStorage|indexedDB)\b/i.test(rawHtmlVfx)) {
-                return setMsg('cat-msg', 'HTML VFX Plugin ditolak karena mengandung akses parent/cookie/storage.', true);
+            if (/\b(?:window\s*\.\s*(?:parent|top|opener|frameElement)|globalThis\s*\.\s*(?:parent|top|opener|frameElement)|self\s*\.\s*(?:parent|top|opener|frameElement)|parent\s*\.\s*(?:document|window|location|opener|top|frameElement)|top\s*\.\s*(?:document|window|location)|document\s*\.\s*cookie|localStorage|sessionStorage|indexedDB)\b/i.test(rawHtmlVfx) || /allow-same-origin/i.test(rawHtmlVfx)) {
+                return setMsg('cat-msg', 'HTML VFX Plugin ditolak karena mengandung akses parent DOM/cookie/storage/allow-same-origin (parent.postMessage diperbolehkan).', true);
             }
         }
 
@@ -9479,6 +9915,13 @@
         const category = document.getElementById('f-category').value;
         const activeDurationSec = combineDhmsToSeconds('f-dur');
         const cooldownSec = combineDhmsToSeconds('f-cd');
+        const rawElem = String(document.getElementById('f-element')?.value || base.element || 'Netral').trim();
+        const element = rawElem === 'Kegelapan' ? 'Gelap' : (rawElem || 'Netral');
+        const stockVal = Math.max(0, Math.floor(Number(document.getElementById('f-stock')?.value) || 0));
+        const isNewItem = !(kvItemsMap[id] || legacyById[id]);
+        const prevStockVal = (cachedEconomyVault && cachedEconomyVault.shopStock && cachedEconomyVault.shopStock[id] !== undefined)
+            ? Math.max(0, Math.floor(Number(cachedEconomyVault.shopStock[id]) || 0))
+            : null;
         const payload = {
             ...base,
             id,
@@ -9489,6 +9932,7 @@
             effect: String(document.getElementById('f-effect').value || '').trim(),
             effectType: document.getElementById('f-effect-type').value,
             effectValue: Number(document.getElementById('f-effect-value').value) || 0,
+            element,
             activeDurationSec,
             cooldownSec,
             status: document.getElementById('f-status').value,
@@ -9512,21 +9956,28 @@
         try {
             catalogAntiRespawnAll = false;
             const nextMap = { ...kvItemsMap, [id]: payload };
+            let savedMsg = '';
             if (gdCatalogDrivePtr && gdCatalogDrivePtr.driveFileId) {
                 await ensureAdminDriveToken(true);
                 await pushMasterCatalogToDriveAndEdge(nextMap, gdMasterShopCache || cachedKvShopItems);
                 kvItemsMap = nextMap;
-                closeCatalogEditor();
-                renderKvCatalogList();
-                setMsg('cat-msg', `Item "${payload.name}" (${id}) dirilis ke Google Drive & Edge Cache!`);
+                savedMsg = `Item "${payload.name}" (${id}) dirilis ke Google Drive & Edge Cache!`;
             } else {
                 await workerKvSet(`${CAT_PREFIX}${id}`, payload);
                 kvItemsMap[id] = payload;
-                closeCatalogEditor();
-                renderKvCatalogList();
-                broadcastAltaSync('CATALOG_UPDATED', { id });
-                setMsg('cat-msg', `Item "${payload.name}" (${id}) langsung dirilis & tersimpan di server!`);
+                savedMsg = `Item "${payload.name}" (${id}) langsung dirilis & tersimpan di server!`;
             }
+            if ((isNewItem || prevStockVal === null || stockVal !== prevStockVal) && typeof workerApiFetch === 'function') {
+                const stRes = await workerApiFetch('/api/economy/stock', {
+                    method: 'POST',
+                    body: { itemId: id, stock: stockVal, price: payload.price }
+                }).catch(() => null);
+                if (stRes && stRes.vault) cachedEconomyVault = stRes.vault;
+            }
+            closeCatalogEditor();
+            renderKvCatalogList();
+            broadcastAltaSync('CATALOG_UPDATED', { id, catalogVersion: Date.now() });
+            setMsg('cat-msg', savedMsg);
         } catch (err) {
             setMsg('cat-msg', 'Gagal menyimpan: ' + err.message, true);
         } finally {

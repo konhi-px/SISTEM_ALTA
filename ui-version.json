@@ -1,11 +1,7 @@
 {
-  "version": "v2.6.2",
-  "uiVersion": "v2.6.2",
-  "buildId": "20261219-3",
-  "note": "Putus total jalur rollback lintas-akun, isolasi ketat storage lokal/IDB/API per playerId & Network-Only ui-version.json",
-  "forceReload": true,
-  "updatedAt": 1797638100000,
-  "updatedAtWita": "2026-12-19 07:55:00 WITA",
+  "version": "2026.12.18-v2.7",
+  "updatedAt": 1797669900000,
+  "updatedAtWita": "2026-12-18 16:45:00 WITA",
   "minCompatible": "15.0.0",
-  "swCache": "alta-pwa-v2.6.2"
+  "swCache": "alta-pwa-v2.7"
 }
