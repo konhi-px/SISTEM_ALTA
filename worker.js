@@ -94,6 +94,10 @@ const STUDIO_REVIEWS_PREFIX = 'studio:reviews_v1:';
 const STUDIO_QA_KEY = 'studio:qa_tickets_v1';
 const STUDIO_APPEALS_KEY = 'studio:appeals_v1';
 const STUDIO_PROFILES_PREFIX = 'studio:profile_v1:';
+const STUDIO_TARGET_KEY = 'studio:weekly_target_v1';
+const STUDIO_PROMO_TAGS = ['Normal', 'PROMO', 'EVENT', 'DOUBLE QA BOUNTY', 'UPDATE BARU'];
+const PT_ALLOWED_FRAMES = ['', 'gold_exclusive', 'qa_blue', 'neon_sound', 'cardboard_copy'];
+const PT_ALLOWED_STUDIO_TITLES = ['', 'Tester Emas', 'Kepala Fotokopi', 'Tangan Kanan Bos', 'Legend Ordal', 'Pahlawan Lembur'];
 const STUDIO_NO_STORE_HEADERS = {
     'Cache-Control': 'no-store, no-cache, private, max-age=0',
     'Vary': 'Origin'
@@ -243,6 +247,11 @@ function ptPublicEmployee(emp, teamsMap = {}, jobsMap = {}) {
         bestCount: Math.max(0, parseInt(emp.bestCount, 10) || 0),
         status: emp.status || 'active',
         joinedAt: emp.joinedAt || '',
+        frameId: PT_ALLOWED_FRAMES.includes(emp.frameId || '') ? (emp.frameId || '') : '',
+        studioTitle: PT_ALLOWED_STUDIO_TITLES.includes(emp.studioTitle || '') ? (emp.studioTitle || '') : '',
+        soundTickets: Math.max(0, Math.min(3, parseInt(emp.soundTickets, 10) || 0)),
+        probationEndAt: Math.max(0, Number(emp.probationEndAt) || 0),
+        probationTargetMissions: Math.max(0, parseInt(emp.probationTargetMissions, 10) || 0),
         kpiScore: Math.max(0, (emp.attendanceDays || 0) * 5 + (emp.missionsDone || 0) * 15 + (emp.projectsDone || 0) * 25 + (emp.recruitAccCount || 0) * 30 - (emp.spCount || 0) * 20)
     };
 }
@@ -6426,6 +6435,7 @@ export default {
                         id: base.id,
                         name: cleanStudioText(ov.name || base.name, 48),
                         status: ['Live', 'Beta', 'Segera Hadir'].includes(ov.status) ? ov.status : base.status,
+                        promoTag: STUDIO_PROMO_TAGS.includes(ov.promoTag) ? ov.promoTag : 'Normal',
                         desc: cleanStudioText(ov.desc || base.desc, 160),
                         href: base.href,
                         avgRating: Math.round(avg * 10) / 10,
@@ -6433,6 +6443,25 @@ export default {
                     });
                 }
                 return merged;
+            };
+            const loadStudioWeeklyTarget = async () => {
+                const raw = await kvGetJson(kv, STUDIO_TARGET_KEY).catch(() => null);
+                if (!raw || typeof raw !== 'object') {
+                    return {
+                        title: 'Uji Portal Resmi PT SISTEM ALTA v2.11.0',
+                        desc: 'Coba seluruh pilar portal & laporkan bug lewat QA Bounty.',
+                        progress: 40,
+                        rewardLabel: 'Gelar Tester Emas',
+                        updatedAt: 0
+                    };
+                }
+                return {
+                    title: cleanStudioText(raw.title || 'Target Studio Mingguan', 72),
+                    desc: cleanStudioText(raw.desc || '', 160),
+                    progress: Math.max(0, Math.min(100, parseInt(raw.progress, 10) || 0)),
+                    rewardLabel: cleanStudioText(raw.rewardLabel || '', 48),
+                    updatedAt: Number(raw.updatedAt) || 0
+                };
             };
 
             if (path === '/studio/profile' && request.method === 'GET') {
@@ -6477,6 +6506,12 @@ export default {
                     skills: Array.isArray(rawProf.skills) ? Array.from(new Set(rawProf.skills.filter(s => allowedSkills.includes(s)))).slice(0, 2) : [],
                     roleStatus: (existing && existing.roleStatus) ? existing.roleStatus : 'Pelanggan',
                     companyTitle: (existing && existing.companyTitle) ? existing.companyTitle : null,
+                    team: (existing && existing.team) ? existing.team : '',
+                    teamColor: (existing && existing.teamColor) ? existing.teamColor : '',
+                    isTeamLead: Boolean(existing && existing.isTeamLead),
+                    frameId: (existing && PT_ALLOWED_FRAMES.includes(existing.frameId || '')) ? (existing.frameId || '') : '',
+                    studioTitle: (existing && PT_ALLOWED_STUDIO_TITLES.includes(existing.studioTitle || '')) ? (existing.studioTitle || '') : '',
+                    soundTickets: existing ? Math.max(0, Math.min(3, parseInt(existing.soundTickets, 10) || 0)) : 0,
                     joinedAt: (existing && existing.joinedAt) ? existing.joinedAt : cleanStudioText(rawProf.joinedAt || '', 12),
                     updatedAt: now
                 };
@@ -6488,8 +6523,8 @@ export default {
             }
 
             if (path === '/studio/catalog' && request.method === 'GET') {
-                const catalog = await loadStudioCatalogMerged();
-                return jsonResponse({ ok: true, catalog, serverTime: Date.now() }, 200, STUDIO_NO_STORE_HEADERS);
+                const [catalog, weeklyTarget] = await Promise.all([loadStudioCatalogMerged(), loadStudioWeeklyTarget()]);
+                return jsonResponse({ ok: true, catalog, weeklyTarget, serverTime: Date.now() }, 200, STUDIO_NO_STORE_HEADERS);
             }
 
             if (path === '/studio/catalog' && request.method === 'POST') {
@@ -6507,6 +6542,7 @@ export default {
                         id: it.id,
                         name: cleanStudioText(it.name || '', 48),
                         status: ['Live', 'Beta', 'Segera Hadir'].includes(it.status) ? it.status : 'Live',
+                        promoTag: STUDIO_PROMO_TAGS.includes(it.promoTag) ? it.promoTag : 'Normal',
                         desc: cleanStudioText(it.desc || '', 160)
                     };
                     if (idx >= 0) prev[idx] = rec; else prev.push(rec);
@@ -6514,6 +6550,28 @@ export default {
                 await kv.setItem(STUDIO_CATALOG_KEY, JSON.stringify(prev));
                 const merged = await loadStudioCatalogMerged();
                 return jsonResponse({ ok: true, catalog: merged, serverTime: Date.now() }, 200, STUDIO_NO_STORE_HEADERS);
+            }
+
+            if (path === '/studio/target' && request.method === 'GET') {
+                const weeklyTarget = await loadStudioWeeklyTarget();
+                return jsonResponse({ ok: true, weeklyTarget, serverTime: Date.now() }, 200, STUDIO_NO_STORE_HEADERS);
+            }
+
+            if (path === '/studio/target' && request.method === 'POST') {
+                const auth = await checkAdminOrMasterAuth(request, env, kv, true);
+                if (!auth.ok) return jsonResponse({ ok: false, error: auth.error }, auth.status || 401, STUDIO_NO_STORE_HEADERS);
+                const body = await request.json().catch(() => null);
+                const title = cleanStudioText(body && body.title, 72);
+                if (!title) return jsonResponse({ ok: false, error: 'Judul target mingguan wajib diisi.' }, 400, STUDIO_NO_STORE_HEADERS);
+                const weeklyTarget = {
+                    title,
+                    desc: cleanStudioText(body && body.desc, 160),
+                    progress: Math.max(0, Math.min(100, parseInt(body && body.progress, 10) || 0)),
+                    rewardLabel: cleanStudioText(body && body.rewardLabel, 48),
+                    updatedAt: Date.now()
+                };
+                await kv.setItem(STUDIO_TARGET_KEY, JSON.stringify(weeklyTarget));
+                return jsonResponse({ ok: true, weeklyTarget, serverTime: Date.now() }, 200, STUDIO_NO_STORE_HEADERS);
             }
 
             if (path === '/studio/reviews' && request.method === 'GET') {
@@ -6885,6 +6943,9 @@ export default {
                         team: emp.status === 'terminated' ? '' : (team ? team.name : ''),
                         teamColor: team ? team.colorTag : '',
                         isTeamLead: emp.status === 'terminated' ? false : isLead,
+                        frameId: PT_ALLOWED_FRAMES.includes(emp.frameId || '') ? (emp.frameId || '') : '',
+                        studioTitle: PT_ALLOWED_STUDIO_TITLES.includes(emp.studioTitle || '') ? (emp.studioTitle || '') : '',
+                        soundTickets: Math.max(0, Math.min(3, parseInt(emp.soundTickets, 10) || 0)),
                         updatedAt: now
                     });
                     await kv.setItem(pKey, JSON.stringify(nextProf));
@@ -6949,8 +7010,11 @@ export default {
 
                 // 1) PUBLIC SUMMARY (no real playerId/accountId)
                 if (path === '/pt-alta/public/summary' && request.method === 'GET') {
-                    const [meta, jobs, teams, emps, vote] = await Promise.all([
-                        loadPtMeta(), loadPtJobs(), loadPtTeams(), loadPtList(PT_EMPLOYEES_KEY), kvGetJson(kv, PT_VOTE_KEY).catch(() => null)
+                    const [meta, jobs, teams, emps, vote, letters, weeklyTarget] = await Promise.all([
+                        loadPtMeta(), loadPtJobs(), loadPtTeams(), loadPtList(PT_EMPLOYEES_KEY),
+                        kvGetJson(kv, PT_VOTE_KEY).catch(() => null),
+                        loadPtList(PT_LETTERS_KEY),
+                        loadStudioWeeklyTarget()
                     ]);
                     const { jm, tm } = indexMaps(jobs, teams);
                     const activePub = emps.filter(e => e && e.status === 'active').map(e => ptPublicEmployee(e, tm, jm));
@@ -6965,6 +7029,15 @@ export default {
                         id: vote.id, question: vote.question,
                         options: (vote.options || []).map(o => ({ id: o.id, label: o.label, count: Array.isArray(o.voters) ? o.voters.length : 0 })),
                         endsAt: vote.endsAt || 0
+                    } : null;
+                    const pubMemoRaw = letters.find(l => l && l.type === 'MEMO' && !l.targetMemberCode) || null;
+                    const latestMemo = pubMemoRaw ? {
+                        letterNo: pubMemoRaw.letterNo,
+                        tag: pubMemoRaw.tag || 'INFO',
+                        title: cleanStudioText(pubMemoRaw.title || '', 70),
+                        body: cleanStudioText(pubMemoRaw.body || '', 240),
+                        wita: pubMemoRaw.wita || '',
+                        createdAt: pubMemoRaw.createdAt || 0
                     } : null;
                     return jsonResponse({
                         ok: true,
@@ -6981,6 +7054,8 @@ export default {
                         employeeCount: activePub.length,
                         leaderboards,
                         vote: safeVote,
+                        latestMemo,
+                        weeklyTarget,
                         serverTime: now
                     }, 200, STUDIO_NO_STORE_HEADERS);
                 }
@@ -7519,26 +7594,32 @@ export default {
                         const jobObj = jobs.find(j => j.id === body.jobId) || jobs[jobs.length - 1] || PT_DEFAULT_JOBS[5];
                         const teamId = ptSanitizeId(body.teamId || (teams[0] ? teams[0].id : ''), '');
                         const mc = cleanStudioText((prof && prof.memberCode) || `ALTA-${aid.slice(-4)}`, 12);
+                        const nextRole = body.roleStatus === 'Magang' ? 'Magang' : 'Karyawan Tetap';
                         const emp = existing ? Object.assign(existing, {
                             status: 'active',
-                            roleStatus: body.roleStatus === 'Magang' ? 'Magang' : 'Karyawan Tetap',
+                            roleStatus: nextRole,
                             jobId: jobObj.id,
                             companyTitle: cleanStudioText(body.companyTitle || jobObj.name, 30),
                             teamId,
                             salaryGold: Math.max(0, Math.min(500000, Math.floor(Number(body.salaryGold) || jobObj.defaultSalaryGold || 0))),
                             hireSource: cleanStudioText(body.hireSource || 'MANUAL', 24),
+                            probationEndAt: nextRole === 'Magang' ? (now + 7 * 86400000) : 0,
+                            probationTargetMissions: nextRole === 'Magang' ? 3 : 0,
                             updatedAt: now
                         }) : {
                             accountId: aid,
                             memberCode: mc,
                             nickname: cleanStudioText(body.nickname || (prof && prof.nickname) || pDoc.playerName || 'Karyawan', 24),
                             nikFiktif: cleanStudioText((prof && prof.nikFiktif) || '', 24),
-                            roleStatus: body.roleStatus === 'Magang' ? 'Magang' : 'Karyawan Tetap',
+                            roleStatus: nextRole,
                             jobId: jobObj.id,
                             companyTitle: cleanStudioText(body.companyTitle || jobObj.name, 30),
                             teamId,
                             salaryGold: Math.max(0, Math.min(500000, Math.floor(Number(body.salaryGold) || jobObj.defaultSalaryGold || 0))),
                             spCount: 0, streak: 0, attendanceDays: 0, missionsDone: 0, projectsDone: 0, recruitAccCount: 0, bestCount: 0,
+                            frameId: '', studioTitle: '', soundTickets: 0,
+                            probationEndAt: nextRole === 'Magang' ? (now + 7 * 86400000) : 0,
+                            probationTargetMissions: nextRole === 'Magang' ? 3 : 0,
                             hireSource: cleanStudioText(body.hireSource || 'MANUAL', 24),
                             status: 'active',
                             joinedAt: ptWitaParts(now).ymd,
@@ -7616,6 +7697,36 @@ export default {
                         } else if (act === 'praise') {
                             letters.unshift({ id: `LTR_${now.toString(36).toUpperCase()}`, letterNo: nextLetterNumber(meta, 'APPR'), type: 'MEMO', tag: 'BONUS', title: `Pujian Bos untuk ${emp.nickname}`, body: cleanStudioText(body.note || 'Kerja luar biasa, pertahankan!', 180), status: 'ISSUED', targetMemberCode: emp.memberCode, wita: `${ptWitaParts(now).ymd} ${ptWitaParts(now).hm} WITA`, createdAt: now });
                             msg = `Pujian dikirim ke ${emp.nickname}.`;
+                        } else if (act === 'grant_perk') {
+                            const fId = String(body.frameId !== undefined ? body.frameId : (emp.frameId || '')).trim();
+                            const sTitle = String(body.studioTitle !== undefined ? body.studioTitle : (emp.studioTitle || '')).trim();
+                            const sTickets = body.soundTickets !== undefined ? Math.max(0, Math.min(3, parseInt(body.soundTickets, 10) || 0)) : Math.max(0, Math.min(3, parseInt(emp.soundTickets, 10) || 0));
+                            emp.frameId = PT_ALLOWED_FRAMES.includes(fId) ? fId : '';
+                            emp.studioTitle = PT_ALLOWED_STUDIO_TITLES.includes(sTitle) ? sTitle : '';
+                            emp.soundTickets = sTickets;
+                            msg = `Hadiah non-gold ${emp.nickname} diperbarui (Frame=${emp.frameId || '-'}, Gelar=${emp.studioTitle || '-'}, Tiket MP3=${sTickets}).`;
+                        } else if (act === 'probation_promote') {
+                            emp.roleStatus = 'Karyawan Tetap';
+                            emp.probationEndAt = 0;
+                            emp.probationTargetMissions = 0;
+                            if (emp.jobId === 'magang') {
+                                const staffJob = jobs.find(j => j.id === 'staff') || sortedJobs[1] || sortedJobs[0];
+                                if (staffJob) { emp.jobId = staffJob.id; emp.companyTitle = staffJob.name; }
+                            }
+                            letters.unshift({ id: `LTR_${now.toString(36).toUpperCase()}`, letterNo: nextLetterNumber(meta, 'SK'), type: 'SK', tag: 'PROMOSI', title: `SK Pengangkatan Tetap — ${emp.nickname}`, body: cleanStudioText(body.note || 'Masa percobaan lulus! Resmi diangkat menjadi Karyawan Tetap PT SISTEM ALTA.', 180), status: 'ISSUED', targetMemberCode: emp.memberCode, wita: `${ptWitaParts(now).ymd} ${ptWitaParts(now).hm} WITA`, createdAt: now });
+                            msg = `${emp.nickname} resmi diangkat Karyawan Tetap!`;
+                        } else if (act === 'probation_extend') {
+                            const baseEnd = Math.max(now, Number(emp.probationEndAt) || now);
+                            emp.roleStatus = 'Magang';
+                            emp.probationEndAt = baseEnd + 7 * 86400000;
+                            emp.probationTargetMissions = Math.max(3, parseInt(emp.probationTargetMissions, 10) || 3);
+                            msg = `Masa magang ${emp.nickname} diperpanjang +7 hari.`;
+                        } else if (act === 'probation_end') {
+                            emp.status = 'terminated';
+                            emp.probationEndAt = 0;
+                            ensureMemberInTeam(teams, '', emp.memberCode);
+                            letters.unshift({ id: `LTR_${now.toString(36).toUpperCase()}`, letterNo: nextLetterNumber(meta, 'SK'), type: 'PHK', tag: 'PHK', title: `Akhir Kontrak Magang — ${emp.nickname}`, body: cleanStudioText(body.reason || 'Kontrak masa percobaan berakhir.', 180), status: 'ISSUED', targetMemberCode: emp.memberCode, wita: `${ptWitaParts(now).ymd} ${ptWitaParts(now).hm} WITA`, createdAt: now });
+                            msg = `Kontrak magang ${emp.nickname} diakhiri.`;
                         } else {
                             return jsonResponse({ ok: false, error: 'Aksi karyawan tidak dikenal.' }, 400, STUDIO_NO_STORE_HEADERS);
                         }
@@ -7799,14 +7910,18 @@ export default {
                             if (body.hireInvitee !== false && l.inviteeAccountId && !emps.some(e => e && e.accountId === l.inviteeAccountId && e.status === 'active')) {
                                 const jobObj = jobs.find(j => j.name.toLowerCase() === String(l.positionTitle || '').toLowerCase()) || jobs[jobs.length - 1] || PT_DEFAULT_JOBS[5];
                                 const tid = l.teamId || (teams[0] ? teams[0].id : '');
+                                const newRole = body.roleStatus === 'Magang' ? 'Magang' : 'Karyawan Tetap';
                                 const newEmp = {
                                     accountId: l.inviteeAccountId,
                                     memberCode: l.inviteeMemberCode || `ALTA-${l.inviteeAccountId.slice(-4)}`,
                                     nickname: l.inviteeName || 'Karyawan Baru',
-                                    nikFiktif: '', roleStatus: body.roleStatus === 'Magang' ? 'Magang' : 'Karyawan Tetap',
+                                    nikFiktif: '', roleStatus: newRole,
                                     jobId: jobObj.id, companyTitle: l.positionTitle || jobObj.name, teamId: tid,
                                     salaryGold: Math.max(0, parseInt(body.salaryGold, 10) || 0),
                                     spCount: 0, streak: 0, attendanceDays: 0, missionsDone: 0, projectsDone: 0, recruitAccCount: 0, bestCount: 0,
+                                    frameId: '', studioTitle: '', soundTickets: 0,
+                                    probationEndAt: newRole === 'Magang' ? (now + 7 * 86400000) : 0,
+                                    probationTargetMissions: newRole === 'Magang' ? 3 : 0,
                                     hireSource: 'REKRUT_SURAT', status: 'active', joinedAt: ptWitaParts(now).ymd, updatedAt: now
                                 };
                                 emps.unshift(newEmp);
@@ -7995,6 +8110,86 @@ export default {
                         await kv.setItem(PT_PAYROLL_KEY, JSON.stringify(payroll));
                         await appendPtAudit('Admin', 'PAYROLL_CANCEL', `${payoutId}: ${reason}`);
                         return jsonResponse({ ok: true, slip, serverTime: now }, 200, STUDIO_NO_STORE_HEADERS);
+                    }
+
+                    if (path === '/pt-alta/admin/ledger' && request.method === 'GET') {
+                        const [payroll, vaultRaw] = await Promise.all([
+                            loadPtList(PT_PAYROLL_KEY),
+                            kvGetJson(kv, ECONOMY_VAULT_KEY).catch(() => null)
+                        ]);
+                        const rows = [];
+                        let expenseTotal = 0;
+                        let pendingTotal = 0;
+                        payroll.forEach(s => {
+                            if (!s) return;
+                            const amt = Math.max(0, Math.floor(Number(s.amountGold) || 0));
+                            if (s.status === 'PAID') {
+                                expenseTotal += amt;
+                                rows.push({
+                                    type: 'EXPENSE',
+                                    payoutId: s.payoutId,
+                                    category: s.category || 'GAJI',
+                                    label: cleanStudioText(`${s.label || 'Payroll'} · ${s.nickname || ''}`, 96),
+                                    amountGold: amt,
+                                    source: s.walletSource || 'vault',
+                                    ts: Number(s.paidAt || s.createdAt) || 0,
+                                    wita: s.wita || `${ptWitaParts(s.paidAt || s.createdAt || now).ymd} ${ptWitaParts(s.paidAt || s.createdAt || now).hm} WITA`
+                                });
+                            } else if (s.status === 'PENDING') {
+                                pendingTotal += amt;
+                                rows.push({
+                                    type: 'PENDING',
+                                    payoutId: s.payoutId,
+                                    category: s.category || 'GAJI',
+                                    label: cleanStudioText(`${s.label || 'Payroll'} · ${s.nickname || ''}`, 96),
+                                    amountGold: amt,
+                                    source: s.walletSource || 'vault',
+                                    ts: Number(s.createdAt) || 0,
+                                    wita: s.wita || `${ptWitaParts(s.createdAt || now).ymd} ${ptWitaParts(s.createdAt || now).hm} WITA`
+                                });
+                            }
+                        });
+                        // Read-only vault inflows (tax/interview/ticket/deposit) — zero mutation
+                        const txList = (vaultRaw && Array.isArray(vaultRaw.processedTxIds)) ? vaultRaw.processedTxIds : [];
+                        let incomeTotal = 0;
+                        txList.forEach(tx => {
+                            if (!tx || typeof tx !== 'object') return;
+                            const tType = String(tx.type || '').toUpperCase();
+                            const g = Math.max(0, Math.floor(Number(tx.gold) || 0));
+                            if (g <= 0) return;
+                            if (/TAX|FEE|TICKET|SHOP|BUY|INTERVIEW_TICKET|DEPOSIT|REVENUE|MINT/.test(tType) && !/PAYROLL|REWARD|PRIZE/.test(tType)) {
+                                incomeTotal += g;
+                                const ts = Number(tx.ts) || 0;
+                                rows.push({
+                                    type: 'INCOME',
+                                    payoutId: String(tx.txId || '').slice(0, 48),
+                                    category: tType.slice(0, 24),
+                                    label: cleanStudioText(`Masuk Kas (${tType})`, 96),
+                                    amountGold: g,
+                                    source: tx.source || 'vault',
+                                    ts,
+                                    wita: ts ? `${ptWitaParts(ts).ymd} ${ptWitaParts(ts).hm} WITA` : '-'
+                                });
+                            }
+                        });
+                        rows.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+                        const net = incomeTotal - expenseTotal;
+                        const status = net > 0 ? 'SURPLUS' : (net < 0 ? 'DEFISIT' : 'IMPAS');
+                        return jsonResponse({
+                            ok: true,
+                            incomeTotal,
+                            expenseTotal,
+                            pendingTotal,
+                            net,
+                            status,
+                            vaultSnapshot: vaultRaw ? {
+                                adminVaultGold: Number(vaultRaw.adminVaultGold) || 0,
+                                towerPoolGold: Number(vaultRaw.towerPoolGold) || 0,
+                                quizPoolGold: Number(vaultRaw.quizPoolGold) || 0
+                            } : null,
+                            rows: rows.slice(0, 20),
+                            serverTime: now
+                        }, 200, STUDIO_NO_STORE_HEADERS);
                     }
 
                     if (path === '/pt-alta/admin/backup' && request.method === 'GET') {

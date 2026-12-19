@@ -411,3 +411,460 @@
     gap: 8px;
     flex-wrap: wrap;
 }
+
+/* ==========================================================================
+   PART 3 — Official PT SISTEM ALTA Corporate Portal (index.html clean-slate)
+   Mobile-first 360px–412px, Clean Enterprise Dark, 0 horizontal overflow
+   ========================================================================== */
+html.pt-portal-root,
+body.pt-portal-body {
+    margin: 0;
+    padding: 0;
+    background: #070b14;
+    color: #e2e8f0;
+    font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+}
+
+.pt-portal-body *,
+.pt-portal-body *::before,
+.pt-portal-body *::after {
+    box-sizing: border-box;
+}
+
+.pt-portal-header {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    background: rgba(11, 17, 32, 0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(245, 158, 11, 0.25);
+}
+
+.pt-brand-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.pt-brand-mark {
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, #f59e0b 0%, #b45309 100%);
+    color: #0b1120;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25);
+}
+
+.pt-brand-text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+}
+
+.pt-brand-name {
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    color: #f8fafc;
+    white-space: nowrap;
+}
+
+.pt-brand-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 2px;
+    font-size: 10px;
+    color: #94a3b8;
+}
+
+.pt-ver-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(245, 158, 11, 0.16);
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    color: #fde68a;
+    font-size: 9.5px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.pt-hdr-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex: 0 0 auto;
+}
+
+.pt-online-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 30px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.45);
+    color: #a7f3d0;
+    font-size: 10px;
+    font-weight: 800;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.pt-online-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #10b981;
+    flex: 0 0 6px;
+}
+
+.pt-hdr-icon-btn {
+    min-width: 32px;
+    height: 32px;
+    padding: 0 7px;
+    border-radius: 8px;
+    border: 1px solid #263248;
+    background: #111827;
+    color: #e2e8f0;
+    font-size: 13px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.pt-hdr-icon-btn:hover {
+    border-color: rgba(245, 158, 11, 0.55);
+    background: #172033;
+}
+
+.pt-portal-main {
+    width: 100%;
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 12px 12px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.pt-portal-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 2px 2px 0;
+}
+
+.pt-portal-subtitle {
+    font-size: 11px;
+    color: #94a3b8;
+    margin: 0;
+}
+
+/* Mini Profile Card */
+.pt-mini-card {
+    background: linear-gradient(155deg, #0f172a 0%, #111827 70%, #1c1917 100%);
+    border: 1.5px solid #263248;
+    border-radius: 14px;
+    padding: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.pt-mini-top {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+}
+
+.pt-mini-avatar {
+    width: 54px;
+    height: 54px;
+    flex: 0 0 54px;
+    border-radius: 11px;
+    overflow: hidden;
+    border: 2px solid #334155;
+    background: #0b1120;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.pt-mini-avatar img,
+.pt-mini-avatar svg {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.pt-mini-info {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.pt-mini-name {
+    font-size: 15px;
+    font-weight: 800;
+    color: #f8fafc;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pt-mini-code {
+    font-size: 10.5px;
+    font-family: ui-monospace, monospace;
+    color: #fbbf24;
+    margin-top: 2px;
+}
+
+.pt-mini-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 6px;
+}
+
+.pt-mini-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding-top: 8px;
+    border-top: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+/* 4 Non-Gold KTP/CV Frames */
+.pt-frame-gold_exclusive {
+    border-color: #f59e0b !important;
+    box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.4), 0 8px 24px rgba(245, 158, 11, 0.18);
+}
+.pt-frame-qa_blue {
+    border-color: #38bdf8 !important;
+    box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.4), 0 8px 24px rgba(56, 189, 248, 0.16);
+}
+.pt-frame-neon_sound {
+    border-color: #c084fc !important;
+    box-shadow: 0 0 0 1px rgba(192, 132, 252, 0.45), 0 8px 24px rgba(192, 132, 252, 0.2);
+}
+.pt-frame-cardboard_copy {
+    border-color: #a87b4f !important;
+    border-style: dashed !important;
+    box-shadow: 0 6px 18px rgba(168, 123, 79, 0.18);
+}
+
+/* 2x2 Pillar Quick Access */
+.pt-pillar-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+}
+
+.pt-pillar-btn {
+    min-height: 76px;
+    padding: 12px 11px;
+    border-radius: 12px;
+    border: 1px solid #263248;
+    background: #0f172a;
+    color: #f8fafc;
+    text-decoration: none;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    cursor: pointer;
+    font-family: inherit;
+    min-width: 0;
+    transition: border-color 0.15s ease, transform 0.12s ease;
+}
+
+.pt-pillar-btn:active { transform: scale(0.98); }
+.pt-pillar-btn:hover { border-color: rgba(245, 158, 11, 0.6); }
+
+.pt-pillar-btn.is-gold {
+    background: linear-gradient(155deg, rgba(245, 158, 11, 0.14), #0f172a);
+    border-color: rgba(245, 158, 11, 0.45);
+}
+
+.pt-pillar-btn.is-cyan {
+    background: linear-gradient(155deg, rgba(56, 189, 248, 0.12), #0f172a);
+    border-color: rgba(56, 189, 248, 0.35);
+}
+
+.pt-pillar-btn.is-green {
+    background: linear-gradient(155deg, rgba(16, 185, 129, 0.12), #0f172a);
+    border-color: rgba(16, 185, 129, 0.35);
+}
+
+.pt-pillar-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: #f8fafc;
+    line-height: 1.25;
+}
+
+.pt-pillar-sub {
+    font-size: 10.5px;
+    color: #94a3b8;
+    line-height: 1.3;
+}
+
+/* Announcement & Weekly Target */
+.pt-target-card {
+    background: #0f172a;
+    border: 1px solid #1e293b;
+    border-radius: 13px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.pt-memo-box {
+    padding: 8px 10px;
+    border-radius: 9px;
+    background: rgba(245, 158, 11, 0.08);
+    border-left: 3px solid #f59e0b;
+    font-size: 11.5px;
+    color: #e2e8f0;
+    line-height: 1.4;
+}
+
+/* Compact Footer */
+.pt-portal-footer {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 4px;
+    border-top: 1px solid #1e293b;
+}
+
+.pt-footer-links {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.pt-footer-btn {
+    min-height: 40px;
+    padding: 4px 6px;
+    border-radius: 9px;
+    border: 1px solid #1e293b;
+    background: #0b1120;
+    color: #cbd5e1;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-align: center;
+    cursor: pointer;
+    font-family: inherit;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.2;
+}
+
+.pt-footer-btn:hover { border-color: #475569; color: #f8fafc; }
+
+.pt-footer-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 10px;
+    color: #64748b;
+    flex-wrap: wrap;
+}
+
+/* Promo badge pills for Etalase */
+.alta-promo-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    background: rgba(244, 63, 94, 0.2);
+    border: 1px solid rgba(244, 63, 94, 0.55);
+    color: #fecdd3;
+    margin-bottom: 5px;
+}
+
+.alta-promo-pill.is-update { background: rgba(56, 189, 248, 0.18); border-color: rgba(56, 189, 248, 0.5); color: #bae6fd; }
+.alta-promo-pill.is-event { background: rgba(168, 85, 247, 0.2); border-color: rgba(168, 85, 247, 0.5); color: #e9d5ff; }
+.alta-promo-pill.is-bounty { background: rgba(245, 158, 11, 0.2); border-color: rgba(245, 158, 11, 0.55); color: #fde68a; }
+
+/* Studio Ledger Bars in Admin */
+.pt-ledger-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 8px 0;
+}
+
+.pt-ledger-bar-track {
+    height: 12px;
+    width: 100%;
+    background: #1e293b;
+    border-radius: 999px;
+    overflow: hidden;
+    display: flex;
+}
+
+.pt-ledger-bar-in {
+    height: 100%;
+    background: linear-gradient(90deg, #10b981, #34d399);
+}
+
+.pt-ledger-bar-out {
+    height: 100%;
+    background: linear-gradient(90deg, #ef4444, #f97316);
+}
+
+.pt-ledger-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 0;
+    border-top: 1px dashed rgba(148, 163, 184, 0.16);
+    font-size: 11px;
+}
+
+@media (max-width: 375px) {
+    .pt-portal-header { padding: 8px 9px; gap: 5px; }
+    .pt-brand-name { font-size: 12px; }
+    .pt-online-pill { padding: 0 6px; font-size: 9.5px; }
+    .pt-hdr-icon-btn { min-width: 29px; height: 29px; padding: 0 5px; font-size: 12px; }
+    .pt-pillar-title { font-size: 12px; }
+}

@@ -9,10 +9,12 @@
 
     const API_BASE = 'https://alta-social-backend.opguwehmc.workers.dev';
     let catalogCache = [];
+    let weeklyTargetCache = null;
     let qaCache = [];
     let appealsCache = [];
     let activeFilterCat = 'ALL';
     let searchTerm = '';
+    const PROMO_TAGS = ['Normal', 'PROMO', 'EVENT', 'DOUBLE QA BOUNTY', 'UPDATE BARU'];
 
     function $(id) { return document.getElementById(id); }
 
@@ -57,7 +59,10 @@
         try {
             const res = await fetch(`${API_BASE}/studio/catalog?t=${Date.now()}`, { cache: 'no-store' });
             const d = await res.json().catch(() => null);
-            if (res.ok && d && d.ok && Array.isArray(d.catalog)) catalogCache = d.catalog;
+            if (res.ok && d && d.ok) {
+                if (Array.isArray(d.catalog)) catalogCache = d.catalog;
+                if (d.weeklyTarget) weeklyTargetCache = d.weeklyTarget;
+            }
         } catch (_) {}
         return catalogCache;
     }
@@ -140,6 +145,50 @@
         const box = $('it-studio-catalog-list');
         if (!box) return;
         clearEl(box);
+
+        // Weekly Target Studio Editor (Part 3)
+        const wt = weeklyTargetCache || { title: 'Uji Portal Resmi PT SISTEM ALTA v2.11.0', desc: '', progress: 40, rewardLabel: '' };
+        const wtBox = el('div', 'it-row');
+        const wtHead = el('div', 'it-row-head');
+        wtHead.appendChild(el('strong', '', '🎯 Target Studio Mingguan (Portal Utama)'));
+        wtHead.appendChild(el('span', 'it-pill is-warn', `${Math.max(0, Math.min(100, parseInt(wt.progress, 10) || 0))}%`));
+        wtBox.appendChild(wtHead);
+
+        const wtTitle = el('input', 'inp'); wtTitle.maxLength = 72; wtTitle.placeholder = 'Judul target mingguan...'; wtTitle.value = wt.title || '';
+        const wtDesc = el('input', 'inp'); wtDesc.maxLength = 160; wtDesc.placeholder = 'Deskripsi singkat...'; wtDesc.value = wt.desc || '';
+        const wtGrid = el('div', 'it-grid-2');
+        const wtProg = el('input', 'inp'); wtProg.type = 'number'; wtProg.min = '0'; wtProg.max = '100'; wtProg.value = String(wt.progress || 0); wtProg.placeholder = 'Progres 0-100';
+        const wtRew = el('input', 'inp'); wtRew.maxLength = 48; wtRew.placeholder = 'Label Hadiah (mis. Gelar Tester Emas)'; wtRew.value = wt.rewardLabel || '';
+        wtGrid.appendChild(wtProg); wtGrid.appendChild(wtRew);
+        const wtSave = el('button', 'it-btn it-btn-sm it-btn-cyan', '💾 Simpan Target Mingguan');
+        wtSave.type = 'button';
+        wtSave.onclick = async () => {
+            try {
+                const res = await fetch(`${API_BASE}/studio/target`, {
+                    method: 'POST',
+                    headers: getAuthHeaders(),
+                    body: JSON.stringify({
+                        title: wtTitle.value,
+                        desc: wtDesc.value,
+                        progress: Math.max(0, Math.min(100, parseInt(wtProg.value, 10) || 0)),
+                        rewardLabel: wtRew.value
+                    })
+                });
+                const d = await res.json().catch(() => null);
+                if (!res.ok || !d || !d.ok) return toast((d && d.error) || 'Gagal simpan target.', true);
+                weeklyTargetCache = d.weeklyTarget;
+                toast('Target Studio Mingguan diperbarui.', false);
+                renderCatalogEditor();
+            } catch (_) {
+                toast('Koneksi gagal.', true);
+            }
+        };
+        wtBox.appendChild(wtTitle);
+        wtBox.appendChild(wtDesc);
+        wtBox.appendChild(wtGrid);
+        wtBox.appendChild(wtSave);
+        box.appendChild(wtBox);
+
         if (!catalogCache.length) {
             box.appendChild(el('div', 'muted', 'Katalog belum dimuat. Klik Muat Ulang.'));
             return;
@@ -161,6 +210,13 @@
                 if (st === item.status) o.selected = true;
                 statusSel.appendChild(o);
             });
+            const promoSel = el('select', 'sel');
+            PROMO_TAGS.forEach(tg => {
+                const o = el('option', '', `Label Promo: ${tg}`);
+                o.value = tg;
+                if (tg === (item.promoTag || 'Normal')) o.selected = true;
+                promoSel.appendChild(o);
+            });
             const descInp = el('textarea', 'tx');
             descInp.value = item.desc || '';
             descInp.maxLength = 160;
@@ -172,7 +228,7 @@
                     const res = await fetch(`${API_BASE}/studio/catalog`, {
                         method: 'POST',
                         headers: getAuthHeaders(),
-                        body: JSON.stringify({ item: { id: item.id, name: nameInp.value, status: statusSel.value, desc: descInp.value } })
+                        body: JSON.stringify({ item: { id: item.id, name: nameInp.value, status: statusSel.value, promoTag: promoSel.value, desc: descInp.value } })
                     });
                     const d = await res.json().catch(() => null);
                     if (!res.ok || !d || !d.ok) return toast((d && d.error) || 'Gagal simpan katalog.', true);
@@ -188,6 +244,7 @@
             fGrid.appendChild(nameInp);
             fGrid.appendChild(statusSel);
             row.appendChild(fGrid);
+            row.appendChild(promoSel);
             row.appendChild(descInp);
             row.appendChild(saveBtn);
             box.appendChild(row);

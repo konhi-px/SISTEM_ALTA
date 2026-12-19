@@ -9,9 +9,26 @@
 
     const API_BASE = 'https://alta-social-backend.opguwehmc.workers.dev';
     let state = null;
+    let ledgerState = null;
+    let ledgerFilter = 'ALL';
     let activeTab = 'recruit';
     let empTeamFilter = '';
     let walletChoice = 'vault';
+    const FRAME_OPTIONS = [
+        ['', 'Tanpa Frame'],
+        ['gold_exclusive', 'Emas Eksklusif'],
+        ['qa_blue', 'Biru QA Verified'],
+        ['neon_sound', 'Neon Sound Studio'],
+        ['cardboard_copy', 'Karton Fotokopi']
+    ];
+    const TITLE_OPTIONS = [
+        ['', 'Tanpa Gelar Studio'],
+        ['Tester Emas', 'Tester Emas'],
+        ['Kepala Fotokopi', 'Kepala Fotokopi'],
+        ['Tangan Kanan Bos', 'Tangan Kanan Bos'],
+        ['Legend Ordal', 'Legend Ordal'],
+        ['Pahlawan Lembur', 'Pahlawan Lembur']
+    ];
 
     function el(tag, cls, text) {
         const n = document.createElement(tag);
@@ -109,7 +126,10 @@
     async function refreshAll() {
         const root = document.getElementById('it-pt-alta-root');
         if (!root) return;
-        const res = await apiGet('/pt-alta/admin/dashboard');
+        const [res, ledRes] = await Promise.all([
+            apiGet('/pt-alta/admin/dashboard'),
+            apiGet('/pt-alta/admin/ledger')
+        ]);
         if (!res.ok || !res.data || !res.data.ok) {
             clearEl(root);
             const c = el('div', 'it-card');
@@ -118,6 +138,7 @@
             return;
         }
         state = res.data;
+        if (ledRes.ok && ledRes.data && ledRes.data.ok) ledgerState = ledRes.data;
         updateNavBadge();
         render();
     }
@@ -370,6 +391,88 @@
                 row.appendChild(phk);
             }
             c.appendChild(row);
+
+            // Kontrak Masa Percobaan (Magang) — Evaluasi
+            if (e.status === 'active' && e.roleStatus === 'Magang') {
+                const endMs = Number(e.probationEndAt) || 0;
+                const daysLeft = endMs > 0 ? Math.ceil((endMs - Date.now()) / 86400000) : 7;
+                const targetM = parseInt(e.probationTargetMissions, 10) || 3;
+                const prBox = el('div', 'it-danger-zone');
+                prBox.style.marginTop = '8px';
+                const prHead = el('div', 'pt-card-head');
+                prHead.appendChild(el('span', 'pt-badge pt-badge-amber', `⏰ Evaluasi Magang · Sisa ${daysLeft <= 0 ? 'Jatuh Tempo' : `${daysLeft} hari`}`));
+                prHead.appendChild(el('span', 'pt-muted', `Misi: ${e.missionsDone || 0}/${targetM}`));
+                prBox.appendChild(prHead);
+                const prRow = el('div', 'pt-btn-row');
+                const btnProm = el('button', 'pt-btn pt-btn-sm pt-btn-ok', 'Angkat Tetap'); btnProm.type = 'button';
+                btnProm.onclick = async () => {
+                    const res = await apiPost('/pt-alta/admin/employee/action', { memberCode: e.memberCode, action: 'probation_promote' });
+                    if (!res.ok || !res.data || !res.data.ok) return toast((res.data && res.data.error) || 'Gagal mengangkat.', true);
+                    toast(res.data.message, false); refreshAll();
+                };
+                const btnExt = el('button', 'pt-btn pt-btn-sm', 'Perpanjang +7 Hari'); btnExt.type = 'button';
+                btnExt.onclick = async () => {
+                    const res = await apiPost('/pt-alta/admin/employee/action', { memberCode: e.memberCode, action: 'probation_extend' });
+                    if (!res.ok || !res.data || !res.data.ok) return toast((res.data && res.data.error) || 'Gagal memperpanjang.', true);
+                    toast(res.data.message, false); refreshAll();
+                };
+                const btnEnd = el('button', 'pt-btn pt-btn-sm pt-btn-danger', 'Akhiri Kontrak'); btnEnd.type = 'button';
+                btnEnd.onclick = () => confirm2Step(`Akhiri kontrak magang ${e.nickname}?`, 'Status akan dinonaktifkan & surat akhir kontrak diterbitkan.', async () => {
+                    const res = await apiPost('/pt-alta/admin/employee/action', { memberCode: e.memberCode, action: 'probation_end', reason: 'Masa percobaan berakhir.' });
+                    if (!res.ok || !res.data || !res.data.ok) return toast((res.data && res.data.error) || 'Gagal mengakhiri.', true);
+                    toast(res.data.message, false); refreshAll();
+                });
+                prRow.appendChild(btnProm); prRow.appendChild(btnExt); prRow.appendChild(btnEnd);
+                prBox.appendChild(prRow);
+                c.appendChild(prBox);
+            }
+
+            // Hadiah Non-Gold (Penyelamat Brankas)
+            if (e.status === 'active') {
+                const perkBox = el('div', 'pt-card');
+                perkBox.style.marginTop = '8px';
+                perkBox.appendChild(el('div', 'pt-muted', '🎁 Hadiah Non-Gold (Penyelamat Brankas — 0 G)'));
+                const pGrid = el('div', 'pt-grid-2');
+                pGrid.style.marginTop = '6px';
+                const fSel = el('select', 'pt-select');
+                FRAME_OPTIONS.forEach(([v, lbl]) => {
+                    const o = document.createElement('option'); o.value = v; o.textContent = lbl;
+                    if (v === (e.frameId || '')) o.selected = true;
+                    fSel.appendChild(o);
+                });
+                const tSel = el('select', 'pt-select');
+                TITLE_OPTIONS.forEach(([v, lbl]) => {
+                    const o = document.createElement('option'); o.value = v; o.textContent = lbl;
+                    if (v === (e.studioTitle || '')) o.selected = true;
+                    tSel.appendChild(o);
+                });
+                pGrid.appendChild(fSel); pGrid.appendChild(tSel);
+                perkBox.appendChild(pGrid);
+                const tkRow = el('div', 'pt-btn-row');
+                const tkSel = el('select', 'pt-select'); tkSel.style.maxWidth = '175px';
+                [0, 1, 2, 3].forEach(n => {
+                    const o = document.createElement('option'); o.value = String(n); o.textContent = `Tiket Sound Studio: ${n}`;
+                    if (n === (parseInt(e.soundTickets, 10) || 0)) o.selected = true;
+                    tkSel.appendChild(o);
+                });
+                const savePerk = el('button', 'pt-btn pt-btn-sm pt-btn-ok', 'Simpan Hadiah'); savePerk.type = 'button';
+                savePerk.onclick = async () => {
+                    const res = await apiPost('/pt-alta/admin/employee/action', {
+                        memberCode: e.memberCode,
+                        action: 'grant_perk',
+                        frameId: fSel.value,
+                        studioTitle: tSel.value,
+                        soundTickets: parseInt(tkSel.value, 10) || 0
+                    });
+                    if (!res.ok || !res.data || !res.data.ok) return toast((res.data && res.data.error) || 'Gagal simpan hadiah.', true);
+                    toast('Hadiah non-gold diperbarui & disinkronkan ke KTP/CV.', false);
+                    refreshAll();
+                };
+                tkRow.appendChild(tkSel); tkRow.appendChild(savePerk);
+                perkBox.appendChild(tkRow);
+                c.appendChild(perkBox);
+            }
+
             box.appendChild(c);
         });
     }
@@ -607,8 +710,59 @@
         box.appendChild(fc);
     }
 
-    // ---------- 6. PAYROLL MANUAL (2-STEP + 3-LAYER WEBAUTHN) ----------
+    // ---------- 6. PAYROLL MANUAL (2-STEP + 3-LAYER WEBAUTHN) & PEMBUKUAN STUDIO ----------
     function renderPayroll(box) {
+        // Pembukuan Studio (Part 3 — Read-only CSS/HTML Bar + 20 Rows)
+        const led = ledgerState || { incomeTotal: 0, expenseTotal: 0, pendingTotal: 0, net: 0, status: 'IMPAS', rows: [] };
+        const lCard = el('div', 'it-card');
+        const lHead = el('div', 'it-card-head');
+        lHead.appendChild(el('span', 'it-card-title', '📊 Pembukuan Studio (Pemasukan vs Pengeluaran PAID)'));
+        const stBadgeTxt = led.status === 'SURPLUS' ? 'SURPLUS (UNTUNG)' : (led.status === 'DEFISIT' ? 'DEFISIT (BONCOS)' : 'IMPAS (0 G)');
+        const stBadgeCls = led.status === 'SURPLUS' ? 'pt-badge-ok' : (led.status === 'DEFISIT' ? 'pt-badge-err' : 'pt-badge-cyan');
+        lHead.appendChild(el('span', `pt-badge ${stBadgeCls}`, stBadgeTxt));
+        lCard.appendChild(lHead);
+
+        const totalVol = Math.max(1, (led.incomeTotal || 0) + (led.expenseTotal || 0));
+        const inPct = Math.round(((led.incomeTotal || 0) / totalVol) * 100);
+        const outPct = Math.round(((led.expenseTotal || 0) / totalVol) * 100);
+        const bars = el('div', 'pt-ledger-bars');
+        const track = el('div', 'pt-ledger-bar-track');
+        const bIn = el('div', 'pt-ledger-bar-in'); bIn.style.width = `${inPct}%`;
+        const bOut = el('div', 'pt-ledger-bar-out'); bOut.style.width = `${outPct}%`;
+        track.appendChild(bIn); track.appendChild(bOut);
+        bars.appendChild(track);
+        bars.appendChild(el('div', 'pt-muted', `Masuk: ${(led.incomeTotal || 0).toLocaleString('id-ID')} G · Keluar (PAID): ${(led.expenseTotal || 0).toLocaleString('id-ID')} G · Pending: ${(led.pendingTotal || 0).toLocaleString('id-ID')} G · Net: ${(led.net || 0).toLocaleString('id-ID')} G`));
+        lCard.appendChild(bars);
+
+        const fRow = el('div', 'pt-adm-filter-row');
+        [['ALL', 'Semua'], ['INCOME', 'Pemasukan'], ['EXPENSE', 'Pengeluaran'], ['PENDING', 'Pending']].forEach(([val, lbl]) => {
+            const fb = el('button', `pt-btn pt-btn-sm${ledgerFilter === val ? ' pt-btn-amber' : ''}`, lbl);
+            fb.type = 'button';
+            fb.onclick = () => { ledgerFilter = val; render(); };
+            fRow.appendChild(fb);
+        });
+        lCard.appendChild(fRow);
+
+        const fRows = (led.rows || []).filter(r => ledgerFilter === 'ALL' || r.type === ledgerFilter);
+        if (!fRows.length) {
+            lCard.appendChild(el('div', 'pt-muted', 'Belum ada transaksi untuk filter ini.'));
+        } else {
+            fRows.slice(0, 20).forEach(r => {
+                const rr = el('div', 'pt-ledger-row');
+                const left = el('div', '');
+                left.appendChild(el('div', '', r.label || r.category));
+                left.appendChild(el('div', 'pt-muted', `${r.type} · ${r.wita || '-'}`));
+                const amtColor = r.type === 'INCOME' ? '#6ee7b7' : (r.type === 'EXPENSE' ? '#fca5a5' : '#fde68a');
+                const sign = r.type === 'INCOME' ? '+' : (r.type === 'EXPENSE' ? '-' : '');
+                const right = el('strong', '', `${sign}${(Number(r.amountGold) || 0).toLocaleString('id-ID')} G`);
+                right.style.color = amtColor;
+                right.style.whiteSpace = 'nowrap';
+                rr.appendChild(left); rr.appendChild(right);
+                lCard.appendChild(rr);
+            });
+        }
+        box.appendChild(lCard);
+
         const top = el('div', 'it-card');
         top.appendChild(el('div', 'it-card-title', '💰 Payroll & Kas Perusahaan (Tanpa Auto-Deduct)'));
         const selW = el('select', 'pt-select');

@@ -267,6 +267,10 @@
                 top.appendChild(el('div', 'alta-cat-title', item.name));
                 top.appendChild(el('span', statusBadgeClass(item.status), item.status));
                 card.appendChild(top);
+                if (item.promoTag && item.promoTag !== 'Normal') {
+                    const pCls = item.promoTag === 'UPDATE BARU' ? ' is-update' : (item.promoTag === 'EVENT' ? ' is-event' : (item.promoTag === 'DOUBLE QA BOUNTY' ? ' is-bounty' : ''));
+                    card.appendChild(el('span', `alta-promo-pill${pCls}`, item.promoTag));
+                }
                 card.appendChild(el('div', 'alta-cat-desc', item.desc || ''));
                 const meta = el('div', 'alta-cat-meta');
                 const avg = Number(item.avgRating) || 0;

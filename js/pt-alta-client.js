@@ -40,14 +40,15 @@
             const raw = global.localStorage && global.localStorage.getItem(SAVE_KEY);
             if (raw) {
                 const parsed = JSON.parse(raw);
-                playerId = String((parsed && (parsed.accountId || parsed.playerId)) || '').trim().toUpperCase();
-                playerSecret = String((parsed && parsed.playerSecret) || '').trim();
+                const pObj = (parsed && parsed.player && typeof parsed.player === 'object') ? parsed.player : {};
+                playerId = String((parsed && (parsed.accountId || parsed.playerId)) || pObj.accountId || pObj.playerId || '').trim().toUpperCase();
+                playerSecret = String((parsed && parsed.playerSecret) || pObj.playerSecret || '').trim();
             }
             if (!playerSecret) {
                 playerSecret = String((global.localStorage && global.localStorage.getItem(PLAYER_KEY_STORAGE)) || '').trim();
             }
         } catch (_) {}
-        return { playerId, playerSecret, isVerified: Boolean(/^ALTA-[A-Z0-9]{4,10}$/.test(playerId) && playerSecret.length >= 6) };
+        return { playerId, playerSecret, isVerified: Boolean(/^ALTA-[A-Z0-9]{4,12}$/.test(playerId) && playerSecret.length >= 6) };
     }
 
     function showBannerMsg(txt, isErr) {
@@ -890,13 +891,311 @@
         } catch (_) {}
     }
 
+    // ======================================================================
+    // PART 3 — Clean-Slate Portal Home Controller (index.html)
+    // 1 single on-demand fetch to /pt-alta/public/summary (0 extra polling)
+    // Non-destructive SISTEM_ALTA_CANON_V6 login/switch account modal
+    // ======================================================================
+    const FRAME_LABELS = {
+        gold_exclusive: 'Frame Emas Eksklusif',
+        qa_blue: 'Frame QA Verified',
+        neon_sound: 'Frame Neon Sound',
+        cardboard_copy: 'Frame Karton Fotokopi'
+    };
+
+    function renderPortalMiniProfile() {
+        const card = document.getElementById('pt-portal-profile-card');
+        if (!card) return;
+        const prof = (global.ALTA_PROFILE && typeof global.ALTA_PROFILE.getOrCreateProfile === 'function')
+            ? global.ALTA_PROFILE.getOrCreateProfile()
+            : { nickname: 'Warga ALTA', memberCode: 'ALTA-0000', roleStatus: 'Pelanggan', avatarId: 'av1', photoDataUrl: '' };
+
+        card.className = 'pt-mini-card' + (prof.frameId ? ` pt-frame-${prof.frameId}` : '');
+        clearEl(card);
+
+        const top = el('div', 'pt-mini-top');
+        const avBox = el('div', 'pt-mini-avatar');
+        if (prof.photoDataUrl) {
+            const img = document.createElement('img');
+            img.src = prof.photoDataUrl;
+            img.alt = 'Foto profil fiktif';
+            avBox.appendChild(img);
+        } else if (global.ALTA_PROFILE && typeof global.ALTA_PROFILE.createAvatarSvg === 'function') {
+            avBox.appendChild(global.ALTA_PROFILE.createAvatarSvg(prof.avatarId || 'av1'));
+        }
+        top.appendChild(avBox);
+
+        const info = el('div', 'pt-mini-info');
+        info.appendChild(el('div', 'pt-mini-name', prof.nickname || 'Warga ALTA'));
+        // NEVER expose real playerId/playerSecret — only fictional memberCode!
+        info.appendChild(el('div', 'pt-mini-code', `${prof.memberCode || 'ALTA-0000'} · ${prof.companyTitle || prof.roleStatus || 'Pelanggan'}`));
+
+        const badges = el('div', 'pt-mini-badges');
+        if (prof.team) {
+            const tTxt = `${prof.team}${prof.isTeamLead ? ' · Ketua Tim' : ''}`;
+            badges.appendChild(el('span', 'pt-badge pt-badge-cyan', tTxt));
+        }
+        if (prof.studioTitle) {
+            badges.appendChild(el('span', 'pt-badge pt-badge-amber', `🏅 ${prof.studioTitle}`));
+        }
+        if (prof.frameId && FRAME_LABELS[prof.frameId]) {
+            badges.appendChild(el('span', 'pt-badge', FRAME_LABELS[prof.frameId]));
+        }
+        if (prof.soundTickets > 0) {
+            badges.appendChild(el('span', 'pt-badge pt-badge-ok', `🎵 ${prof.soundTickets} Tiket MP3`));
+        }
+        if (!badges.childNodes.length) {
+            badges.appendChild(el('span', 'pt-badge', prof.roleStatus || 'Pelanggan Studio'));
+        }
+        info.appendChild(badges);
+        top.appendChild(info);
+        card.appendChild(top);
+
+        const foot = el('div', 'pt-mini-foot');
+        const auth = readAuth();
+        foot.appendChild(el('span', 'pt-muted', auth.isVerified ? 'Akun terverifikasi siap' : 'Mode Tamu Lokal (aman)'));
+        const btnRow = el('div', 'pt-btn-row');
+        btnRow.style.marginTop = '0';
+        const btnAcc = el('button', 'pt-btn pt-btn-sm', auth.isVerified ? '🔑 Akun' : '🔑 Masuk');
+        btnAcc.type = 'button';
+        btnAcc.onclick = () => openAccountModal();
+        const btnId = el('button', 'pt-btn pt-btn-sm pt-btn-amber', '🪪 Buka ID/CV');
+        btnId.type = 'button';
+        btnId.onclick = () => {
+            if (global.ALTA_PROFILE && typeof global.ALTA_PROFILE.openProfileModal === 'function') {
+                global.ALTA_PROFILE.openProfileModal('card');
+            }
+        };
+        btnRow.appendChild(btnAcc);
+        btnRow.appendChild(btnId);
+        foot.appendChild(btnRow);
+        card.appendChild(foot);
+    }
+
+    function renderPortalAnnouncement(summary) {
+        const box = document.getElementById('pt-portal-target-card');
+        if (!box) return;
+        clearEl(box);
+
+        const head = el('div', 'pt-card-head');
+        head.appendChild(el('span', 'pt-card-title', '📢 Pengumuman & Target Studio Mingguan'));
+        const wt = (summary && summary.weeklyTarget) || {
+            title: 'Uji Portal Resmi PT SISTEM ALTA v2.11.0',
+            desc: 'Coba seluruh pilar portal & laporkan bug lewat QA Bounty.',
+            progress: 40,
+            rewardLabel: 'Gelar Tester Emas'
+        };
+        const pct = Math.max(0, Math.min(100, parseInt(wt.progress, 10) || 0));
+        head.appendChild(el('span', 'pt-badge pt-badge-amber', `${pct}%`));
+        box.appendChild(head);
+
+        if (summary && summary.latestMemo) {
+            const m = summary.latestMemo;
+            const memoEl = el('div', 'pt-memo-box');
+            memoEl.appendChild(el('strong', '', `[${m.tag || 'INFO'}] ${m.title}`));
+            const b = el('div', '');
+            b.textContent = m.body || '';
+            memoEl.appendChild(b);
+            if (m.wita) {
+                const w = el('div', 'pt-muted', m.wita);
+                w.style.fontSize = '10px';
+                w.style.marginTop = '3px';
+                memoEl.appendChild(w);
+            }
+            box.appendChild(memoEl);
+        }
+
+        box.appendChild(el('div', '', wt.title || 'Target Studio Mingguan'));
+        if (wt.desc) box.appendChild(el('div', 'pt-muted', wt.desc));
+        const bar = el('div', 'pt-progress');
+        const fill = el('div', 'pt-progress-fill');
+        fill.style.width = `${pct}%`;
+        bar.appendChild(fill);
+        box.appendChild(bar);
+        if (wt.rewardLabel) {
+            box.appendChild(el('div', 'pt-muted', `Reward Komunitas: ${wt.rewardLabel}`));
+        }
+    }
+
+    function openSimpleInfoModal(title, paragraphs, primaryBtn) {
+        const ov = el('div', 'pt-overlay');
+        ov.addEventListener('click', (ev) => { if (ev.target === ov) ov.remove(); });
+        const card = el('div', 'pt-popup-card');
+        card.appendChild(el('div', 'pt-popup-kicker', 'PT SISTEM ALTA'));
+        card.appendChild(el('h3', 'pt-popup-title', title));
+        (paragraphs || []).forEach(txt => {
+            const p = el('p', 'pt-muted', txt);
+            p.style.margin = '0 0 8px';
+            card.appendChild(p);
+        });
+        const row = el('div', 'pt-btn-row');
+        if (primaryBtn && primaryBtn.label && typeof primaryBtn.onClick === 'function') {
+            const b = el('button', 'pt-btn pt-btn-amber', primaryBtn.label);
+            b.type = 'button';
+            b.onclick = () => { ov.remove(); primaryBtn.onClick(); };
+            row.appendChild(b);
+        }
+        const cl = el('button', 'pt-btn', 'Tutup');
+        cl.type = 'button';
+        cl.onclick = () => ov.remove();
+        row.appendChild(cl);
+        card.appendChild(row);
+        ov.appendChild(card);
+        document.body.appendChild(ov);
+    }
+
+    function openAccountModal() {
+        const auth = readAuth();
+        const ov = el('div', 'pt-overlay');
+        ov.addEventListener('click', (ev) => { if (ev.target === ov) ov.remove(); });
+        const card = el('div', 'pt-popup-card');
+        card.appendChild(el('div', 'pt-popup-kicker', 'AKUN TERISOLASI • SISTEM_ALTA_CANON_V6'));
+        card.appendChild(el('h3', 'pt-popup-title', '🔑 Masuk / Ganti Akun Studio'));
+        card.appendChild(el('p', 'pt-muted', 'Save game lama, Gold, dan riwayat akun tidak pernah dihapus atau ditimpa. Kredensial tidak ditampilkan di kartu publik.'));
+
+        const inpId = el('input', 'pt-input');
+        inpId.placeholder = 'ID Akun (format ALTA-XXXXXX)';
+        inpId.value = auth.playerId || '';
+        const inpSec = el('input', 'pt-input');
+        inpSec.type = 'password';
+        inpSec.placeholder = 'Kunci Rahasia Akun (playerSecret)';
+        inpSec.value = '';
+        const st = el('div', 'pt-muted', auth.isVerified ? 'Status: Sesi terverifikasi aktif di perangkat ini.' : 'Status: Belum masuk (Mode Tamu Lokal).');
+        st.style.marginTop = '8px';
+
+        card.appendChild(el('label', 'pt-label', 'ID Akun'));
+        card.appendChild(inpId);
+        card.appendChild(el('label', 'pt-label', 'Kunci Rahasia (tidak ditampilkan ulang)'));
+        card.appendChild(inpSec);
+        card.appendChild(st);
+
+        const row = el('div', 'pt-btn-row');
+        const saveBtn = el('button', 'pt-btn pt-btn-amber', 'Simpan & Sinkronkan');
+        saveBtn.type = 'button';
+        saveBtn.onclick = () => {
+            const newId = String(inpId.value || '').trim().toUpperCase();
+            const newSec = String(inpSec.value || '').trim();
+            if (!/^ALTA-[A-Z0-9]{4,12}$/.test(newId)) {
+                st.textContent = 'Format ID Akun wajib ALTA-XXXXXX.';
+                return;
+            }
+            if (newSec.length < 6) {
+                st.textContent = 'Kunci rahasia minimal 6 karakter.';
+                return;
+            }
+            try {
+                let parsed = {};
+                const raw = global.localStorage.getItem(SAVE_KEY);
+                if (raw) {
+                    const tmp = JSON.parse(raw);
+                    if (tmp && typeof tmp === 'object') parsed = tmp;
+                }
+                // Preserve ALL existing save fields non-destructively!
+                parsed.accountId = newId;
+                parsed.player = (parsed.player && typeof parsed.player === 'object') ? parsed.player : {};
+                parsed.player.accountId = newId;
+                global.localStorage.setItem(SAVE_KEY, JSON.stringify(parsed));
+                global.localStorage.setItem(PLAYER_KEY_STORAGE, newSec);
+                renderPortalMiniProfile();
+                st.textContent = 'Kredensial disimpan aman tanpa menghapus save lama.';
+                setTimeout(() => ov.remove(), 700);
+            } catch (_) {
+                st.textContent = 'Gagal menyimpan ke localStorage perangkat.';
+            }
+        };
+        const cl = el('button', 'pt-btn', 'Tutup');
+        cl.type = 'button';
+        cl.onclick = () => ov.remove();
+        row.appendChild(saveBtn);
+        row.appendChild(cl);
+        card.appendChild(row);
+        ov.appendChild(card);
+        document.body.appendChild(ov);
+    }
+
+    async function initPortalHome() {
+        const card = document.getElementById('pt-portal-profile-card');
+        if (!card) return;
+
+        renderPortalMiniProfile();
+        renderPortalAnnouncement(null);
+
+        // Bind Pillar Buttons
+        const bind = (id, fn) => {
+            const node = document.getElementById(id);
+            if (node) node.addEventListener('click', fn);
+        };
+        bind('pt-pillar-showcase', () => {
+            if (global.ALTA_STUDIO && typeof global.ALTA_STUDIO.openShowcaseModal === 'function') {
+                global.ALTA_STUDIO.openShowcaseModal('catalog');
+            }
+        });
+        bind('pt-pillar-office', () => openDrawer('idcard'));
+        bind('pt-hdr-sound', () => openSimpleInfoModal('🎧 Sound Studio & Radio MP3', [
+            'Layanan request lagu & suasana audio kantor PT SISTEM ALTA.',
+            'Karyawan dengan Tiket Prioritas Sound Studio dapat mengajukan lagu favorit lewat Etalase atau pesan studio.'
+        ], { label: 'Buka Etalase', onClick: () => global.ALTA_STUDIO && global.ALTA_STUDIO.openShowcaseModal('catalog') }));
+        bind('pt-hdr-msg', () => openDrawer('letters'));
+        bind('pt-hdr-bug', () => {
+            if (global.ALTA_STUDIO && typeof global.ALTA_STUDIO.openShowcaseModal === 'function') {
+                global.ALTA_STUDIO.openShowcaseModal('qa');
+            }
+        });
+        bind('pt-ftr-sound', () => openSimpleInfoModal('🎧 Sound Studio / Radio MP3', [
+            'Request MP3 studio & antrean audio kantor tetap aktif di backend.',
+            'Gunakan menu QA & Saran bila menemukan lagu yang gagal dimuat.'
+        ]));
+        bind('pt-ftr-coupon', () => openSimpleInfoModal('🎟️ Lisensi & Kupon Studio', [
+            'Kupon EMAS, PERAK, dan KAYU tetap terhubung ke ekonomi tertutup 8-kantong (10.000.000 G, drift 0 G).',
+            'Buka Etalase Game untuk memeriksa status produk Lisensi & Kupon Studio.'
+        ], { label: 'Buka Etalase', onClick: () => global.ALTA_STUDIO && global.ALTA_STUDIO.openShowcaseModal('catalog') }));
+        bind('pt-ftr-drive', () => openSimpleInfoModal('☁️ Backup & Versi Portal', [
+            'Backup otomatis Google Drive pribadi (4 jam) & perlindungan save SISTEM_ALTA_CANON_V6 tetap terjaga.',
+            'Versi aktif portal: v2.11.0 (alta-pwa-v2.11.0).'
+        ], { label: '🔑 Kelola Akun', onClick: openAccountModal }));
+        bind('pt-apply-update-btn', () => {
+            if (global.ALTA_VERSION_SYNC && typeof global.ALTA_VERSION_SYNC.applyUpdateNow === 'function') {
+                global.ALTA_VERSION_SYNC.applyUpdateNow();
+            } else {
+                global.location.reload();
+            }
+        });
+
+        // ONE single on-demand fetch to load Pengumuman + Target Studio Mingguan + Recruitment check (ZERO polling)
+        try {
+            const res = await apiGet('/pt-alta/public/summary?t=' + Date.now());
+            if (res.ok && res.data && res.data.ok) {
+                lastPublic = res.data;
+                renderPortalAnnouncement(res.data);
+                const onlineEl = document.getElementById('pt-online-count');
+                if (onlineEl) {
+                    const cnt = Math.max(0, parseInt(res.data.employeeCount, 10) || 0);
+                    onlineEl.textContent = cnt > 0 ? `${cnt} Staf Live` : 'ONLINE';
+                }
+                if (res.data.recruitment && res.data.recruitment.active) {
+                    handleRecruitmentSignal(res.data.recruitment);
+                }
+            }
+        } catch (_) {}
+
+        // Refresh mini-card if user edits KTP/CV modal
+        document.addEventListener('click', (ev) => {
+            if (ev.target && ev.target.closest && ev.target.closest('#alta-profile-modal')) {
+                setTimeout(renderPortalMiniProfile, 250);
+            }
+        });
+    }
+
     global.ALTA_PT_CLIENT = {
         openDrawer,
         handleRecruitmentSignal,
         openInvitePeekModal,
         renderStrokesToCanvas,
         createSignaturePad,
-        checkDeepLinks
+        checkDeepLinks,
+        initPortalHome,
+        renderPortalMiniProfile,
+        openAccountModal
     };
 
     if (typeof document !== 'undefined') {
@@ -904,6 +1203,7 @@
             const btn = document.getElementById('ww-btn-pt');
             if (btn) btn.addEventListener('click', () => openDrawer('idcard'));
             checkDeepLinks();
+            initPortalHome();
         };
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
         else boot();

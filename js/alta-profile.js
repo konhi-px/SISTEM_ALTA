@@ -231,6 +231,9 @@
             team: raw.team ? cleanText(raw.team, 32) : '',
             teamColor: /^#[0-9a-f]{3,6}$/i.test(String(raw.teamColor || '')) ? String(raw.teamColor) : '',
             isTeamLead: Boolean(raw.isTeamLead),
+            frameId: ['', 'gold_exclusive', 'qa_blue', 'neon_sound', 'cardboard_copy'].includes(String(raw.frameId || '')) ? String(raw.frameId || '') : '',
+            studioTitle: ['', 'Tester Emas', 'Kepala Fotokopi', 'Tangan Kanan Bos', 'Legend Ordal', 'Pahlawan Lembur'].includes(String(raw.studioTitle || '')) ? String(raw.studioTitle || '') : '',
+            soundTickets: Math.max(0, Math.min(3, parseInt(raw.soundTickets, 10) || 0)),
             joinedAt: /^\d{4}-\d{2}-\d{2}$/.test(String(raw.joinedAt || '')) ? String(raw.joinedAt) : todayYmd(),
             updatedAt: Number(raw.updatedAt) || Date.now()
         };
@@ -419,6 +422,12 @@
                 const cur = getOrCreateProfile();
                 cur.roleStatus = data.profile.roleStatus;
                 if (data.profile.companyTitle) cur.companyTitle = data.profile.companyTitle;
+                if (data.profile.team !== undefined) cur.team = data.profile.team;
+                if (data.profile.teamColor !== undefined) cur.teamColor = data.profile.teamColor;
+                if (data.profile.isTeamLead !== undefined) cur.isTeamLead = Boolean(data.profile.isTeamLead);
+                if (data.profile.frameId !== undefined) cur.frameId = data.profile.frameId;
+                if (data.profile.studioTitle !== undefined) cur.studioTitle = data.profile.studioTitle;
+                if (data.profile.soundTickets !== undefined) cur.soundTickets = Math.max(0, Math.min(3, parseInt(data.profile.soundTickets, 10) || 0));
                 saveProfile(cur);
             }
             return { ok: true, profile: data.profile };
@@ -429,7 +438,8 @@
 
     function renderKtpPreview(target, profile) {
         clearEl(target);
-        const card = el('div', 'alta-ktp-card');
+        const frameCls = profile.frameId ? ` pt-frame-${profile.frameId}` : '';
+        const card = el('div', `alta-ktp-card${frameCls}`);
         const head = el('div', 'alta-ktp-header');
         head.appendChild(el('span', 'alta-ktp-brand', 'PT SISTEM ALTA • KTP & CV DIGITAL'));
         head.appendChild(el('span', 'alta-ktp-role', profile.companyTitle || profile.roleStatus || 'Pelanggan'));
@@ -451,9 +461,15 @@
         info.appendChild(el('div', 'alta-ktp-name', profile.nickname));
         info.appendChild(el('div', 'alta-ktp-mono', `KODE: ${profile.memberCode}`));
         info.appendChild(el('div', 'alta-ktp-mono', `NIK*: ${profile.nikFiktif}`));
+        if (profile.studioTitle) {
+            info.appendChild(el('div', 'alta-ktp-sub', `🏅 Gelar: ${profile.studioTitle}`));
+        }
+        if (profile.team) {
+            info.appendChild(el('div', 'alta-ktp-sub', `Tim: ${profile.team}${profile.isTeamLead ? ' (Ketua)' : ''}`));
+        }
         const locParts = [profile.originCity, profile.education].filter(Boolean).join(' • ');
         info.appendChild(el('div', 'alta-ktp-sub', locParts || 'Warga Semesta PT SISTEM ALTA'));
-        info.appendChild(el('div', 'alta-ktp-sub', `Gabung: ${profile.joinedAt}`));
+        info.appendChild(el('div', 'alta-ktp-sub', `Gabung: ${profile.joinedAt}${profile.soundTickets > 0 ? ` • 🎵 Tiket MP3: ${profile.soundTickets}` : ''}`));
         main.appendChild(info);
         card.appendChild(main);
 
@@ -804,7 +820,10 @@
             companyTitle: info.companyTitle !== undefined ? info.companyTitle : cur.companyTitle,
             team: info.team !== undefined ? info.team : cur.team,
             teamColor: info.teamColor !== undefined ? info.teamColor : cur.teamColor,
-            isTeamLead: Boolean(info.isTeamLead)
+            isTeamLead: info.isTeamLead !== undefined ? Boolean(info.isTeamLead) : cur.isTeamLead,
+            frameId: info.frameId !== undefined ? info.frameId : cur.frameId,
+            studioTitle: info.studioTitle !== undefined ? info.studioTitle : cur.studioTitle,
+            soundTickets: info.soundTickets !== undefined ? Math.max(0, Math.min(3, parseInt(info.soundTickets, 10) || 0)) : cur.soundTickets
         });
         return saveProfile(merged);
     }

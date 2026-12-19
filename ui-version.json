@@ -1,10 +1,10 @@
 {
-  "version": "2.10.0",
-  "buildId": "20261219-2",
-  "note": "PT SISTEM ALTA v2.10.0 (Gelombang 2): popup rekrutmen PvA, jabatan & tim + Org Chart, data karyawan & HR, REKRUT_SURAT 2 tanda tangan canvas, absensi WITA, KPI, surat resmi, reimburse, voting, payroll manual 2-langkah, audit log & backup JSON.",
+  "version": "2.11.0",
+  "buildId": "20261219-3",
+  "note": "PT SISTEM ALTA v2.11.0 (Part 3 Clean-Slate Portal + Studio Finishing): Portal resmi index.html tanpa UI RPG lama, mini profil KTP/CV + frame & gelar non-gold, grid 2x2 4 pilar, Target Studio Mingguan & Memo Bos, promo badge Etalase, Pembukuan Studio, serta evaluasi masa magang.",
   "forceReload": false,
-  "updatedAt": 1797679200000,
-  "updatedAtWita": "2026-12-19 11:20:00 WITA",
+  "updatedAt": 1797681600000,
+  "updatedAtWita": "2026-12-19 12:00:00 WITA",
   "minCompatible": "15.0.0",
-  "swCache": "alta-pwa-v2.10.0"
+  "swCache": "alta-pwa-v2.11.0"
 }
